@@ -5562,7 +5562,7 @@ function preparePhotoBlob(file){
       file.type === "image/gif")
     return Promise.resolve(file);
   function fromBitmap(bitmap){
-    var max = 1600;
+    var max = 2000;
     var scale = Math.min(1, max / Math.max(bitmap.width, bitmap.height));
     var isHeic = /heic|heif/i.test(file.type);
     if (scale === 1 && !isHeic) return Promise.resolve(file);
@@ -5572,7 +5572,7 @@ function preparePhotoBlob(file){
     canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
     return new Promise(function(resolve){
       if (!canvas.toBlob){ resolve(file); return; }
-      canvas.toBlob(function(blob){ resolve(blob || file); }, "image/jpeg", 0.86);
+      canvas.toBlob(function(blob){ resolve(blob || file); }, "image/jpeg", 0.92);
     });
   }
   if (window.createImageBitmap)
@@ -5751,7 +5751,7 @@ function openCamera(entry, onSaved, opts){
       status.textContent = "Camera is still starting \u2014 try again in a moment.";
       return;
     }
-    var scale = Math.min(1, 1920 /
+    var scale = Math.min(1, 2400 /
       Math.max(video.videoWidth, video.videoHeight));
     var canvas = document.createElement("canvas");
     canvas.width = Math.max(1, Math.round(video.videoWidth * scale));
@@ -5818,9 +5818,20 @@ function openCamera(entry, onSaved, opts){
       foot.appendChild(save);
       save.focus();
     }
-    if (canvas.toBlob)
-      canvas.toBlob(got, "image/jpeg", 0.9);
-    else status.textContent = "Could not take the photo. Try again.";
+    function fromVideo(){
+      if (canvas.toBlob) canvas.toBlob(got, "image/jpeg", 0.92);
+      else status.textContent = "Could not take the photo. Try again.";
+    }
+    /* Where the phone allows it (Android), a real still photo at the
+       camera's full sharpness; otherwise the frame from the video. */
+    var track = cameraStream && cameraStream.getVideoTracks()[0];
+    if (window.ImageCapture && track){
+      try {
+        new window.ImageCapture(track).takePhoto().then(function(b){
+          if (b && b.size) got(b); else fromVideo();
+        }, fromVideo);
+      } catch (e) { fromVideo(); }
+    } else fromVideo();
   }
   function cameraFailed(){
     status.textContent = "The camera can\u2019t open here. " +
@@ -5843,7 +5854,9 @@ function openCamera(entry, onSaved, opts){
     return;
   }
   navigator.mediaDevices.getUserMedia({
-    video:{facingMode:{ideal:"environment"}}, audio:false
+    /* Ask for the camera's full size, not the small video default. */
+    video:{facingMode:{ideal:"environment"}, width:{ideal:4096}, height:{ideal:3072}},
+    audio:false
   }).catch(function(){
     /* No back camera matching that ask: any camera will do. */
     return navigator.mediaDevices.getUserMedia(
@@ -6081,7 +6094,7 @@ function closeProfilePhotoSheet(){
    move, pinch (or the slider) to zoom, inside a round frame
    like the profile picture. Resolves with a square JPEG, or
    null when cancelled. */
-function openCropper(file){
+function openCropper(file, focus){
   return new Promise(function(resolve){
     var url = URL.createObjectURL(file);
     var img = new Image();
@@ -6166,6 +6179,16 @@ function openCropper(file){
       V = frame.clientWidth;
       base = s = V / Math.min(w, h);
       tx = (V - w * s) / 2; ty = (V - h * s) / 2;
+      /* Picked from a group photo: start on his face, zoomed in. */
+      if (focus){
+        var fw = focus.w * w, fh = focus.h * h;
+        var side = Math.max(fw, fh) * 2.6;
+        s = Math.min(base * 5, Math.max(base, V / side));
+        tx = V / 2 - (focus.x + focus.w / 2) * w * s;
+        ty = V / 2 - ((focus.y + focus.h / 2) * h + fh * 0.25) * s;
+        clamp();
+        zoom.value = String(s / base);
+      }
       draw();
       ready = true;
     };
@@ -6250,7 +6273,8 @@ function openCropper(file){
     onTap(use, function(){
       if (done || !ready) return;
       done = true;
-      var out = 800;
+      /* As sharp as the photo allows, up to 1200 px. */
+      var out = Math.max(600, Math.min(1200, Math.round(V / s)));
       var canvas = document.createElement("canvas");
       canvas.width = canvas.height = out;
       var ctx = canvas.getContext("2d");
@@ -6264,7 +6288,7 @@ function openCropper(file){
         try { f = new File([blob], "profile.jpg", {type:"image/jpeg"}); }
         catch (e) {}
         finish(f);
-      }, "image/jpeg", 0.9);
+      }, "image/jpeg", 0.93);
     });
   });
 }
@@ -7070,7 +7094,7 @@ function cropToFace(file, b){
       var cx = (b.x + b.w / 2) * W, cy = (b.y + b.h / 2) * H + fh * 0.25;
       var sx = Math.max(0, Math.min(W - side, cx - side / 2));
       var sy = Math.max(0, Math.min(H - side, cy - side / 2));
-      var out = Math.min(1600, Math.round(side));
+      var out = Math.min(1600, Math.max(Math.round(side), 1));
       var c = document.createElement("canvas");
       c.width = out; c.height = out;
       c.getContext("2d").drawImage(img, sx, sy, side, side, 0, 0, out, out);
@@ -7079,7 +7103,7 @@ function cropToFace(file, b){
         if (!blob){ resolve(file); return; }
         try { resolve(new File([blob], "photo.jpg", {type:"image/jpeg"})); }
         catch (e) { resolve(blob); }
-      }, "image/jpeg", 0.9);
+      }, "image/jpeg", 0.93);
     };
     img.onerror = function(){ URL.revokeObjectURL(url); resolve(file); };
     img.src = url;
@@ -7108,8 +7132,23 @@ function onePersonPhoto(file, boxes, opts){
       return file;
     });
 }
+/* Profile picture: the full photo goes into the cropper (full
+   sharpness); with 2+ faces he picks one first and the cropper
+   starts on that face. */
 function cropOnePerson(file){
-  return onePersonPhoto(file).then(function(f){ return f ? openCropper(f) : null; });
+  var wait = el("div", "crop-overlay");
+  wait.appendChild(el("p", "crop-title", "Checking the photo\u2026"));
+  document.body.appendChild(wait);
+  function unwait(){ if (wait.parentNode) wait.parentNode.removeChild(wait); }
+  return photoFaceBoxes(file).then(function(list){
+    unwait();
+    if (!list.length) return openCropper(file);
+    if (list.length === 1) return openCropper(file, list[0]);
+    return chooseFace(file, list).then(function(b){
+      if (!b) return null;
+      return openCropper(file, b === "manual" ? null : b);
+    });
+  }, function(){ unwait(); return openCropper(file); });
 }
 /* Suggestions for one inbox photo: for each face in it (largest
    first, at most 3), the closest known person if close enough. */
