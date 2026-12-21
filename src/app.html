@@ -1150,6 +1150,7 @@ window.addEventListener("load", function(){
     gap:16px; padding:20px}
   .crop-title{color:#e9e3d3; font-weight:700; font-size:15px; margin:0}
   .gallery-list{margin-top:12px}
+  .inbox-gallery-btn{width:100%; margin:12px 0 0}
   .inbox-gallery-link{display:block; margin:10px 0 2px auto; border:0; background:none; color:var(--navy);
     font:inherit; font-weight:700; font-size:14px; text-decoration:underline; cursor:pointer; padding:4px 0; min-height:0}
   .gallery-group{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:10px 12px 12px; margin-bottom:12px}
@@ -7307,9 +7308,13 @@ function inboxCandidates(q){
 function renderPhotoInbox(){
   viewEdit.innerHTML = "";
   viewEdit.appendChild(backButton("Back"));
-  viewEdit.appendChild(el("h2", "box-title", "Add photos"));
+  viewEdit.appendChild(el("h2", "box-title", "Photos"));
   viewEdit.appendChild(el("p", "box-sub",
     "Take or pick photos, then tap who is in each one. A plate photo: the plate number is read for you."));
+  var galBtn = el("button", "photos-add inbox-gallery-btn", "Gallery \u2014 all photos, by person");
+  galBtn.type = "button";
+  galBtn.addEventListener("click", function(){ navigate({view:"gallery"}); });
+  viewEdit.appendChild(galBtn);
   var bar = el("div", "inbox-bar");
   var take = el("button", "photos-add", "Take photo");
   take.type = "button";
@@ -7334,10 +7339,6 @@ function renderPhotoInbox(){
   pickWrap.appendChild(pick); pickWrap.appendChild(input);
   bar.appendChild(take); bar.appendChild(pickWrap);
   viewEdit.appendChild(bar);
-  var gal = el("button", "inbox-gallery-link", "See all photos (Gallery) \u203a");
-  gal.type = "button";
-  gal.addEventListener("click", function(){ navigate({view:"gallery"}); });
-  viewEdit.appendChild(gal);
   var list = el("div", "inbox-list");
   viewEdit.appendChild(list);
   if (!photoInbox.length)
@@ -8826,10 +8827,8 @@ document.getElementById("lock-btn").addEventListener("click", lock);
     menu.innerHTML = "";
     item("Names", "Everyone, by name",
       function(){ navigate({view:"box", box:{kind:"names"}}); });
-    item("Add photos", "Take or pick photos, then say who",
+    item("Photos", "Gallery, take photo, select from gallery",
       function(){ navigate({view:"photo-inbox"}); });
-    item("Gallery", "All photos, by person",
-      function(){ navigate({view:"gallery"}); });
     item("Save the App",
       isStandaloneApp() ? "Already on Home Screen" : "Add to Home Screen",
       openSaveApp);
