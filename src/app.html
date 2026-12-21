@@ -234,6 +234,20 @@ window.addEventListener("load", function(){
   header.compact #header-search-icon:active{background:var(--brass-soft)}
   header.compact #lock-btn{min-height:36px; padding:0 13px; font-size:13.5px; gap:6px}
   #lock-btn:active{background:var(--brass-soft)}
+  /* Three-dot menu: app features (Save the App, Access for admins). */
+  .title-row{position:relative}
+  #menu-btn{display:grid; place-items:center; flex:none; width:44px; height:44px; padding:0;
+    border:1px solid var(--line); border-radius:50%; background:#fff}
+  #menu-btn:active,#menu-btn[aria-expanded="true"]{background:var(--brass-soft)}
+  header.compact #menu-btn{width:36px; height:36px}
+  #app-menu{position:absolute; right:0; top:calc(100% + 6px); z-index:70; min-width:220px;
+    background:var(--card,#fff); border:1px solid var(--line); border-radius:12px;
+    box-shadow:0 8px 28px rgba(20,30,50,.18); padding:6px}
+  #app-menu.hidden{display:none}
+  .menu-item{display:flex; flex-direction:column; align-items:flex-start; width:100%; text-align:left;
+    border:0; background:none; border-radius:8px; padding:10px 12px; color:var(--navy); font-size:15.5px; font-weight:700}
+  .menu-item:active,.menu-item:hover{background:var(--brass-soft)}
+  .menu-item small{font-weight:500; font-size:12.5px; color:var(--muted); margin-top:2px}
   /* Search button: looks like a field, opens the search screen.
      Kept small — he likes things compact. */
   .search-btn{
@@ -1412,6 +1426,10 @@ window.addEventListener("load", function(){
           <svg width="15" height="17" viewBox="0 0 15 17" fill="none" aria-hidden="true"><path d="M3.5 7V5a4 4 0 1 1 8 0v2" stroke="#12365e" stroke-width="2"/><rect x="1" y="7" width="13" height="9" rx="2" fill="#12365e"/></svg>
           Lock
         </button>
+        <button id="menu-btn" type="button" aria-label="More options" aria-haspopup="menu" aria-expanded="false">
+          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2.1" fill="#12365e"/><circle cx="12" cy="12" r="2.1" fill="#12365e"/><circle cx="12" cy="19" r="2.1" fill="#12365e"/></svg>
+        </button>
+        <div id="app-menu" class="hidden" role="menu"></div>
       </div>
       <div id="header-search-row">
         <button class="search-btn" id="header-search" type="button" aria-label="Search everything">
@@ -3421,13 +3439,8 @@ function renderHome(){
   grid.appendChild(boxCard("names", "Names",
     countText(buildPersons().length, "person", "people"),
     function(){ navigate({view:"box", box:{kind:"names"}}); }));
-  /* Save the App, like the circled tile he sent: Android and
-     Apple, right inside the app. */
-  grid.appendChild(boxCard("save", "Save the App",
-    isStandaloneApp() ? "Already on Home Screen" : "Add to Home Screen",
-    openSaveApp));
-  if (typeof isAdmin === "function" && isAdmin())
-    grid.appendChild(boxCard("access", "Access", "People & logins", openAdmin));
+  /* App features (Save the App, Access) live in the header's
+     three-dot menu, not here: the boxes are only the directory. */
   viewHome.appendChild(grid);
   requestAnimationFrame(fitBoxNames);
 }
@@ -7353,6 +7366,42 @@ firstBtn.addEventListener("click", function(){
   renderLoginStep(true);
 });
 document.getElementById("lock-btn").addEventListener("click", lock);
+/* ---------- three-dot menu: app features ---------- */
+(function(){
+  var btn = document.getElementById("menu-btn");
+  var menu = document.getElementById("app-menu");
+  function closeMenu(){
+    menu.classList.add("hidden");
+    btn.setAttribute("aria-expanded", "false");
+  }
+  function item(label, sub, fn){
+    var b = el("button", "menu-item"); b.type = "button";
+    b.setAttribute("role", "menuitem");
+    b.appendChild(document.createTextNode(label));
+    if (sub) b.appendChild(el("small", null, sub));
+    b.addEventListener("click", function(){ closeMenu(); fn(); });
+    menu.appendChild(b);
+  }
+  btn.addEventListener("click", function(ev){
+    ev.stopPropagation();
+    if (!menu.classList.contains("hidden")){ closeMenu(); return; }
+    menu.innerHTML = "";
+    item("Save the App",
+      isStandaloneApp() ? "Already on Home Screen" : "Add to Home Screen",
+      openSaveApp);
+    /* Access (who is signed up, logins, codes): admins only. */
+    if (isAdmin()) item("Access", "People & logins", openAdmin);
+    item("Lock", "Lock the app", lock);
+    menu.classList.remove("hidden");
+    btn.setAttribute("aria-expanded", "true");
+  });
+  document.addEventListener("click", function(ev){
+    if (!menu.contains(ev.target)) closeMenu();
+  });
+  document.addEventListener("keydown", function(ev){
+    if (ev.key === "Escape") closeMenu();
+  });
+})();
 /* No refresh at all: no button, no pull gesture, no touch handler,
    no reload. Scrolling up and down is always just scrolling. */
 document.querySelectorAll(".pw-toggle").forEach(function(btn){
