@@ -1103,6 +1103,10 @@ window.addEventListener("load", function(){
   .inbox-face-pick{background:#f4f8fd; border-color:#c9d8ea}
   .inbox-none,.inbox-msg{color:var(--muted); font-size:13px; margin:6px 0 0}
   .inbox-msg:empty{display:none}
+  .inbox-plate{margin:4px 0 10px}
+  .inbox-plate-input{width:100%; box-sizing:border-box; margin:2px 0 8px; padding:8px 10px;
+    font:inherit; font-size:16px; font-weight:800; letter-spacing:.06em; text-transform:uppercase;
+    border:2px solid var(--navy); border-radius:8px; background:#fff}
   .inbox-done{margin:4px 0 8px; font-weight:700; color:#2f6b2a; font-size:14px}
   .inbox-acts{display:flex; gap:6px; flex-wrap:wrap}
   .inbox-btn{border-radius:8px; padding:7px 11px; font:inherit; font-size:13px; font-weight:700;
@@ -6911,6 +6915,112 @@ function suggestFaces(item){
     return {faces: res[1].length, known: known.length, matches: out};
   });
 }
+/* ----- Plate reading (Add photos): on this phone, with the free
+   Tesseract reader (docs/ocr). Loaded only when a photo has no
+   face. What it reads is only a suggestion: it is saved after
+   the person is picked and Save is tapped, and can be fixed. ----- */
+var ocrLib = null;
+function loadOcr(){
+  if (ocrLib) return ocrLib;
+  ocrLib = new Promise(function(resolve, reject){
+    var sc = document.createElement("script");
+    sc.src = "ocr/tesseract.min.js";
+    sc.onload = function(){ resolve(); };
+    sc.onerror = function(){ reject(new Error("ocr lib")); };
+    document.head.appendChild(sc);
+  }).then(function(){
+    var abs = function(p){ return new URL(p, location.href).href; };
+    return window.Tesseract.createWorker("eng", 1, {
+      workerPath: abs("ocr/worker.min.js"),
+      corePath: abs("ocr/core"),
+      langPath: abs("ocr/lang")
+    });
+  }).then(function(worker){
+    return worker.setParameters({
+      tessedit_char_whitelist: "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-"
+    }).then(function(){ return worker; });
+  });
+  ocrLib.catch(function(){ ocrLib = null; });
+  return ocrLib;
+}
+/* The photo, scaled and in gray, three ways round: as is, and
+   the plate area cut out bigger when it is in the middle. */
+function ocrCanvas(blob){
+  return new Promise(function(resolve){
+    var url = URL.createObjectURL(blob);
+    var img = new Image();
+    img.onload = function(){
+      var sc = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+      var c = document.createElement("canvas");
+      c.width = Math.round(img.naturalWidth * sc);
+      c.height = Math.round(img.naturalHeight * sc);
+      var ctx = c.getContext("2d");
+      ctx.filter = "grayscale(1) contrast(1.4)";
+      ctx.drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      resolve(c);
+    };
+    img.onerror = function(){ URL.revokeObjectURL(url); resolve(null); };
+    img.src = url;
+  });
+}
+/* Plate-looking pieces of the text: 5 to 8 letters and digits,
+   both kinds, as on a plate (ABC-1234, 12345-PA, ...). A NY style
+   3 letters + 4 digits is preferred and written ABC-1234. */
+function platesInText(text){
+  var out = [];
+  var lines = String(text || "").toUpperCase().split(/\n+/);
+  lines.forEach(function(line){
+    var words = line.split(/\s+/).filter(Boolean);
+    var tries = words.slice();
+    for (var i = 0; i + 1 < words.length; i++) tries.push(words[i] + words[i + 1]);
+    tries.forEach(function(w){
+      var t = w.replace(/[^A-Z0-9]/g, "");
+      if (t.length < 5 || t.length > 8) return;
+      if (!/[A-Z]/.test(t) || !/[0-9]/.test(t)) return;
+      var m = /^([A-Z]{3})([0-9]{4})$/.exec(t);
+      var plate = m ? m[1] + "-" + m[2] : t;
+      if (out.indexOf(plate) === -1) out.push(plate);
+    });
+  });
+  out.sort(function(a, b){
+    return (/^[A-Z]{3}-[0-9]{4}$/.test(b) ? 1 : 0) -
+      (/^[A-Z]{3}-[0-9]{4}$/.test(a) ? 1 : 0);
+  });
+  return out;
+}
+function readPlate(blob){
+  return Promise.all([loadOcr(), ocrCanvas(blob)]).then(function(res){
+    if (!res[1]) return [];
+    /* Two passes, as a block of text and as loose words: each finds
+       plates the other misses. Plate-like readings of both, best first. */
+    var w = res[0], text = "";
+    function pass(mode){
+      return w.setParameters({tessedit_pageseg_mode: mode}).then(function(){
+        return w.recognize(res[1]);
+      }).then(function(r){ text += "\n" + (r && r.data ? r.data.text : ""); });
+    }
+    return pass("6").then(function(){ return pass("11"); }).then(function(){
+      return platesInText(text);
+    });
+  });
+}
+/* Save a plate on one entry (built-in, edited or added). */
+function savePlateFor(entry, plate){
+  var snapshot = JSON.stringify(overlay);
+  if (entry.source === "added"){
+    overlay.added.forEach(function(a){ if (a.id === entry.id) a.plate = plate; });
+  } else {
+    var ov = overlay.edited[entry.key] || {};
+    var next = {};
+    Object.keys(ov).forEach(function(k){ next[k] = ov[k]; });
+    next.plate = plate;
+    overlay.edited[entry.key] = next;
+  }
+  if (!saveOverlay()){ overlay = JSON.parse(snapshot); buildData(); return false; }
+  buildData();
+  return true;
+}
 var photoInbox = [];
 function inboxCandidates(q){
   if (!q.trim()) return [];
@@ -6925,7 +7035,7 @@ function renderPhotoInbox(){
   viewEdit.appendChild(backButton("Back"));
   viewEdit.appendChild(el("h2", "box-title", "Add photos"));
   viewEdit.appendChild(el("p", "box-sub",
-    "Take or pick photos, then tap who is in each one."));
+    "Take or pick photos, then tap who is in each one. A plate photo: the plate number is read for you."));
   var bar = el("div", "inbox-bar");
   var take = el("button", "photos-add", "Take photo");
   take.type = "button";
@@ -6999,6 +7109,38 @@ function inboxCard(item){
     clear.type = "button";
     clear.addEventListener("click", removeItem);
     acts.appendChild(prof); acts.appendChild(clear);
+    if (item.plate && !item.plateSaved){
+      var pbox = el("div", "inbox-plate");
+      pbox.appendChild(el("p", "inbox-face-note",
+        "Save plate to " + (personUnitLabel(e) || e.unit) + "?"));
+      var pin = el("input", "inbox-plate-input");
+      pin.value = item.plate;
+      pin.autocapitalize = "characters";
+      pin.setAttribute("aria-label", "License plate");
+      pin.addEventListener("input", function(){ item.plate = pin.value; });
+      pbox.appendChild(pin);
+      if (e.plate && e.plate.trim() &&
+          e.plate.replace(/[^A-Z0-9]/gi, "").toUpperCase() !==
+          item.plate.replace(/[^A-Z0-9]/gi, "").toUpperCase())
+        pbox.appendChild(el("p", "inbox-face-note", "Now: " + e.plate + " (will be replaced)"));
+      var prow = el("div", "inbox-acts");
+      var psave = el("button", "inbox-btn", "Save plate");
+      psave.type = "button";
+      psave.addEventListener("click", function(){
+        var v = pin.value.trim().toUpperCase();
+        if (!v){ pin.focus(); return; }
+        if (savePlateFor(e, v)){ item.plateSaved = v; renderPhotoInbox(); }
+        else pbox.appendChild(el("p", "inbox-msg", "Could not save. Try again."));
+      });
+      var pno = el("button", "inbox-btn inbox-light", "No");
+      pno.type = "button";
+      pno.addEventListener("click", function(){ item.plate = ""; renderPhotoInbox(); });
+      prow.appendChild(psave); prow.appendChild(pno);
+      pbox.appendChild(prow);
+      body.appendChild(pbox);
+    } else if (item.plateSaved){
+      body.appendChild(el("p", "inbox-done", "\u2713 Plate " + item.plateSaved + " saved"));
+    }
     body.appendChild(acts);
     return card;
   }
@@ -7019,8 +7161,7 @@ function inboxCard(item){
     if (!r){ sugg.appendChild(el("p", "inbox-face-note", "Looking for faces\u2026")); return; }
     if (r.error){ sugg.appendChild(el("p", "inbox-face-note",
       "Face check not available right now \u2014 type who it is.")); return; }
-    if (!r.faces){ sugg.appendChild(el("p", "inbox-face-note",
-      "No face found \u2014 type who it is.")); return; }
+    if (!r.faces){ showPlate(); return; }
     if (!r.matches.length){ sugg.appendChild(el("p", "inbox-face-note",
       r.known ? "Not recognized \u2014 type who it is."
         : "No one has a photo yet to compare \u2014 type who it is.")); return; }
@@ -7039,6 +7180,30 @@ function inboxCard(item){
       b.addEventListener("click", function(){ assign(e, msg); });
       sugg.appendChild(b);
     });
+  }
+  /* No face: maybe a plate. Read it and show it, ready to save
+     once he is picked below. */
+  function showPlate(){
+    sugg.innerHTML = "";
+    if (item.plateRead === undefined){
+      sugg.appendChild(el("p", "inbox-face-note", "Reading plate\u2026"));
+      item.platePending = item.platePending || readPlate(item.file).then(
+        function(list){ item.plateRead = list; item.plate = list[0] || ""; },
+        function(){ item.plateRead = null; });
+      item.platePending.then(function(){ if (document.contains(sugg)) showPlate(); });
+      return;
+    }
+    if (!item.plateRead || !item.plateRead.length){
+      sugg.appendChild(el("p", "inbox-face-note",
+        "No face or plate found \u2014 type who it is.")); return;
+    }
+    sugg.appendChild(el("p", "inbox-face-note", "Plate found \u2014 now type whose car:"));
+    var pin = el("input", "inbox-plate-input");
+    pin.value = item.plate;
+    pin.autocapitalize = "characters";
+    pin.setAttribute("aria-label", "License plate");
+    pin.addEventListener("input", function(){ item.plate = pin.value; });
+    sugg.appendChild(pin);
   }
   showSuggestions(item.faces);
   if (!item.faces){
