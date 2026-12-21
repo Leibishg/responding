@@ -8440,6 +8440,37 @@ function unlock(){
   appEl.classList.remove("hidden");
   updateWatermark(true);
   syncNow();
+  takeSharedPhotos();
+}
+/* Photos shared from the gallery (Share -> Responding) wait in the
+   service worker's cache; once logged in, they go to Add photos. */
+function takeSharedPhotos(){
+  if (!("caches" in window)) return;
+  caches.open("responding-shared-photos").then(function(cache){
+    return cache.keys().then(function(keys){
+      if (!keys.length) return;
+      return Promise.all(keys.map(function(k){
+        return cache.match(k).then(function(res){
+          if (!res) return null;
+          var name = decodeURIComponent(res.headers.get("X-File-Name") || "photo.jpg");
+          var type = res.headers.get("Content-Type") || "image/jpeg";
+          return res.blob().then(function(b){
+            cache.delete(k);
+            try { return new File([b], name, {type:type}); }
+            catch (e) { b.name = name; return b; }
+          });
+        });
+      })).then(function(files){
+        files = files.filter(Boolean);
+        if (!files.length) return;
+        addToInbox(files);
+        navigate({view:"photo-inbox"});
+      });
+    });
+  }).catch(function(){});
+  if (/[?&]shared=1/.test(location.search)){
+    try { history.replaceState(history.state, "", location.pathname); } catch (e) {}
+  }
 }
 function lock(){
   var rec = storedAccount();
