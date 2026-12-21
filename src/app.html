@@ -1585,10 +1585,13 @@ var OC = (BASE && BASE.data && BASE.data.OC) || {sections:[]};
    tied to anyone in the other lists yet: no other-unit chip lands
    in them and no one is joined to anyone by them. */
 var NYC_HATZALAH = [
+  {name:"Richmond Hatzalah", key:"richmond", prefix:"R", re:/^R\d/},
   {name:"Washington Heights Hatzalah", key:"washheights", prefix:"Y", re:/^Y\d/, short:"Wash Hts Hatzalah"},
   {name:"Flatbush Hatzalah", key:"flatbush", prefix:"F", re:/^F\d/},
   {name:"Boro Park Hatzalah", key:"boropark", prefix:"B", re:/^(?:B|BSV)\d/},
-  {name:"East Side Hatzalah", key:"eastside", prefix:"ES", re:/^ES\d/}
+  {name:"East Side Hatzalah", key:"eastside", prefix:"ES", re:/^ES\d/},
+  {name:"Crown Heights Hatzalah", key:"crownheights", prefix:"CH", re:/^(?:CH|CHS)\d/, short:"Crown Hts Hatzalah"},
+  {name:"Staten Island Hatzalah", key:"statenisland", prefix:"SI", re:/^SI(?:S)?\d/, short:"S.I. Hatzalah"}
 ];
 function nycAgency(cat){
   for (var i = 0; i < NYC_HATZALAH.length; i++)
@@ -3774,7 +3777,10 @@ var ORG_PHONES = {
   "Washington Heights Hatzalah":"212-230-1000",
   "Flatbush Hatzalah":"718-230-1000",
   "Boro Park Hatzalah":"718-230-1000",
-  "East Side Hatzalah":"212-230-1000"
+  "East Side Hatzalah":"212-230-1000",
+  "Richmond Hatzalah":"718-230-1000",
+  "Crown Heights Hatzalah":"718-230-1000",
+  "Staten Island Hatzalah":"718-230-1000"
 
 };
 var AREA_PHONES = {
@@ -4792,9 +4798,10 @@ function buildOtherRow(entry, always){
 var personsCache = null, personsCacheFor = null;
 var ORG_ORDER = {"KJ Hatzalah":0, "Catskills Hatzalah":1,
   "Williamsburg Hatzalah":2, "Williamsburg Shomrim":3,
-  "Washington Heights Hatzalah":3.2,
+  "Richmond Hatzalah":3.1, "Washington Heights Hatzalah":3.2,
   "Flatbush Hatzalah":3.3, "Boro Park Hatzalah":3.4,
-  "East Side Hatzalah":3.5,
+  "East Side Hatzalah":3.5, "Crown Heights Hatzalah":3.6,
+  "Staten Island Hatzalah":3.7,
   "KJ FD":4, "EMS":5, "FD":6, "PD":7};
 function orgRank(cat){
   return ORG_ORDER[cat] != null ? ORG_ORDER[cat] : 8;
