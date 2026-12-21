@@ -1272,6 +1272,70 @@ window.addEventListener("load", function(){
   .profile-head .profile-star{border:1px solid var(--brass-bright); font-size:12px}
   .profile-head .profile-star .star-ic{font-size:21px; line-height:1; font-weight:400}
 
+  /* ===== Big text ===== */
+  html.bigtext main, html.bigtext #tabbar{zoom:1.14}
+  /* ===== Quick dial ===== */
+  .quick-dial{margin:0 0 14px}
+  .qd-strip{display:flex; gap:10px; overflow-x:auto; padding:2px 2px 8px; scroll-snap-type:x proximity; -webkit-overflow-scrolling:touch}
+  .qd-strip::-webkit-scrollbar{display:none}
+  .qd-item{position:relative; flex:none; width:78px; scroll-snap-align:start; display:flex; flex-direction:column; align-items:center; gap:6px;
+    text-decoration:none; color:var(--ink); background:var(--card); border:1px solid var(--line); border-radius:16px; padding:10px 4px 9px;
+    box-shadow:var(--shadow); transition:transform .12s ease}
+  .qd-item:active{transform:scale(.95)}
+  .qd-logo{width:42px !important; height:42px !important; border-radius:50% !important}
+  .qd-name{font-size:11.5px; font-weight:700; text-align:center; line-height:1.15; max-width:72px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .qd-phone{position:absolute; top:6px; right:6px; width:20px; height:20px; border-radius:50%; background:#1f8a4c; color:#fff;
+    display:grid; place-items:center}
+  .qd-phone svg{width:11px; height:11px}
+  /* ===== Long-press sheet ===== */
+  .quick-back{position:fixed; inset:0; z-index:200; background:rgba(8,16,26,.45); display:flex; align-items:flex-end; justify-content:center;
+    animation:fadein .15s ease-out}
+  @keyframes fadein{from{opacity:0} to{opacity:1}}
+  .quick-sheet{width:100%; max-width:560px; background:var(--card); border-radius:22px 22px 0 0; padding:16px 14px calc(18px + env(safe-area-inset-bottom,0px));
+    animation:sheetup .2s ease-out}
+  .quick-top{display:flex; align-items:center; gap:12px; padding:0 4px 14px; border-bottom:1px solid var(--line-soft); margin-bottom:14px}
+  .quick-top .row-avatar{width:54px; height:54px}
+  .quick-who{display:flex; flex-direction:column; min-width:0}
+  .quick-who b{color:var(--navy); font-size:18px}
+  .quick-who span{font-size:16px; color:var(--ink)}
+  .quick-who small{color:var(--muted); font-size:12.5px}
+  .quick-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:10px}
+  .quick-act{display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; min-height:74px; border-radius:16px;
+    border:1px solid var(--line); background:var(--bg); color:var(--navy); font-weight:700; font-size:13px; text-decoration:none}
+  .quick-act svg{width:22px; height:22px}
+  .quick-act .star-ic{font-size:23px; line-height:1; color:var(--brass); font-weight:400}
+  .quick-act.q-call{background:#1f8a4c; color:#fff; border-color:transparent}
+  .quick-act.q-wa{background:#25a35a; color:#fff; border-color:transparent}
+  .quick-act:active{transform:scale(.96)}
+  /* ===== Dashboard ===== */
+  .stats-kpis{display:grid; grid-template-columns:repeat(2,1fr); gap:10px; margin:6px 0 14px}
+  .stats-kpi{border-radius:16px; padding:13px 14px; color:#fff; background:linear-gradient(135deg,#2a5a8f,#12365e); box-shadow:var(--shadow)}
+  .stats-kpi:nth-child(2){background:linear-gradient(135deg,#c09a4c,#8a6a24)}
+  .stats-kpi:nth-child(3){background:linear-gradient(135deg,#3d8a63,#1f5a3c)}
+  .stats-kpi:nth-child(4){background:linear-gradient(135deg,#b4463d,#7a221c)}
+  .stats-kpi b{display:block; font-size:26px; line-height:1.1}
+  .stats-kpi span{font-size:13px; opacity:.92}
+  .stats-kpi small{display:block; font-size:11.5px; opacity:.75; margin-top:2px}
+  .stats-card{background:var(--card); border:1px solid var(--line); border-radius:18px; padding:14px 12px; margin:0 0 14px; box-shadow:var(--shadow)}
+  .stats-card h3{margin:0 4px 10px; font-size:13px; letter-spacing:.6px; text-transform:uppercase; color:var(--muted)}
+  .stats-bar-row{display:flex; align-items:center; gap:10px; width:100%; border:0; background:none; padding:7px 4px; text-align:left;
+    color:var(--ink); border-radius:10px; min-height:0}
+  .stats-bar-row:active{background:var(--chip)}
+  .stats-bar-row .box-emblem{width:32px; height:32px}
+  .stats-bar-mid{flex:1; min-width:0; display:flex; flex-direction:column; gap:5px}
+  .stats-bar-label{display:flex; justify-content:space-between; gap:8px; font-size:13.5px}
+  .stats-bar-label b{white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-weight:650}
+  .stats-bar-label span{color:var(--muted); white-space:nowrap; font-variant-numeric:tabular-nums}
+  .stats-track{height:8px; border-radius:6px; background:var(--line-soft); overflow:hidden}
+  .stats-track i{display:block; height:100%; border-radius:6px; background:#7d9cc4; animation:growx .8s cubic-bezier(.2,.7,.2,1); transform-origin:left}
+  .stats-track em{display:block; height:100%; background:linear-gradient(90deg,var(--brass),var(--brass-bright)); border-radius:6px}
+  @keyframes growx{from{transform:scaleX(0)} to{transform:scaleX(1)}}
+  .stats-roles{display:grid; grid-template-columns:1fr; gap:6px}
+  .stats-role .role-badge{flex:none}
+  .stats-role{display:flex; align-items:center; gap:8px; padding:9px 10px; border-radius:12px; background:var(--bg); border:1px solid var(--line-soft); font-size:13.5px}
+  .stats-role span{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .stats-role b{color:var(--navy); font-variant-numeric:tabular-nums}
+  .stats-note{color:var(--muted); font-size:12.5px; text-align:center}
   /* ===== Bottom tab bar ===== */
   #tabbar{position:fixed; left:0; right:0; bottom:0; z-index:80; display:flex; justify-content:space-around;
     background:rgba(255,255,255,.96); border-top:1px solid var(--line);
@@ -3348,6 +3412,7 @@ function entryRow(e, q){
       ? " row-fmt-bold" : "") +
     (focused ? " row-focus" : ""));
   row.type = "button";
+  row._entry = e;
   if (focused) row.setAttribute("aria-current", "true");
   var listUnit = fmt.crossUnit ? "" : stripCrossedText(e.unit, fmt);
   var listName = stripCrossedText(e.name, fmt);
@@ -3574,7 +3639,7 @@ function renderState(state, opts){
   headerSearchRow.classList.toggle("hidden",
     state.view === "search" || state.view === "edit" ||
     state.view === "add-multi" || state.view === "photo-inbox" ||
-    state.view === "gallery" || state.view === "quiz");
+    state.view === "gallery" || state.view === "quiz" || state.view === "stats");
   /* Add lives next to the search button on the main screen only,
      where the search button shrinks to make room for it. */
   headerAdd.classList.toggle("hidden", state.view !== "home");
@@ -3587,7 +3652,7 @@ function renderState(state, opts){
   viewEdit.classList.toggle("hidden",
     state.view !== "edit" && state.view !== "add-multi" &&
     state.view !== "photo-inbox" && state.view !== "gallery" &&
-    state.view !== "quiz");
+    state.view !== "quiz" && state.view !== "stats");
   if (state.view === "home") renderHome();
   else if (state.view === "box") renderBox(state.box);
   else if (state.view === "area") renderArea(state.cat, state.group);
@@ -3598,6 +3663,7 @@ function renderState(state, opts){
   else if (state.view === "photo-inbox") renderPhotoInbox();
   else if (state.view === "gallery") renderGallery();
   else if (state.view === "quiz") renderQuiz();
+  else if (state.view === "stats") renderStats();
   updateTabbar(state);
   var shown = document.querySelector("main > section:not(.hidden), main > div[id^=view-]:not(.hidden)");
   if (shown && !opts.noAnim){
@@ -3906,6 +3972,33 @@ function fillPhotoMeters(){
     });
   });
 }
+/* One tap to call each agency's dispatch, right on the home screen. */
+function quickDial(){
+  var list = departments.filter(function(d){ return ORG_PHONES[d]; });
+  if (!list.length) return null;
+  var wrap = el("section", "quick-dial");
+  var head = el("div", "recent-head");
+  head.appendChild(el("h3", null, "\ud83d\udcde Quick dial"));
+  wrap.appendChild(head);
+  var strip = el("div", "qd-strip");
+  var SHORT = {"Williamsburg Hatzalah":"W'burg", "Williamsburg Shomrim":"Shomrim", "Catskills Hatzalah":"Catskills",
+    "KJ Hatzalah":"KJ Hatz.", "KJ FD":"KJ FD"};
+  NYC_HATZALAH.forEach(function(a){ if (a.short) SHORT[a.name] = a.short.replace(/ Hatzalah$/, ""); });
+  list.forEach(function(d){
+    var a = el("a", "qd-item");
+    a.href = telLink(ORG_PHONES[d]);
+    a.setAttribute("aria-label", "Call " + d + " " + ORG_PHONES[d]);
+    var em = el("span", "qd-logo box-emblem emblem-" + deptEmblem(d));
+    em.appendChild(logoImg(deptEmblem(d)));
+    a.appendChild(em);
+    a.appendChild(el("span", "qd-name", SHORT[d] || d.replace(/ Hatzalah$/, "")));
+    var ring = el("span", "qd-phone"); ring.innerHTML = CALL_SVG;
+    a.appendChild(ring);
+    strip.appendChild(a);
+  });
+  wrap.appendChild(strip);
+  return wrap;
+}
 function homeHello(){
   var rec = storedAccount();
   var first = rec && rec.name ? String(rec.name).trim().split(/\s+/)[0] : "";
@@ -4015,6 +4108,8 @@ function renderHome(){
   var grid = el("div", "boxes");
   var hello = homeHello();
   if (hello) viewHome.insertBefore(hello, viewHome.firstChild);
+  var qd = quickDial();
+  if (qd) viewHome.insertBefore(qd, hello ? hello.nextSibling : viewHome.firstChild);
   var SECTIONS = [
     {title:"Kiryas Joel", color:"#12365e", test:function(d){ return /^KJ /.test(d); }},
     {title:"Catskills", color:"#2e7d4f", test:function(d){ return /Catskills/.test(d); }},
@@ -9695,6 +9790,10 @@ document.getElementById("lock-btn").addEventListener("click", lock);
       function(){ navigate({view:"photo-inbox"}); });
     item("Who\u2019s this?", "Face quiz: learn the members",
       function(){ navigate({view:"quiz"}); });
+    item("Dashboard", "Numbers, roles and photos, by agency",
+      function(){ navigate({view:"stats"}); });
+    item(bigText() ? "Normal text" : "Big text",
+      bigText() ? "Back to the normal size" : "Larger letters, easier to read", toggleBigText);
     item(nightMode() ? "Day mode" : "Night mode",
       nightMode() ? "Light colors" : "Dark colors for night calls", toggleNight);
     item("Save the App",
@@ -9713,6 +9812,185 @@ document.getElementById("lock-btn").addEventListener("click", lock);
     if (ev.key === "Escape") closeMenu();
   });
 })();
+/* ---------- Big text ---------- */
+var BIG_KEY = "responding-big-v1";
+function bigText(){ try { return localStorage.getItem(BIG_KEY) === "1"; } catch (e) { return false; } }
+function applyBigText(){ document.documentElement.classList.toggle("bigtext", bigText()); }
+function toggleBigText(){
+  try { localStorage.setItem(BIG_KEY, bigText() ? "0" : "1"); } catch (e) {}
+  applyBigText();
+}
+applyBigText();
+
+/* ---------- Long-press a member: quick actions ---------- */
+(function(){
+  var timer = null, sx = 0, sy = 0, fired = false;
+  document.addEventListener("pointerdown", function(ev){
+    var row = ev.target.closest && ev.target.closest(".row");
+    if (!row || !row._entry || ev.button > 0) return;
+    fired = false; sx = ev.clientX; sy = ev.clientY;
+    clearTimeout(timer);
+    timer = setTimeout(function(){
+      fired = true;
+      if (navigator.vibrate) try { navigator.vibrate(15); } catch (e) {}
+      openQuickSheet(row._entry);
+    }, 480);
+  });
+  function cancel(){ clearTimeout(timer); }
+  document.addEventListener("pointermove", function(ev){
+    if (Math.abs(ev.clientX - sx) > 10 || Math.abs(ev.clientY - sy) > 10) cancel();
+  });
+  document.addEventListener("pointerup", cancel);
+  document.addEventListener("pointercancel", cancel);
+  document.addEventListener("scroll", cancel, true);
+  document.addEventListener("click", function(ev){
+    if (fired && ev.target.closest && ev.target.closest(".row")){
+      ev.preventDefault(); ev.stopPropagation(); fired = false;
+    }
+  }, true);
+  document.addEventListener("contextmenu", function(ev){
+    if (ev.target.closest && ev.target.closest(".row")) ev.preventDefault();
+  });
+})();
+function openQuickSheet(entry){
+  var old = document.querySelector(".quick-back"); if (old) old.remove();
+  var back = el("div", "quick-back");
+  var sheet = el("div", "quick-sheet");
+  sheet.setAttribute("role", "dialog");
+  var top = el("div", "quick-top");
+  top.appendChild(rowAvatar(entry));
+  var t = el("div", "quick-who");
+  t.appendChild(el("b", null, personUnitLabel(entry) || entry.unit || ""));
+  var nm = el("span", null, cleanMemberName(entry) || ""); nm.setAttribute("dir", "auto");
+  t.appendChild(nm);
+  t.appendChild(el("small", null, entry.cat || ""));
+  top.appendChild(t);
+  sheet.appendChild(top);
+  var grid = el("div", "quick-grid");
+  function act(cls, svg, label, href, fn){
+    var a = el(href ? "a" : "button", "quick-act " + cls);
+    if (href){ a.href = href; if (/^https/.test(href)){ a.target = "_blank"; a.rel = "noopener"; } }
+    else a.type = "button";
+    a.innerHTML = svg; a.appendChild(el("span", null, label));
+    a.addEventListener("click", function(){ if (fn) fn(); setTimeout(close, 50); });
+    grid.appendChild(a);
+  }
+  var ph = personPhone(entry);
+  if (ph.any) act("q-call", CALL_SVG, "Call", telLink(ph.any));
+  if (ph.cell) act("q-wa", WA_SVG, "WhatsApp", waLink(ph.cell));
+  if (ph.cell) act("q-sms", '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4V5Z"/></svg>', "Text", "sms:" + ph.cell.replace(/[^\d+]/g, ""));
+  var fav = isFav(entry);
+  act("q-fav", '<b class="star-ic">' + (fav ? "\u2605" : "\u2606") + '</b>', fav ? "Unfavorite" : "Favorite", null,
+    function(){ toggleFav(entry); if (navState.view === "home") renderHome(); });
+  act("q-open", '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8.5" r="3.6"/><path d="M5 20c1-3.8 3.7-5.6 7-5.6s6 1.8 7 5.6"/></svg>', "Profile", null,
+    function(){ openEdit(entry); });
+  act("q-vcard", '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="8.5" r="3.5"/><path d="M3.5 20c.8-3.6 3.4-5.4 6.5-5.4 1.3 0 2.5.3 3.5.9M18 14v6M15 17h6"/></svg>', "Contact", null,
+    function(){ saveVCard(entry, entry.member ? entry.cat : catDisplay(entry.cat)); });
+  sheet.appendChild(grid);
+  back.appendChild(sheet);
+  function close(){ back.remove(); }
+  back.addEventListener("click", function(ev){ if (ev.target === back) close(); });
+  document.body.appendChild(back);
+}
+
+/* ---------- Dashboard ---------- */
+function renderStats(){
+  viewEdit.innerHTML = "";
+  viewEdit.appendChild(backButton("Back"));
+  viewEdit.appendChild(el("h2", "box-title", "Dashboard"));
+  viewEdit.appendChild(el("p", "box-sub", "Everything in the app, at a glance."));
+  var host = el("div", "stats");
+  viewEdit.appendChild(host);
+  photosByKey().then(function(byKey){
+    var has = {};
+    Object.keys(byKey).forEach(function(k){ if ((byKey[k] || []).length && k !== UNSORTED_KEY) has[k] = 1; });
+    var persons = [];
+    try { persons = buildPersons(); } catch (e) {}
+    persons.forEach(function(p){
+      if (p.entries.some(function(e){ return has[e.key]; })) p.entries.forEach(function(e){ has[e.key] = 1; });
+    });
+    var withPhoto = persons.filter(function(p){ return p.entries.some(function(e){ return has[e.key]; }); }).length;
+    var multi = persons.filter(function(p){
+      var cats = {}; p.entries.forEach(function(e){ cats[e.cat] = 1; }); return Object.keys(cats).length > 1;
+    }).length;
+    var nPhotos = 0; Object.keys(byKey).forEach(function(k){ nPhotos += byKey[k].length; });
+    var kpis = el("div", "stats-kpis");
+    function kpi(n, label, sub){
+      var d = el("div", "stats-kpi");
+      d.appendChild(el("b", null, n)); d.appendChild(el("span", null, label));
+      if (sub) d.appendChild(el("small", null, sub));
+      kpis.appendChild(d);
+    }
+    var pct = persons.length ? Math.round(withPhoto * 100 / persons.length) : 0;
+    kpi(persons.length.toLocaleString("en-US"), "people");
+    kpi(pct + "%", "have a photo", withPhoto + " of " + persons.length);
+    kpi(nPhotos.toLocaleString("en-US"), "photos");
+    kpi(multi.toLocaleString("en-US"), "in 2+ agencies");
+    host.appendChild(kpis);
+
+    /* members by agency, with photo coverage */
+    var card = el("section", "stats-card");
+    card.appendChild(el("h3", null, "Members by agency"));
+    var rows = departments.map(function(d){
+      var tot = 0, got = 0;
+      allEntries.forEach(function(e){
+        if (e.divider || e.cat !== d || e.vacant) return;
+        tot++; if (has[e.key]) got++;
+      });
+      return {d:d, tot:tot, got:got};
+    }).filter(function(r){ return r.tot; }).sort(function(a, b){ return b.tot - a.tot; });
+    var max = rows.length ? rows[0].tot : 1;
+    rows.forEach(function(r){
+      var line = el("button", "stats-bar-row");
+      line.type = "button";
+      line.addEventListener("click", function(){ navigate({view:"box", box:{kind:"dept", name:r.d}}); });
+      var em = el("span", "box-emblem emblem-" + deptEmblem(r.d));
+      em.appendChild(logoImg(deptEmblem(r.d)));
+      line.appendChild(em);
+      var mid = el("span", "stats-bar-mid");
+      var lab = el("span", "stats-bar-label");
+      lab.appendChild(el("b", null, r.d));
+      lab.appendChild(el("span", null, r.tot + (r.got ? " \u00b7 \ud83d\udcf7 " + Math.round(r.got * 100 / r.tot) + "%" : "")));
+      mid.appendChild(lab);
+      var track = el("span", "stats-track");
+      var fill = el("i"); fill.style.width = Math.max(2, r.tot * 100 / max) + "%";
+      var ph = el("em"); ph.style.width = (r.got * 100 / r.tot) + "%";
+      fill.appendChild(ph);
+      track.appendChild(fill);
+      mid.appendChild(track);
+      line.appendChild(mid);
+      card.appendChild(line);
+    });
+    host.appendChild(card);
+
+    /* roles */
+    var rc = {}, rdef = {};
+    allEntries.forEach(function(e){
+      if (e.divider || !e.member) return;
+      memberRoles(e).forEach(function(r){
+        if (!r.letter) return;
+        var k = r.label; rc[k] = (rc[k] || 0) + 1; rdef[k] = r;
+      });
+    });
+    var keys = Object.keys(rc).sort(function(a, b){ return rc[b] - rc[a]; });
+    if (keys.length){
+      var rcard = el("section", "stats-card");
+      rcard.appendChild(el("h3", null, "Roles"));
+      var g = el("div", "stats-roles");
+      keys.forEach(function(k){
+        var c = el("div", "stats-role");
+        c.appendChild(roleBadge(rdef[k]));
+        c.appendChild(el("span", null, k));
+        c.appendChild(el("b", null, String(rc[k])));
+        g.appendChild(c);
+      });
+      rcard.appendChild(g);
+      host.appendChild(rcard);
+    }
+    var note = el("p", "stats-note", "Gold = members with a photo. Tap an agency to open it.");
+    host.appendChild(note);
+  });
+}
 /* ---------- bottom tab bar ---------- */
 (function(){
   var bar = document.getElementById("tabbar");
@@ -10087,7 +10365,7 @@ function refreshAfterSync(){
   if (document.querySelector(".profile-sheet-overlay, .crop-overlay, " +
       ".camera-overlay, .details-pop-back, #photo-viewer:not(.hidden)")) return;
   if (navState.view === "photo-inbox" || navState.view === "gallery" ||
-      navState.view === "quiz") return;
+      navState.view === "quiz" || navState.view === "stats") return;
   renderState(navState, {scroll: window.scrollY || 0});
 }
 document.addEventListener("visibilitychange", function(){
