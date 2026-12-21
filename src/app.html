@@ -1116,7 +1116,9 @@ window.addEventListener("load", function(){
   .crop-title{color:#e9e3d3; font-weight:700; font-size:15px; margin:0}
   .crop-frame{position:relative; width:min(86vw, 360px); aspect-ratio:1; overflow:hidden;
     touch-action:none; background:#000; border-radius:4px}
-  .crop-frame img{position:absolute; left:0; top:0; max-width:none; user-select:none;
+  .crop-loading{position:absolute; inset:0; margin:0; display:flex; align-items:center;
+    justify-content:center; color:#e9e3d3; font-size:14px}
+  .crop-frame img, .crop-frame canvas{position:absolute; left:0; top:0; max-width:none; user-select:none;
     -webkit-user-select:none; pointer-events:none; transform-origin:0 0}
   .crop-ring{position:absolute; inset:0; pointer-events:none; border-radius:50%;
     box-shadow:0 0 0 9999px rgba(12,24,38,.55); border:2px solid rgba(255,255,255,.85)}
@@ -6001,7 +6003,10 @@ function openCropper(file){
     var use = el("button", "crop-use", "Use photo");
     use.type = "button";
     btns.appendChild(cancel); btns.appendChild(use);
-    frame.appendChild(img);
+    /* What is shown and cropped: the photo, shrunk first when big. */
+    var pic = img;
+    var loading = el("p", "crop-loading", "Loading photo\u2026");
+    frame.appendChild(loading);
     frame.appendChild(ring);
     overlay.appendChild(title);
     overlay.appendChild(hint);
@@ -6014,9 +6019,9 @@ function openCropper(file){
       ty = Math.min(0, Math.max(V - h * s, ty));
     }
     function draw(){
-      img.style.width = (w * s) + "px";
-      img.style.height = (h * s) + "px";
-      img.style.transform = "translate(" + tx + "px," + ty + "px)";
+      pic.style.width = (w * s) + "px";
+      pic.style.height = (h * s) + "px";
+      pic.style.transform = "translate(" + tx + "px," + ty + "px)";
     }
     function zoomTo(next, fx, fy){
       next = Math.min(base * 5, Math.max(base, next));
@@ -6026,23 +6031,41 @@ function openCropper(file){
       clamp(); draw();
       zoom.value = String(s / base);
     }
+    var ready = false;
     function finish(result){
       URL.revokeObjectURL(url);
       overlay.remove();
       resolve(result);
     }
+    /* Show the screen at once, so a big photo never looks frozen. */
+    document.body.appendChild(overlay);
     img.onload = function(){
-      document.body.appendChild(overlay);
-      V = frame.clientWidth;
       w = img.naturalWidth; h = img.naturalHeight;
+      var MAX = 2048, big = Math.max(w, h);
+      if (big > MAX){
+        try {
+          var c = document.createElement("canvas");
+          c.width = Math.round(w * MAX / big);
+          c.height = Math.round(h * MAX / big);
+          c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+          pic = c; w = c.width; h = c.height;
+          img.removeAttribute("src");
+          URL.revokeObjectURL(url);
+        } catch (e) { pic = img; }
+      }
+      loading.remove();
+      frame.insertBefore(pic, ring);
+      V = frame.clientWidth;
       base = s = V / Math.min(w, h);
       tx = (V - w * s) / 2; ty = (V - h * s) / 2;
       draw();
+      ready = true;
     };
     /* A photo this phone cannot open (some HEIC pictures):
        say so instead of saving it uncropped. */
     img.onerror = function(){
       URL.revokeObjectURL(url);
+      overlay.remove();
       window.alert("This photo can\u2019t be opened for cropping on this " +
         "phone. Try another photo, or take a screenshot of it and pick that.");
       resolve(null);
@@ -6117,7 +6140,7 @@ function openCropper(file){
     var done = false;
     onTap(cancel, function(){ if (done) return; done = true; finish(null); });
     onTap(use, function(){
-      if (done) return;
+      if (done || !ready) return;
       done = true;
       var out = 800;
       var canvas = document.createElement("canvas");
@@ -6125,7 +6148,7 @@ function openCropper(file){
       var ctx = canvas.getContext("2d");
       ctx.fillStyle = "#fff";
       ctx.fillRect(0, 0, out, out);
-      ctx.drawImage(img, -tx / s, -ty / s, V / s, V / s, 0, 0, out, out);
+      ctx.drawImage(pic, -tx / s, -ty / s, V / s, V / s, 0, 0, out, out);
       if (!canvas.toBlob){ finish(file); return; }
       canvas.toBlob(function(blob){
         if (!blob){ finish(file); return; }
