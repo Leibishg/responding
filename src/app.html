@@ -1260,6 +1260,20 @@ window.addEventListener("load", function(){
   .qd-phone{position:absolute; right:-5px; bottom:-3px; width:23px; height:23px; border-radius:50%; background:#1f8a4c; color:#fff;
     border:2px solid #12365e; display:grid; place-items:center}
   .qd-phone svg{width:12px; height:12px}
+  .qd-tabs{display:flex; gap:6px; padding:0 14px; margin:0 0 10px}
+  .qd-tab{flex:1; min-height:36px; padding:0 6px; border:1px solid rgba(255,255,255,.28); border-radius:18px;
+    background:transparent; color:#fff; font-size:13.5px; font-weight:650}
+  .qd-tab[aria-pressed="true"]{background:#fff; color:#12365e; border-color:#fff}
+  .qd-tab:focus-visible, .qd-area:focus-visible{outline:2px solid var(--brass-bright); outline-offset:-2px}
+  .qd-areas{display:grid; grid-auto-flow:column; grid-template-rows:repeat(3,44px); grid-auto-columns:minmax(150px,max-content);
+    gap:6px; overflow-x:auto; padding:0 14px; scrollbar-width:none; -webkit-overflow-scrolling:touch}
+  .qd-areas::-webkit-scrollbar{display:none}
+  .qd-area{display:flex; align-items:center; gap:8px; padding:0 12px 0 8px; border-radius:12px; background:rgba(255,255,255,.13);
+    color:#fff; text-decoration:none; font-size:14px; font-weight:600; white-space:nowrap}
+  .qd-area:active{background:rgba(255,255,255,.26)}
+  .qd-area-call{flex:none; width:28px; height:28px; border-radius:50%; background:#1f8a4c; display:grid; place-items:center}
+  .qd-area-call svg{width:14px; height:14px}
+  .qd-note{margin:8px 16px 0; font-size:12px; color:#c9d6e6}
   /* ===== Long-press sheet ===== */
   .quick-back{position:fixed; inset:0; z-index:200; background:rgba(8,16,26,.45); display:flex; align-items:flex-end; justify-content:center;
     animation:fadein .15s ease-out}
@@ -3940,7 +3954,26 @@ setInterval(function(){ /* re-fit once the home screen is actually showing */
   for (var i = 0; i < ns.length; i++)
     if (ns[i].clientWidth && ns[i].scrollWidth > ns[i].clientWidth + 0.5){ fitBoxNames(); return; }
 }, 700);
-/* One tap to call each agency's dispatch, right on the home screen. */
+/* One tap to call, right on the home screen: the agencies' dispatch
+   first, then every police, fire and EMS department with a number. */
+var quickDialTab = "main";
+var QUICK_TABS = [["main","Main"], ["PD","Police"], ["FD","Fire"], ["EMS","EMS"]];
+function quickDialAreas(cat){
+  var strip = el("div", "qd-areas");
+  Object.keys(AREA_PHONES[cat]).map(function(g){
+    return {name: cat === "EMS" && g === "EMS" ? "County EMS" : groupDisplay(cat, g),
+      phone: AREA_PHONES[cat][g]};
+  }).sort(function(a, b){ return a.name.localeCompare(b.name); }).forEach(function(d){
+    var a = el("a", "qd-area");
+    a.href = telLink(d.phone);
+    a.setAttribute("aria-label", "Call " + d.name + " " + d.phone);
+    var ic = el("span", "qd-area-call"); ic.innerHTML = CALL_SVG;
+    a.appendChild(ic);
+    a.appendChild(el("span", "qd-area-name", d.name));
+    strip.appendChild(a);
+  });
+  return strip;
+}
 function quickDial(){
   var list = departments.filter(function(d){ return ORG_PHONES[d]; });
   if (!list.length) return null;
@@ -3949,6 +3982,25 @@ function quickDial(){
   head.appendChild(el("h3", null, "Quick dial"));
   head.appendChild(el("span", null, homeDate()));
   wrap.appendChild(head);
+  var tabs = el("div", "qd-tabs");
+  QUICK_TABS.forEach(function(t){
+    var b = el("button", "qd-tab", t[1]);
+    b.type = "button";
+    b.setAttribute("aria-pressed", String(quickDialTab === t[0]));
+    b.addEventListener("click", function(){
+      quickDialTab = t[0];
+      var next = quickDial();
+      wrap.parentNode.replaceChild(next, wrap);
+      next.querySelector('.qd-tab[aria-pressed="true"]').focus({preventScroll:true});
+    });
+    tabs.appendChild(b);
+  });
+  wrap.appendChild(tabs);
+  if (quickDialTab !== "main"){
+    wrap.appendChild(quickDialAreas(quickDialTab));
+    wrap.appendChild(el("p", "qd-note", "Mostly station and office numbers. Emergency: 911"));
+    return wrap;
+  }
   var strip = el("div", "qd-strip");
   var SHORT = {"Williamsburg Hatzalah":"W'burg", "Williamsburg Shomrim":"Shomrim", "Catskills Hatzalah":"Catskills",
     "KJ Hatzalah":"KJ Hatz.", "KJ FD":"KJ FD"};
