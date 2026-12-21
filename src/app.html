@@ -1114,6 +1114,19 @@ window.addEventListener("load", function(){
   .inbox-btn:disabled{opacity:.6}
   .inbox-light{background:#fff; color:var(--ink); border-color:var(--line)}
   .inbox-skip{margin-top:8px}
+  .org-actions-one{grid-template-columns:1fr}
+  .search-picks{margin:10px 0 12px}
+  .search-picks-head{display:flex; align-items:center; justify-content:space-between; gap:8px;
+    font-size:12.5px; color:var(--muted); font-weight:650; margin-bottom:6px}
+  .search-picks-clear{border:0; background:none; color:var(--navy); font:inherit; font-weight:700;
+    text-decoration:underline; cursor:pointer; padding:0}
+  .search-chips{display:flex; flex-wrap:wrap; gap:6px; max-height:132px; overflow-y:auto;
+    padding:2px; border-radius:8px}
+  .search-chip{border:1px solid var(--line); background:#fff; color:var(--ink); border-radius:999px;
+    padding:4px 10px; font:inherit; font-size:12.5px; font-weight:650; cursor:pointer}
+  .search-chip small{color:var(--ocfd); font-weight:750}
+  .search-chip.on{background:var(--navy); border-color:var(--navy); color:#fff}
+  .search-chip.on small{color:var(--brass-bright)}
   .picker-top{display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:10px}
   .picker-top .change-towns-btn{margin:0}
   .town-card{position:relative; margin-bottom:10px}
@@ -3908,267 +3921,64 @@ function renderTownPicker(cat){
   var panel = el("div", "org-panel");
   viewBox.appendChild(panel);
   panel.appendChild(boxHead(catEmblem(cat), null, catDisplay(cat),
-    countText(catCount(cat), "entry", "entries") + " · " +
+    countText(catCount(cat), "entry", "entries") + " \u00b7 " +
     countText(secs.length, noun, nouns)));
-
-  /* This search stays inside this box only: in Orange County FD it
-     never brings up Police or EMS. The header's "Search everything"
-     is the one that searches every box. Area, department number,
-     truck/unit number, item, name and radio ID all match, because
-     entryHay carries the area and department number on every entry. */
-  var wrap = el("div", "search-wrap");
-  wrap.innerHTML = SEARCH_SVG;
-  var input = el("input");
-  input.type = "text";
-  input.setAttribute("inputmode", "search");
-  input.setAttribute("aria-label", "Search in " + catDisplay(cat) +
-    " only, by area, " + (cat === "FD" ? "department or truck number" : "unit number") +
-    ", name, or radio ID");
-  input.placeholder = "Search in " + catDisplay(cat);
-  input.autocomplete = "off";
-  input.setAttribute("autocapitalize", "off");
-  input.spellcheck = false;
-  input.value = st.q;
-  var clear = el("button", "clear-btn" + (input.value ? "" : " hidden"), "×");
-  clear.type = "button";
-  clear.setAttribute("aria-label", "Clear search");
-  wrap.appendChild(input);
-  wrap.appendChild(clear);
-  panel.appendChild(wrap);
-  panel.appendChild(el("p", "picker-help picker-scope",
-    catDisplay(cat) + " only — search by area, " +
-    (cat === "FD" ? "Dept #, truck #, item, " : "unit #, ") +
-    "name, or radio ID."));
+  /* Search is its own screen: pick the departments to search in,
+     then type; only those come up. */
+  var actions = el("div", "org-actions org-actions-one");
+  actions.appendChild(searchButton("Search in " + catDisplay(cat),
+    {kind:"box", box:{kind:"oc", cat:cat, name:catDisplay(cat)}}, "Search"));
+  panel.appendChild(actions);
 
   var host = el("div");
   viewBox.appendChild(host);
 
-  function selectedSecs(){
-    return secs.filter(function(sec){ return st.selected[sec.group]; });
-  }
-  function allSelected(){
-    return secs.length > 0 && selectedSecs().length === secs.length;
-  }
-
-  function showPicker(){
-    st.results = false;
+  /* All: every department's list, one after the other. */
+  function showAll(){
+    st.all = true;
     host.innerHTML = "";
-    var pickedNow = selectedSecs();
-    host.appendChild(el("p", "picker-help", st.adding && pickedNow.length
-      ? "Tap another " + noun + " to add it."
-      : "Tap a " + noun + " to open it. You can add more to see them together."));
+    var back = el("button", "change-towns-btn", "\u2039 All " + nouns);
+    back.type = "button";
+    back.addEventListener("click", function(){ showGrid(); window.scrollTo(0, 0); });
+    host.appendChild(back);
+    secs.forEach(function(sec){
+      var entries = sec.entries.filter(function(e){ return !e.divider; });
+      if (!entries.length) return;
+      host.appendChild(groupHead(sec, false));
+      host.appendChild(rowsCard(entries, ""));
+    });
+  }
+  /* The boxes: tapping one opens that department's own page. */
+  function showGrid(){
+    st.all = false;
+    host.innerHTML = "";
+    host.appendChild(el("p", "picker-help",
+      "Tap a " + noun + " to open it, or All to see every list."));
     var grid = el("div", "town-grid");
-
-    var allBtn = el("button", "town-box all-box" + (allSelected() ? " selected" : ""));
+    var allBtn = el("button", "town-box all-box");
     allBtn.type = "button";
-    allBtn.setAttribute("aria-pressed", allSelected() ? "true" : "false");
     allBtn.setAttribute("aria-label", "All " + nouns);
-    var allCheck = el("span", "town-check", allSelected() ? "✓" : "");
-    allCheck.setAttribute("aria-hidden", "true");
-    allBtn.appendChild(allCheck);
     allBtn.appendChild(el("span", "town-name", "All"));
     allBtn.appendChild(el("span", "town-count",
       countText(catCount(cat), "entry", "entries")));
-    allBtn.addEventListener("click", function(){
-      var turnOn = !allSelected();
-      st.selected = {};
-      if (turnOn){
-        secs.forEach(function(sec){ st.selected[sec.group] = true; });
-        st.adding = false;
-        showResults(); window.scrollTo(0, 0);
-      } else showPicker();
-    });
+    allBtn.addEventListener("click", function(){ showAll(); window.scrollTo(0, 0); });
     grid.appendChild(allBtn);
-
     secs.forEach(function(sec){
-      var on = !!st.selected[sec.group];
-      var b = el("button", "town-box" + (on ? " selected" : ""));
+      var b = el("button", "town-box");
       b.type = "button";
-      b.setAttribute("aria-pressed", on ? "true" : "false");
-      b.setAttribute("aria-label", groupTitle(sec.cat, sec.group));
-      var check = el("span", "town-check", on ? "✓" : "");
-      check.setAttribute("aria-hidden", "true");
-      b.appendChild(check);
-      b.appendChild(el("span", "town-name",
-        groupDisplay(sec.cat, sec.group)));
+      b.setAttribute("aria-label", "Open " + groupTitle(sec.cat, sec.group));
+      b.appendChild(el("span", "town-name", groupDisplay(sec.cat, sec.group)));
       var dept = deptLabel(sec.cat, sec.group);
       if (dept) b.appendChild(el("span", "town-dept", dept));
       b.appendChild(el("span", "town-count", String(countEntries(sec))));
       b.addEventListener("click", function(){
-        /* Tapping opens it (with any already picked); tapping a
-           picked one here takes it off. */
-        if (st.selected[sec.group]){ delete st.selected[sec.group]; showPicker(); return; }
-        if (allSelected()) st.selected = {};
-        st.selected[sec.group] = true;
-        st.adding = false;
-        showResults(); window.scrollTo(0, 0);
+        navigate({view:"area", cat:sec.cat, group:sec.group});
       });
       grid.appendChild(b);
     });
     host.appendChild(grid);
-
-    var hint = el("p", "picker-hint");
-    hint.setAttribute("role", "alert");
-    host.appendChild(hint);
-
-    var picked = selectedSecs();
-    if (!picked.length) return;
-    var bar = el("div", "picker-bar");
-    var status = allSelected() ? "All " + nouns + " picked"
-      : picked.length ? picked.map(function(sec){
-          return groupTitle(sec.cat, sec.group);
-        }).join(", ")
-      : "No " + noun + " picked";
-    bar.appendChild(el("span", "picker-status", status));
-    var searchBtn = el("button", "picker-search-btn", "Open");
-    searchBtn.type = "button";
-    searchBtn.addEventListener("click", function(){
-      st.q = input.value;
-      if (!selectedSecs().length && !st.q.trim()){
-        hint.textContent = "Pick a " + noun + " first, or tap All.";
-        window.scrollTo(0, 0);
-        return;
-      }
-      showResults();
-      window.scrollTo(0, 0);
-    });
-    bar.appendChild(searchBtn);
-    host.appendChild(bar);
   }
-
-  function showResults(){
-    st.results = true;
-    st.q = input.value;
-    var q = st.q.trim();
-    var picked = selectedSecs();
-    var useSecs = picked.length ? picked : secs; /* name/number search: whole box */
-    host.innerHTML = "";
-
-    var top = el("div", "picker-top");
-    var change = el("button", "change-towns-btn", "\u2039 All " + nouns);
-    change.type = "button";
-    change.addEventListener("click", function(){
-      st.selected = {}; st.adding = false;
-      showPicker();
-      window.scrollTo(0, 0);
-    });
-    top.appendChild(change);
-    if (picked.length && !allSelected()){
-      var more = el("button", "change-towns-btn add-town-btn", "+ Add " + noun);
-      more.type = "button";
-      more.addEventListener("click", function(){
-        st.adding = true;
-        showPicker();
-        window.scrollTo(0, 0);
-      });
-      top.appendChild(more);
-    }
-    host.appendChild(top);
-
-    /* Each picked department's own card on top: name, Dept #,
-       count and its phone number (tap to call); lists below. */
-    if (picked.length && !allSelected()){
-      picked.forEach(function(sec){
-        var card = el("div", "org-panel town-card");
-        var dl = deptLabel(sec.cat, sec.group);
-        card.appendChild(boxHead(catEmblem(cat), null,
-          groupDisplay(sec.cat, sec.group),
-          (dl ? dl + " \u00b7 " : "") + countText(countEntries(sec), "entry", "entries"),
-          areaPhone(sec.cat, sec.group)));
-        if (!areaPhone(sec.cat, sec.group))
-          card.appendChild(el("p", "town-card-nophone", "No phone number yet"));
-        if (picked.length > 1){
-          var off = el("button", "town-card-remove", "\u00d7");
-          off.type = "button";
-          off.setAttribute("aria-label", "Remove " + groupTitle(sec.cat, sec.group));
-          off.addEventListener("click", function(){
-            delete st.selected[sec.group];
-            showResults();
-          });
-          card.appendChild(off);
-          card.classList.add("has-remove");
-        }
-        host.appendChild(card);
-      });
-    }
-
-    /* Searching by area brings the area itself up first — in FD,
-       "Blooming Grove" brings South Blooming Grove (Dept 58) and
-       the Village of South Blooming Grove (Dept 60), FD only. */
-    var areas = q ? useSecs.filter(function(sec){
-      return matches([sec.group, groupDisplay(sec.cat, sec.group),
-        deptSearch(sec.cat, sec.group)], q);
-    }) : [];
-    if (areas.length){
-      host.appendChild(el("h3", "list-head",
-        cat === "FD" ? "Departments" : "Towns"));
-      var areaList = el("div", "area-list");
-      areas.forEach(function(sec){ areaList.appendChild(areaRow(sec, false)); });
-      host.appendChild(areaList);
-    }
-
-    var total = 0, shown = [];
-    useSecs.forEach(function(sec){
-      var entries = sec.entries.filter(function(e){
-        return !e.divider && matches(entryHay(e), q);
-      });
-      if (entries.length){ shown.push({sec:sec, entries:entries}); total += entries.length; }
-    });
-    var where = allSelected() || !picked.length
-      ? catDisplay(cat) + " only"
-      : picked.map(function(sec){
-          return groupTitle(sec.cat, sec.group);
-        }).join(", ") + " · " + catDisplay(cat) + " only";
-    var count = el("p", "results-count");
-    var strong = el("strong", null, String(total));
-    count.appendChild(strong);
-    count.appendChild(document.createTextNode(
-      (total === 1 ? " entry" : " entries") + " · " + where +
-      (q ? " · “" + q + "”" : "")));
-    host.appendChild(count);
-
-    if (!total){
-      if (!areas.length)
-        host.appendChild(el("div", "empty", q
-          ? "Nothing matches “" + q + "” in " + where + "."
-          : "No entries in " + where + "."));
-      return;
-    }
-    shown.forEach(function(item){
-      host.appendChild(groupHead(item.sec, false));
-      host.appendChild(rowsCard(item.entries, q));
-    });
-  }
-
-  /* Typing searches live, inside this box only — no need to press
-     the bottom Search button (that button is for the picked
-     towns/departments). Clearing the text goes back to the picker,
-     unless towns/departments are picked, whose entries stay up. */
-  input.addEventListener("input", function(){
-    st.q = input.value;
-    clear.classList.toggle("hidden", !input.value);
-    if (input.value.trim()) showResults();
-    else if (st.results && selectedSecs().length) showResults();
-    else if (st.results) showPicker();
-  });
-  input.addEventListener("keydown", function(ev){
-    if (ev.key === "Enter"){
-      ev.preventDefault();
-      st.q = input.value;
-      if (selectedSecs().length || st.q.trim()){ showResults(); window.scrollTo(0, 0); }
-    }
-  });
-  clear.addEventListener("click", function(){
-    input.value = "";
-    st.q = "";
-    clear.classList.add("hidden");
-    if (st.results && selectedSecs().length) showResults();
-    else if (st.results) showPicker();
-    input.focus();
-  });
-
-  if (st.results || st.q.trim()) showResults();
-  else showPicker();
+  if (st.all) showAll(); else showGrid();
 }
 
 /* ----- one area (or a member box opened as an area) ----- */
@@ -4249,7 +4059,10 @@ function renderSearch(state, focus){
      inside a box or area stays in that box or area only. */
   viewSearch.appendChild(el("p", "search-help", scope.kind === "all"
     ? "Everything — pick an area, or type an area, truck/unit number, item, name, or radio ID."
-    : scopeTitle(scope) + " only — " + (canPickArea
+    : scopeTitle(scope) + " only — " + (scope.kind === "box" && scope.box.kind === "oc"
+      ? "pick " + (scope.box.cat === "FD" ? "departments" : "towns") +
+        " below, then type a truck/unit number, item, name, or radio ID."
+      : canPickArea
       ? "pick an area, or type an area, truck/unit number, item, name, or radio ID."
       : "type a truck/unit number, item, name, or radio ID.")));
 
@@ -4270,6 +4083,48 @@ function renderSearch(state, focus){
   wrap.appendChild(clear);
   viewSearch.appendChild(wrap);
 
+  /* Police / OC EMS / OC FD: pick the towns or departments to
+     search in; with none picked the whole box is searched. */
+  var townPick = scope.kind === "box" && scope.box.kind === "oc";
+  var picks = state.picks || (state.picks = []);
+  var pickHost = null, tnoun = "";
+  if (townPick){
+    tnoun = scope.box.cat === "FD" ? "departments" : "towns";
+    pickHost = el("div", "search-picks");
+    viewSearch.appendChild(pickHost);
+  }
+  function drawPicks(){
+    pickHost.innerHTML = "";
+    var head = el("div", "search-picks-head");
+    head.appendChild(el("span", null, picks.length
+      ? "Searching in " + picks.length + " " + (picks.length === 1 ? tnoun.replace(/s$/, "") : tnoun)
+      : "Pick " + tnoun + " to search in (or none for all):"));
+    if (picks.length){
+      var none = el("button", "search-picks-clear", "Clear");
+      none.type = "button";
+      none.addEventListener("click", function(){ picks.length = 0; drawPicks(); update(); });
+      head.appendChild(none);
+    }
+    pickHost.appendChild(head);
+    var chips = el("div", "search-chips");
+    (sectionsByCat[scope.box.cat] || []).forEach(function(sec){
+      var on = picks.indexOf(sec.group) !== -1;
+      var c = el("button", "search-chip" + (on ? " on" : ""));
+      c.type = "button";
+      c.setAttribute("aria-pressed", on ? "true" : "false");
+      c.appendChild(document.createTextNode(groupDisplay(sec.cat, sec.group)));
+      var n = fdDept(sec.cat, sec.group);
+      if (n) c.appendChild(el("small", null, " " + n));
+      c.addEventListener("click", function(){
+        var i = picks.indexOf(sec.group);
+        if (i === -1) picks.push(sec.group); else picks.splice(i, 1);
+        drawPicks(); update();
+      });
+      chips.appendChild(c);
+    });
+    pickHost.appendChild(chips);
+  }
+
   var host = el("div");
   viewSearch.appendChild(host);
 
@@ -4280,6 +4135,18 @@ function renderSearch(state, focus){
     clear.classList.toggle("hidden", !input.value);
     host.innerHTML = "";
     var secs = scopeSections(scope);
+    if (townPick && picks.length){
+      secs = secs.filter(function(sec){ return picks.indexOf(sec.group) !== -1; });
+      /* picked, nothing typed: their lists */
+      if (!q){
+        secs.forEach(function(sec){
+          var entries = sec.entries.filter(function(e){ return !e.divider; });
+          host.appendChild(groupHead(sec, false));
+          host.appendChild(entries.length ? rowsCard(entries, "") : el("div", "empty", "No entries yet"));
+        });
+        return;
+      }
+    }
 
     if (canPickArea){
       var areas = secs.filter(function(sec){
@@ -4343,6 +4210,7 @@ function renderSearch(state, focus){
     update();
     input.focus();
   });
+  if (townPick) drawPicks();
   update();
   if (focus) setTimeout(function(){ input.focus(); }, 60);
 }
