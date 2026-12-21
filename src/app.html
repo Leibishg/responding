@@ -934,8 +934,7 @@ window.addEventListener("load", function(){
 
   /* ---------- Member profile header ----------
      Large name and current unit at the top, round profile
-     photo at the top right with a small Edit tab under it.
-     Under that, one light outline box holds the other unit
+     photo at the top right. On the Units page, one light outline box holds the other unit
      (a little smaller) and below it the previous unit (way
      smaller); a separate outline box holds, even smaller,
      who previously held this unit number and his current #. */
@@ -1017,15 +1016,6 @@ window.addEventListener("load", function(){
     display:grid; place-items:center;
   }
   .profile-avatar .avatar-camera svg{width:14px; height:14px; display:block}
-  .profile-edit-tab{
-    min-height:32px; padding:4px 13px; border-radius:999px;
-    border:1px solid var(--navy); background:var(--card);
-    color:var(--navy); font-size:12.5px; font-weight:750;
-    line-height:1.2; display:inline-flex; align-items:center; gap:5px;
-    -webkit-tap-highlight-color:transparent;
-  }
-  .profile-edit-tab:active{background:var(--brass-soft)}
-  .profile-edit-tab svg{width:12px; height:12px; display:block}
   @media (max-width:374px){
     .profile-head{gap:11px}
     .profile-name{font-size:25px}
@@ -1033,6 +1023,19 @@ window.addEventListener("load", function(){
     .profile-avatar{width:74px; height:74px; min-height:74px}
     .profile-avatar .avatar-placeholder{width:50px; height:50px}
   }
+  /* A profile is steps: a short menu, each row its own page. */
+  .step-menu{border:1px solid var(--line); border-radius:14px; background:var(--card); overflow:hidden; margin:4px 0 14px}
+  .step-row{display:flex; align-items:center; gap:12px; width:100%; min-height:64px; padding:10px 14px; border:0;
+    background:none; color:var(--ink); text-align:left}
+  .step-row + .step-row{border-top:1px solid var(--line-soft)}
+  .step-row:active{background:var(--chip)}
+  .step-row:focus-visible{outline:2px solid var(--brass-bright); outline-offset:-2px}
+  .step-text{flex:1; min-width:0}
+  .step-text b{display:block; font-size:16.5px; font-weight:700}
+  .step-text span{display:block; font-size:13.5px; color:var(--muted); margin-top:1px;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .step-chev{flex:none; color:var(--muted); font-size:22px; line-height:1}
+  .edit-card.edit-steps{background:none; border:0; box-shadow:none; padding:0}
   .profile-box{
     border:1px solid var(--line); border-radius:12px;
     background:rgba(255,255,255,.55);
@@ -7062,10 +7065,8 @@ function openProfilePhotoSheet(entry, onChange){
 }
 /* The top of his info: name and current unit large, the
    agency being viewed under them, his role/area small, and
-   at the top right the round profile photo with the small
-   Edit tab under it. The Edit tab scrolls to the edit form
-   below, where every field is. */
-function buildProfileHeader(entry, member, agencyLabel, onEdit){
+   at the top right the round profile photo. */
+function buildProfileHeader(entry, agencyLabel){
   var head = el("div", "profile-head");
   var main = el("div", "profile-main");
   var name = cleanMemberName(entry);
@@ -7144,19 +7145,6 @@ function buildProfileHeader(entry, member, agencyLabel, onEdit){
   var quickRow = head.classList.contains("has-quick") ? acts : null;
   var side = el("div", "profile-side");
   side.appendChild(buildProfileAvatar(entry));
-  var editTab = el("button", "profile-edit-tab");
-  editTab.type = "button";
-  var pencil = el("span");
-  pencil.setAttribute("aria-hidden", "true");
-  pencil.innerHTML =
-    '<svg viewBox="0 0 24 24" fill="none">' +
-    '<path d="M16.5 4.5 19.5 7.5 9 18H6v-3L16.5 4.5Z" ' +
-    'stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
-  editTab.appendChild(pencil);
-  editTab.appendChild(el("span", null,
-    "Edit " + (member ? "member" : "entry")));
-  editTab.addEventListener("click", function(){ if (onEdit) onEdit(); });
-  side.appendChild(editTab);
   head.appendChild(side);
   if (quickRow) head.appendChild(quickRow);
   return head;
@@ -7465,7 +7453,7 @@ function openDetailsPopup(entry){
   edit.type = "button";
   edit.addEventListener("click", function(){
     closeDetailsPopup();
-    openEdit(entry);
+    openEdit(entry, "edit");
   });
   var close = el("button", "details-pop-close", "Close");
   close.type = "button";
@@ -7562,9 +7550,10 @@ function rememberRecent(key){
   list.unshift(key);
   try { localStorage.setItem(RECENT_KEY, JSON.stringify(list.slice(0, 12))); } catch (e) {}
 }
-function openEdit(entry){
+function openEdit(entry, section){
   if (entry && entry.key) rememberRecent(entry.key);
   navigate({view:"edit", mode:"edit", entryKey:entry.key,
+    section:section || "", direct:!!section,
     cat:entry.cat, group:entry.group, member:entry.member});
 }
 function formField(label, value, opts){
@@ -9114,6 +9103,90 @@ function buildAddToAgency(entry){
   });
   return card;
 }
+/* ----- a profile in steps -----
+   First page: who he is, the call buttons and a short menu. Each
+   row opens its own page; Edit opens a second short menu, one row
+   for each part of the form, so only a few things show at once. */
+var STEP_TITLES = {info:"Phone & address", units:"Units & notes", photos:"Photos",
+  agency:"Add to another agency", edit:"Edit", unit:"Unit & name",
+  contact:"Phone & address", history:"History", roles:"Roles", note:"Note"};
+function stepRow(title, sub, extra){
+  var b = el("button", "step-row");
+  b.type = "button";
+  var t = el("span", "step-text");
+  t.appendChild(el("b", null, title));
+  var small = el("span", null, sub || "");
+  small.setAttribute("dir", "auto");
+  t.appendChild(small);
+  b.appendChild(t);
+  var chev = el("span", "step-chev", "\u203a");
+  chev.setAttribute("aria-hidden", "true");
+  b.appendChild(chev);
+  b.addEventListener("click", function(){
+    var next = {};
+    ["view","mode","entryKey","cat","group","member","direct","section"].forEach(function(k){
+      next[k] = navState[k];
+    });
+    for (var k in extra) next[k] = extra[k];
+    navigate(next);
+  });
+  return b;
+}
+function joinShort(list, none){
+  return list.filter(Boolean).join(" \u00b7 ") || none;
+}
+function renderProfileHome(state, entry, agencyLabel){
+  viewEdit.appendChild(buildProfileHeader(entry, agencyLabel));
+  var menu = el("div", "step-menu");
+  menu.appendChild(stepRow(STEP_TITLES.info,
+    joinShort([entry.phoneCell || entry.phoneHome, entry.address, entry.plate], "Nothing entered yet"),
+    {section:"info"}));
+  menu.appendChild(stepRow(STEP_TITLES.units,
+    joinShort([otherChips(entry).map(function(c){ return c.text; }).join(", "),
+      entry.ids && "ID " + entry.ids, entry.displayNote], "Other units, history, ID"),
+    {section:"units"}));
+  var photos = stepRow(STEP_TITLES.photos, "See or add photos", {section:"photos"});
+  listPhotosForKeys(photoKeysForEntry(entry)).then(function(list){
+    if (list.length) photos.querySelector(".step-text span").textContent =
+      countText(list.length, "photo", "photos");
+  }).catch(function(){});
+  menu.appendChild(photos);
+  menu.appendChild(stepRow(state.member ? "Edit member" : "Edit entry",
+    "Change the details, or delete", {section:"edit"}));
+  if (buildAddToAgency(entry))
+    menu.appendChild(stepRow(STEP_TITLES.agency, "Put this member in another list too", {section:"agency"}));
+  viewEdit.appendChild(menu);
+}
+function renderProfileStep(section, entry){
+  if (section === "info") viewEdit.appendChild(buildContactLines([entry], true));
+  else if (section === "photos") viewEdit.appendChild(buildPhotosSection(entry));
+  else if (section === "agency"){
+    var card = buildAddToAgency(entry);
+    if (card){ card.querySelector("h3").remove(); viewEdit.appendChild(card); }
+  } else {
+    /* Other and previous unit, then who held this number before,
+       then the ID and the note. */
+    var unitsBox = el("div", "profile-box");
+    unitsBox.appendChild(buildOtherRow(entry, true));
+    unitsBox.appendChild(buildPreviousUnitRow(entry));
+    viewEdit.appendChild(unitsBox);
+    var heldBox = el("div", "profile-box");
+    heldBox.appendChild(buildPrevHeldRow(entry));
+    viewEdit.appendChild(heldBox);
+    var formerRow = buildFormerRow(entry);
+    if (formerRow) viewEdit.appendChild(formerRow);
+    var lines = el("div", "contact-lines");
+    [["ID", entry.ids], ["Note", entry.displayNote]].forEach(function(p){
+      var row = el("div", "contact-row");
+      row.appendChild(el("span", "contact-label", p[0]));
+      var v = el("span", p[1] ? "contact-value" : "contact-empty", p[1] || "\u2014");
+      v.setAttribute("dir", "auto");
+      row.appendChild(v);
+      lines.appendChild(row);
+    });
+    viewEdit.appendChild(lines);
+  }
+}
 function renderEdit(state, focusFirst){
   viewEdit.innerHTML = "";
   viewEdit.appendChild(backButton("Back"));
@@ -9128,29 +9201,14 @@ function renderEdit(state, focusFirst){
     ? state.group
     : groupTitle(state.cat, state.group) + " \u00b7 " + catDisplay(state.cat);
   if (state.mode === "edit" && entry){
-    /* His info first: name and current unit large, round
-       profile photo top right, small Edit tab under it.
-       Then one light outline box with the other unit a
-       little smaller and the previous unit way smaller
-       under it, and a separate outline box, even smaller,
-       with who previously held this unit number. Under
-       those, the license plate line, the Phone Number
-       (Home + Cellphone) line, and the Address line. */
-    viewEdit.appendChild(buildProfileHeader(entry, member,
-      agencyLabel, function(){
-        var formEl = viewEdit.querySelector(".edit-card");
-        if (formEl) formEl.scrollIntoView({block:"start"});
-      }));
-    var unitsBox = el("div", "profile-box");
-    unitsBox.appendChild(buildOtherRow(entry, true));
-    unitsBox.appendChild(buildPreviousUnitRow(entry));
-    viewEdit.appendChild(unitsBox);
-    var heldBox = el("div", "profile-box");
-    heldBox.appendChild(buildPrevHeldRow(entry));
-    viewEdit.appendChild(heldBox);
-    viewEdit.appendChild(buildContactLines([entry], true));
-    var formerRow = buildFormerRow(entry);
-    if (formerRow) viewEdit.appendChild(formerRow);
+    if (!state.section){ renderProfileHome(state, entry, agencyLabel); return; }
+    var who = [personUnitLabel(entry) || entry.unit, cleanMemberName(entry)]
+      .filter(Boolean).join(" \u00b7 ");
+    var stepTitle = el("h2", "box-title", STEP_TITLES[state.part || state.section]);
+    viewEdit.appendChild(stepTitle);
+    var stepWho = el("p", "box-sub", who); stepWho.setAttribute("dir", "auto");
+    viewEdit.appendChild(stepWho);
+    if (state.section !== "edit"){ renderProfileStep(state.section, entry); return; }
   } else {
     viewEdit.appendChild(el("h2", "box-title", "Add " + noun));
     viewEdit.appendChild(el("p", "box-sub", agencyLabel));
@@ -9240,6 +9298,7 @@ function renderEdit(state, focusFirst){
   (function(){
     function group(title, wraps){
       var g = el("div", "form-group");
+      g.setAttribute("data-part", title.split(" ")[0].toLowerCase());
       g.appendChild(el("h4", "form-group-title", title));
       wraps.forEach(function(w){ if (w) g.appendChild(w); });
       return g;
@@ -9281,7 +9340,7 @@ function renderEdit(state, focusFirst){
   form.appendChild(cancel);
 
   /* mutate the overlay, persist, and roll back if saving fails */
-  function commit(mutate){
+  function commit(mutate, back){
     var snapshot = JSON.stringify(overlay);
     mutate();
     if (!saveOverlay()){
@@ -9291,7 +9350,8 @@ function renderEdit(state, focusFirst){
       return false;
     }
     buildData();
-    goBack();
+    if (back > 1 && (navState.depth || 0) >= back) history.go(-back);
+    else goBack();
     return true;
   }
 
@@ -9430,7 +9490,8 @@ function renderEdit(state, focusFirst){
             overlay.deleted[entry.key] = true;
             delete overlay.edited[entry.key];
           }
-        });
+        /* past his profile too, which is gone now */
+        }, state.direct ? 1 : 2);
         if (deleted)
           deletePhotosForKey(entry.key).catch(function(){});
       });
@@ -9438,14 +9499,38 @@ function renderEdit(state, focusFirst){
   }
 
   viewEdit.appendChild(form);
-  if (state.mode === "edit" && entry){
-    var addAgency = buildAddToAgency(entry);
-    if (addAgency) viewEdit.appendChild(addAgency);
+  /* Editing goes one part at a time: the menu of parts (with Delete
+     under it), then only that part's fields. The other fields stay in
+     the form, hidden, so saving one part keeps the rest as it was. */
+  if (state.mode === "edit"){
+    var groups = [].slice.call(form.querySelectorAll(".form-group"));
+    if (state.part){
+      groups.forEach(function(g){
+        g.classList.toggle("hidden", g.getAttribute("data-part") !== state.part);
+        g.querySelector(".form-group-title").classList.add("hidden");
+      });
+      del.classList.add("hidden");
+    } else {
+      var now = {
+        unit: joinShort([fUnit.input.value, fName && fName.input.value], ""),
+        contact: joinShort([entry.phoneCell || entry.phoneHome, entry.address, entry.plate], "Nothing entered yet"),
+        history: joinShort([entry.prevUnit, entry.prevHeldBy], "Nothing entered yet"),
+        roles: joinShort(memberRoles(entry).map(function(x){ return x.label; }), "None"),
+        note: entry.displayNote || "Nothing entered yet"
+      };
+      var menu = el("div", "step-menu");
+      groups.forEach(function(g){
+        var part = g.getAttribute("data-part");
+        menu.appendChild(stepRow(part === "unit" && !member ? "Unit" : STEP_TITLES[part],
+          now[part], {part:part}));
+        g.classList.add("hidden");
+      });
+      form.insertBefore(menu, form.firstChild);
+      form.classList.add("edit-steps");
+      save.classList.add("hidden");
+      cancel.classList.add("hidden");
+    }
   }
-  /* Photos at the bottom of every profile, for everyone: the
-     same Photos section under the form, in every box. */
-  if (state.mode === "edit" && entry)
-    viewEdit.appendChild(buildPhotosSection(entry));
   if (focusFirst) setTimeout(function(){ fUnit.input.focus(); }, 60);
 }
 
