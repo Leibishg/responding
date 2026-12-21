@@ -810,6 +810,15 @@ window.addEventListener("load", function(){
     box-shadow:var(--shadow); padding:4px 16px 16px; margin-top:4px;
   }
   .form-field label{display:block; font-weight:600; font-size:13.5px; margin:12px 0 5px}
+  .form-group{border:1px solid var(--line-soft); border-radius:10px; background:#fdfcf9;
+    padding:2px 12px 12px; margin-top:12px}
+  .form-group-title{margin:10px 0 0; font-size:11px; font-weight:800; letter-spacing:.9px;
+    text-transform:uppercase; color:var(--brass)}
+  .form-group .form-field label{font-size:12.5px; color:var(--muted); margin:9px 0 4px}
+  .form-group .form-field input{min-height:40px; padding:8px 11px; background:#fff}
+  .form-group .form-field textarea{background:#fff}
+  .form-group .role-toggles{margin-top:8px}
+  .form-group textarea{margin-top:8px}
   .form-field input,.form-field textarea{
     width:100%; min-height:44px; padding:9px 12px; font-size:16px; font-family:inherit;
     border:1px solid #d9d4c6; border-radius:8px; background:#fdfcfa; color:var(--ink);
@@ -7315,6 +7324,38 @@ function renderEdit(state, focusFirst){
   var fNote = formField("Note", entry ? entry.displayNote : "",
     {textarea:true, dirAuto:true});
   form.appendChild(fNote.wrap);
+
+  /* The same fields, laid out in small titled groups: Unit,
+     Contact, History, Roles, Note. */
+  (function(){
+    function group(title, wraps){
+      var g = el("div", "form-group");
+      g.appendChild(el("h4", "form-group-title", title));
+      wraps.forEach(function(w){ if (w) g.appendChild(w); });
+      return g;
+    }
+    function pair(a, b){
+      var p = el("div", "form-pair");
+      p.appendChild(a); p.appendChild(b);
+      return p;
+    }
+    while (form.firstChild) form.removeChild(form.firstChild);
+    form.appendChild(group(member ? "Unit & name" : "Unit", [
+      pair(fUnit.wrap, fIds.wrap),
+      fName && fName.wrap, fOther && fOther.wrap, fArea && fArea.wrap]));
+    form.appendChild(group("Contact", [
+      pair(contactFields.fCell.wrap, contactFields.fHome.wrap),
+      contactFields.fAddress.wrap, fPlate.wrap]));
+    form.appendChild(group("History", [fPrevUnit.wrap, fPrevHeld.wrap]));
+    if (roleToggles){
+      var rl = roleToggles.wrap.querySelector("label");
+      if (rl) rl.remove();
+      form.appendChild(group("Roles", [roleToggles.wrap]));
+    }
+    var nl = fNote.wrap.querySelector("label");
+    if (nl){ nl.remove(); fNote.input.setAttribute("aria-label", "Note"); }
+    form.appendChild(group("Note", [fNote.wrap]));
+  })();
 
   var error = el("p", "form-error");
   error.setAttribute("role", "alert");
