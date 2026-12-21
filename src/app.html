@@ -1150,6 +1150,8 @@ window.addEventListener("load", function(){
     gap:16px; padding:20px}
   .crop-title{color:#e9e3d3; font-weight:700; font-size:15px; margin:0}
   .gallery-list{margin-top:12px}
+  .inbox-gallery-link{display:block; margin:10px 0 2px auto; border:0; background:none; color:var(--navy);
+    font:inherit; font-weight:700; font-size:14px; text-decoration:underline; cursor:pointer; padding:4px 0; min-height:0}
   .gallery-group{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:10px 12px 12px; margin-bottom:12px}
   .gallery-head{display:flex; align-items:baseline; gap:8px; width:100%; border:0; background:none; padding:2px 0 8px;
     font:inherit; color:var(--navy); text-align:left; cursor:pointer; min-height:0}
@@ -3681,15 +3683,6 @@ function renderHome(){
   grid.appendChild(boxCard("names", "Names",
     countText(buildPersons().length, "person", "people"),
     function(){ navigate({view:"box", box:{kind:"names"}}); }));
-  /* Add photos: take or pick photos, then say who each one is. */
-  grid.appendChild(boxCard("photos", "Add photos",
-    photoInbox.length ? countText(photoInbox.filter(function(x){
-      return !x.done; }).length, "photo waiting", "photos waiting")
-      : "Take or pick photos",
-    function(){ navigate({view:"photo-inbox"}); }));
-  /* Gallery: every photo in the app, by person. */
-  grid.appendChild(boxCard("gallery", "Gallery", "All photos, by person",
-    function(){ navigate({view:"gallery"}); }));
   /* App features (Save the App, Access) live in the header's
      three-dot menu, not here: the boxes are only the directory. */
   viewHome.appendChild(grid);
@@ -7345,6 +7338,10 @@ function renderPhotoInbox(){
   pickWrap.appendChild(pick); pickWrap.appendChild(input);
   bar.appendChild(take); bar.appendChild(pickWrap);
   viewEdit.appendChild(bar);
+  var gal = el("button", "inbox-gallery-link", "See all photos (Gallery) \u203a");
+  gal.type = "button";
+  gal.addEventListener("click", function(){ navigate({view:"gallery"}); });
+  viewEdit.appendChild(gal);
   var list = el("div", "inbox-list");
   viewEdit.appendChild(list);
   if (!photoInbox.length)
@@ -8833,6 +8830,8 @@ document.getElementById("lock-btn").addEventListener("click", lock);
     menu.innerHTML = "";
     item("Add photos", "Take or pick photos, then say who",
       function(){ navigate({view:"photo-inbox"}); });
+    item("Gallery", "All photos, by person",
+      function(){ navigate({view:"gallery"}); });
     item("Save the App",
       isStandaloneApp() ? "Already on Home Screen" : "Add to Home Screen",
       openSaveApp);
