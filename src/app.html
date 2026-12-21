@@ -1151,10 +1151,12 @@ window.addEventListener("load", function(){
   .crop-title{color:#e9e3d3; font-weight:700; font-size:15px; margin:0}
   .face-stage{position:relative; max-width:min(92vw, 480px); max-height:62vh; line-height:0}
   .face-stage-img{max-width:min(92vw, 480px); max-height:62vh; display:block; border-radius:4px}
-  .face-box{position:absolute; border:3px solid #ffd24a; border-radius:10px; background:rgba(255,210,74,.12);
-    padding:0; min-height:0; cursor:pointer; box-shadow:0 0 0 2px rgba(0,0,0,.45)}
-  .face-num{position:absolute; top:-14px; left:50%; transform:translateX(-50%); background:#ffd24a; color:#0c1826;
-    font-weight:850; font-size:14px; line-height:24px; width:24px; height:24px; border-radius:50%; text-align:center}
+  .face-box{position:absolute; border:1.5px solid rgba(255,210,74,.9); border-radius:8px; background:transparent;
+    padding:0; min-height:0; min-width:0; cursor:pointer; box-shadow:0 0 0 1px rgba(0,0,0,.35)}
+  .face-box:active{background:rgba(255,210,74,.2)}
+  .face-num{position:absolute; bottom:-9px; right:-9px; background:#ffd24a; color:#0c1826;
+    font-weight:800; font-size:10px; line-height:16px; width:16px; height:16px; border-radius:50%; text-align:center}
+  .face-choose .crop-btns{flex-wrap:wrap; justify-content:center}
   .crop-frame{position:relative; width:min(86vw, 360px); aspect-ratio:1; overflow:hidden;
     touch-action:none; background:#000; border-radius:4px}
   .profile-sheet-tip{margin:6px 2px 0; font-size:12.5px; color:var(--muted, #6b7685); text-align:center}
@@ -6927,19 +6929,21 @@ function loadFaceLib(){
   faceLib.catch(function(){ faceLib = null; });
   return faceLib;
 }
-function facesInBlob(fa, blob){
+function facesInBlob(fa, blob, opts){
+  opts = opts || {};
   return new Promise(function(resolve){
     var url = URL.createObjectURL(blob);
     var img = new Image();
     img.onload = function(){
       /* big phone photos are scaled down first: faster, same result */
-      var max = 1024, sc = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+      var max = opts.max || 1024, sc = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
       var c = document.createElement("canvas");
       c.width = Math.round(img.naturalWidth * sc);
       c.height = Math.round(img.naturalHeight * sc);
       c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
       URL.revokeObjectURL(url);
-      fa.detectAllFaces(c, new fa.SsdMobilenetv1Options({minConfidence:0.5}))
+      fa.detectAllFaces(c, new fa.SsdMobilenetv1Options({minConfidence: opts.min || 0.5,
+          maxResults: 100}))
         .withFaceLandmarks().withFaceDescriptors()
         .then(function(list){
           resolve(list.map(function(d){
@@ -7001,7 +7005,9 @@ function faceDistance(a, b){
 /* ----- Two or more people in one photo: ask which one is meant,
    then keep only him, cut out around his face. ----- */
 function photoFaceBoxes(file){
-  return loadFaceLib().then(function(fa){ return facesInBlob(fa, file); })
+  /* finer than the matching check, so small or turned faces in a
+     group photo are found too */
+  return loadFaceLib().then(function(fa){ return facesInBlob(fa, file, {min:0.3, max:1600}); })
     .then(function(list){ return list.map(function(f){ return f.box; }); },
       function(){ return []; });
 }
@@ -7014,7 +7020,7 @@ function chooseFace(file, boxes){
     overlay.setAttribute("aria-label", "Who is it?");
     overlay.appendChild(el("p", "crop-title", "Who is it? Tap his face."));
     overlay.appendChild(el("p", "crop-hint",
-      "This photo has " + boxes.length + " people. Only the one you tap is saved."));
+      boxes.length + " faces found. Only the one you tap is saved."));
     boxes = boxes.slice().sort(function(p, q){ return p.x - q.x; });
     var stage = el("div", "face-stage");
     var img = el("img", "face-stage-img");
@@ -7036,7 +7042,11 @@ function chooseFace(file, boxes){
     var cancel = el("button", "crop-cancel", "Cancel");
     cancel.type = "button";
     cancel.addEventListener("click", function(){ finish(null); });
+    var manual = el("button", "crop-cancel", "Crop by hand");
+    manual.type = "button";
+    manual.addEventListener("click", function(){ finish("manual"); });
     btns.appendChild(cancel);
+    btns.appendChild(manual);
     overlay.appendChild(btns);
     var closed = false;
     function finish(v){
@@ -7078,7 +7088,7 @@ function cropToFace(file, b){
 /* For any photo about to be saved to one person: with 2+ faces,
    ask which one and return just him; otherwise the photo as is.
    null means Cancel. boxes can be passed when already known. */
-function onePersonPhoto(file, boxes){
+function onePersonPhoto(file, boxes, opts){
   var wait = null;
   if (!boxes){
     wait = el("div", "crop-overlay");
@@ -7088,8 +7098,9 @@ function onePersonPhoto(file, boxes){
   return (boxes ? Promise.resolve(boxes) : photoFaceBoxes(file))
     .then(function(list){
       if (wait && wait.parentNode) wait.parentNode.removeChild(wait);
-      if (!list || list.length < 2) return file;
+      if (!list || list.length < 2) return opts && opts.manualIfOne ? openCropper(file) : file;
       return chooseFace(file, list).then(function(b){
+        if (b === "manual") return openCropper(file);
         return b ? cropToFace(file, b) : null;
       });
     }, function(){
@@ -7358,11 +7369,10 @@ function inboxCard(item){
   function assign(e, msgEl, faceIdx){
     msgEl.textContent = "Saving\u2026";
     var f = item.faces && !item.faces.error ? item.faces : null;
-    var pick = f && f.boxes && f.boxes.length >= 2
-      ? (faceIdx != null && f.boxes[faceIdx]
-          ? cropToFace(item.file, f.boxes[faceIdx])
-          : onePersonPhoto(item.file, f.boxes))
-      : (f ? Promise.resolve(item.file) : onePersonPhoto(item.file));
+    var pick = f && f.boxes && f.boxes.length >= 2 && faceIdx != null && f.boxes[faceIdx]
+      ? cropToFace(item.file, f.boxes[faceIdx])
+      : f && f.faces === 0 ? Promise.resolve(item.file)
+      : onePersonPhoto(item.file);
     pick.then(function(file){
       if (!file){ msgEl.textContent = ""; return null; }
       item.savedFile = file;
