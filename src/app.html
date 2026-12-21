@@ -1436,17 +1436,22 @@ window.addEventListener("load", function(){
   /* Logged-in username watermark: repeated, diagonal, very light,
      over every screen so a forwarded screenshot shows whose login
      it came from. Never blocks a tap. */
-  #watermark{position:fixed; inset:0; z-index:70; overflow:hidden; pointer-events:none}
+  /* Above everything, photo viewer and pop-ups too, so every
+     screenshot shows whose phone it came from. */
+  /* No long-press "Save image": a photo leaves the app only as a
+     screenshot, with the watermark on it. */
+  img{-webkit-touch-callout:none; -webkit-user-drag:none; user-select:none; -webkit-user-select:none}
+  #watermark{position:fixed; inset:0; z-index:100000; overflow:hidden; pointer-events:none}
   #watermark-inner{
     position:absolute; left:50%; top:50%; width:190vmax; height:190vmax;
     transform:translate(-50%,-50%) rotate(-24deg);
-    display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr));
+    display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr));
     align-content:space-evenly; justify-items:center;
   }
   #watermark-inner span{
-    max-width:230px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
-    font-size:16px; font-weight:600; letter-spacing:.4px; padding:30px 8px;
-    color:rgba(70,95,125,.05); user-select:none; -webkit-user-select:none;
+    max-width:290px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+    font-size:15px; font-weight:650; letter-spacing:.3px; padding:26px 8px;
+    color:rgba(120,128,140,.13); user-select:none; -webkit-user-select:none;
   }
 
 
@@ -8367,7 +8372,9 @@ function updateWatermark(show){
   var wm = document.getElementById("watermark");
   if (!wm) return;
   var rec = show ? storedAccount() : null;
-  var name = rec ? (rec.name || rec.username) : "";
+  /* Name and email: the email tells exactly who, even when two
+     people have the same name. */
+  var name = rec ? ((rec.name ? rec.name + " \u00b7 " : "") + (rec.username || "")).trim() : "";
   if (!show || !name){
     wm.classList.add("hidden");
     return;
@@ -8376,7 +8383,7 @@ function updateWatermark(show){
   if (inner.getAttribute("data-name") !== name){
     inner.setAttribute("data-name", name);
     inner.innerHTML = "";
-    for (var i = 0; i < 72; i++){
+    for (var i = 0; i < 90; i++){
       var s = document.createElement("span");
       s.textContent = name;
       inner.appendChild(s);
@@ -9163,6 +9170,9 @@ try {
     setupLogin(false);
   } catch (e2) {}
 }
+document.addEventListener("contextmenu", function(ev){
+  if (ev.target && ev.target.tagName === "IMG") ev.preventDefault();
+}, true);
 window.__kjBooted = true;
 if ("serviceWorker" in navigator && location.protocol === "https:")
   navigator.serviceWorker.register("sw.js").catch(function(){});
