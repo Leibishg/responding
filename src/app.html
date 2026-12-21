@@ -6414,6 +6414,16 @@ function renderAddMulti(focusFirst){
         p.fUnit.input.focus();
         return;
       }
+      var held = unitHolder(p.agency.cat,
+        normalizeAgencyUnit(p.agency.cat, p.fUnit.input.value),
+        p.fName.input.value.trim(), null);
+      if (held){
+        error.textContent = unitHeldMessage(p.agency.cat,
+          normalizeAgencyUnit(p.agency.cat, p.fUnit.input.value), held) +
+          " (" + p.agency.label + ")";
+        p.fUnit.input.focus();
+        return;
+      }
     }
     /* same overlay, same device storage as every other add/edit;
        roll everything back if saving fails */
@@ -6523,6 +6533,26 @@ function otherFieldValue(entry, catskillsMember){
    fly car typed as 901 or 917F is KJ-901 / KJ-917F. Police
    and Orange County units have no one prefix, so those are
    kept exactly as typed. */
+/* A unit number another member holds in this agency's list, or
+   null. A vacant (crossed-out) number is free: whoever takes it
+   over gets the old name as its previously-held-by. */
+function unitHolder(cat, unit, name, exceptKey){
+  if (!unit || !isDepartment(cat)) return null;
+  var norms = unitAliasNorms(unitNorm(unit)), holder = null;
+  allEntries.forEach(function(e){
+    if (holder || e.cat !== cat || !e.member || !e.unit ||
+        e.vacant || e.fmt.crossAll || e.key === exceptKey) return;
+    if (!aliasIntersects(norms, unitAliasNorms(unitNorm(e.unit)))) return;
+    var who = cleanMemberName(e);
+    if (who && who !== name) holder = e;
+  });
+  return holder;
+}
+function unitHeldMessage(cat, unit, holder){
+  var shown = cat === "KJ FD" ? kjfdUnitDisplay(unit) : unit;
+  return shown + " is held by " + cleanMemberName(holder) +
+    ". Check the unit number.";
+}
 function unitNumberPlaceholder(cat){
   return isDepartment(cat) ? "Just the number" : "";
 }
@@ -6967,6 +6997,7 @@ function renderEdit(state, focusFirst){
 
   form.addEventListener("submit", function(ev){
     ev.preventDefault();
+    error.textContent = "";
     var rawUnit = fUnit.input.value.trim();
     var unit = state.mode === "edit" && entry &&
         rawUnit === entry.unit
@@ -7019,6 +7050,19 @@ function renderEdit(state, focusFirst){
       error.textContent = "Enter a unit.";
       fUnit.input.focus();
       return;
+    }
+    /* A unit number another member holds in this list is refused,
+       and the holder is named. A vacant (crossed-out) number is
+       free: he takes it over and the old name becomes its
+       previously-held-by. */
+    if (member && unit && (state.mode === "add" || !entry ||
+        unitNorm(unit) !== unitNorm(entry.unit))){
+      var holder = unitHolder(state.cat, unit, name, entry ? entry.key : null);
+      if (holder){
+        error.textContent = unitHeldMessage(state.cat, unit, holder);
+        fUnit.input.focus();
+        return;
+      }
     }
     commit(function(){
       if (state.mode === "add"){
@@ -7671,7 +7715,7 @@ function openAdmin(){
 function shareText(email, code){
   return "Responding app\n" + location.href.split("#")[0].split("?")[0] +
     "\n\nFirst-time login:\nEmail: " + email + "\nCode: " + code +
-    "\n\nOpen the link, tap \u201CFirst time? I have a code\u201D, and make your password.";
+    "\n\nOpen the link. iPhone: in Safari tap Share, then \u201CAdd to Home Screen\u201D, and open Responding from the new icon. Android: in Chrome tap \u22EE, then \u201CInstall app\u201D.\nThen tap \u201CFirst time? I have a code\u201D and make your password.";
 }
 function renderAdmin(note){
   adminEl.innerHTML = "";
