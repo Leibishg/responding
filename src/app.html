@@ -1123,8 +1123,12 @@ window.addEventListener("load", function(){
     font-size:12.5px; color:var(--muted); font-weight:650; margin-bottom:6px}
   .search-picks-clear{border:0; background:none; color:var(--navy); font:inherit; font-weight:700;
     text-decoration:underline; cursor:pointer; padding:0}
-  #view-search .search-chips{display:flex; flex-wrap:wrap; gap:5px}
-  #view-search .search-chip{min-height:0; height:auto; padding:3px 8px}
+  #view-search .search-chips{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px}
+  @media (min-width:600px){ #view-search .search-chips{grid-template-columns:repeat(3,minmax(0,1fr))} }
+  #view-search .search-chip{min-height:0; height:auto; padding:6px 10px; width:100%;
+    display:flex; align-items:center; justify-content:space-between; gap:6px; text-align:left; border-radius:10px}
+  .search-chip .chip-name{overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0}
+  .search-chip small{flex:none}
   .search-chip{border:1px solid var(--line); background:#fff; color:var(--ink); border-radius:999px;
     padding:3px 8px; font:inherit; font-size:12px; font-weight:650; cursor:pointer; line-height:1.3;
     min-height:0; height:auto; width:auto; margin:0}
@@ -4242,9 +4246,12 @@ function renderSearch(state, focus){
       var c = el("button", "search-chip" + (on ? " on" : ""));
       c.type = "button";
       c.setAttribute("aria-pressed", on ? "true" : "false");
-      c.appendChild(document.createTextNode(groupDisplay(sec.cat, sec.group)));
+      var label = groupDisplay(sec.cat, sec.group);
+      var nm = el("span", "chip-name", label);
+      nm.title = label;
+      c.appendChild(nm);
       var n = fdDept(sec.cat, sec.group);
-      if (n) c.appendChild(el("small", null, " " + n));
+      if (n) c.appendChild(el("small", null, String(n)));
       c.addEventListener("click", function(){
         var i = picks.indexOf(sec.group);
         if (i === -1) picks.push(sec.group); else picks.splice(i, 1);
