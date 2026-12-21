@@ -3230,7 +3230,36 @@ function goBack(){
   if ((navState.depth || 0) > 0) history.back();
   else renderState({view:"home", depth:0});
 }
+/* Sheets laid over the page (Access, Save the App) get their own
+   history step, so the phone's Back button closes the sheet and
+   returns to the page under it instead of leaving the app. */
+var sheetInHistory = false, sheetBacking = false;
+function pushSheet(){
+  if (sheetInHistory) return;
+  sheetInHistory = true;
+  try {
+    var st = {};
+    for (var k in navState) st[k] = navState[k];
+    st.scroll = window.scrollY || 0;
+    st.sheet = true;
+    history.pushState(st, "");
+  } catch (e) {}
+}
+function popSheet(){
+  if (!sheetInHistory) return;
+  sheetInHistory = false;
+  sheetBacking = true;
+  history.back();
+}
 window.addEventListener("popstate", function(ev){
+  if (sheetBacking){ sheetBacking = false; return; }
+  if (sheetInHistory){
+    /* Back pressed with a sheet open: close it, stay on the page. */
+    sheetInHistory = false;
+    removeSaveSheet();
+    hideAdmin();
+    return;
+  }
   var app = document.getElementById("app");
   if (app && app.classList.contains("hidden")) return; /* locked */
   var st = ev.state;
@@ -3458,6 +3487,10 @@ function isAppleDevice(){
 }
 var saveSheetEl = null;
 function closeSaveApp(){
+  removeSaveSheet();
+  popSheet();
+}
+function removeSaveSheet(){
   if (saveSheetEl && saveSheetEl.parentNode)
     saveSheetEl.parentNode.removeChild(saveSheetEl);
   saveSheetEl = null;
@@ -3485,7 +3518,7 @@ function savePlatformCard(title, steps, withInstallBtn){
   return card;
 }
 function showSaveAppSheet(){
-  closeSaveApp();
+  removeSaveSheet();
   var overlayEl = el("div", "profile-sheet-overlay");
   overlayEl.setAttribute("role", "dialog");
   overlayEl.setAttribute("aria-modal", "true");
@@ -3538,6 +3571,7 @@ function showSaveAppSheet(){
   document.addEventListener("keydown", saveSheetKeys);
   saveSheetEl = overlayEl;
   document.body.appendChild(overlayEl);
+  pushSheet();
   close.focus();
 }
 function openSaveApp(){
@@ -7748,8 +7782,12 @@ setInterval(function(){
 /* ---------- admin: Access screen ---------- */
 var adminEl = null;
 function isAdmin(){ var r = storedAccount(); return !!(r && r.admin); }
-function closeAdmin(){
+function hideAdmin(){
   if (adminEl){ adminEl.classList.add("hidden"); document.body.classList.remove("admin-open"); }
+}
+function closeAdmin(){
+  hideAdmin();
+  popSheet();
 }
 function openAdmin(){
   if (!adminEl){
@@ -7759,6 +7797,7 @@ function openAdmin(){
   }
   adminEl.classList.remove("hidden");
   document.body.classList.add("admin-open");
+  pushSheet();
   renderAdmin();
 }
 function shareText(email, code){
