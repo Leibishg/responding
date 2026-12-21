@@ -1114,6 +1114,13 @@ window.addEventListener("load", function(){
   .inbox-btn:disabled{opacity:.6}
   .inbox-light{background:#fff; color:var(--ink); border-color:var(--line)}
   .inbox-skip{margin-top:8px}
+  .picker-top{display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:10px}
+  .picker-top .change-towns-btn{margin:0}
+  .town-card{position:relative; margin-bottom:10px}
+  .town-card-nophone{margin:6px 0 0; font-size:12.5px; color:var(--muted)}
+  .town-card-remove{position:absolute; top:-8px; right:-6px; width:24px; height:24px; border-radius:50%;
+    border:1px solid var(--line); background:#fff; color:var(--muted); font-size:16px; line-height:1;
+    cursor:pointer; padding:0}
   .crop-overlay{position:fixed; inset:0; z-index:200; background:#0c1826;
     display:flex; flex-direction:column; align-items:center; justify-content:center;
     gap:16px; padding:20px}
@@ -3946,8 +3953,10 @@ function renderTownPicker(cat){
   function showPicker(){
     st.results = false;
     host.innerHTML = "";
-    host.appendChild(el("p", "picker-help",
-      "Pick one " + noun + " or more, then press Search."));
+    var pickedNow = selectedSecs();
+    host.appendChild(el("p", "picker-help", st.adding && pickedNow.length
+      ? "Tap another " + noun + " to add it."
+      : "Tap a " + noun + " to open it. You can add more to see them together."));
     var grid = el("div", "town-grid");
 
     var allBtn = el("button", "town-box all-box" + (allSelected() ? " selected" : ""));
@@ -3963,8 +3972,11 @@ function renderTownPicker(cat){
     allBtn.addEventListener("click", function(){
       var turnOn = !allSelected();
       st.selected = {};
-      if (turnOn) secs.forEach(function(sec){ st.selected[sec.group] = true; });
-      showPicker();
+      if (turnOn){
+        secs.forEach(function(sec){ st.selected[sec.group] = true; });
+        st.adding = false;
+        showResults(); window.scrollTo(0, 0);
+      } else showPicker();
     });
     grid.appendChild(allBtn);
 
@@ -3983,9 +3995,13 @@ function renderTownPicker(cat){
       if (dept) b.appendChild(el("span", "town-dept", dept));
       b.appendChild(el("span", "town-count", String(countEntries(sec))));
       b.addEventListener("click", function(){
-        if (st.selected[sec.group]) delete st.selected[sec.group];
-        else st.selected[sec.group] = true;
-        showPicker();
+        /* Tapping opens it (with any already picked); tapping a
+           picked one here takes it off. */
+        if (st.selected[sec.group]){ delete st.selected[sec.group]; showPicker(); return; }
+        if (allSelected()) st.selected = {};
+        st.selected[sec.group] = true;
+        st.adding = false;
+        showResults(); window.scrollTo(0, 0);
       });
       grid.appendChild(b);
     });
@@ -3995,15 +4011,16 @@ function renderTownPicker(cat){
     hint.setAttribute("role", "alert");
     host.appendChild(hint);
 
-    var bar = el("div", "picker-bar");
     var picked = selectedSecs();
+    if (!picked.length) return;
+    var bar = el("div", "picker-bar");
     var status = allSelected() ? "All " + nouns + " picked"
       : picked.length ? picked.map(function(sec){
           return groupTitle(sec.cat, sec.group);
         }).join(", ")
       : "No " + noun + " picked";
     bar.appendChild(el("span", "picker-status", status));
-    var searchBtn = el("button", "picker-search-btn", "Search");
+    var searchBtn = el("button", "picker-search-btn", "Open");
     searchBtn.type = "button";
     searchBtn.addEventListener("click", function(){
       st.q = input.value;
@@ -4027,15 +4044,53 @@ function renderTownPicker(cat){
     var useSecs = picked.length ? picked : secs; /* name/number search: whole box */
     host.innerHTML = "";
 
-    var change = el("button", "change-towns-btn",
-      "‹ Change " + nouns + (picked.length && !allSelected()
-        ? " (" + picked.length + " picked)" : ""));
+    var top = el("div", "picker-top");
+    var change = el("button", "change-towns-btn", "\u2039 All " + nouns);
     change.type = "button";
     change.addEventListener("click", function(){
+      st.selected = {}; st.adding = false;
       showPicker();
       window.scrollTo(0, 0);
     });
-    host.appendChild(change);
+    top.appendChild(change);
+    if (picked.length && !allSelected()){
+      var more = el("button", "change-towns-btn add-town-btn", "+ Add " + noun);
+      more.type = "button";
+      more.addEventListener("click", function(){
+        st.adding = true;
+        showPicker();
+        window.scrollTo(0, 0);
+      });
+      top.appendChild(more);
+    }
+    host.appendChild(top);
+
+    /* Each picked department's own card on top: name, Dept #,
+       count and its phone number (tap to call); lists below. */
+    if (picked.length && !allSelected()){
+      picked.forEach(function(sec){
+        var card = el("div", "org-panel town-card");
+        var dl = deptLabel(sec.cat, sec.group);
+        card.appendChild(boxHead(catEmblem(cat), null,
+          groupDisplay(sec.cat, sec.group),
+          (dl ? dl + " \u00b7 " : "") + countText(countEntries(sec), "entry", "entries"),
+          areaPhone(sec.cat, sec.group)));
+        if (!areaPhone(sec.cat, sec.group))
+          card.appendChild(el("p", "town-card-nophone", "No phone number yet"));
+        if (picked.length > 1){
+          var off = el("button", "town-card-remove", "\u00d7");
+          off.type = "button";
+          off.setAttribute("aria-label", "Remove " + groupTitle(sec.cat, sec.group));
+          off.addEventListener("click", function(){
+            delete st.selected[sec.group];
+            showResults();
+          });
+          card.appendChild(off);
+          card.classList.add("has-remove");
+        }
+        host.appendChild(card);
+      });
+    }
 
     /* Searching by area brings the area itself up first — in FD,
        "Blooming Grove" brings South Blooming Grove (Dept 58) and
