@@ -6557,8 +6557,9 @@ function unitHolder(cat, unit, name, exceptKey){
     if (holder || e.cat !== cat || !e.member || !e.unit ||
         e.vacant || e.fmt.crossAll || e.key === exceptKey) return;
     if (!aliasIntersects(norms, unitAliasNorms(unitNorm(e.unit)))) return;
-    var who = cleanMemberName(e);
-    if (who && who !== name) holder = e;
+    /* A same name is no exception: two different people can
+       carry the same name, so the number is still taken. */
+    if (cleanMemberName(e)) holder = e;
   });
   return holder;
 }
@@ -6792,6 +6793,16 @@ function buildAddToAgency(entry){
         cleanMemberName(dup) !== name){
       error.textContent = unitLabel + " in " + agency.label +
         " is " + cleanMemberName(dup) + ". Check the unit number.";
+      fUnit.input.focus();
+      return;
+    }
+    /* Same name on that number there: never assume it is him.
+       Two different people can carry the same name, so ask. */
+    if (dup && !dup.fmt.crossAll && cleanMemberName(dup) &&
+        !window.confirm(unitLabel + " in " + agency.label + " is " +
+          cleanMemberName(dup) + ".\n\nIs that the same person as " +
+          (entry.cat === "KJ FD" ? kjfdUnitDisplay(entry.unit) : entry.unit) +
+          " here? OK links them; Cancel changes nothing.")){
       fUnit.input.focus();
       return;
     }
