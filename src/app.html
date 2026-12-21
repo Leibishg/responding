@@ -2734,8 +2734,11 @@ var DEPT_FILTERS = {
 NYC_HATZALAH.forEach(function(a){
   DEPT_FILTERS[a.name] = [
     {key:"all", label:"All"},
+    {key:"coordinator", label:"Coordinators", letter:"C"},
     {key:"paramedic", label:"Paramedics (ALS)", letter:"M"},
-    {key:"coordinator", label:"Coordinators", letter:"C"}
+    {key:"observer", label:"Observers", letter:"O"},
+    {key:"service", label:"Service members", letter:"S"},
+    {key:"dispatchers", label:"Dispatchers", letter:"D"}
   ];
 });
 function isAmbulanceUnit(unit){
@@ -2758,7 +2761,7 @@ function memberRoles(e){
   var unit = (e.unit || "").trim();
   if (nycAgency(e.cat)){
     var nycKeys = Array.isArray(e.roleKeys) ? e.roleKeys : [];
-    return ["coordinator", "paramedic", "observer"]
+    return ["coordinator", "paramedic", "observer", "service", "dispatcher"]
       .filter(function(k){ return nycKeys.indexOf(k) !== -1; })
       .map(function(k){ return ROLE_DEFS[k]; });
   }
@@ -2920,7 +2923,8 @@ function equipmentLast(entries){
    (B209, ES27) is a regular unit, so no ambulance/equipment
    toggle is offered for one. */
 function roleToggleKeysFor(cat, entry){
-  if (nycAgency(cat)) return ["coordinator", "paramedic", "observer"];
+  if (nycAgency(cat)) return ["coordinator", "service", "dispatcher",
+    "paramedic", "observer"];
   if (cat === "KJ Hatzalah")
     return ["coordinator", "service", "dispatcher",
       "paramedic", "observer"];
