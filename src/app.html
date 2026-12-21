@@ -1336,6 +1336,39 @@ window.addEventListener("load", function(){
   .stats-role span{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
   .stats-role b{color:var(--navy); font-variant-numeric:tabular-nums}
   .stats-note{color:var(--muted); font-size:12.5px; text-align:center}
+  /* ===== Calm home (v2): area on top, agencies as rows ===== */
+  #view-home .home-hello{padding:12px 16px; border-radius:16px; margin:0 0 14px; box-shadow:0 4px 14px rgba(12,39,69,.18)}
+  #view-home .home-hello::after{display:none}
+  #view-home .home-hello h2{font-size:18px}
+  #view-home .home-hello p{font-size:12.5px; margin-top:1px}
+  #view-home .home-stats{display:none}
+  #view-home .home-section{background:none; border:0; box-shadow:none; padding:0; margin:0 0 16px; overflow:visible}
+  #view-home .home-section::before{display:none}
+  #view-home .home-section-head{margin:0 4px 6px}
+  #view-home .home-section-head h3{font-size:12.5px; letter-spacing:.8px; color:var(--muted); font-weight:750}
+  #view-home .home-section-head h3 i{width:8px; height:8px}
+  #view-home .home-section-head small{background:none; padding:0; font-weight:600; font-size:12px}
+  #view-home .home-section .boxes{display:flex; flex-direction:column; gap:0; background:var(--card);
+    border:1px solid var(--line); border-radius:14px; overflow:hidden; box-shadow:var(--shadow)}
+  #view-home .home-section .box-card{border:0; border-radius:0; box-shadow:none; min-height:54px; padding:8px 34px 8px 12px; gap:12px;
+    border-top:1px solid var(--line-soft); background:transparent}
+  #view-home .home-section .box-card:first-child{border-top:0}
+  #view-home .home-section .box-card:active{transform:none; background:var(--chip)}
+  #view-home .home-section .box-card::after{display:block; right:12px; font-size:22px; color:var(--muted)}
+  #view-home .home-section .box-emblem{width:36px; height:36px; border-radius:50%}
+  #view-home .home-section .box-text{flex-direction:row; align-items:center; justify-content:space-between; gap:8px}
+  #view-home .home-section .box-name{font-family:inherit; font-size:14.5px !important; font-weight:650; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  #view-home .home-section .box-count{font-size:12.5px; color:var(--muted); white-space:nowrap; flex:none}
+  #view-home .photo-meter{display:none}
+  #view-home .qd-item{width:64px; padding:8px 2px 7px; border-radius:14px; box-shadow:none}
+  #view-home .qd-logo{width:34px !important; height:34px !important}
+  #view-home .qd-name{font-size:10.5px}
+  #view-home .qd-phone{width:16px; height:16px; top:4px; right:4px}
+  #view-home .qd-phone svg{width:9px; height:9px}
+  @media (min-width:700px){
+    #view-home .home-section .boxes{display:grid; grid-template-columns:1fr 1fr}
+    #view-home .home-section .box-card:nth-child(2){border-top:0}
+  }
   /* ===== Bottom tab bar ===== */
   #tabbar{position:fixed; left:0; right:0; bottom:0; z-index:80; display:flex; justify-content:space-around;
     background:rgba(255,255,255,.96); border-top:1px solid var(--line);
@@ -4163,6 +4196,16 @@ function renderHome(){
      three-dot menu, not here: the boxes are only the directory. */
   viewHome.appendChild(ocWrap);
   setTimeout(fillPhotoMeters, 30);
+  /* the areas come first, right under the greeting; then
+     favorites, recent and quick dial */
+  ["favs", "recent", "quick-dial"].forEach(function(c){
+    var n = viewHome.querySelector(":scope > ." + c);
+    if (n) viewHome.appendChild(n);
+  });
+  /* rows have room: full agency names */
+  Array.prototype.forEach.call(viewHome.querySelectorAll(".home-section .box-name"), function(n){
+    if (n.title) n.textContent = n.title;
+  });
   requestAnimationFrame(fitBoxNames);
 }
 
