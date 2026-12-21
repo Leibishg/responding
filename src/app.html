@@ -1066,6 +1066,24 @@ window.addEventListener("load", function(){
   }
   .contact-empty{color:var(--muted)}
   .phone-kind{color:var(--muted); font-weight:600; font-size:12.5px}
+  .crop-overlay{position:fixed; inset:0; z-index:200; background:#0c1826;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:16px; padding:20px}
+  .crop-title{color:#e9e3d3; font-weight:700; font-size:15px; margin:0}
+  .crop-frame{position:relative; width:min(86vw, 360px); aspect-ratio:1; overflow:hidden;
+    touch-action:none; background:#000; border-radius:4px}
+  .crop-frame img{position:absolute; left:0; top:0; max-width:none; user-select:none;
+    -webkit-user-select:none; pointer-events:none; transform-origin:0 0}
+  .crop-ring{position:absolute; inset:0; pointer-events:none; border-radius:50%;
+    box-shadow:0 0 0 9999px rgba(12,24,38,.55); border:2px solid rgba(255,255,255,.85)}
+  .crop-zoom{display:flex; align-items:center; gap:10px; width:min(86vw, 360px)}
+  .crop-zoom input{flex:1; accent-color:var(--brass-bright)}
+  .crop-zoom-icon{color:#e9e3d3; font-size:20px; font-weight:700; width:16px; text-align:center}
+  .crop-btns{display:flex; gap:10px; width:min(86vw, 360px)}
+  .crop-btns button{flex:1; border-radius:10px; padding:11px 0; font:inherit; font-size:15px;
+    font-weight:700; cursor:pointer}
+  .crop-cancel{background:transparent; color:#e9e3d3; border:1px solid rgba(233,227,211,.5)}
+  .crop-use{background:var(--brass-bright); color:#0c1826; border:1px solid var(--brass-bright)}
   .address-link{color:var(--navy); text-decoration:underline}
   .phone-link{
     color:var(--navy); font-weight:700; text-decoration:underline;
@@ -5522,7 +5540,8 @@ function closeCamera(){
     cameraEl = null;
   }
 }
-function openCamera(entry, onSaved){
+function openCamera(entry, onSaved, opts){
+  opts = opts || {};
   closeCamera();
   closePhotoViewer();
   var overlay = el("div", "camera-overlay");
@@ -5606,9 +5625,18 @@ function openCamera(entry, onSaved){
           file = new File([shotBlob], "photo.jpg",
             {type:"image/jpeg"});
         } catch (e) { /* plain blob saves the same way */ }
-        addPhoto(entry.key, file, 0).then(function(id){
-          closeCamera();
-          if (onSaved) onSaved(id);
+        (opts.crop ? openCropper(file) : Promise.resolve(file))
+        .then(function(chosen){
+          if (!chosen){
+            save.disabled = false;
+            retake.disabled = false;
+            status.textContent = "";
+            return;
+          }
+          return addPhoto(entry.key, chosen, 0).then(function(id){
+            closeCamera();
+            if (onSaved) onSaved(id);
+          });
         }).catch(function(){
           save.disabled = false;
           retake.disabled = false;
@@ -5879,6 +5907,139 @@ function closeProfilePhotoSheet(){
   profileSheetUrls.forEach(function(u){ URL.revokeObjectURL(u); });
   profileSheetUrls = [];
 }
+/* Crop and zoom a profile photo before it is saved: drag to
+   move, pinch (or the slider) to zoom, inside a round frame
+   like the profile picture. Resolves with a square JPEG, or
+   null when cancelled. */
+function openCropper(file){
+  return new Promise(function(resolve){
+    var url = URL.createObjectURL(file);
+    var img = new Image();
+    var overlay = el("div", "crop-overlay");
+    overlay.setAttribute("role", "dialog");
+    overlay.setAttribute("aria-label", "Crop photo");
+    var title = el("p", "crop-title", "Move and zoom");
+    var frame = el("div", "crop-frame");
+    var ring = el("div", "crop-ring");
+    var zoomRow = el("div", "crop-zoom");
+    var zoom = el("input");
+    zoom.type = "range"; zoom.min = "1"; zoom.max = "5"; zoom.step = "0.01";
+    zoom.value = "1";
+    zoom.setAttribute("aria-label", "Zoom");
+    zoomRow.appendChild(el("span", "crop-zoom-icon", "\u2212"));
+    zoomRow.appendChild(zoom);
+    zoomRow.appendChild(el("span", "crop-zoom-icon", "+"));
+    var btns = el("div", "crop-btns");
+    var cancel = el("button", "crop-cancel", "Cancel");
+    cancel.type = "button";
+    var use = el("button", "crop-use", "Use photo");
+    use.type = "button";
+    btns.appendChild(cancel); btns.appendChild(use);
+    frame.appendChild(img);
+    frame.appendChild(ring);
+    overlay.appendChild(title);
+    overlay.appendChild(frame);
+    overlay.appendChild(zoomRow);
+    overlay.appendChild(btns);
+    var V = 0, w = 0, h = 0, base = 1, s = 1, tx = 0, ty = 0;
+    function clamp(){
+      tx = Math.min(0, Math.max(V - w * s, tx));
+      ty = Math.min(0, Math.max(V - h * s, ty));
+    }
+    function draw(){
+      img.style.width = (w * s) + "px";
+      img.style.height = (h * s) + "px";
+      img.style.transform = "translate(" + tx + "px," + ty + "px)";
+    }
+    function zoomTo(next, fx, fy){
+      next = Math.min(base * 5, Math.max(base, next));
+      tx = fx - (fx - tx) * (next / s);
+      ty = fy - (fy - ty) * (next / s);
+      s = next;
+      clamp(); draw();
+      zoom.value = String(s / base);
+    }
+    function finish(result){
+      URL.revokeObjectURL(url);
+      overlay.remove();
+      resolve(result);
+    }
+    img.onload = function(){
+      document.body.appendChild(overlay);
+      V = frame.clientWidth;
+      w = img.naturalWidth; h = img.naturalHeight;
+      base = s = V / Math.min(w, h);
+      tx = (V - w * s) / 2; ty = (V - h * s) / 2;
+      draw();
+    };
+    img.onerror = function(){ finish(file); };
+    img.alt = "";
+    img.draggable = false;
+    img.src = url;
+    zoom.addEventListener("input", function(){
+      zoomTo(base * parseFloat(zoom.value), V / 2, V / 2);
+    });
+    /* drag with one finger, pinch with two */
+    var pts = {}, last = null, pinch = null;
+    function local(ev){
+      var r = frame.getBoundingClientRect();
+      return {x: ev.clientX - r.left, y: ev.clientY - r.top};
+    }
+    frame.addEventListener("pointerdown", function(ev){
+      frame.setPointerCapture(ev.pointerId);
+      pts[ev.pointerId] = local(ev);
+      last = null; pinch = null;
+    });
+    frame.addEventListener("pointermove", function(ev){
+      if (!pts[ev.pointerId]) return;
+      pts[ev.pointerId] = local(ev);
+      var ids = Object.keys(pts);
+      if (ids.length === 1){
+        var p = pts[ids[0]];
+        if (last){ tx += p.x - last.x; ty += p.y - last.y; clamp(); draw(); }
+        last = p;
+      } else if (ids.length >= 2){
+        var a = pts[ids[0]], b = pts[ids[1]];
+        var d = Math.hypot(a.x - b.x, a.y - b.y);
+        var mid = {x: (a.x + b.x) / 2, y: (a.y + b.y) / 2};
+        if (pinch){
+          tx += mid.x - pinch.mid.x; ty += mid.y - pinch.mid.y;
+          zoomTo(s * d / pinch.d, mid.x, mid.y);
+        }
+        pinch = {d: d || 1, mid: mid};
+      }
+    });
+    function up(ev){
+      delete pts[ev.pointerId];
+      last = null; pinch = null;
+    }
+    frame.addEventListener("pointerup", up);
+    frame.addEventListener("pointercancel", up);
+    frame.addEventListener("wheel", function(ev){
+      ev.preventDefault();
+      var p = local(ev);
+      zoomTo(s * (ev.deltaY < 0 ? 1.1 : 1 / 1.1), p.x, p.y);
+    }, {passive:false});
+    cancel.addEventListener("click", function(){ finish(null); });
+    use.addEventListener("click", function(){
+      var out = 800;
+      var canvas = document.createElement("canvas");
+      canvas.width = canvas.height = out;
+      var ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(0, 0, out, out);
+      ctx.drawImage(img, -tx / s, -ty / s, V / s, V / s, 0, 0, out, out);
+      if (!canvas.toBlob){ finish(file); return; }
+      canvas.toBlob(function(blob){
+        if (!blob){ finish(file); return; }
+        var f = blob;
+        try { f = new File([blob], "profile.jpg", {type:"image/jpeg"}); }
+        catch (e) {}
+        finish(f);
+      }, "image/jpeg", 0.9);
+    });
+  });
+}
 function openProfilePhotoSheet(entry, onChange){
   closeProfilePhotoSheet();
   var overlayEl = el("div", "profile-sheet-overlay");
@@ -5921,7 +6082,7 @@ function openProfilePhotoSheet(entry, onChange){
   take.appendChild(el("span", null, "Take photo"));
   take.addEventListener("click", function(){
     closeProfilePhotoSheet();
-    openCamera(entry, function(id){ if (id) done(id); });
+    openCamera(entry, function(id){ if (id) done(id); }, {crop:true});
   });
   takeWrap.appendChild(take);
   sheet.appendChild(takeWrap);
@@ -5954,9 +6115,12 @@ function openProfilePhotoSheet(entry, onChange){
     var files = Array.prototype.slice.call(input.files || []);
     input.value = "";
     if (!files.length) return;
-    status.textContent = "Adding photo\u2026";
-    addPhoto(entry.key, files[0], 0).then(function(id){
-      done(id);
+    openCropper(files[0]).then(function(cropped){
+      if (!cropped) return;
+      status.textContent = "Adding photo\u2026";
+      return addPhoto(entry.key, cropped, 0).then(function(id){
+        done(id);
+      });
     }).catch(function(){
       status.textContent =
         "Could not save the photo on this device. Try again.";
