@@ -1075,6 +1075,9 @@ window.addEventListener("load", function(){
   }
   .contact-empty{color:var(--muted)}
   .phone-kind{color:var(--muted); font-weight:600; font-size:12.5px}
+  .profile-adjust{display:block; width:100%; margin:4px 0 12px; min-height:42px;
+    border-radius:9px; border:1px solid var(--navy); background:var(--card);
+    color:var(--navy); font:inherit; font-size:14.5px; font-weight:700; cursor:pointer}
   .crop-overlay{position:fixed; inset:0; z-index:200; background:#0c1826;
     display:flex; flex-direction:column; align-items:center; justify-content:center;
     gap:16px; padding:20px}
@@ -6073,6 +6076,18 @@ function openProfilePhotoSheet(entry, onChange){
     if (onChange) onChange();
     notifyPhotosChanged({skipAvatar:true});
   }
+  /* Any picture chosen here goes through crop/zoom; the
+     cropped copy is saved and becomes his profile picture. */
+  function cropAndUse(blob){
+    openCropper(blob).then(function(cropped){
+      if (!cropped) return;
+      status.textContent = "Saving photo\u2026";
+      return addPhoto(entry.key, cropped, 0).then(done);
+    }).catch(function(){
+      status.textContent =
+        "Could not save the photo on this device. Try again.";
+    });
+  }
   /* Take photo: the same in-page camera as Photos below. */
   var takeWrap = el("div", "photos-add-wrap");
   var take = el("button", "photos-add");
@@ -6166,11 +6181,20 @@ function openProfilePhotoSheet(entry, onChange){
       btn.appendChild(thumb);
       if (current && current.id === photo.id)
         btn.appendChild(el("span", "choose-check", "\u2713"));
-      btn.addEventListener("click", function(){ done(photo.id); });
+      btn.addEventListener("click", function(){ cropAndUse(photo.blob); });
       grid.appendChild(btn);
     });
     chooseHost.appendChild(grid);
     if (current){
+      /* Crop/zoom the picture he has now (also one that became
+         his picture by being added under Photos). */
+      var adjust = el("button", "profile-adjust",
+        "Crop / zoom current picture");
+      adjust.type = "button";
+      adjust.addEventListener("click", function(){
+        cropAndUse(current.blob);
+      });
+      chooseHost.insertBefore(adjust, chooseHost.firstChild);
       var remove = el("button", "profile-remove",
         "Remove profile photo");
       remove.type = "button";
