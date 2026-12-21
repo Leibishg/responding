@@ -3435,10 +3435,6 @@ function renderHome(){
       countText(catCount(c), "entry", "entries"),
       function(){ navigate({view:"box", box:{kind:"oc", cat:c}}); }));
   });
-  /* The same people, by name instead of by organization. */
-  grid.appendChild(boxCard("names", "Names",
-    countText(buildPersons().length, "person", "people"),
-    function(){ navigate({view:"box", box:{kind:"names"}}); }));
   /* App features (Save the App, Access) live in the header's
      three-dot menu, not here: the boxes are only the directory. */
   viewHome.appendChild(grid);
@@ -7386,6 +7382,9 @@ document.getElementById("lock-btn").addEventListener("click", lock);
     ev.stopPropagation();
     if (!menu.classList.contains("hidden")){ closeMenu(); return; }
     menu.innerHTML = "";
+    /* The same people, by name instead of by organization. */
+    item("Names", countText(buildPersons().length, "person", "people"),
+      function(){ navigate({view:"box", box:{kind:"names"}}); });
     item("Save the App",
       isStandaloneApp() ? "Already on Home Screen" : "Add to Home Screen",
       openSaveApp);
