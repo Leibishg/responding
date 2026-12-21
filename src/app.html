@@ -1150,6 +1150,34 @@ window.addEventListener("load", function(){
     gap:16px; padding:20px}
   .crop-title{color:#e9e3d3; font-weight:700; font-size:15px; margin:0}
   .gallery-list{margin-top:12px}
+  .recent{margin:0 0 14px}
+  .recent-head{display:flex; align-items:baseline; justify-content:space-between; margin:0 2px 6px}
+  .recent-head h3{margin:0; font-size:13px; letter-spacing:.6px; text-transform:uppercase; color:var(--muted)}
+  .recent-clear{border:0; background:none; color:var(--muted); font:inherit; font-size:12.5px; text-decoration:underline;
+    cursor:pointer; padding:0; min-height:0}
+  .recent-strip{display:flex; gap:8px; overflow-x:auto; padding:2px 2px 6px; scrollbar-width:none; -webkit-overflow-scrolling:touch}
+  .recent-strip::-webkit-scrollbar{display:none}
+  .recent-chip{flex:none; width:74px; display:flex; flex-direction:column; align-items:center; gap:3px; padding:8px 4px;
+    background:var(--card); border:1px solid var(--line); border-radius:14px; font:inherit; cursor:pointer; min-height:0}
+  .recent-chip .row-avatar{width:42px; height:42px}
+  .recent-chip b{font-size:12px; color:var(--navy); white-space:nowrap; max-width:66px; overflow:hidden; text-overflow:ellipsis}
+  .recent-chip span{font-size:11.5px; color:var(--muted); white-space:nowrap; max-width:66px; overflow:hidden; text-overflow:ellipsis}
+  .quiz{margin-top:10px}
+  .quiz-photo{display:block; width:min(100%, 40vh); max-width:420px; aspect-ratio:1; object-fit:cover; margin:0 auto 12px;
+    border-radius:18px; box-shadow:0 6px 22px rgba(12,39,69,.18)}
+  .quiz-opts{display:grid; gap:8px}
+  .quiz-opt{display:flex; align-items:baseline; gap:8px; width:100%; text-align:left; padding:12px 14px;
+    background:var(--card); border:1.5px solid var(--line); border-radius:12px; font:inherit; cursor:pointer; min-height:0}
+  .quiz-opt b{color:var(--navy); white-space:nowrap}
+  .quiz-opt span{flex:1; min-width:0; color:var(--ink); font-weight:600}
+  .quiz-opt small{color:var(--muted); font-size:11px; white-space:nowrap}
+  .quiz-opt.right{border-color:#2e7d32; background:#e7f4e8}
+  .quiz-opt.wrong{border-color:#c62828; background:#fdecea}
+  .quiz-foot{margin-top:12px; text-align:center}
+  .quiz-verdict{font-weight:800; font-size:16px; margin:0 0 10px}
+  .quiz-verdict.ok{color:#2e7d32} .quiz-verdict.no{color:#c62828}
+  .quiz-foot-btns{display:flex; gap:8px; justify-content:center}
+  .quiz-empty{color:var(--muted); text-align:center; margin:30px 10px}
   .inbox-gallery-btn{width:100%; margin:12px 0 0}
   .inbox-gallery-link{display:block; margin:10px 0 2px auto; border:0; background:none; color:var(--navy);
     font:inherit; font-weight:700; font-size:14px; text-decoration:underline; cursor:pointer; padding:4px 0; min-height:0}
@@ -3372,7 +3400,7 @@ function renderState(state, opts){
   headerSearchRow.classList.toggle("hidden",
     state.view === "search" || state.view === "edit" ||
     state.view === "add-multi" || state.view === "photo-inbox" ||
-    state.view === "gallery");
+    state.view === "gallery" || state.view === "quiz");
   /* Add lives next to the search button on the main screen only,
      where the search button shrinks to make room for it. */
   headerAdd.classList.toggle("hidden", state.view !== "home");
@@ -3384,7 +3412,8 @@ function renderState(state, opts){
   viewSearch.classList.toggle("hidden", state.view !== "search");
   viewEdit.classList.toggle("hidden",
     state.view !== "edit" && state.view !== "add-multi" &&
-    state.view !== "photo-inbox" && state.view !== "gallery");
+    state.view !== "photo-inbox" && state.view !== "gallery" &&
+    state.view !== "quiz");
   if (state.view === "home") renderHome();
   else if (state.view === "box") renderBox(state.box);
   else if (state.view === "area") renderArea(state.cat, state.group);
@@ -3394,6 +3423,7 @@ function renderState(state, opts){
   else if (state.view === "add-multi") renderAddMulti(!!opts.focusFirst);
   else if (state.view === "photo-inbox") renderPhotoInbox();
   else if (state.view === "gallery") renderGallery();
+  else if (state.view === "quiz") renderQuiz();
   /* A cross-agency jump lands on the member inside the other
      agency's list, highlighted in place: scroll its row into
      view. Tapping that row opens his profile; Back from the
@@ -3671,6 +3701,38 @@ setInterval(function(){ /* re-fit once the home screen is actually showing */
 }, 700);
 function renderHome(){
   viewHome.innerHTML = "";
+  /* Recent: who you opened lately, one tap away. */
+  var byKey = {};
+  allEntries.forEach(function(e){ if (!e.divider && !e.vacant) byKey[e.key] = e; });
+  var recent = recentKeys().map(function(k){ return byKey[k]; }).filter(Boolean).slice(0, 10);
+  if (recent.length){
+    var rs = el("section", "recent");
+    var rh = el("div", "recent-head");
+    rh.appendChild(el("h3", null, "Recent"));
+    var rclear = el("button", "recent-clear", "Clear");
+    rclear.type = "button";
+    rclear.addEventListener("click", function(){
+      try { localStorage.removeItem(RECENT_KEY); } catch (e) {}
+      renderHome();
+    });
+    rh.appendChild(rclear);
+    rs.appendChild(rh);
+    var strip = el("div", "recent-strip");
+    recent.forEach(function(e){
+      var b = el("button", "recent-chip");
+      b.type = "button";
+      b.appendChild(rowAvatar(e));
+      b.appendChild(el("b", null, personUnitLabel(e) || e.unit || ""));
+      var nm = el("span", null, (cleanMemberName(e) || "").split(" ")[0] || "");
+      nm.setAttribute("dir", "auto");
+      b.appendChild(nm);
+      b.title = (personUnitLabel(e) || e.unit || "") + " " + (cleanMemberName(e) || "");
+      b.addEventListener("click", function(){ openEdit(e); });
+      strip.appendChild(b);
+    });
+    rs.appendChild(strip);
+    viewHome.appendChild(rs);
+  }
   var grid = el("div", "boxes");
   departments.forEach(function(d){
     var n = catCount(d);
@@ -6851,7 +6913,19 @@ function openDetailsPopup(entry){
   detailsPop = back;
 }
 window.addEventListener("popstate", closeDetailsPopup);
+/* Recent: the last people opened on this phone, for the home screen. */
+var RECENT_KEY = "responding-recent-v1";
+function recentKeys(){
+  try { var r = JSON.parse(localStorage.getItem(RECENT_KEY) || "[]"); return Array.isArray(r) ? r : []; }
+  catch (e) { return []; }
+}
+function rememberRecent(key){
+  var list = recentKeys().filter(function(k){ return k !== key; });
+  list.unshift(key);
+  try { localStorage.setItem(RECENT_KEY, JSON.stringify(list.slice(0, 12))); } catch (e) {}
+}
 function openEdit(entry){
+  if (entry && entry.key) rememberRecent(entry.key);
   navigate({view:"edit", mode:"edit", entryKey:entry.key,
     cat:entry.cat, group:entry.group, member:entry.member});
 }
@@ -7349,6 +7423,124 @@ function renderPhotoInbox(){
   if (!photoInbox.length)
     list.appendChild(el("p", "inbox-empty", "No photos yet."));
   photoInbox.forEach(function(item){ list.appendChild(inboxCard(item)); });
+}
+/* ----- Who's this? A face quiz from the photos in the app: learn
+   who is who before you meet them on a call. Wrong answers come
+   back sooner; the best streak is kept on this phone. ----- */
+var QUIZ_BEST = "responding-quiz-best-v1";
+var quizUrls = [];
+function renderQuiz(){
+  quizUrls.forEach(function(u){ URL.revokeObjectURL(u); });
+  quizUrls = [];
+  viewEdit.innerHTML = "";
+  viewEdit.appendChild(backButton("Back"));
+  viewEdit.appendChild(el("h2", "box-title", "Who\u2019s this?"));
+  var sub = el("p", "box-sub", "Loading faces\u2026");
+  viewEdit.appendChild(sub);
+  var stage = el("div", "quiz");
+  viewEdit.appendChild(stage);
+  photosByKey().then(function(byKey){
+    /* one card per person who has a photo: his profile picture */
+    var seenPerson = {}, cards = [];
+    allEntries.forEach(function(e){
+      if (e.divider || e.vacant || !cleanMemberName(e)) return;
+      var keys = photoKeysForEntry(e), pk = keys.slice().sort()[0];
+      if (seenPerson[pk]) return;
+      var photos = [], seen = {};
+      keys.forEach(function(k){ (byKey[k] || []).forEach(function(p){
+        if (!seen[p.id]){ seen[p.id] = 1; photos.push(p); } }); });
+      if (!photos.length) return;
+      photos.sort(function(a, b){ return (a.created || 0) - (b.created || 0); });
+      var photo = pickProfilePhoto(e, photos) || photos[0];
+      if (!photo || !photo.blob) return;
+      seenPerson[pk] = 1;
+      cards.push({entry:e, photo:photo, miss:0});
+    });
+    if (cards.length < 2){
+      sub.textContent = "";
+      stage.appendChild(el("p", "quiz-empty",
+        "The quiz needs at least 2 people with a photo. Add photos (\u22ee \u2192 Photos) and come back."));
+      return;
+    }
+    var score = 0, streak = 0, asked = 0;
+    var best = parseInt(localStorage.getItem(QUIZ_BEST) || "0", 10) || 0;
+    var lastKey = null;
+    function stats(){
+      sub.textContent = cards.length + " people with a photo \u00b7 " +
+        score + "/" + asked + " right \u00b7 streak " + streak + " \u00b7 best " + best;
+    }
+    function pickCard(){
+      /* missed faces are twice as likely to come back */
+      var pool = [];
+      cards.forEach(function(c){
+        if (c.entry.key === lastKey && cards.length > 1) return;
+        for (var i = 0; i < 1 + c.miss * 2; i++) pool.push(c);
+      });
+      return pool[Math.floor(Math.random() * pool.length)];
+    }
+    function label(e){
+      return (personUnitLabel(e) || e.unit || "") + " \u00b7 " + cleanMemberName(e);
+    }
+    function ask(){
+      stage.innerHTML = "";
+      stats();
+      var card = pickCard();
+      lastKey = card.entry.key;
+      var url = URL.createObjectURL(card.photo.blob);
+      quizUrls.push(url);
+      var img = el("img", "quiz-photo"); img.src = url; img.alt = "Who is this?";
+      stage.appendChild(img);
+      /* 3 wrong answers, from his own agency when possible */
+      var others = cards.filter(function(c){ return c !== card; });
+      var same = others.filter(function(c){ return c.entry.cat === card.entry.cat; });
+      function shuffle(a){ for (var i = a.length - 1; i > 0; i--){ var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+      var wrong = shuffle(same.slice()).slice(0, 3);
+      if (wrong.length < 3) wrong = wrong.concat(shuffle(others.filter(function(c){ return wrong.indexOf(c) === -1; })).slice(0, 3 - wrong.length));
+      var opts = shuffle([card].concat(wrong));
+      var box = el("div", "quiz-opts");
+      var answered = false;
+      opts.forEach(function(c){
+        var b = el("button", "quiz-opt");
+        b.type = "button";
+        b.appendChild(el("b", null, personUnitLabel(c.entry) || c.entry.unit || ""));
+        var n = el("span", null, cleanMemberName(c.entry)); n.setAttribute("dir", "auto");
+        b.appendChild(n);
+        b.appendChild(el("small", null, c.entry.cat));
+        b.addEventListener("click", function(){
+          if (answered) return;
+          answered = true;
+          asked++;
+          var right = c === card;
+          if (right){ score++; streak++; card.miss = Math.max(0, card.miss - 1); }
+          else { streak = 0; card.miss++; }
+          if (streak > best){ best = streak; try { localStorage.setItem(QUIZ_BEST, String(best)); } catch (e) {} }
+          b.classList.add(right ? "right" : "wrong");
+          Array.prototype.forEach.call(box.children, function(x, i){
+            if (opts[i] === card) x.classList.add("right");
+          });
+          stats();
+          var foot = el("div", "quiz-foot");
+          foot.appendChild(el("p", "quiz-verdict " + (right ? "ok" : "no"),
+            right ? (streak >= 3 ? "\u2713 Right! " + streak + " in a row \ud83d\udd25" : "\u2713 Right!")
+                  : "\u2717 That\u2019s " + label(card.entry)));
+          var row = el("div", "quiz-foot-btns");
+          var open = el("button", "inbox-btn inbox-light", "Open profile");
+          open.type = "button";
+          open.addEventListener("click", function(){ openEdit(card.entry); });
+          var next = el("button", "inbox-btn", "Next \u203a");
+          next.type = "button";
+          next.addEventListener("click", ask);
+          row.appendChild(open); row.appendChild(next);
+          foot.appendChild(row);
+          stage.appendChild(foot);
+          next.focus();
+        });
+        box.appendChild(b);
+      });
+      stage.appendChild(box);
+    }
+    ask();
+  });
 }
 /* ----- Gallery: every photo in the app, grouped by person.
    Tap a photo to view it; tap a name to open his profile. ----- */
@@ -8925,6 +9117,8 @@ document.getElementById("lock-btn").addEventListener("click", lock);
       function(){ navigate({view:"box", box:{kind:"names"}}); });
     item("Photos", "Gallery, take photo, select from gallery",
       function(){ navigate({view:"photo-inbox"}); });
+    item("Who\u2019s this?", "Face quiz: learn the members",
+      function(){ navigate({view:"quiz"}); });
     item("Save the App",
       isStandaloneApp() ? "Already on Home Screen" : "Add to Home Screen",
       openSaveApp);
@@ -9243,7 +9437,8 @@ function refreshAfterSync(){
   if (navState.view === "edit" || navState.view === "add-multi") return;
   if (document.querySelector(".profile-sheet-overlay, .crop-overlay, " +
       ".camera-overlay, .details-pop-back, #photo-viewer:not(.hidden)")) return;
-  if (navState.view === "photo-inbox" || navState.view === "gallery") return;
+  if (navState.view === "photo-inbox" || navState.view === "gallery" ||
+      navState.view === "quiz") return;
   renderState(navState, {scroll: window.scrollY || 0});
 }
 document.addEventListener("visibilitychange", function(){
