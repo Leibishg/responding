@@ -1122,7 +1122,9 @@ window.addEventListener("load", function(){
     box-shadow:0 0 0 9999px rgba(12,24,38,.55); border:2px solid rgba(255,255,255,.85)}
   .crop-zoom{display:flex; align-items:center; gap:10px; width:min(86vw, 360px)}
   .crop-zoom input{flex:1; accent-color:var(--brass-bright)}
-  .crop-zoom-icon{color:#e9e3d3; font-size:20px; font-weight:700; width:16px; text-align:center}
+  .crop-zoom-btn{width:40px; height:40px; flex:none; border-radius:50%; font:inherit; font-size:22px;
+    font-weight:700; line-height:1; color:#0c1826; background:#e9e3d3; border:0; cursor:pointer}
+  .crop-hint{color:#a9b4c2; font-size:12.5px; margin:-10px 0 0}
   .crop-btns{display:flex; gap:10px; width:min(86vw, 360px)}
   .crop-btns button{flex:1; border-radius:10px; padding:11px 0; font:inherit; font-size:15px;
     font-weight:700; cursor:pointer}
@@ -5977,6 +5979,8 @@ function openCropper(file){
     overlay.setAttribute("role", "dialog");
     overlay.setAttribute("aria-label", "Crop photo");
     var title = el("p", "crop-title", "Move and zoom");
+    var hint = el("p", "crop-hint",
+      "Drag to move \u00b7 pinch or tap + / \u2212 to zoom");
     var frame = el("div", "crop-frame");
     var ring = el("div", "crop-ring");
     var zoomRow = el("div", "crop-zoom");
@@ -5984,9 +5988,13 @@ function openCropper(file){
     zoom.type = "range"; zoom.min = "1"; zoom.max = "5"; zoom.step = "0.01";
     zoom.value = "1";
     zoom.setAttribute("aria-label", "Zoom");
-    zoomRow.appendChild(el("span", "crop-zoom-icon", "\u2212"));
+    var minus = el("button", "crop-zoom-btn", "\u2212");
+    minus.type = "button"; minus.setAttribute("aria-label", "Zoom out");
+    var plus = el("button", "crop-zoom-btn", "+");
+    plus.type = "button"; plus.setAttribute("aria-label", "Zoom in");
+    zoomRow.appendChild(minus);
     zoomRow.appendChild(zoom);
-    zoomRow.appendChild(el("span", "crop-zoom-icon", "+"));
+    zoomRow.appendChild(plus);
     var btns = el("div", "crop-btns");
     var cancel = el("button", "crop-cancel", "Cancel");
     cancel.type = "button";
@@ -5996,6 +6004,7 @@ function openCropper(file){
     frame.appendChild(img);
     frame.appendChild(ring);
     overlay.appendChild(title);
+    overlay.appendChild(hint);
     overlay.appendChild(frame);
     overlay.appendChild(zoomRow);
     overlay.appendChild(btns);
@@ -6030,10 +6039,37 @@ function openCropper(file){
       tx = (V - w * s) / 2; ty = (V - h * s) / 2;
       draw();
     };
-    img.onerror = function(){ finish(file); };
+    /* A photo this phone cannot open (some HEIC pictures):
+       say so instead of saving it uncropped. */
+    img.onerror = function(){
+      URL.revokeObjectURL(url);
+      window.alert("This photo can\u2019t be opened for cropping on this " +
+        "phone. Try another photo, or take a screenshot of it and pick that.");
+      resolve(null);
+    };
     img.alt = "";
     img.draggable = false;
     img.src = url;
+    /* After a drag on the photo some phones send no click for the next
+       tap, so the buttons also act when the finger lifts on them. */
+    function onTap(btn, fn){
+      var lastRun = 0;
+      function run(ev){
+        var now = Date.now();
+        if (now - lastRun < 600) return;
+        lastRun = now;
+        if (ev && ev.preventDefault) ev.preventDefault();
+        fn();
+      }
+      btn.addEventListener("pointerup", function(ev){
+        var r = btn.getBoundingClientRect();
+        if (ev.clientX >= r.left && ev.clientX <= r.right &&
+            ev.clientY >= r.top && ev.clientY <= r.bottom) run(ev);
+      });
+      btn.addEventListener("click", run);
+    }
+    onTap(minus, function(){ zoomTo(s / 1.2, V / 2, V / 2); });
+    onTap(plus, function(){ zoomTo(s * 1.2, V / 2, V / 2); });
     zoom.addEventListener("input", function(){
       zoomTo(base * parseFloat(zoom.value), V / 2, V / 2);
     });
@@ -6078,8 +6114,11 @@ function openCropper(file){
       var p = local(ev);
       zoomTo(s * (ev.deltaY < 0 ? 1.1 : 1 / 1.1), p.x, p.y);
     }, {passive:false});
-    cancel.addEventListener("click", function(){ finish(null); });
-    use.addEventListener("click", function(){
+    var done = false;
+    onTap(cancel, function(){ if (done) return; done = true; finish(null); });
+    onTap(use, function(){
+      if (done) return;
+      done = true;
       var out = 800;
       var canvas = document.createElement("canvas");
       canvas.width = canvas.height = out;
@@ -8475,7 +8514,9 @@ function refreshAfterSync(){
   /* never redraw under someone who is typing in a form */
   if (appEl.classList.contains("hidden")) return;
   if (navState.view === "edit" || navState.view === "add-multi") return;
-  if (document.querySelector(".profile-photo-sheet:not(.hidden), #photo-viewer:not(.hidden)")) return;
+  if (document.querySelector(".profile-sheet-overlay, .crop-overlay, " +
+      ".camera-overlay, .details-pop-back, #photo-viewer:not(.hidden)")) return;
+  if (navState.view === "photo-inbox") return;
   renderState(navState, {scroll: window.scrollY || 0});
 }
 document.addEventListener("visibilitychange", function(){
