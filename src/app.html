@@ -1116,6 +1116,7 @@ window.addEventListener("load", function(){
   .crop-title{color:#e9e3d3; font-weight:700; font-size:15px; margin:0}
   .crop-frame{position:relative; width:min(86vw, 360px); aspect-ratio:1; overflow:hidden;
     touch-action:none; background:#000; border-radius:4px}
+  .profile-sheet-tip{margin:6px 2px 0; font-size:12.5px; color:var(--muted, #6b7685); text-align:center}
   .crop-loading{position:absolute; inset:0; margin:0; display:flex; align-items:center;
     justify-content:center; color:#e9e3d3; font-size:14px}
   .crop-frame img, .crop-frame canvas{position:absolute; left:0; top:0; max-width:none; user-select:none;
@@ -6261,6 +6262,8 @@ function openProfilePhotoSheet(entry, onChange){
   addWrap.appendChild(add);
   addWrap.appendChild(input);
   sheet.appendChild(addWrap);
+  sheet.appendChild(el("p", "profile-sheet-tip",
+    "Pick a photo, tap Done, then zoom and crop."));
   sheet.appendChild(status);
 
   /* Choose one of the photos already in his profile, or
