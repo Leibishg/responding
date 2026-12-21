@@ -8435,11 +8435,23 @@ function loggedIn(res){
   try { localStorage.removeItem("kj-first-response-lock-v1"); } catch (e) {}
   /* First login on this phone: download the directory, then open. */
   loginBtn.textContent = "Loading…";
-  return fetchBase().then(function(){ unlock(); }, function(){
+  /* A slow or dropped connection gets two more tries. If it still
+     fails, the reason is shown so it can be found and fixed. */
+  function attempt(n){
+    return fetchBase().catch(function(err){
+      if (n < 2 && !(err && err.server)){
+        return new Promise(function(r){ setTimeout(r, 1500); })
+          .then(function(){ return attempt(n + 1); });
+      }
+      throw err;
+    });
+  }
+  return attempt(0).then(function(){ unlock(); }, function(err){
     if (OC.sections.length) unlock();
     else {
       loginBusy = false;
-      loginError.textContent = "Logged in, but the list didn't download. Check the internet and try again.";
+      var why = err && err.message ? String(err.message).slice(0, 80) : "unknown";
+      loginError.textContent = "Logged in, but the list didn't download. Check the internet and try again. (" + why + ")";
       setStaysLoggedIn(false);
       renderLoginStepButton();
     }
