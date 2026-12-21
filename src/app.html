@@ -1751,6 +1751,11 @@ window.addEventListener("load", function(){
     font-size:12.5px; font-weight:600; color:var(--navy)}
   .admin-act.danger{color:#b3261e; border-color:rgba(179,38,30,.35)}
   #login-first{margin-top:8px}
+  .fp-btn{display:flex; align-items:center; justify-content:center; gap:9px; width:100%; min-height:52px; margin:0 0 10px;
+    border:1.5px solid var(--navy); border-radius:12px; background:var(--card); color:var(--navy); font-weight:750; font-size:16.5px}
+  .fp-btn svg{width:26px; height:26px}
+  .fp-btn:active{background:var(--brass-soft)}
+  .fp-btn:disabled{opacity:.6}
   .apple-steps{margin:8px 0 8px 18px; padding:0; line-height:1.6}
   .apple-why{font-size:13px; color:var(--muted)}
 </style>
@@ -1792,6 +1797,7 @@ window.addEventListener("load", function(){
       </div>
     </div>
     <p id="login-error" role="alert"></p>
+    <button class="fp-btn hidden" id="login-fp" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5.2 7.6a8.3 8.3 0 0 1 13.6 0M3.8 14.5v-2.2c0-1 .2-2 .5-2.9M20.2 14.5v-2.2c0-1-.2-2-.5-2.9M7.2 18.6c.4-1.2.6-2.6.6-4.1v-2.2a4.2 4.2 0 0 1 8.4 0v2.2c0 1.4-.1 2.8-.5 4.1M12 12v2.7c0 2-.3 4-1 5.8"/></svg><span></span></button>
     <button class="primary-btn" id="login-btn" type="submit">Log in</button>
     <button class="login-back" id="login-first" type="button">First time? I have a code</button>
     <button class="login-back hidden" id="login-back" type="button">Back to login</button>
@@ -9546,6 +9552,80 @@ function errorText(err){
   })[err.message] || "Something went wrong. Try again.";
 }
 
+/* ---------- fingerprint login (optional) ----------
+   Turned on in More, for this phone and this login only. The phone
+   itself checks the fingerprint (or face); the app only hears yes
+   or no. With it on, Lock keeps this phone's login so a fingerprint
+   can open the app again. The password always works too, and the
+   admin can still release or block the phone. */
+var FP_KEY = "responding-fingerprint-v1";
+var fpSupported = false, fpBusy = false;
+function fpName(){ return isAppleDevice() ? "Face ID / fingerprint" : "fingerprint"; }
+function fpRecord(){
+  try {
+    var r = JSON.parse(localStorage.getItem(FP_KEY) || "null");
+    var rec = storedAccount();
+    return r && r.id && rec && r.user === rec.username ? r : null;
+  } catch (e) { return null; }
+}
+function randomBytes(n){ return window.crypto.getRandomValues(new Uint8Array(n)); }
+function fpTurnOn(){
+  var rec = storedAccount();
+  if (!rec || fpBusy) return;
+  fpBusy = true;
+  navigator.credentials.create({publicKey: {
+    challenge: randomBytes(32),
+    rp: {name: "Responding"},
+    user: {id: randomBytes(16), name: rec.username, displayName: rec.name || rec.username},
+    pubKeyCredParams: [{type: "public-key", alg: -7}, {type: "public-key", alg: -257}],
+    authenticatorSelection: {authenticatorAttachment: "platform",
+      residentKey: "discouraged", userVerification: "required"},
+    attestation: "none", timeout: 60000
+  }}).then(function(cred){
+    if (!cred) throw new Error("none");
+    localStorage.setItem(FP_KEY, JSON.stringify({user: rec.username, id: bufferToBase64(cred.rawId)}));
+    alert("Done. After you tap Lock, you can open the app with your " + fpName() + ".");
+  }).catch(function(err){
+    alert(err && err.name === "NotAllowedError" ? "Not turned on. You can try again any time."
+      : "This phone could not turn it on. Check that a screen lock is set up on the phone.");
+  }).then(function(){ fpBusy = false; });
+}
+function fpTurnOff(){
+  try { localStorage.removeItem(FP_KEY); } catch (e) {}
+  alert("Turned off. After Lock you log in with your password.");
+}
+function updateFpButton(){
+  var b = document.getElementById("login-fp");
+  b.lastChild.textContent = "Log in with " + fpName();
+  b.classList.toggle("hidden", !(fpSupported && loginStep === "login" &&
+    fpRecord() && OC.sections.length));
+}
+document.getElementById("login-fp").addEventListener("click", function(){
+  var r = fpRecord(), b = this;
+  if (!r || fpBusy || loginBusy) return;
+  fpBusy = true; b.disabled = true;
+  loginError.textContent = "";
+  navigator.credentials.get({publicKey: {
+    challenge: randomBytes(32),
+    allowCredentials: [{type: "public-key", id: base64ToBuffer(r.id), transports: ["internal"]}],
+    userVerification: "required", timeout: 60000
+  }}).then(function(cred){
+    /* the phone must say it really checked the person */
+    var flags = new Uint8Array(cred.response.authenticatorData)[32];
+    if (!(flags & 4)) throw new Error("not_verified");
+    /* a password login may have finished, or the login ended, meanwhile */
+    if (loginBusy || !fpRecord()) return;
+    unlock();
+  }).catch(function(){
+    loginError.textContent = "That didn\u2019t work. Try again, or use your password.";
+  }).then(function(){ fpBusy = false; b.disabled = false; });
+});
+if (window.PublicKeyCredential && navigator.credentials &&
+    PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable)
+  PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().then(function(ok){
+    fpSupported = !!ok; updateFpButton();
+  }).catch(function(){});
+
 /* ---------- login screen ---------- */
 function renderLoginStep(focus){
   var sub = document.getElementById("login-sub");
@@ -9578,6 +9658,7 @@ function renderLoginStep(focus){
     loginBtn.textContent = "Log in";
     pw1.setAttribute("autocomplete", "current-password");
   }
+  updateFpButton();
   var appleTab = isAppleBrowserTab();
   document.getElementById("apple-first").classList.toggle("hidden", !appleTab);
   document.getElementById("login-form").classList.toggle("hidden", appleTab);
@@ -9637,17 +9718,19 @@ function takeSharedPhotos(){
 }
 function lock(){
   var rec = storedAccount();
-  if (rec) rpc("r_logout", {p_token: rec.token, p_device: deviceId()}).catch(function(){});
+  var keep = fpSupported && !!fpRecord(); /* a fingerprint opens it again */
+  if (rec && !keep) rpc("r_logout", {p_token: rec.token, p_device: deviceId()}).catch(function(){});
   updateWatermark(false);
   closePhotoViewer();
   closeAdmin();
   setStaysLoggedIn(false);
-  if (rec) saveAccount({username: rec.username});
+  if (rec && !keep) saveAccount({username: rec.username});
   appEl.classList.add("hidden");
   loginEl.classList.remove("hidden");
   updateTabbar(navState);
   if (typeof applyNight === "function") applyNight();
-  setupLogin(true);
+  /* no keyboard over the fingerprint button */
+  setupLogin(!keep);
 }
 /* The server said this phone may not stay in: wipe the downloaded
    data and go back to the login screen. */
@@ -9719,6 +9802,10 @@ document.getElementById("lock-btn").addEventListener("click", lock);
     item("Save the App",
       isStandaloneApp() ? "Already on Home Screen" : "Add to Home Screen",
       openSaveApp);
+    if (fpSupported){
+      var fpOn = !!fpRecord(), fpLabel = isAppleDevice() ? "Face ID / fingerprint login" : "Fingerprint login";
+      item(fpLabel, fpOn ? "On \u2013 tap to turn off" : "Off \u2013 tap to turn on", fpOn ? fpTurnOff : fpTurnOn);
+    }
     /* Access (who is signed up, logins, codes): admins only. */
     if (isAdmin()) item("Access", "People & logins", openAdmin);
     item("Lock", "Lock the app", lock);
