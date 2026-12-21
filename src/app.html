@@ -1078,6 +1078,34 @@ window.addEventListener("load", function(){
   .profile-adjust{display:block; width:100%; margin:4px 0 12px; min-height:42px;
     border-radius:9px; border:1px solid var(--navy); background:var(--card);
     color:var(--navy); font:inherit; font-size:14.5px; font-weight:700; cursor:pointer}
+  .inbox-bar{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:10px 0 14px}
+  .inbox-bar .photos-add-wrap{margin:0}
+  .inbox-bar .photos-add{width:100%; margin:0}
+  .inbox-empty{color:var(--muted); text-align:center; margin:24px 0}
+  .inbox-card{display:flex; gap:12px; background:var(--card); border:1px solid var(--line);
+    border-radius:12px; padding:10px; margin-bottom:10px; align-items:flex-start}
+  .inbox-card.done{background:#f6faf4; border-color:#cfe3c6}
+  .inbox-thumb{width:84px; height:84px; object-fit:cover; border-radius:10px; flex:none;
+    background:#eee}
+  .inbox-body{flex:1; min-width:0}
+  .inbox-search{width:100%; min-height:40px; padding:8px 11px; font:inherit; font-size:16px;
+    border:1px solid #d9d4c6; border-radius:8px; background:#fdfcfa}
+  .inbox-results{margin-top:6px}
+  .inbox-pick{display:flex; align-items:baseline; gap:8px; width:100%; text-align:left;
+    background:#fff; border:1px solid var(--line-soft); border-radius:8px; padding:8px 10px;
+    margin-top:5px; font:inherit; font-size:14px; cursor:pointer; color:var(--ink)}
+  .inbox-pick b{color:var(--navy); flex:none}
+  .inbox-pick-name{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .inbox-pick small{color:var(--muted); font-size:11.5px; flex:none}
+  .inbox-none,.inbox-msg{color:var(--muted); font-size:13px; margin:6px 0 0}
+  .inbox-msg:empty{display:none}
+  .inbox-done{margin:4px 0 8px; font-weight:700; color:#2f6b2a; font-size:14px}
+  .inbox-acts{display:flex; gap:6px; flex-wrap:wrap}
+  .inbox-btn{border-radius:8px; padding:7px 11px; font:inherit; font-size:13px; font-weight:700;
+    background:var(--navy); color:#fff; border:1px solid var(--navy); cursor:pointer}
+  .inbox-btn:disabled{opacity:.6}
+  .inbox-light{background:#fff; color:var(--ink); border-color:var(--line)}
+  .inbox-skip{margin-top:8px}
   .crop-overlay{position:fixed; inset:0; z-index:200; background:#0c1826;
     display:flex; flex-direction:column; align-items:center; justify-content:center;
     gap:16px; padding:20px}
@@ -3224,7 +3252,7 @@ function renderState(state, opts){
   appHeader.classList.toggle("compact", state.view !== "home");
   headerSearchRow.classList.toggle("hidden",
     state.view === "search" || state.view === "edit" ||
-    state.view === "add-multi");
+    state.view === "add-multi" || state.view === "photo-inbox");
   /* Add lives next to the search button on the main screen only,
      where the search button shrinks to make room for it. */
   headerAdd.classList.toggle("hidden", state.view !== "home");
@@ -3235,7 +3263,8 @@ function renderState(state, opts){
     state.view !== "area" && state.view !== "person");
   viewSearch.classList.toggle("hidden", state.view !== "search");
   viewEdit.classList.toggle("hidden",
-    state.view !== "edit" && state.view !== "add-multi");
+    state.view !== "edit" && state.view !== "add-multi" &&
+    state.view !== "photo-inbox");
   if (state.view === "home") renderHome();
   else if (state.view === "box") renderBox(state.box);
   else if (state.view === "area") renderArea(state.cat, state.group);
@@ -3243,6 +3272,7 @@ function renderState(state, opts){
   else if (state.view === "search") renderSearch(state, !!opts.focusSearch);
   else if (state.view === "edit") renderEdit(state, !!opts.focusFirst);
   else if (state.view === "add-multi") renderAddMulti(!!opts.focusFirst);
+  else if (state.view === "photo-inbox") renderPhotoInbox();
   /* A cross-agency jump lands on the member inside the other
      agency's list, highlighted in place: scroll its row into
      view. Tapping that row opens his profile; Back from the
@@ -5637,6 +5667,11 @@ function openCamera(entry, onSaved, opts){
           file = new File([shotBlob], "photo.jpg",
             {type:"image/jpeg"});
         } catch (e) { /* plain blob saves the same way */ }
+        if (opts.returnShot){
+          closeCamera();
+          if (onSaved) onSaved(file);
+          return;
+        }
         (opts.crop ? openCropper(file) : Promise.resolve(file))
         .then(function(chosen){
           if (!chosen){
@@ -6679,6 +6714,144 @@ function agencyOptions(){
     agencies.push({label:catDisplay(c), cat:c, group:catDisplay(c)});
   });
   return agencies;
+}
+/* ----- Add photos: take or pick many photos, then for each one
+   say who it is (search by unit, name or ID). Nothing is
+   guessed: a photo goes to a person only when tapped. ----- */
+var photoInbox = [];
+function inboxCandidates(q){
+  if (!q.trim()) return [];
+  var out = allEntries.filter(function(e){
+    return !e.divider && !e.vacant && matches(entryHay(e), q);
+  });
+  out.sort(function(a, b){ return (b.member ? 1 : 0) - (a.member ? 1 : 0); });
+  return out.slice(0, 8);
+}
+function renderPhotoInbox(){
+  viewEdit.innerHTML = "";
+  viewEdit.appendChild(backButton("Back"));
+  viewEdit.appendChild(el("h2", "box-title", "Add photos"));
+  viewEdit.appendChild(el("p", "box-sub",
+    "Take or pick photos, then tap who is in each one."));
+  var bar = el("div", "inbox-bar");
+  var take = el("button", "photos-add", "Take photo");
+  take.type = "button";
+  take.addEventListener("click", function(){
+    openCamera({key:"inbox"}, function(file){
+      if (file) addToInbox([file]);
+    }, {returnShot:true});
+  });
+  var pickWrap = el("div", "photos-add-wrap photos-gallery-wrap");
+  var pick = el("button", "photos-add photos-gallery", "Select from gallery");
+  pick.type = "button";
+  var input = el("input", "photos-input");
+  input.type = "file"; input.accept = "image/*"; input.multiple = true;
+  input.tabIndex = -1;
+  input.setAttribute("aria-label", "Select from gallery");
+  pick.addEventListener("click", function(){ input.click(); });
+  input.addEventListener("change", function(){
+    var files = Array.prototype.slice.call(input.files || []);
+    input.value = "";
+    if (files.length) addToInbox(files);
+  });
+  pickWrap.appendChild(pick); pickWrap.appendChild(input);
+  bar.appendChild(take); bar.appendChild(pickWrap);
+  viewEdit.appendChild(bar);
+  var list = el("div", "inbox-list");
+  viewEdit.appendChild(list);
+  if (!photoInbox.length)
+    list.appendChild(el("p", "inbox-empty", "No photos yet."));
+  photoInbox.forEach(function(item){ list.appendChild(inboxCard(item)); });
+}
+function addToInbox(files){
+  files.forEach(function(f){
+    photoInbox.push({file:f, url:URL.createObjectURL(f), done:null});
+  });
+  if (navState.view === "photo-inbox") renderPhotoInbox();
+}
+function inboxCard(item){
+  var card = el("div", "inbox-card" + (item.done ? " done" : ""));
+  var img = el("img", "inbox-thumb");
+  img.src = item.url; img.alt = "";
+  card.appendChild(img);
+  var body = el("div", "inbox-body");
+  card.appendChild(body);
+  function removeItem(){
+    URL.revokeObjectURL(item.url);
+    photoInbox = photoInbox.filter(function(x){ return x !== item; });
+    renderPhotoInbox();
+  }
+  if (item.done){
+    var e = item.done;
+    body.appendChild(el("p", "inbox-done",
+      "\u2713 Added to " + (personUnitLabel(e) || e.unit) +
+      (cleanMemberName(e) ? " \u00b7 " + cleanMemberName(e) : "")));
+    var acts = el("div", "inbox-acts");
+    var prof = el("button", "inbox-btn", item.profile
+      ? "\u2713 Profile picture" : "Make profile picture");
+    prof.type = "button";
+    prof.disabled = !!item.profile;
+    prof.addEventListener("click", function(){
+      openCropper(item.file).then(function(cropped){
+        if (!cropped) return;
+        return addPhoto(e.key, cropped, 0).then(function(id){
+          setProfilePhoto(e, id);
+          notifyPhotosChanged({});
+          item.profile = true;
+          renderPhotoInbox();
+        });
+      }).catch(function(){});
+    });
+    var clear = el("button", "inbox-btn inbox-light", "Done");
+    clear.type = "button";
+    clear.addEventListener("click", removeItem);
+    acts.appendChild(prof); acts.appendChild(clear);
+    body.appendChild(acts);
+    return card;
+  }
+  var q = el("input", "inbox-search");
+  q.type = "search";
+  q.placeholder = "Who is this? Unit, name or ID";
+  q.setAttribute("aria-label", "Who is this");
+  q.setAttribute("dir", "auto");
+  body.appendChild(q);
+  var results = el("div", "inbox-results");
+  body.appendChild(results);
+  var msg = el("p", "inbox-msg");
+  body.appendChild(msg);
+  function show(){
+    results.innerHTML = "";
+    var found = inboxCandidates(q.value);
+    if (q.value.trim() && !found.length)
+      results.appendChild(el("p", "inbox-none", "No one found."));
+    found.forEach(function(e){
+      var b = el("button", "inbox-pick");
+      b.type = "button";
+      b.appendChild(el("b", null, personUnitLabel(e) || e.unit || ""));
+      var n = el("span", "inbox-pick-name", cleanMemberName(e) || "");
+      n.setAttribute("dir", "auto");
+      b.appendChild(n);
+      b.appendChild(el("small", null, e.member ? e.cat
+        : groupTitle(e.cat, e.group)));
+      b.addEventListener("click", function(){
+        msg.textContent = "Saving\u2026";
+        addPhoto(e.key, item.file, 0).then(function(){
+          item.done = e;
+          notifyPhotosChanged({});
+          renderPhotoInbox();
+        }).catch(function(){
+          msg.textContent = "Could not save the photo. Try again.";
+        });
+      });
+      results.appendChild(b);
+    });
+  }
+  q.addEventListener("input", show);
+  var skip = el("button", "inbox-btn inbox-light inbox-skip", "Remove photo");
+  skip.type = "button";
+  skip.addEventListener("click", removeItem);
+  body.appendChild(skip);
+  return card;
 }
 function renderAddMulti(focusFirst){
   viewEdit.innerHTML = "";
@@ -7831,6 +8004,8 @@ document.getElementById("lock-btn").addEventListener("click", lock);
     ev.stopPropagation();
     if (!menu.classList.contains("hidden")){ closeMenu(); return; }
     menu.innerHTML = "";
+    item("Add photos", "Take or pick photos, then say who",
+      function(){ navigate({view:"photo-inbox"}); });
     item("Save the App",
       isStandaloneApp() ? "Already on Home Screen" : "Add to Home Screen",
       openSaveApp);
