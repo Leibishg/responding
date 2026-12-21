@@ -1197,6 +1197,41 @@ window.addEventListener("load", function(){
   .home-section-head h3{margin:0; font-size:13px; letter-spacing:.7px; text-transform:uppercase; color:var(--muted)}
   .home-section-head small{font-size:12px; color:var(--muted)}
 
+  /* ===== Calm header: app name and you; everything else at the bottom ===== */
+  #header-search-icon, #lock-btn, #menu-btn, #header-search-row{display:none !important}
+  #me-chip{margin-left:auto; display:flex; align-items:center; gap:8px; border:1px solid var(--line); background:var(--card);
+    border-radius:999px; padding:4px 12px 4px 4px; min-height:0; color:var(--navy); font-weight:700; font-size:14px;
+    max-width:52%}
+  .me-initials{flex:none; width:30px; height:30px; border-radius:50%; display:grid; place-items:center;
+    background:linear-gradient(135deg,#2a5a8f,#12365e); color:#fff; font-size:12.5px; font-weight:800; letter-spacing:.4px}
+  .me-name{white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  /* the old ⋮ menu opens as a panel from the bottom ("More") */
+  #app-menu{position:fixed !important; left:0 !important; right:0 !important; top:auto !important; bottom:calc(60px + env(safe-area-inset-bottom,0px)) !important;
+    min-width:0 !important; z-index:150 !important; border-radius:20px 20px 0 0 !important; border:0 !important;
+    padding:10px 10px 10px !important; max-height:calc(100vh - 150px); overflow:auto;
+    box-shadow:0 0 0 100vmax rgba(8,16,26,.42), 0 -8px 30px rgba(0,0,0,.18) !important;
+    animation:sheetup .18s ease-out}
+  #app-menu::before{content:""; display:block; width:40px; height:4px; border-radius:4px; background:var(--line); margin:2px auto 8px}
+  @keyframes sheetup{from{transform:translateY(30px); opacity:.6} to{transform:none; opacity:1}}
+  #app-menu .menu-item{padding:12px 14px; border-radius:12px}
+  .menu-who{padding:4px 14px 10px; border-bottom:1px solid var(--line-soft); margin-bottom:4px}
+  .menu-who b{display:block; color:var(--ink); font-size:16px}
+  .menu-who small{color:var(--muted); font-size:12.5px}
+  /* center Add button in the tab bar */
+  #tabbar .tab-add{color:var(--navy)}
+  .tab-add-circle{width:44px; height:44px; margin-top:-20px; border-radius:50%; display:grid; place-items:center; color:#fff;
+    background:linear-gradient(135deg,#2a5a8f,#12365e); box-shadow:0 6px 16px rgba(18,54,94,.35); border:3px solid var(--bg)}
+  .tab-add-circle svg{width:22px !important; height:22px !important}
+  #tabbar .tab-add.on::after{display:none}
+  /* home sections, each with its own color */
+  .home-section{background:var(--card); border:1px solid var(--line); border-radius:18px; padding:12px 12px 12px;
+    box-shadow:var(--shadow); position:relative; overflow:hidden}
+  .home-section::before{content:""; position:absolute; left:0; top:0; bottom:0; width:4px; background:var(--sec,#12365e)}
+  .home-section-head{margin:0 2px 10px 6px}
+  .home-section-head h3{display:flex; align-items:center; gap:8px; color:var(--ink); font-size:14px; letter-spacing:.5px}
+  .home-section-head h3 i{width:9px; height:9px; border-radius:50%; background:var(--sec,#12365e); display:inline-block}
+  .home-section-head small{background:var(--chip); border-radius:999px; padding:2px 9px; font-weight:700}
+  .home-section .box-card{box-shadow:none; border-color:var(--line-soft)}
   /* ===== Bottom tab bar ===== */
   #tabbar{position:fixed; left:0; right:0; bottom:0; z-index:80; display:flex; justify-content:space-around;
     background:rgba(255,255,255,.96); border-top:1px solid var(--line);
@@ -1690,6 +1725,7 @@ window.addEventListener("load", function(){
       <div class="title-row">
         <span class="logo-mark" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><circle cx="24" cy="24" r="17.5" stroke="#c0a05a" stroke-width="1.6"/><path d="M24 13v22M14.5 18.5l19 11M33.5 18.5l-19 11" stroke="#12365e" stroke-width="3.2" stroke-linecap="round"/><circle cx="24" cy="24" r="3" fill="#c0a05a"/></svg></span>
         <h1>Responding</h1>
+        <button id="me-chip" type="button" aria-label="Your account and more"><span class="me-initials"></span><span class="me-name"></span></button>
         <button id="header-search-icon" type="button" aria-label="Search everything">
           <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7" stroke-width="2.4"/><path d="M16 16l5.5 5.5" stroke-width="2.4" stroke-linecap="round"/></svg>
         </button>
@@ -1724,9 +1760,9 @@ window.addEventListener("load", function(){
 <nav id="tabbar" class="hidden" aria-label="Main">
   <button type="button" data-tab="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 11 12 4l8.5 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/></svg>Home</button>
   <button type="button" data-tab="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 20.5 20.5"/></svg>Search</button>
-  <button type="button" data-tab="names"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.4"/><path d="M3.4 20c.7-3.2 2.9-4.8 5.6-4.8s4.9 1.6 5.6 4.8"/><path d="M16.5 6h4M16.5 10.5h4M16.5 15h4"/></svg>Names</button>
+  <button type="button" data-tab="add" class="tab-add" aria-label="Add a member"><span class="tab-add-circle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span>Add</button>
   <button type="button" data-tab="photos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h2.5l2-2.5h7L17.5 8H20a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13.5" r="3.4"/></svg>Photos</button>
-  <button type="button" data-tab="quiz"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.4a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.6"/><path d="M12 17h.01"/></svg>Quiz</button>
+  <button type="button" data-tab="more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>More</button>
 </nav>
 
 <div id="watermark" class="hidden" aria-hidden="true"><div id="watermark-inner"></div></div>
@@ -3910,15 +3946,18 @@ function renderHome(){
   var hello = homeHello();
   if (hello) viewHome.insertBefore(hello, viewHome.firstChild);
   var SECTIONS = [
-    {title:"Kiryas Joel & Catskills", test:function(d){ return /^KJ |Catskills/.test(d); }},
-    {title:"Brooklyn & NYC", test:function(d){ return /Williamsburg/.test(d) || !!nycAgency(d); }}
+    {title:"Kiryas Joel", color:"#12365e", test:function(d){ return /^KJ /.test(d); }},
+    {title:"Catskills", color:"#2e7d4f", test:function(d){ return /Catskills/.test(d); }},
+    {title:"New York City", color:"#b3261e", test:function(d){ return /Williamsburg/.test(d) || !!nycAgency(d); }}
   ];
   var sectionGrids = SECTIONS.map(function(sec){
     var g = el("div", "boxes"), total = 0;
     departments.forEach(function(d){ if (sec.test(d)) total += catCount(d); });
     var wrap = el("section", "home-section");
+    wrap.style.setProperty("--sec", sec.color);
     var h = el("div", "home-section-head");
-    h.appendChild(el("h3", null, sec.title));
+    var h3 = el("h3"); h3.appendChild(el("i")); h3.appendChild(document.createTextNode(sec.title));
+    h.appendChild(h3);
     h.appendChild(el("small", null, countText(total, "member", "members")));
     wrap.appendChild(h); wrap.appendChild(g);
     viewHome.appendChild(wrap);
@@ -3929,8 +3968,10 @@ function renderHome(){
     return grid;
   }
   var ocWrap = el("section", "home-section");
+  ocWrap.style.setProperty("--sec", "#a8640f");
   var ocHead = el("div", "home-section-head");
-  ocHead.appendChild(el("h3", null, "Orange County"));
+  var oh3 = el("h3"); oh3.appendChild(el("i")); oh3.appendChild(document.createTextNode("Orange County"));
+  ocHead.appendChild(oh3);
   ocHead.appendChild(el("small", null, countText(catCount("PD") + catCount("EMS") + catCount("FD"), "entry", "entries")));
   ocWrap.appendChild(ocHead); ocWrap.appendChild(grid);
   departments.forEach(function(d){
@@ -9430,6 +9471,13 @@ document.getElementById("lock-btn").addEventListener("click", lock);
     ev.stopPropagation();
     if (!menu.classList.contains("hidden")){ closeMenu(); return; }
     menu.innerHTML = "";
+    var rec = storedAccount();
+    if (rec){
+      var who = el("div", "menu-who");
+      who.appendChild(el("b", null, rec.name || rec.username || ""));
+      if (rec.name && rec.username) who.appendChild(el("small", null, rec.username));
+      menu.appendChild(who);
+    }
     item("Names", "Everyone, by name",
       function(){ navigate({view:"box", box:{kind:"names"}}); });
     item("Photos", "Gallery, take photo, select from gallery",
@@ -9465,7 +9513,11 @@ document.getElementById("lock-btn").addEventListener("click", lock);
     else if (t === "search") navigate({view:"search", scope:{kind:"all"}, q:""}, {focusSearch:true});
     else if (t === "names") navigate({view:"box", box:{kind:"names"}});
     else if (t === "photos") navigate({view:"photo-inbox"});
-    else if (t === "quiz") navigate({view:"quiz"});
+    else if (t === "add") navigate({view:"add-multi"}, {focusFirst:true});
+    else if (t === "more"){ ev.stopPropagation(); document.getElementById("menu-btn").click(); }
+  });
+  document.getElementById("me-chip").addEventListener("click", function(ev){
+    ev.stopPropagation(); document.getElementById("menu-btn").click();
   });
 })();
 /* While typing, the bar steps aside so it never sits on the keyboard. */
@@ -9481,7 +9533,18 @@ document.addEventListener("focusout", function(){
       document.body.classList.remove("typing");
   }, 80);
 });
+function updateMeChip(){
+  var rec = storedAccount();
+  var name = rec ? String(rec.name || rec.username || "").trim() : "";
+  var parts = name.split(/[\s@.]+/).filter(Boolean);
+  var ini = parts.length ? (parts[0][0] + (parts[1] ? parts[1][0] : "")).toUpperCase() : "?";
+  var chip = document.getElementById("me-chip");
+  if (!chip) return;
+  chip.querySelector(".me-initials").textContent = ini;
+  chip.querySelector(".me-name").textContent = rec && rec.name ? String(rec.name).trim().split(/\s+/)[0] : (parts[0] || "");
+}
 function updateTabbar(state){
+  updateMeChip();
   var bar = document.getElementById("tabbar");
   if (!bar) return;
   var show = !appEl.classList.contains("hidden");
@@ -9489,9 +9552,8 @@ function updateTabbar(state){
   document.body.classList.toggle("has-tabbar", show);
   var on = state.view === "home" ? "home"
     : state.view === "search" && state.scope && state.scope.kind === "all" ? "search"
-    : state.view === "box" && state.box && state.box.kind === "names" ? "names"
     : state.view === "photo-inbox" || state.view === "gallery" ? "photos"
-    : state.view === "quiz" ? "quiz" : "";
+    : state.view === "add-multi" ? "add" : "";
   Array.prototype.forEach.call(bar.querySelectorAll("button"), function(b){
     b.classList.toggle("on", b.getAttribute("data-tab") === on);
   });
