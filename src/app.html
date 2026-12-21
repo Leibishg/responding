@@ -714,7 +714,28 @@ window.addEventListener("load", function(){
   .role-filter.selected{background:var(--navy); border-color:var(--navy); color:#fff;
     box-shadow:inset 0 0 0 1px rgba(201,168,92,.45)}
   .role-filter.selected .role-count{color:rgba(255,255,255,.75)}
-  .row-chev{font-family:var(--serif); font-size:15px; line-height:1; color:#c9bfa5; flex:none}
+  .row-chev{font-family:var(--serif); font-size:17px; line-height:1; color:#b3a681; flex:none;
+    padding:8px 4px 8px 12px; margin:-8px -4px -8px 0; cursor:pointer}
+  .details-pop-back{position:fixed; inset:0; z-index:60; background:rgba(12,39,69,.32);
+    display:flex; align-items:center; justify-content:center; padding:20px}
+  .details-pop{background:var(--card); border-radius:14px; width:100%; max-width:340px;
+    padding:16px 16px 12px; box-shadow:0 12px 36px rgba(12,39,69,.25);
+    border-top:3px solid var(--brass)}
+  .details-pop-name{font-family:var(--serif); font-size:18px; color:var(--navy); margin:0}
+  .details-pop-yiddish{margin:2px 0 0; font-size:15px; color:var(--navy); font-weight:700}
+  .details-pop-sub{margin:2px 0 10px; font-size:12.5px; color:var(--muted); font-weight:600}
+  .details-pop-row{display:flex; justify-content:space-between; gap:12px; align-items:baseline;
+    padding:7px 0; border-top:1px solid var(--line-soft)}
+  .details-pop-label{font-size:12px; font-weight:700; color:var(--muted); flex:none}
+  .details-pop-value{font-size:14px; font-weight:650; color:var(--ink); text-align:right;
+    min-width:0; overflow-wrap:anywhere}
+  .details-pop-tel{color:var(--navy); text-decoration:underline}
+  .details-pop-empty{color:#b9b2a2; font-weight:500}
+  .details-pop-btns{display:flex; gap:8px; margin-top:12px}
+  .details-pop-btns button{flex:1; border-radius:9px; padding:9px 0; font:inherit;
+    font-size:14px; font-weight:700; cursor:pointer}
+  .details-pop-close{background:var(--card); color:var(--ink); border:1px solid var(--line)}
+  .details-pop-edit{background:var(--navy); color:#fff; border:1px solid var(--navy)}
   .area-main{
     flex:1; min-width:0; display:flex; align-items:baseline; gap:6px;
     white-space:nowrap; overflow:hidden;
@@ -3063,12 +3084,8 @@ function entryRow(e, q){
     }
     main.appendChild(other);
   });
-  /* His license plate, once one is entered for him. */
-  if (e.plate && !fmt.crossAll){
-    var plate = el("span", "plate-chip");
-    appendHighlighted(plate, e.plate, q);
-    main.appendChild(plate);
-  }
+  /* No license plate on the row: it is in the arrow's
+     details popup and in his profile. */
   if (listNote){
     var note = el("span", "row-note");
     note.setAttribute("dir", "auto");
@@ -3093,8 +3110,17 @@ function entryRow(e, q){
     }
     row.appendChild(right);
   }
+  /* The arrow opens a small details popup (name, phone,
+     address, plate, Edit); the rest of the row opens his
+     profile. */
   var chev = el("span", "row-chev", "\u203a");
-  chev.setAttribute("aria-hidden", "true");
+  chev.setAttribute("role", "button");
+  chev.setAttribute("aria-label", "Details");
+  chev.addEventListener("click", function(ev){
+    ev.stopPropagation();
+    ev.preventDefault();
+    openDetailsPopup(e);
+  });
   row.appendChild(chev);
   row.addEventListener("click", function(){ openEdit(e); });
   return row;
@@ -6242,6 +6268,73 @@ function buildPhotosSection(entry){
 }
 
 /* ----- add / edit one entry or member ----- */
+/* Small details popup from a list row's arrow: name, unit and
+   agency, phones (tap to call), address, license plate, and
+   an Edit button that opens his profile. */
+var detailsPop = null;
+function closeDetailsPopup(){
+  if (detailsPop){ detailsPop.remove(); detailsPop = null; }
+}
+function openDetailsPopup(entry){
+  closeDetailsPopup();
+  var back = el("div", "details-pop-back");
+  var box = el("div", "details-pop");
+  box.setAttribute("role", "dialog");
+  box.setAttribute("aria-modal", "true");
+  var name = cleanMemberName(entry);
+  var unit = personUnitLabel(entry) || (entry.unit || "").trim();
+  var title = el("h3", "details-pop-name", name || unit || "Details");
+  title.setAttribute("dir", "auto");
+  box.appendChild(title);
+  if (entry.nameYiddish && name && entry.nameYiddish !== name){
+    var y = el("p", "details-pop-yiddish", entry.nameYiddish);
+    y.setAttribute("dir", "rtl");
+    box.appendChild(y);
+  }
+  var sub = [name ? unit : "", entry.member ? entry.group
+      : groupTitle(entry.cat, entry.group) + " \u00b7 " + catDisplay(entry.cat)]
+    .filter(Boolean).join(" \u00b7 ");
+  if (sub) box.appendChild(el("p", "details-pop-sub", sub));
+  function line(label, value, tel){
+    var r = el("div", "details-pop-row");
+    r.appendChild(el("span", "details-pop-label", label));
+    var v;
+    if (value && tel){
+      v = el("a", "details-pop-value details-pop-tel", value);
+      v.href = "tel:" + value.replace(/[^\d+]/g, "");
+    } else {
+      v = el("span", "details-pop-value" + (value ? "" : " details-pop-empty"),
+        value || "\u2014");
+      v.setAttribute("dir", "auto");
+    }
+    r.appendChild(v);
+    box.appendChild(r);
+  }
+  line("Cellphone", (entry.phoneCell || "").trim(), true);
+  line("Home phone", (entry.phoneHome || "").trim(), true);
+  line("Address", (entry.address || "").trim());
+  line("License plate", (entry.plate || "").trim());
+  var btns = el("div", "details-pop-btns");
+  var edit = el("button", "details-pop-edit", "Edit");
+  edit.type = "button";
+  edit.addEventListener("click", function(){
+    closeDetailsPopup();
+    openEdit(entry);
+  });
+  var close = el("button", "details-pop-close", "Close");
+  close.type = "button";
+  close.addEventListener("click", closeDetailsPopup);
+  btns.appendChild(close);
+  btns.appendChild(edit);
+  box.appendChild(btns);
+  back.appendChild(box);
+  back.addEventListener("click", function(ev){
+    if (ev.target === back) closeDetailsPopup();
+  });
+  document.body.appendChild(back);
+  detailsPop = back;
+}
+window.addEventListener("popstate", closeDetailsPopup);
 function openEdit(entry){
   navigate({view:"edit", mode:"edit", entryKey:entry.key,
     cat:entry.cat, group:entry.group, member:entry.member});
