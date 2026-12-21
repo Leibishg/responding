@@ -638,6 +638,7 @@ window.addEventListener("load", function(){
     align-self:center; font-size:10.5px; font-weight:850; line-height:1;
   }
   .role-coordinator,.role-chief{background:#cdeacb; color:#1d5c2e}
+  .role-badge.role-chief-nyc{background:#f6e3b0; color:#7a5200; font-size:9px; letter-spacing:-.3px}
   .role-observer{background:#f7e8a0; color:#6b5410}
   .role-paramedic{background:#f6caca; color:#7c1f1f}
   .role-service{background:#c7ddf5; color:#1d4e79}
@@ -2671,6 +2672,9 @@ var ROLE_DEFS = {
   paramedic:{key:"paramedic", label:"Paramedic", letter:"M"},
   coordinator:{key:"coordinator", label:"Coordinator", letter:"C"},
   chief:{key:"chief", label:"Chief", letter:"C"},
+  /* NYC Hatzalah boxes have Coordinators (green C) too, so their
+     chiefs show "Ch" in gold to tell them apart. */
+  nycChief:{key:"chief", label:"Chief", letter:"Ch", cls:"role-chief-nyc"},
   /* KJ FD only, and no letter: it shows as a light white
      label saying Past Chief. */
   pastChief:{key:"pastChief", label:"Past Chief"},
@@ -2738,7 +2742,9 @@ NYC_HATZALAH.forEach(function(a){
     {key:"paramedic", label:"Paramedics (ALS)", letter:"M"},
     {key:"observer", label:"Observers", letter:"O"},
     {key:"service", label:"Service members", letter:"S"},
-    {key:"dispatchers", label:"Dispatchers", letter:"D"}
+    {key:"dispatchers", label:"Dispatchers", letter:"D"},
+    {key:"chief", label:"Chiefs", letter:"Ch", cls:"role-chief-nyc"},
+    {key:"apparatus", label:"Apparatus"}
   ];
 });
 function isAmbulanceUnit(unit){
@@ -2761,9 +2767,10 @@ function memberRoles(e){
   var unit = (e.unit || "").trim();
   if (nycAgency(e.cat)){
     var nycKeys = Array.isArray(e.roleKeys) ? e.roleKeys : [];
-    return ["coordinator", "paramedic", "observer", "service", "dispatcher"]
+    return ["chief", "coordinator", "paramedic", "observer", "service",
+        "dispatcher", "apparatus"]
       .filter(function(k){ return nycKeys.indexOf(k) !== -1; })
-      .map(function(k){ return ROLE_DEFS[k]; });
+      .map(function(k){ return ROLE_DEFS[k === "chief" ? "nycChief" : k]; });
   }
   if (e.cat === "KJ Hatzalah"){
     if (/^K[ -]?Base$/i.test(unit)) return [ROLE_DEFS.dispatch];
@@ -2923,8 +2930,8 @@ function equipmentLast(entries){
    (B209, ES27) is a regular unit, so no ambulance/equipment
    toggle is offered for one. */
 function roleToggleKeysFor(cat, entry){
-  if (nycAgency(cat)) return ["coordinator", "service", "dispatcher",
-    "paramedic", "observer"];
+  if (nycAgency(cat)) return ["chief", "coordinator", "service",
+    "dispatcher", "paramedic", "observer", "apparatus"];
   if (cat === "KJ Hatzalah")
     return ["coordinator", "service", "dispatcher",
       "paramedic", "observer"];
@@ -2986,7 +2993,7 @@ function buildRoleToggles(keys, entry, cat){
   buttons.none = noneBtn;
   toggles.appendChild(noneBtn);
   keys.forEach(function(key){
-    var def = ROLE_DEFS[key];
+    var def = key === "chief" && nycAgency(cat) ? ROLE_DEFS.nycChief : ROLE_DEFS[key];
     var btn = el("button", "role-toggle");
     btn.type = "button";
     btn.setAttribute("aria-label", def.label);
@@ -3009,7 +3016,8 @@ function buildRoleToggles(keys, entry, cat){
     }};
 }
 function roleBadge(role){
-  var badge = el("span", "role-badge role-" + role.key, role.letter);
+  var badge = el("span", "role-badge role-" + role.key +
+    (role.cls ? " " + role.cls : ""), role.letter);
   badge.title = role.label;
   badge.setAttribute("aria-hidden", "true");
   return badge;
@@ -3919,7 +3927,7 @@ function renderBox(box){
           btn.setAttribute("aria-pressed", selected ? "true" : "false");
           btn.setAttribute("aria-label", f.label + ", " + count);
           if (f.letter)
-            btn.appendChild(roleBadge({key:f.key, label:f.label,
+            btn.appendChild(roleBadge({key:f.key, label:f.label, cls:f.cls,
               letter:f.letter}));
           else
             /* No badge (All, Apparatus, Equipment): a spacer the
