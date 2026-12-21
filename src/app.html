@@ -1098,6 +1098,9 @@ window.addEventListener("load", function(){
   .inbox-pick b{color:var(--navy); flex:none}
   .inbox-pick-name{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
   .inbox-pick small{color:var(--muted); font-size:11.5px; flex:none}
+  .inbox-sugg{margin-bottom:6px}
+  .inbox-face-note{margin:0 0 4px; font-size:12.5px; color:var(--muted); font-weight:600}
+  .inbox-face-pick{background:#f4f8fd; border-color:#c9d8ea}
   .inbox-none,.inbox-msg{color:var(--muted); font-size:13px; margin:6px 0 0}
   .inbox-msg:empty{display:none}
   .inbox-done{margin:4px 0 8px; font-weight:700; color:#2f6b2a; font-size:14px}
@@ -6726,6 +6729,123 @@ function agencyOptions(){
 /* ----- Add photos: take or pick many photos, then for each one
    say who it is (search by unit, name or ID). Nothing is
    guessed: a photo goes to a person only when tapped. ----- */
+/* ----- Face suggestions for Add photos. Runs on this phone only
+   (face/face-api.js and its models, loaded the first time Add
+   photos is used); no photo leaves the phone for this. Known
+   faces are the people who already have a photo of just them.
+   A match is only ever a suggestion: it is added when tapped,
+   and two people with the same name are never merged. ----- */
+var FACE_KEY = "responding-faces-v1";
+var faceLib = null;
+function loadFaceLib(){
+  if (faceLib) return faceLib;
+  faceLib = new Promise(function(resolve, reject){
+    var sc = document.createElement("script");
+    sc.src = "face/face-api.js";
+    sc.onload = function(){ resolve(); };
+    sc.onerror = function(){ reject(new Error("face lib")); };
+    document.head.appendChild(sc);
+  }).then(function(){
+    var fa = window.faceapi;
+    return fa.tf.ready().then(function(){
+      return Promise.all([
+        fa.nets.ssdMobilenetv1.loadFromUri("face/model"),
+        fa.nets.faceLandmark68Net.loadFromUri("face/model"),
+        fa.nets.faceRecognitionNet.loadFromUri("face/model")]);
+    }).then(function(){ return fa; });
+  });
+  faceLib.catch(function(){ faceLib = null; });
+  return faceLib;
+}
+function facesInBlob(fa, blob){
+  return new Promise(function(resolve){
+    var url = URL.createObjectURL(blob);
+    var img = new Image();
+    img.onload = function(){
+      /* big phone photos are scaled down first: faster, same result */
+      var max = 1024, sc = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+      var c = document.createElement("canvas");
+      c.width = Math.round(img.naturalWidth * sc);
+      c.height = Math.round(img.naturalHeight * sc);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      fa.detectAllFaces(c, new fa.SsdMobilenetv1Options({minConfidence:0.5}))
+        .withFaceLandmarks().withFaceDescriptors()
+        .then(function(list){
+          resolve(list.map(function(d){
+            return {area: d.detection.box.width * d.detection.box.height,
+              descriptor: Array.prototype.slice.call(d.descriptor)};
+          }).sort(function(a, b){ return b.area - a.area; }));
+        }, function(){ resolve([]); });
+    };
+    img.onerror = function(){ URL.revokeObjectURL(url); resolve([]); };
+    img.src = url;
+  });
+}
+function loadFaceCache(){
+  try { return JSON.parse(localStorage.getItem(FACE_KEY) || "{}") || {}; }
+  catch (e) { return {}; }
+}
+function saveFaceCache(c){
+  try { localStorage.setItem(FACE_KEY, JSON.stringify(c)); } catch (e) {}
+}
+/* Known faces: for every stored photo with exactly one face, that
+   face and the entry the photo belongs to. Each photo is read once
+   and remembered by its id. */
+function knownFaces(fa){
+  var cache = loadFaceCache();
+  return allLocalPhotos().then(function(photos){
+    var todo = photos.filter(function(p){ return !(p.id in cache); });
+    var chain = Promise.resolve();
+    todo.forEach(function(p){
+      chain = chain.then(function(){
+        var blob = new Blob([p.buffer], {type: p.type || "image/jpeg"});
+        return facesInBlob(fa, blob).then(function(faces){
+          cache[p.id] = faces.length === 1
+            ? faces[0].descriptor.map(function(v){ return Math.round(v * 1e4) / 1e4; })
+            : 0;
+        });
+      });
+    });
+    return chain.then(function(){
+      saveFaceCache(cache);
+      var byKey = {};
+      allEntries.forEach(function(e){ if (!e.divider) byKey[e.key] = e; });
+      var out = [];
+      photos.forEach(function(p){
+        var d = cache[p.id], e = byKey[p.entryKey];
+        if (d && e && !e.vacant) out.push({entry:e, descriptor:d});
+      });
+      return out;
+    });
+  });
+}
+function faceDistance(a, b){
+  var sum = 0;
+  for (var i = 0; i < a.length; i++){ var d = a[i] - b[i]; sum += d * d; }
+  return Math.sqrt(sum);
+}
+/* Suggestions for one inbox photo: for each face in it (largest
+   first, at most 3), the closest known person if close enough. */
+function suggestFaces(item){
+  return loadFaceLib().then(function(fa){
+    return Promise.all([knownFaces(fa), facesInBlob(fa, item.file)]);
+  }).then(function(res){
+    var known = res[0], faces = res[1].slice(0, 3), out = [], used = {};
+    faces.forEach(function(f){
+      var best = null, bestD = 1;
+      known.forEach(function(k){
+        var d = faceDistance(f.descriptor, k.descriptor);
+        if (d < bestD){ bestD = d; best = k.entry; }
+      });
+      if (best && bestD < 0.5 && !used[best.key]){
+        used[best.key] = true;
+        out.push({entry:best, close:bestD < 0.4});
+      }
+    });
+    return {faces: res[1].length, known: known.length, matches: out};
+  });
+}
 var photoInbox = [];
 function inboxCandidates(q){
   if (!q.trim()) return [];
@@ -6817,9 +6937,55 @@ function inboxCard(item){
     body.appendChild(acts);
     return card;
   }
+  var sugg = el("div", "inbox-sugg");
+  body.appendChild(sugg);
+  function assign(e, msgEl){
+    msgEl.textContent = "Saving\u2026";
+    addPhoto(e.key, item.file, 0).then(function(){
+      item.done = e;
+      notifyPhotosChanged({});
+      renderPhotoInbox();
+    }).catch(function(){
+      msgEl.textContent = "Could not save the photo. Try again.";
+    });
+  }
+  function showSuggestions(r){
+    sugg.innerHTML = "";
+    if (!r){ sugg.appendChild(el("p", "inbox-face-note", "Looking for faces\u2026")); return; }
+    if (r.error){ sugg.appendChild(el("p", "inbox-face-note",
+      "Face check not available right now \u2014 type who it is.")); return; }
+    if (!r.faces){ sugg.appendChild(el("p", "inbox-face-note",
+      "No face found \u2014 type who it is.")); return; }
+    if (!r.matches.length){ sugg.appendChild(el("p", "inbox-face-note",
+      r.known ? "Not recognized \u2014 type who it is."
+        : "No one has a photo yet to compare \u2014 type who it is.")); return; }
+    sugg.appendChild(el("p", "inbox-face-note",
+      r.matches.length > 1 ? "Looks like one of these \u2014 tap to add:"
+        : "Looks like \u2014 tap to add if right:"));
+    r.matches.forEach(function(m){
+      var e = m.entry;
+      var b = el("button", "inbox-pick inbox-face-pick");
+      b.type = "button";
+      b.appendChild(el("b", null, personUnitLabel(e) || e.unit || ""));
+      var n = el("span", "inbox-pick-name", cleanMemberName(e) || "");
+      n.setAttribute("dir", "auto");
+      b.appendChild(n);
+      b.appendChild(el("small", null, m.close ? "likely" : "maybe"));
+      b.addEventListener("click", function(){ assign(e, msg); });
+      sugg.appendChild(b);
+    });
+  }
+  showSuggestions(item.faces);
+  if (!item.faces){
+    item.facePending = item.facePending || suggestFaces(item).then(
+      function(r){ item.faces = r; }, function(){ item.faces = {error:true}; });
+    item.facePending.then(function(){
+      if (document.contains(sugg)) showSuggestions(item.faces);
+    });
+  }
   var q = el("input", "inbox-search");
   q.type = "search";
-  q.placeholder = "Who is this? Unit, name or ID";
+  q.placeholder = "Or type: unit, name or ID";
   q.setAttribute("aria-label", "Who is this");
   q.setAttribute("dir", "auto");
   body.appendChild(q);
@@ -6841,16 +7007,7 @@ function inboxCard(item){
       b.appendChild(n);
       b.appendChild(el("small", null, e.member ? e.cat
         : groupTitle(e.cat, e.group)));
-      b.addEventListener("click", function(){
-        msg.textContent = "Saving\u2026";
-        addPhoto(e.key, item.file, 0).then(function(){
-          item.done = e;
-          notifyPhotosChanged({});
-          renderPhotoInbox();
-        }).catch(function(){
-          msg.textContent = "Could not save the photo. Try again.";
-        });
-      });
+      b.addEventListener("click", function(){ assign(e, msg); });
       results.appendChild(b);
     });
   }
