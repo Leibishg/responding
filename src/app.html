@@ -1159,6 +1159,11 @@ window.addEventListener("load", function(){
   .gallery-head b{font-size:15px}
   .gallery-head span{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--ink)}
   .gallery-head small{color:var(--muted); font-weight:700}
+  .gallery-sort{width:100%; margin:0 0 10px}
+  .newperson-photo{display:flex; align-items:center; gap:10px; background:var(--card); border:1px solid var(--line);
+    border-radius:12px; padding:8px; margin:8px 0 4px; font-size:13.5px; color:var(--ink)}
+  .newperson-photo img{width:56px; height:56px; object-fit:cover; border-radius:8px}
+  .inbox-more{margin-top:8px}
   .emblem-gallery{background:#eef1f6; color:var(--navy)}
   .face-stage{position:relative; max-width:min(92vw, 480px); max-height:62vh; line-height:0}
   .face-stage-img{max-width:min(92vw, 480px); max-height:62vh; display:block; border-radius:4px}
@@ -7348,6 +7353,11 @@ function renderPhotoInbox(){
 /* ----- Gallery: every photo in the app, grouped by person.
    Tap a photo to view it; tap a name to open his profile. ----- */
 var galleryUrls = [];
+/* Photos kept for later, not yet anyone's: in the Gallery under
+   "Not sorted yet". */
+var UNSORTED_KEY = "unsorted";
+/* The inbox photo waiting for the person being added right now. */
+var newPersonPhoto = null;
 function renderGallery(){
   galleryUrls.forEach(function(u){ URL.revokeObjectURL(u); });
   galleryUrls = [];
@@ -7386,7 +7396,8 @@ function renderGallery(){
         .localeCompare(String(personUnitLabel(b.entry) || b.entry.unit || ""), undefined, {numeric:true});
     });
     sub.textContent = photos.length
-      ? countText(photos.length, "photo", "photos") + " \u00b7 " + countText(list.length, "person", "people")
+      ? countText(photos.length, "photo", "photos") + " \u00b7 " +
+        countText(list.filter(function(g){ return g.entry; }).length, "person", "people")
       : "No photos yet. Add them with Add photos.";
     function draw(){
       galleryUrls.forEach(function(u){ URL.revokeObjectURL(u); });
@@ -7396,7 +7407,7 @@ function renderGallery(){
       list.forEach(function(g){
         var e = g.entry;
         var label = e ? (personUnitLabel(e) || e.unit || "") : "";
-        var name = e ? (cleanMemberName(e) || "") : "Not linked to anyone";
+        var name = e ? (cleanMemberName(e) || "") : "Not sorted yet";
         if (term && !matches([label, name, e ? e.cat : ""], term)) return;
         var sec = el("section", "gallery-group");
         var head = el("button", "gallery-head");
@@ -7407,6 +7418,20 @@ function renderGallery(){
         head.appendChild(el("small", null, String(g.photos.length)));
         if (e) head.addEventListener("click", function(){ openEdit(e); });
         sec.appendChild(head);
+        if (!e){
+          var sortBtn = el("button", "inbox-btn gallery-sort", "Sort these \u2014 say who each one is");
+          sortBtn.type = "button";
+          sortBtn.addEventListener("click", function(){
+            g.photos.forEach(function(p){
+              if (photoInbox.some(function(x){ return x.storedId === p.id; })) return;
+              var f = p.blob;
+              try { f = new File([p.blob], p.name || "photo.jpg", {type: p.blob.type || "image/jpeg"}); } catch (err) {}
+              photoInbox.push({file:f, url:URL.createObjectURL(f), done:null, storedId:p.id});
+            });
+            navigate({view:"photo-inbox"});
+          });
+          sec.appendChild(sortBtn);
+        }
         var grid = el("div", "photos-grid");
         var urls = [];
         g.photos.forEach(function(p, i){
@@ -7452,6 +7477,17 @@ function inboxCard(item){
     URL.revokeObjectURL(item.url);
     photoInbox = photoInbox.filter(function(x){ return x !== item; });
     renderPhotoInbox();
+  }
+  if (item.later){
+    body.appendChild(el("p", "inbox-done",
+      "\u2713 Saved in the Gallery, under \u201cNot sorted yet\u201d. Add him to someone later."));
+    var lacts = el("div", "inbox-acts");
+    var ldone = el("button", "inbox-btn inbox-light", "Done");
+    ldone.type = "button";
+    ldone.addEventListener("click", removeItem);
+    lacts.appendChild(ldone);
+    body.appendChild(lacts);
+    return card;
   }
   if (item.done){
     var e = item.done;
@@ -7527,7 +7563,11 @@ function inboxCard(item){
     pick.then(function(file){
       if (!file){ msgEl.textContent = ""; return null; }
       item.savedFile = file;
-      return addPhoto(e.key, file, 0).then(function(){ return true; });
+      return addPhoto(e.key, file, 0).then(function(){
+        /* it came from "Not sorted yet" in the Gallery: move it */
+        if (item.storedId){ var sid = item.storedId; item.storedId = null; return deletePhoto(sid).then(function(){ return true; }, function(){ return true; }); }
+        return true;
+      });
     }).then(function(ok){
       if (!ok) return;
       item.done = e;
@@ -7623,7 +7663,35 @@ function inboxCard(item){
     });
   }
   q.addEventListener("input", show);
-  var skip = el("button", "inbox-btn inbox-light inbox-skip", "Remove photo");
+  /* Not in the list yet: add him now, or keep the photo for later. */
+  var more = el("div", "inbox-acts inbox-more");
+  var addNew = el("button", "inbox-btn", "+ New person");
+  addNew.type = "button";
+  addNew.addEventListener("click", function(){
+    newPersonPhoto = item;
+    navigate({view:"add-multi"}, {focusFirst:true});
+  });
+  more.appendChild(addNew);
+  if (!item.storedId){
+    var later = el("button", "inbox-btn", "Save for later");
+    later.type = "button";
+    later.addEventListener("click", function(){
+      later.disabled = true;
+      msg.textContent = "Saving\u2026";
+      addPhoto(UNSORTED_KEY, item.file, 0).then(function(){
+        item.later = true;
+        notifyPhotosChanged({});
+        renderPhotoInbox();
+      }, function(){
+        later.disabled = false;
+        msg.textContent = "Could not save the photo. Try again.";
+      });
+    });
+    more.appendChild(later);
+  }
+  body.appendChild(more);
+  var skip = el("button", "inbox-btn inbox-light inbox-skip",
+    item.storedId ? "Close" : "Remove photo");
   skip.type = "button";
   skip.addEventListener("click", removeItem);
   body.appendChild(skip);
@@ -7635,6 +7703,14 @@ function renderAddMulti(focusFirst){
   viewEdit.appendChild(el("h2", "box-title", "Add member"));
   viewEdit.appendChild(el("p", "box-sub",
     "Check every agency this person belongs to."));
+  var photoFor = newPersonPhoto && photoInbox.indexOf(newPersonPhoto) !== -1 ? newPersonPhoto : null;
+  if (photoFor){
+    var pb = el("div", "newperson-photo");
+    var pim = el("img"); pim.src = photoFor.url; pim.alt = "";
+    pb.appendChild(pim);
+    pb.appendChild(el("span", null, "This photo will be saved to him."));
+    viewEdit.appendChild(pb);
+  } else newPersonPhoto = null;
 
   var agencies = agencyOptions();
 
@@ -7792,7 +7868,27 @@ function renderAddMulti(focusFirst){
       return;
     }
     buildData();
+    /* Came from a photo: put the photo on the new person. */
+    var pending = newPersonPhoto;
+    newPersonPhoto = null;
+    var newKey = overlay.added.length ? "a|" + overlay.added[overlay.added.length - selected.length].id : null;
     goBack();
+    if (pending && newKey){
+      var ne = allEntries.filter(function(x){ return x.key === newKey; })[0];
+      if (ne){
+        onePersonPhoto(pending.file).then(function(file){
+          if (!file) return;
+          pending.savedFile = file;
+          return addPhoto(ne.key, file, 0).then(function(){
+            if (pending.storedId){ var sid = pending.storedId; pending.storedId = null; return deletePhoto(sid).catch(function(){}); }
+          }).then(function(){
+            pending.done = ne;
+            notifyPhotosChanged({});
+            if (navState.view === "photo-inbox") renderPhotoInbox();
+          });
+        }).catch(function(){});
+      }
+    }
   });
 
   viewEdit.appendChild(form);
