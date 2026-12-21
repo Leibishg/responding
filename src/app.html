@@ -1066,6 +1066,7 @@ window.addEventListener("load", function(){
   }
   .contact-empty{color:var(--muted)}
   .phone-kind{color:var(--muted); font-weight:600; font-size:12.5px}
+  .address-link{color:var(--navy); text-decoration:underline}
   .phone-link{
     color:var(--navy); font-weight:700; text-decoration:underline;
     text-underline-offset:3px; text-decoration-thickness:1px;
@@ -6136,7 +6137,7 @@ function buildContactLines(entries, always){
   var addressRow = el("div", "contact-row");
   addressRow.appendChild(el("span", "contact-label", "Address"));
   if (addresses.length) addresses.forEach(function(text){
-    var value = el("span", "contact-value", text);
+    var value = mapsLink(text, "contact-value address-link");
     value.setAttribute("dir", "auto");
     addressRow.appendChild(value);
   });
@@ -6315,6 +6316,22 @@ function buildPhotosSection(entry){
 }
 
 /* ----- add / edit one entry or member ----- */
+/* An address opens Google Maps (the Maps app on a phone). */
+function mapsLink(text, cls){
+  var a = el("a", cls, text);
+  a.href = "https://www.google.com/maps/search/?api=1&query=" +
+    encodeURIComponent(text);
+  a.target = "_blank";
+  a.rel = "noopener";
+  return a;
+}
+/* A plain 10-digit number shows as 845-537-1137. */
+function phoneDisplay(text){
+  var d = (text || "").replace(/\D/g, "");
+  if (d.length === 11 && d[0] === "1") d = d.slice(1);
+  return d.length === 10
+    ? d.slice(0, 3) + "-" + d.slice(3, 6) + "-" + d.slice(6) : text;
+}
 /* Small details popup from a list row's arrow: name, unit and
    agency, phones (tap to call), address, license plate, and
    an Edit button that opens his profile. */
@@ -6342,13 +6359,16 @@ function openDetailsPopup(entry){
       : groupTitle(entry.cat, entry.group) + " \u00b7 " + catDisplay(entry.cat)]
     .filter(Boolean).join(" \u00b7 ");
   if (sub) box.appendChild(el("p", "details-pop-sub", sub));
-  function line(label, value, tel){
+  function line(label, value, kind){
     var r = el("div", "details-pop-row");
     r.appendChild(el("span", "details-pop-label", label));
     var v;
-    if (value && tel){
-      v = el("a", "details-pop-value details-pop-tel", value);
+    if (value && kind === "tel"){
+      v = el("a", "details-pop-value details-pop-tel", phoneDisplay(value));
       v.href = "tel:" + value.replace(/[^\d+]/g, "");
+    } else if (value && kind === "map"){
+      v = mapsLink(value, "details-pop-value details-pop-tel");
+      v.setAttribute("dir", "auto");
     } else {
       v = el("span", "details-pop-value" + (value ? "" : " details-pop-empty"),
         value || "\u2014");
@@ -6357,9 +6377,9 @@ function openDetailsPopup(entry){
     r.appendChild(v);
     box.appendChild(r);
   }
-  line("Cellphone", (entry.phoneCell || "").trim(), true);
-  line("Home phone", (entry.phoneHome || "").trim(), true);
-  line("Address", (entry.address || "").trim());
+  line("Cellphone", (entry.phoneCell || "").trim(), "tel");
+  line("Home phone", (entry.phoneHome || "").trim(), "tel");
+  line("Address", (entry.address || "").trim(), "map");
   line("License plate", (entry.plate || "").trim());
   var btns = el("div", "details-pop-btns");
   var edit = el("button", "details-pop-edit", "Edit");
