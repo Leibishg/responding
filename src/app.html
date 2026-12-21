@@ -1490,7 +1490,7 @@ window.addEventListener("load", function(){
       <li>Tap <b>Add to Home Screen</b>, then <b>Add</b>.</li>
       <li>Open <b>Responding</b> from your Home Screen and log in there.</li>
     </ol>
-    <p class="apple-why">Your login works on one phone only, in the Home Screen app.</p>
+    <p class="apple-why">Your login works on up to 3 phones, in the Home Screen app.</p>
   </div>
   <div id="install-hint" class="hidden">
     <div>Save the App: on Android, open this link in Chrome, tap the &#8942; menu, then &ldquo;Install app&rdquo;. On Apple, open it in Safari, tap Share, then &ldquo;Add to Home Screen&rdquo;.</div>
@@ -7978,8 +7978,8 @@ var SESSION_KEY = "kj-first-response-session-v2";
 /* ================= Login, shared sync, admin =================
    Login is checked by the server. First time: email + the 6-digit
    code the admin gave them + a new password. After that: email +
-   password. Each login works on one phone only; the admin can
-   release a phone from the Access screen. Edits and photos are
+   password. Each login works on up to 3 phones; the admin can
+   release them from the Access screen. Edits and photos are
    saved to the server and every phone gets them when it opens. */
 var loginEl = document.getElementById("login");
 var appEl = document.getElementById("app");
@@ -8087,6 +8087,7 @@ function errorText(err){
     bad_login: "Wrong email or password. Try again.",
     locked: "Too many tries. Wait 15 minutes and try again.",
     other_device: "This login is already used on another phone. Ask the admin to release it.",
+    too_many_devices: "This login is already on 3 phones. Ask the admin to release them.",
     short_password: "Password must be at least 6 characters.",
     signed_out: "You were logged out. Log in again."
   })[err.message] || "Something went wrong. Try again.";
@@ -8610,7 +8611,8 @@ function renderAdmin(note){
       var top = el("div", "admin-user-top");
       top.appendChild(el("span", "admin-user-name", (u.name || u.email) + (u.admin ? " \u00B7 Admin" : "")));
       var status = !u.active ? "Blocked" : u.waiting ? "Waiting for first login"
-        : u.phone ? "On phone: " + (u.phoneLabel || "yes") : "No phone yet";
+        : u.phone ? (u.phones > 1 ? "On " + u.phones + " phones" : "On phone") +
+            (u.phoneLabel ? ": " + u.phoneLabel : "") : "No phone yet";
       top.appendChild(el("span", "admin-user-status", status));
       row.appendChild(top);
       if (u.name) row.appendChild(el("div", "admin-user-email", u.email));
@@ -8622,13 +8624,13 @@ function renderAdmin(note){
         acts.appendChild(b);
       }
       var self = me && me.username === u.email;
-      if (u.phone && !self) act("Release phone", function(){
-        if (!confirm("Release " + (u.name || u.email) + "'s phone? They can then log in on a new phone."))
+      if (u.phone && !self) act(u.phones > 1 ? "Release phones" : "Release phone", function(){
+        if (!confirm("Release " + (u.name || u.email) + "'s phones? They are logged out there and can log in on new phones."))
           return Promise.resolve(renderAdmin());
         return authed("r_admin_release", {p_user: u.id}).then(function(){ renderAdmin(); });
       });
       act("New code", function(){
-        if (!confirm("Give " + (u.name || u.email) + " a new first-time code? Their old password stops working."))
+        if (!confirm("Give " + (u.name || u.email) + " a new code? Nobody is logged out; they can use it to log in on another phone or set a new password."))
           return Promise.resolve(renderAdmin());
         return authed("r_admin_invite", {p_email: u.email, p_name: u.name}).then(function(res){
           renderAdmin({email: res.email, code: res.code}); });
