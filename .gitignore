@@ -1,0 +1,3 @@
+node_modules/
+*.keystore
+supabase/base-data.json

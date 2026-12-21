@@ -1,0 +1,30 @@
+// Build the published app: src/app.html -> docs/index.html with every
+// code comment removed (comments can hold names from the data notes).
+const fs = require("fs");
+const path = require("path");
+const { minify } = require("terser");
+(async () => {
+  const root = path.join(__dirname, "..");
+  let html = fs.readFileSync(path.join(root, "src/app.html"), "utf8");
+  const parts = html.split(/(<script>[\s\S]*?<\/script>)/);
+  for (let i = 0; i < parts.length; i++) {
+    const m = /^<script>([\s\S]*)<\/script>$/.exec(parts[i]);
+    if (!m) continue;
+    const r = await minify(m[1], { compress: false, mangle: false,
+      format: { comments: false, beautify: false, ascii_only: false } });
+    parts[i] = "<script>" + r.code + "</script>";
+  }
+  html = parts.join("")
+    .replace(/<!--[\s\S]*?-->/g, "")
+    .replace(/(<style>)([\s\S]*?)(<\/style>)/g, (a, o, css, c) =>
+      o + css.replace(/\/\*[\s\S]*?\*\//g, "") + c);
+  if (/[\u0590-\u05FF]{3,}/.test(html)) {
+    const left = html.match(/[\u0590-\u05FF][\u0590-\u05FF ]{2,}/g);
+    console.error("Names still in the build:", left.slice(0, 10));
+    process.exit(1);
+  }
+  fs.mkdirSync(path.join(root, "docs"), { recursive: true });
+  fs.writeFileSync(path.join(root, "docs/index.html"), html);
+  fs.writeFileSync(path.join(root, "docs/.nojekyll"), "");
+  console.log("built docs/index.html", (html.length / 1024).toFixed(0) + " KB");
+})();
