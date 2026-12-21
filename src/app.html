@@ -1149,6 +1149,12 @@ window.addEventListener("load", function(){
     display:flex; flex-direction:column; align-items:center; justify-content:center;
     gap:16px; padding:20px}
   .crop-title{color:#e9e3d3; font-weight:700; font-size:15px; margin:0}
+  .face-stage{position:relative; max-width:min(92vw, 480px); max-height:62vh; line-height:0}
+  .face-stage-img{max-width:min(92vw, 480px); max-height:62vh; display:block; border-radius:4px}
+  .face-box{position:absolute; border:3px solid #ffd24a; border-radius:10px; background:rgba(255,210,74,.12);
+    padding:0; min-height:0; cursor:pointer; box-shadow:0 0 0 2px rgba(0,0,0,.45)}
+  .face-num{position:absolute; top:-14px; left:50%; transform:translateX(-50%); background:#ffd24a; color:#0c1826;
+    font-weight:850; font-size:14px; line-height:24px; width:24px; height:24px; border-radius:50%; text-align:center}
   .crop-frame{position:relative; width:min(86vw, 360px); aspect-ratio:1; overflow:hidden;
     touch-action:none; background:#000; border-radius:4px}
   .profile-sheet-tip{margin:6px 2px 0; font-size:12.5px; color:var(--muted, #6b7685); text-align:center}
@@ -5782,7 +5788,7 @@ function openCamera(entry, onSaved, opts){
           if (onSaved) onSaved(file);
           return;
         }
-        (opts.crop ? openCropper(file) : Promise.resolve(file))
+        (opts.crop ? cropOnePerson(file) : Promise.resolve(file))
         .then(function(chosen){
           if (!chosen){
             save.disabled = false;
@@ -6282,7 +6288,7 @@ function openProfilePhotoSheet(entry, onChange){
   /* Any picture chosen here goes through crop/zoom; the
      cropped copy is saved and becomes his profile picture. */
   function cropAndUse(blob){
-    openCropper(blob).then(function(cropped){
+    cropOnePerson(blob).then(function(cropped){
       if (!cropped) return;
       status.textContent = "Saving photo\u2026";
       return addPhoto(entry.key, cropped, 0).then(done);
@@ -6342,7 +6348,7 @@ function openProfilePhotoSheet(entry, onChange){
     var files = Array.prototype.slice.call(input.files || []);
     input.value = "";
     if (!files.length) return;
-    openCropper(files[0]).then(function(cropped){
+    cropOnePerson(files[0]).then(function(cropped){
       if (!cropped) return;
       status.textContent = "Adding photo\u2026";
       return addPhoto(entry.key, cropped, 0).then(function(id){
@@ -6932,7 +6938,10 @@ function facesInBlob(fa, blob){
         .withFaceLandmarks().withFaceDescriptors()
         .then(function(list){
           resolve(list.map(function(d){
-            return {area: d.detection.box.width * d.detection.box.height,
+            var bx = d.detection.box;
+            return {area: bx.width * bx.height,
+              box: {x: bx.x / c.width, y: bx.y / c.height,
+                w: bx.width / c.width, h: bx.height / c.height},
               descriptor: Array.prototype.slice.call(d.descriptor)};
           }).sort(function(a, b){ return b.area - a.area; }));
         }, function(){ resolve([]); });
@@ -6984,6 +6993,108 @@ function faceDistance(a, b){
   for (var i = 0; i < a.length; i++){ var d = a[i] - b[i]; sum += d * d; }
   return Math.sqrt(sum);
 }
+/* ----- Two or more people in one photo: ask which one is meant,
+   then keep only him, cut out around his face. ----- */
+function photoFaceBoxes(file){
+  return loadFaceLib().then(function(fa){ return facesInBlob(fa, file); })
+    .then(function(list){ return list.map(function(f){ return f.box; }); },
+      function(){ return []; });
+}
+/* Shows the photo with each face numbered; resolves with the
+   tapped face's box, or null on Cancel. */
+function chooseFace(file, boxes){
+  return new Promise(function(resolve){
+    var overlay = el("div", "crop-overlay face-choose");
+    overlay.setAttribute("role", "dialog");
+    overlay.setAttribute("aria-label", "Who is it?");
+    overlay.appendChild(el("p", "crop-title", "Who is it? Tap his face."));
+    overlay.appendChild(el("p", "crop-hint",
+      "This photo has " + boxes.length + " people. Only the one you tap is saved."));
+    boxes = boxes.slice().sort(function(p, q){ return p.x - q.x; });
+    var stage = el("div", "face-stage");
+    var img = el("img", "face-stage-img");
+    var url = URL.createObjectURL(file);
+    img.src = url; img.alt = "";
+    stage.appendChild(img);
+    boxes.forEach(function(b, i){
+      var t = el("button", "face-box");
+      t.type = "button";
+      t.style.left = (b.x * 100) + "%"; t.style.top = (b.y * 100) + "%";
+      t.style.width = (b.w * 100) + "%"; t.style.height = (b.h * 100) + "%";
+      t.setAttribute("aria-label", "Person " + (i + 1));
+      t.appendChild(el("span", "face-num", String(i + 1)));
+      t.addEventListener("click", function(){ finish(b); });
+      stage.appendChild(t);
+    });
+    overlay.appendChild(stage);
+    var btns = el("div", "crop-btns");
+    var cancel = el("button", "crop-cancel", "Cancel");
+    cancel.type = "button";
+    cancel.addEventListener("click", function(){ finish(null); });
+    btns.appendChild(cancel);
+    overlay.appendChild(btns);
+    var closed = false;
+    function finish(v){
+      if (closed) return; closed = true;
+      URL.revokeObjectURL(url);
+      if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
+      resolve(v);
+    }
+    document.body.appendChild(overlay);
+  });
+}
+/* A square around one face: head and shoulders, from the full photo. */
+function cropToFace(file, b){
+  return new Promise(function(resolve){
+    var url = URL.createObjectURL(file);
+    var img = new Image();
+    img.onload = function(){
+      var W = img.naturalWidth, H = img.naturalHeight;
+      var fw = b.w * W, fh = b.h * H;
+      var side = Math.min(Math.max(fw, fh) * 2.6, W, H);
+      var cx = (b.x + b.w / 2) * W, cy = (b.y + b.h / 2) * H + fh * 0.25;
+      var sx = Math.max(0, Math.min(W - side, cx - side / 2));
+      var sy = Math.max(0, Math.min(H - side, cy - side / 2));
+      var out = Math.min(1600, Math.round(side));
+      var c = document.createElement("canvas");
+      c.width = out; c.height = out;
+      c.getContext("2d").drawImage(img, sx, sy, side, side, 0, 0, out, out);
+      URL.revokeObjectURL(url);
+      c.toBlob(function(blob){
+        if (!blob){ resolve(file); return; }
+        try { resolve(new File([blob], "photo.jpg", {type:"image/jpeg"})); }
+        catch (e) { resolve(blob); }
+      }, "image/jpeg", 0.9);
+    };
+    img.onerror = function(){ URL.revokeObjectURL(url); resolve(file); };
+    img.src = url;
+  });
+}
+/* For any photo about to be saved to one person: with 2+ faces,
+   ask which one and return just him; otherwise the photo as is.
+   null means Cancel. boxes can be passed when already known. */
+function onePersonPhoto(file, boxes){
+  var wait = null;
+  if (!boxes){
+    wait = el("div", "crop-overlay");
+    wait.appendChild(el("p", "crop-title", "Checking the photo\u2026"));
+    document.body.appendChild(wait);
+  }
+  return (boxes ? Promise.resolve(boxes) : photoFaceBoxes(file))
+    .then(function(list){
+      if (wait && wait.parentNode) wait.parentNode.removeChild(wait);
+      if (!list || list.length < 2) return file;
+      return chooseFace(file, list).then(function(b){
+        return b ? cropToFace(file, b) : null;
+      });
+    }, function(){
+      if (wait && wait.parentNode) wait.parentNode.removeChild(wait);
+      return file;
+    });
+}
+function cropOnePerson(file){
+  return onePersonPhoto(file).then(function(f){ return f ? openCropper(f) : null; });
+}
 /* Suggestions for one inbox photo: for each face in it (largest
    first, at most 3), the closest known person if close enough. */
 function suggestFaces(item){
@@ -6991,7 +7102,7 @@ function suggestFaces(item){
     return Promise.all([knownFaces(fa), facesInBlob(fa, item.file)]);
   }).then(function(res){
     var known = res[0], faces = res[1].slice(0, 3), out = [], used = {};
-    faces.forEach(function(f){
+    faces.forEach(function(f, fi){
       var best = null, bestD = 1;
       known.forEach(function(k){
         var d = faceDistance(f.descriptor, k.descriptor);
@@ -6999,10 +7110,11 @@ function suggestFaces(item){
       });
       if (best && bestD < 0.5 && !used[best.key]){
         used[best.key] = true;
-        out.push({entry:best, close:bestD < 0.4});
+        out.push({entry:best, close:bestD < 0.4, face:fi});
       }
     });
-    return {faces: res[1].length, known: known.length, matches: out};
+    return {faces: res[1].length, boxes: res[1].map(function(f){ return f.box; }),
+      known: known.length, matches: out};
   });
 }
 /* ----- Plate reading (Add photos): on this phone, with the free
@@ -7185,7 +7297,7 @@ function inboxCard(item){
     prof.type = "button";
     prof.disabled = !!item.profile;
     prof.addEventListener("click", function(){
-      openCropper(item.file).then(function(cropped){
+      openCropper(item.savedFile || item.file).then(function(cropped){
         if (!cropped) return;
         return addPhoto(e.key, cropped, 0).then(function(id){
           setProfilePhoto(e, id);
@@ -7236,9 +7348,22 @@ function inboxCard(item){
   }
   var sugg = el("div", "inbox-sugg");
   body.appendChild(sugg);
-  function assign(e, msgEl){
+  /* faceIdx: the face a suggestion was made for. With 2+ people
+     in the photo and no face known, he is asked which one. */
+  function assign(e, msgEl, faceIdx){
     msgEl.textContent = "Saving\u2026";
-    addPhoto(e.key, item.file, 0).then(function(){
+    var f = item.faces && !item.faces.error ? item.faces : null;
+    var pick = f && f.boxes && f.boxes.length >= 2
+      ? (faceIdx != null && f.boxes[faceIdx]
+          ? cropToFace(item.file, f.boxes[faceIdx])
+          : onePersonPhoto(item.file, f.boxes))
+      : (f ? Promise.resolve(item.file) : onePersonPhoto(item.file));
+    pick.then(function(file){
+      if (!file){ msgEl.textContent = ""; return null; }
+      item.savedFile = file;
+      return addPhoto(e.key, file, 0).then(function(){ return true; });
+    }).then(function(ok){
+      if (!ok) return;
       item.done = e;
       notifyPhotosChanged({});
       renderPhotoInbox();
@@ -7267,7 +7392,7 @@ function inboxCard(item){
       n.setAttribute("dir", "auto");
       b.appendChild(n);
       b.appendChild(el("small", null, m.close ? "likely" : "maybe"));
-      b.addEventListener("click", function(){ assign(e, msg); });
+      b.addEventListener("click", function(){ assign(e, msg, m.face); });
       sugg.appendChild(b);
     });
   }
