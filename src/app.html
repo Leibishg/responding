@@ -1355,6 +1355,16 @@ window.addEventListener("load", function(){
   .same-text{flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; overflow-wrap:anywhere}
   .same-text b{font-size:15.5px}
   .same-text span{color:var(--muted); font-size:13.5px}
+  .same-there{margin-top:12px; scroll-margin-bottom:120px}
+  .same-there-q{margin:4px 0 10px; font-size:15.5px; font-weight:700}
+  .same-there-opt{display:flex; flex-direction:column; gap:2px; width:100%; min-height:48px; margin-top:8px; padding:9px 12px; border:1px solid var(--line);
+    border-radius:10px; background:var(--card); color:var(--ink); font:inherit; text-align:left; overflow-wrap:anywhere}
+  .same-there-opt b{font-size:15px}
+  .same-there-opt span{font-size:13px; color:var(--muted)}
+  .same-there-opt.main{border-color:var(--navy-fill); background:var(--navy-fill); color:#fff}
+  .same-there-opt.main span{color:#fff; opacity:.85}
+  .agency-find{display:block; width:100%; min-height:44px; margin-top:10px; padding:9px 12px; font:inherit; font-size:16px; color:var(--ink);
+    border:1px solid var(--line); border-radius:10px; background:var(--card)}
   .same-answers{display:flex; gap:9px; margin-top:4px}
   .same-answers button{flex:1; min-height:46px; border-radius:8px; font-weight:700; font-size:15px}
   .same-no{border:1px solid var(--line); background:var(--card); color:var(--ink)}
@@ -6090,12 +6100,13 @@ function sameUnitText(e){
   var u = personUnitLabel(e);
   return e.cat === "KJ FD" ? u.replace(/^KJFD /, "KJFD-") : u || e.cat;
 }
+function setSame(a, b, yes){
+  var id = sameId(a, b);
+  overlay.added = overlay.added.filter(function(x){ return x.id !== id; });
+  if (yes !== null) overlay.added.push({id:id, same:[a, b].sort(), yes:yes});
+}
 function answerSame(a, b, yes){
-  var id = sameId(a.key, b.key);
-  var ok = commitOverlay(function(){
-    overlay.added = overlay.added.filter(function(x){ return x.id !== id; });
-    if (yes !== null) overlay.added.push({id:id, same:[a.key, b.key].sort(), yes:yes});
-  });
+  var ok = commitOverlay(function(){ setSame(a.key, b.key, yes); });
   if (!ok){ refreshMsg("Could not save on this device. Try again."); return; }
   if (yes) refreshMsg("Linked");
   renderState(navState);
@@ -9759,22 +9770,42 @@ function renderAddList(state, focus){
   if (state.step === 2 && listDraft.found) renderListCheck();
   else renderListPaste(focus);
 }
-/* Pick a category by typing: part of its name, or the letters in front
-   of its unit numbers (RH). */
-function boxPicker(start){
-  var chosen = start, at = -1, shown = [], letters = {};
+/* The letters in front of most of a category's unit numbers: {box: "rh"}. */
+function mainLettersByBox(){
+  var count = {}, out = {};
   allEntries.forEach(function(e){
     if (!e.member || !isDepartment(e.cat)) return;
     var m = (e.unit || "").match(/^([A-Za-z]{1,5})-?\d/);
-    var c = letters[e.cat] || (letters[e.cat] = {}), k = m ? m[1].toLowerCase() : "";
+    var c = count[e.cat] || (count[e.cat] = {}), k = m ? m[1].toLowerCase() : "";
     c[k] = (c[k] || 0) + 1;
   });
-  function mainLetters(n){
-    /* only when most of the category goes by them */
-    var c = letters[n] || {}, all = 0;
+  Object.keys(count).forEach(function(n){
+    var c = count[n], all = 0;
     Object.keys(c).forEach(function(k){ all += c[k]; });
-    return Object.keys(c).filter(function(k){ return k && c[k] > all / 2; })[0] || "";
-  }
+    out[n] = Object.keys(c).filter(function(k){ return k && c[k] > all / 2; })[0] || "";
+  });
+  return out;
+}
+/* The categories that fit what is typed, the ones with those letters first. */
+function departmentsMatching(q, letters){
+  letters = letters || mainLettersByBox();
+  var words = String(q || "").toLowerCase().split(/[^a-z0-9\u0590-\u05FF]+/).filter(Boolean), exact = [], rest = [];
+  departments.forEach(function(n){
+    var name = n.toLowerCase(), byPre = false;
+    if (!words.every(function(w){
+      if (w === letters[n]){ byPre = true; return true; }
+      /* he may spell it another way: Hatzoloh, Chaverim */
+      return name.indexOf(w) !== -1 || /^hat[sz]/.test(w) && /hatz/.test(name) || /^cha[vw]/.test(w) && /chav/.test(name);
+    })) return;
+    (byPre ? exact : rest).push(n);
+  });
+  return exact.concat(rest);
+}
+/* Pick a category by typing: part of its name, or the letters in front
+   of its unit numbers (RH). */
+function boxPicker(start){
+  var chosen = start, at = -1, shown = [], letters = mainLettersByBox();
+  function mainLetters(n){ return letters[n] || ""; }
   var wrap = el("div", "form-field box-pick"), lab = el("label", null, "Category");
   var input = el("input"), list = el("div", "box-pick-list hidden");
   lab.htmlFor = input.id = "list-cat"; list.id = "list-cat-options";
@@ -9798,17 +9829,7 @@ function boxPicker(start){
     });
   }
   function draw(q){
-    var words = q.toLowerCase().split(/[^a-z0-9\u0590-\u05FF]+/).filter(Boolean), exact = [], rest = [];
-    departments.forEach(function(n){
-      var name = n.toLowerCase(), pre = mainLetters(n), byPre = false;
-      if (!words.every(function(w){
-        if (w === pre){ byPre = true; return true; }
-        /* he may spell it another way: Hatzoloh, Chaverim */
-        return name.indexOf(w) !== -1 || /^hat[sz]/.test(w) && /hatz/.test(name) || /^cha[vw]/.test(w) && /chav/.test(name);
-      })) return;
-      (byPre ? exact : rest).push(n);
-    });
-    shown = exact.concat(rest);
+    shown = departmentsMatching(q, letters);
     list.innerHTML = "";
     shown.forEach(function(n, i){
       var b = el("button", n === chosen ? "on" : "");
@@ -10505,6 +10526,14 @@ function buildAddToAgency(entry){
   card.appendChild(el("p", "agency-add-help",
     "Put this member in another agency's list too, " +
     "with his unit number there."));
+  var find = null;
+  if (agencies.length > 12){
+    find = el("input", "agency-find");
+    find.type = "text"; find.autocomplete = "off"; find.spellcheck = false;
+    find.placeholder = "Search agencies";
+    find.setAttribute("aria-label", "Search agencies");
+    card.appendChild(find);
+  }
   var choices = el("div", "agency-choices");
   card.appendChild(choices);
 
@@ -10551,6 +10580,27 @@ function buildAddToAgency(entry){
     choices.appendChild(btn);
     return {agency:agency, btn:btn};
   });
+  if (find){
+    var noAgency = el("p", "agency-add-help hidden", "No agency like that.");
+    choices.appendChild(noAgency);
+    find.addEventListener("input", function(){
+      var fits = departmentsMatching(find.value), n = 0;
+      choiceBtns.forEach(function(c){
+        var on = c.agency === selected || (isDepartment(c.agency.cat) ? fits.indexOf(c.agency.cat) !== -1
+          : c.agency.label.toLowerCase().indexOf(find.value.trim().toLowerCase()) !== -1);
+        c.btn.classList.toggle("hidden", !on);
+        if (on) n++;
+      });
+      noAgency.classList.toggle("hidden", !!n);
+    });
+    /* Enter here is for the search, not for adding him */
+    find.addEventListener("keydown", function(ev){
+      if (ev.key !== "Enter") return;
+      ev.preventDefault();
+      var left = choiceBtns.filter(function(c){ return !c.btn.classList.contains("hidden"); });
+      if (left.length === 1 && left[0].agency !== selected) left[0].btn.click();
+    });
+  }
   function paint(){
     choiceBtns.forEach(function(c){
       var on = c.agency === selected;
@@ -10590,26 +10640,19 @@ function buildAddToAgency(entry){
     dups.forEach(function(e){
       if (!dup || (cleanMemberName(e) === name && name)) dup = e;
     });
-    if (dup && !dup.fmt.crossAll && cleanMemberName(dup) && name &&
-        cleanMemberName(dup) !== name){
-      error.textContent = unitLabel + " in " + agency.label +
-        " is " + cleanMemberName(dup) + ". Check the unit number.";
-      fUnit.input.focus();
-      return;
-    }
-    /* Same name on that number there: never assume it is him.
-       Two different people can carry the same name, so ask. */
-    if (dup && !dup.fmt.crossAll && cleanMemberName(dup) &&
-        !window.confirm(unitLabel + " in " + agency.label + " is " +
-          cleanMemberName(dup) + ".\n\nIs that the same person as " +
-          (entry.cat === "KJ FD" ? kjfdUnitDisplay(entry.unit) : entry.unit) +
-          " here? OK links them; Cancel changes nothing.")){
-      fUnit.input.focus();
+    /* Someone is on that number there. The name may be spelled another
+       way, or two people may carry one name: only he knows, so ask. */
+    if (dup && !dup.fmt.crossAll && cleanMemberName(dup)){
+      askSameThere(dup, unit, unitLabel, agency);
       return;
     }
     var curToken = agencyUnitToken(entry.cat, entry.unit);
     var newToken = agencyUnitToken(agency.cat, unit);
     var targetKey = dup ? dup.key : null;
+    /* A number like C-10 is in more than one list, so a category added
+       here is tied to him by the link itself, not by the number. */
+    var byLink = !!(ownBox(entry.cat) || ownBox(agency.cat));
+    if (byLink) curToken = newToken = "";
     var snapshot = JSON.stringify(overlay);
     /* His line here now carries the other unit, and the
        plate too if it was only typed in this section. */
@@ -10660,6 +10703,7 @@ function buildAddToAgency(entry){
         area:null, roles:null
       });
     }
+    if (byLink) setSame(entry.key, targetKey, true);
     if (!saveOverlay()){
       overlay = JSON.parse(snapshot);
       buildData();
@@ -10670,6 +10714,108 @@ function buildAddToAgency(entry){
     var target = findEntry(targetKey);
     if (target) openOtherList(target);
   });
+  /* "There's already someone on B-279", in place of the Add button:
+     the same person (then: which spelling), this person has the number
+     now, or neither. */
+  var closeAsk = null;
+  function askSameThere(dup, unit, unitLabel, agency){
+    if (closeAsk) closeAsk();
+    var held = cleanMemberName(dup), mine = fName.input.value.trim() || cleanMemberName(entry);
+    var box = el("div", "same-card same-there");
+    function step(before, who, after, options){
+      box.innerHTML = "";
+      var q = el("p", "same-there-q", before);
+      if (who) q.appendChild(el("bdi", null, who));
+      q.appendChild(document.createTextNode(after));
+      box.appendChild(q);
+      options.forEach(function(o){
+        var b = el("button", "same-there-opt" + (o.main ? " main" : ""));
+        b.type = "button";
+        var l = el("b", null, o.label); l.setAttribute("dir", "auto");
+        b.appendChild(l);
+        if (o.sub) b.appendChild(el("span", null, o.sub));
+        b.addEventListener("click", o.go);
+        box.appendChild(b);
+      });
+      box.querySelector("button").focus({preventScroll:true});
+      box.scrollIntoView({block:"nearest"});
+    }
+    function finish(change, key, msg){
+      if (!commitOverlay(change)){ close(); error.textContent = "Could not save on this device. Try again."; return false; }
+      typedInForm = false;
+      refreshMsg(msg);
+      var target = findEntry(key);
+      if (target) openOtherList(target);
+      return true;
+    }
+    function link(spelling){
+      var plate = fPlate.input.value.trim();
+      finish(function(){
+        /* what one line has and the other is missing; nothing is overwritten
+           but the spelling, when he picked one */
+        var here = entryOverlayFields(entry), there = entryOverlayFields(dup), a = 0, b = 0;
+        if (plate && !here.plate){ here.plate = plate; a = 1; }
+        ["phoneHome", "phoneCell", "address", "plate"].forEach(function(k){
+          if (here[k] && !there[k]){ there[k] = here[k]; b = 1; }
+        });
+        if (spelling){
+          if (cleanMemberName(entry) !== spelling){ here.name = spelling; a = 1; }
+          if (held !== spelling){ there.name = spelling; b = 1; }
+        }
+        if (a) writeEntryOverlay(entry, here);
+        if (b) writeEntryOverlay(dup, there);
+        setSame(entry.key, dup.key, true);
+      }, dup.key, "Linked");
+    }
+    function same(){
+      if (held === mine){ link(cleanMemberName(entry) === mine ? "" : mine); return; }
+      step("Which spelling do you want?", "", "", [
+        {label:held, sub:"As in " + agency.label, go:function(){ link(held); }},
+        {label:mine, sub:"As in " + orgLabel(entry), go:function(){ link(mine); }},
+        {label:"Keep both", sub:"Each list stays as it is", go:function(){ link(""); }}
+      ]);
+    }
+    /* The number moves on to him: a new line, so nothing of the one
+       before (phone, photo, roles) stays on it but his name. */
+    function replace(){
+      var id = newAddedId(), key = "a|" + id, plate = fPlate.input.value.trim();
+      if (finish(function(){
+        if (dup.source === "added") overlay.added = overlay.added.filter(function(x){ return x.id !== dup.id; });
+        else { overlay.deleted[dup.key] = true; delete overlay.edited[dup.key]; }
+        overlay.added.push({id:id, cat:agency.cat, group:agency.group, member:true, unit:unit, name:mine,
+          nameYiddish:agency.cat === "KJ FD" ? entry.nameYiddish || "" : "", otherUnit:"", plate:plate,
+          phoneHome:entry.phoneHome, phoneCell:entry.phoneCell, address:entry.address,
+          ids:"", prevUnit:"", prevHeldBy:held, note:"", area:dup.area != null ? dup.area : null, roles:null});
+        setSame(entry.key, key, true);
+      }, key, "Changed")) deletePhotosForKey(dup.key).catch(function(){});
+    }
+    function ask(){
+      step("There\u2019s already someone on " + unitLabel + " in " + agency.label + ": ", held, ".", [
+        {main:true, label:"Same person", sub:"Link the two", go:same},
+        {label:"Change it to " + mine, sub:"He has " + unitLabel + " now. " + held + " comes off the list, saved as who had it before.", go:replace},
+        {label:"None of these", sub:"Go back and check the number", go:function(){
+          close();
+          error.textContent = unitLabel + " is taken. Check the unit number.";
+          fUnit.input.focus();
+        }}
+      ]);
+    }
+    function close(){
+      closeAsk = null;
+      card.removeEventListener("input", close);
+      choices.removeEventListener("click", close);
+      box.remove();
+      save.classList.remove("hidden");
+    }
+    closeAsk = close;
+    /* another number or agency is another question */
+    card.addEventListener("input", close);
+    choices.addEventListener("click", close);
+    error.textContent = "";
+    save.classList.add("hidden");
+    details.insertBefore(box, save);
+    ask();
+  }
   return card;
 }
 /* ----- a profile in steps -----
