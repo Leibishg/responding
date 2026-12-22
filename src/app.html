@@ -304,7 +304,10 @@ window.addEventListener("load", function(){
   .section-head::after{content:""; flex:1; height:1px; background:var(--line); box-shadow:0 3px 0 -2px var(--brass-bright)}
   /* Main boxes: long wide tiles, two side by side per row, like bricks. */
   .boxes{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px}
-  .search-boxes{margin-bottom:14px}
+  .search-boxes{margin:0 0 14px}
+  .search-boxes .org-line{min-height:46px; padding:5px 14px 5px 11px}
+  .search-boxes .org-logo,.search-boxes .org-logo img{width:28px; height:28px}
+  .search-boxes .org-text b{font-size:15px}
   .box-card{
     position:relative; text-align:left; border:1px solid var(--line);
     background:var(--card); color:var(--ink);
@@ -748,6 +751,7 @@ window.addEventListener("load", function(){
   .details-pop .x-line{border-top:1px solid var(--line-soft)}
   .details-pop .org-line{min-height:44px; padding:0; gap:8px}
   .details-pop .org-text b{font-size:12px; font-weight:700; color:var(--muted)}
+  .details-pop .details-pop-tel,.details-pop button .num-pill{color:var(--opens); text-decoration:none}
   .details-pop .num-pill{padding:0; border:0; font-size:14px; font-weight:700}
   .details-pop-row{display:flex; justify-content:space-between; gap:12px; align-items:baseline;
     padding:7px 0; border-top:1px solid var(--line-soft)}
@@ -807,7 +811,6 @@ window.addEventListener("load", function(){
   }
   .results-count{color:var(--muted); font-size:14.5px; margin:16px 2px 2px; font-variant-numeric:tabular-nums}
   .results-count strong{color:var(--ink); font-family:var(--serif); font-size:17px}
-  .search-help{color:var(--muted); font-size:14.5px; margin:0 2px 12px}
 
   /* ---------- Edit / add form ---------- */
   .edit-card{
@@ -946,10 +949,6 @@ window.addEventListener("load", function(){
   }
   .profile-agency{color:var(--muted); font-size:13.5px; margin-top:2px}
   .profile-main .role-line{margin:7px 0 0}
-  .profile-side{
-    flex:none; display:flex; flex-direction:column;
-    align-items:flex-end; gap:7px;
-  }
   .profile-avatar{
     position:relative; width:86px; height:86px; min-height:86px;
     padding:0; border-radius:50%; flex:none;
@@ -985,8 +984,6 @@ window.addEventListener("load", function(){
     .profile-avatar{width:74px; height:74px; min-height:74px}
     .profile-avatar .avatar-placeholder{width:50px; height:50px}
   }
-  .id-card{flex:1 1 100%; min-width:0}
-  .id-top{display:flex; align-items:center; gap:14px}
   .info-line + .info-all,.info-form + .info-all,.info-all + .info-chips{border-top:1px solid var(--line-soft)}
   
   
@@ -1022,8 +1019,6 @@ window.addEventListener("load", function(){
   .info-main{flex:1; min-width:0; min-height:54px; padding:7px 4px 7px 14px; border:0; background:none; color:var(--ink); font:inherit; text-align:left; overflow-wrap:anywhere}
   .info-main span{display:block; font-size:12.5px; line-height:1.35; color:var(--muted)}
   .info-main b{display:block; font-size:15.5px; font-weight:650; line-height:1.35; white-space:pre-line}
-  .info-act{flex:none; display:grid; place-items:center; width:44px; height:44px; border-radius:50%; background:var(--chip); color:var(--navy)}
-  .info-act svg{width:20px; height:20px}
   .info-chips{display:flex; flex-wrap:wrap; gap:7px; padding:11px 12px}
   .info-line + .info-chips,.info-form + .info-chips{border-top:1px solid var(--line-soft)}
   .info-chip{min-height:40px; padding:0 13px; border:1px dashed var(--brass); border-radius:20px; background:none; color:var(--ink); font:inherit; font-size:14px; font-weight:650}
@@ -1046,10 +1041,9 @@ window.addEventListener("load", function(){
   .edit-top{display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 0 8px}
   .edit-top .back-btn{margin:0}
   .edit-go{min-height:40px; padding:0 18px; border:1px solid var(--line); border-radius:20px; background:var(--card); color:var(--navy); font:inherit; font-size:15px; font-weight:700}
-  .edit-go.on{border-color:transparent; background:var(--navy-fill); color:#fff}
   .who-menu .row-avatar{width:46px; height:46px}
   .add-org{margin:12px 0 4px}
-  .add-known-say,.add-more-say{margin:10px 2px 7px; font-size:13.5px; color:var(--muted)}
+  .add-known-say{margin:10px 2px 7px; font-size:13.5px; color:var(--muted)}
   .add-known .step-menu{margin:0 0 6px}
   .quiet-link{display:block; min-height:44px; margin:6px auto 0; padding:0 10px; border:0; background:none; color:var(--muted); font:inherit; font-size:14px; text-decoration:underline; text-underline-offset:3px}
   .form-pair.one{display:block}
@@ -1127,6 +1121,7 @@ window.addEventListener("load", function(){
   .inbox-thumb{width:84px; height:84px; object-fit:cover; border-radius:10px; flex:none;
     background:#eee}
   .inbox-body{flex:1; min-width:0}
+  .inbox-whose{margin:0 0 5px; font-size:13.5px; font-weight:650}
   .inbox-search{width:100%; min-height:40px; padding:8px 11px; font:inherit; font-size:16px;
     border:1px solid #d9d4c6; border-radius:8px; background:#fdfcfa}
   .inbox-results{margin-top:6px}
@@ -1282,14 +1277,6 @@ window.addEventListener("load", function(){
   .pad-d{padding:13px 0; font-size:22px; font-variant-numeric:tabular-nums}
   .pad-key:active{transform:scale(.95); background:var(--chip)}
   .pad-fn{font-size:15px; color:var(--muted)}
-  .profile-vcard{background:var(--navy-fill)}
-  .profile-head.has-quick{flex-wrap:wrap}
-  .profile-head .profile-quick{flex-basis:100%; display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin:4px 0 0}
-  .profile-head .profile-quick > *{flex-direction:column; justify-content:center; align-items:center; gap:4px; border-radius:14px;
-    padding:10px 4px; font-size:12px; min-height:62px; text-align:center; display:flex}
-  .profile-head .profile-quick svg{width:20px; height:20px}
-  .profile-head .profile-star{border:1px solid var(--brass-bright); font-size:12px}
-  .profile-head .profile-star .star-ic{font-size:21px; line-height:1; font-weight:400}
 
   /* ===== Big text ===== */
   html.bigtext main, html.bigtext #tabbar{zoom:1.14}
@@ -1459,7 +1446,6 @@ window.addEventListener("load", function(){
   .same-yes{border:0; background:var(--navy-fill); color:#fff}
   /* ===== Paste a whole list ===== */
   .add-whole{margin:8px 0 12px}
-  .list-paste textarea::placeholder,.edit-card input::placeholder{color:var(--muted); opacity:.55}
   .org-actions .paste-btn{background:var(--card); color:var(--navy); border:1px solid var(--line); box-shadow:none}
   .org-actions:has(.paste-btn){flex-wrap:wrap}
   .org-actions:has(.paste-btn)>*{flex:1 1 40%}
@@ -1547,14 +1533,6 @@ window.addEventListener("load", function(){
   .fav-act{flex:none; width:40px; height:40px; border-radius:50%; display:grid; place-items:center; color:#fff}
   .fav-act svg{width:20px; height:20px}
   .fav-call{background:#1f8a4c} .fav-wa{background:#25a35a}
-  .profile-quick{display:flex; flex-wrap:wrap; gap:6px; margin:8px 0 2px}
-  .profile-star{border:1px solid var(--brass-bright); background:var(--card); color:var(--brass); border-radius:999px;
-    padding:5px 11px; font-size:13px; font-weight:700; min-height:0}
-  .profile-star.on{background:var(--brass-soft); color:var(--brass)}
-  .profile-qbtn{display:inline-flex; align-items:center; gap:5px; border-radius:999px; padding:5px 12px; font-size:13px;
-    font-weight:700; color:#fff; text-decoration:none}
-  .profile-qbtn svg{width:15px; height:15px}
-  .profile-call{background:#1f8a4c} .profile-wa{background:#25a35a}
   .search-wrap.has-mic input{padding-right:84px}
   .mic-btn{position:absolute; right:44px; top:50%; transform:translateY(-50%); width:36px; height:36px; min-height:0;
     border-radius:50%; border:0; background:transparent; color:var(--navy); display:grid; place-items:center; padding:0}
@@ -1956,11 +1934,8 @@ window.addEventListener("load", function(){
   #view-home .home-notice{min-height:50px; margin:0 0 24px; border-color:transparent; box-shadow:0 1px 3px rgba(40,34,20,.07)}
   .home-notice-num{flex:none; font-size:14px; color:var(--muted); font-variant-numeric:tabular-nums}
   .face-initials{font-size:15px}
-  .profile-head .profile-quick>*,.profile-head .profile-star{border:0; background:var(--card); color:var(--ink); font-weight:650; box-shadow:0 1px 3px rgba(40,34,20,.07)}
-  .profile-head .profile-quick svg,.profile-head .profile-star .star-ic{color:var(--navy)}
-  .profile-head .profile-quick .profile-call svg,.profile-head .profile-quick .profile-wa svg,.fav-act.fav-call svg,.fav-act.fav-wa svg{color:#1f8a4c}
-  html.night .profile-head .profile-quick .profile-call svg,html.night .profile-head .profile-quick .profile-wa svg,html.night .fav-act svg{color:#58c184}
-  .profile-head .profile-star.on .star-ic{color:var(--brass-bright)}
+  .fav-act.fav-call svg,.fav-act.fav-wa svg{color:#1f8a4c}
+  html.night .fav-act svg{color:#58c184}
   #view-home .home-top .search-btn{min-height:54px; border-color:transparent; box-shadow:0 1px 3px rgba(40,34,20,.07),0 6px 18px rgba(40,34,20,.05)}
   .same-box{margin:0 0 14px; border-radius:14px; background:var(--card); box-shadow:0 1px 3px rgba(40,34,20,.07); overflow:hidden}
   .same-fold{display:flex; align-items:center; gap:10px; width:100%; min-height:52px; padding:8px 14px; border:0; background:none; color:var(--ink); font:inherit; font-size:15.5px; text-align:left}
@@ -1971,7 +1946,6 @@ window.addEventListener("load", function(){
   .info-card .step-menu{margin-top:16px}
   .info-card .step-menu,.org-card .step-menu{margin-bottom:14px}
   .org-card .card-title{margin-top:20px}
-  .info-act{background:none}
   .info-line + .info-line,.info-line + .info-more,.org-line + .org-line{border-top-color:transparent; box-shadow:inset 14px 0 0 var(--card),inset 0 1px 0 var(--line-soft)}
   .info-main b{font-size:16px}
   .org-add b,.info-more b{font-weight:600; color:var(--brass)}
@@ -2007,65 +1981,88 @@ window.addEventListener("load", function(){
   .past-go svg{width:19px; height:19px; flex:none; color:var(--muted)}
   .past-go span{overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
   .past-x{width:46px; height:46px; border:0; background:none; color:var(--muted); font-size:20px}
-  /* ===== A person's page: small, one short line for each thing ===== */
-  .person-page .edit-top{margin:0 0 4px}
+  /* ===== A person's page =====
+     One line for each thing: gray says what it is, blue opens, black is
+     only to read. No arrows, no icons, no headings. */
+  .person-page .edit-top{margin:0 0 6px}
   .person-page .edit-top .box-title{font-size:21px; margin:0}
-  .person-page .edit-go{min-height:34px; padding:0 15px; font-size:14px}
-  .person-page .profile-head{gap:10px; margin:0 0 10px}
-  .person-page .profile-name{font-size:22px}
+  .edit-right{display:flex; align-items:center; gap:4px}
+  .person-page,.details-pop{--opens:#1c5fa5}
+  html.night .person-page,html.night .details-pop{--opens:#8fbcf0}
+  .person-page .edit-go{min-height:40px; padding:0 4px 0 10px; border:0; background:none; color:var(--opens); font-size:15.5px}
+  .star-btn{width:42px; height:40px; padding:0; border:0; background:none; color:var(--muted); font-size:22px; line-height:1}
+  .star-btn.on{color:var(--brass-bright)}
+  .person-page .profile-head{align-items:center; gap:13px; margin:0 0 14px}
+  .person-page .profile-main{padding:0}
+  .person-page .profile-name{font-size:21px; line-height:1.2}
   .person-page .profile-name-2{font-size:15.5px; margin:0}
   .profile-where{margin:2px 0 0; font-size:14px; line-height:1.4; color:var(--muted)}
-  .person-page .profile-unit{font-size:15.5px; margin:0}
+  .person-page .profile-unit{font-size:15px; margin:0}
   .person-page .profile-agency{font-size:14px}
-  .person-page .profile-main .role-line{margin:4px 0 0; font-size:13.5px}
-  .person-page .profile-avatar{width:60px; height:60px; min-height:60px}
-  .person-page .profile-avatar .avatar-placeholder{width:40px; height:40px}
-  .person-page .profile-avatar .avatar-camera{width:23px; height:23px}
-  .person-page .profile-avatar .avatar-camera svg{width:12px; height:12px}
-  .person-page .profile-quick{grid-template-columns:none; grid-auto-flow:column; grid-auto-columns:1fr; gap:0; margin:0; border-radius:12px; background:var(--card); box-shadow:0 1px 3px rgba(40,34,20,.07); overflow:hidden}
-  .person-page .profile-quick>*,.person-page .profile-head .profile-star{min-height:48px; padding:6px 2px 5px; gap:2px; border-radius:0; background:none; box-shadow:none; font-size:11.5px}
-  .person-page .profile-quick svg{width:18px; height:18px}
-  .person-page .profile-head .profile-star .star-ic{font-size:18px; line-height:18px}
-  .person-page .step-menu,.person-page .same-box{margin:0 0 10px; border-radius:12px}
-  .person-page .card-title{margin:16px 2px 6px; font-size:13px}
-  .person-page .org-line{min-height:42px; padding:4px 13px; gap:8px}
-  .person-page .org-text b{font-size:14.5px; font-weight:600}
+  .person-page .profile-main .role-line{margin:3px 0 0; font-size:13.5px}
+  .person-page .profile-avatar{width:58px; height:58px; min-height:58px; border-width:1.5px; box-shadow:none}
+  .person-page .profile-avatar .avatar-placeholder{width:36px; height:36px}
+  .person-page .avatar-camera{width:22px; height:22px}
+  .person-page .avatar-camera svg{width:12px; height:12px}
+  .profile-avatar:has(img:not(.hidden)) .avatar-camera{display:none}
+  .call-row{display:flex; gap:10px; margin:0 0 12px}
+  .call-row a{flex:1; display:flex; align-items:center; justify-content:center; gap:8px; min-height:44px; border-radius:12px; background:var(--card); color:var(--ink);
+    font-size:15px; font-weight:650; text-decoration:none; box-shadow:0 1px 3px rgba(40,34,20,.07)}
+  .call-row a:active{background:var(--chip)}
+  .call-row svg{width:19px; height:19px; color:#1f8a4c}
+  html.night .call-row svg{color:#58c184}
+  .person-page .step-menu,.person-page .same-box,.person-card{margin:0 0 12px; border:0; border-radius:12px; background:var(--card); box-shadow:0 1px 3px rgba(40,34,20,.07); overflow:hidden}
+  .person-page .person-card section .step-menu{margin:0; border-radius:0; box-shadow:none}
+  .person-card>section{margin:0}
+  .person-card:not(:has(.org-line,.info-line,.info-more,.former-row)){display:none}
+  /* every line has a line over it; the first one's is cut off */
+  .person-card>:first-child,.person-card>.hidden + section,.person-page>.step-menu>:first-child,.person-page>section:not(.same-box) .step-menu>:first-child{margin-top:-1px}
+  .person-page .org-line,.person-page .info-line,.person-page .info-more,.person-page .info-form,.person-page .info-chips,.person-page .x-ask{border:0; border-top:1px solid var(--line-soft); box-shadow:none}
+  .person-page .x-line,.person-page .x-line + .x-line,.person-page .x-line + .x-ask,.person-page .x-ask + .x-line{border-top:1px solid var(--line-soft)}
+  .person-page .x-line>.org-line{border-top:0}
+  .person-page .org-line{min-height:44px; padding:5px 14px; gap:8px}
+  .person-page .org-text b{font-size:15px; font-weight:600}
+  .person-page .org-card .org-text b{font-size:14px; font-weight:500; color:var(--muted)}
   .person-page .num-pill{padding:1px 8px; border-width:1px; font-size:13.5px}
-  .person-page .org-card .num-pill{padding:0; border:0; font-size:15px; font-weight:750}
-  .person-page .step-chev{width:14px; font-size:19px; text-align:right}
-  .person-page .num-say{flex:none; max-width:60%; font-size:13.5px; color:var(--muted)}
-  .person-page .num-who{flex:1; min-width:0; text-align:right; font-size:14.5px; color:var(--muted); overflow-wrap:anywhere}
+  .person-page button .num-pill{color:var(--opens)}
+  .person-page .org-card .num-pill{padding:0; border:0; font-size:15px; font-weight:650}
+  .person-page .num-say{flex:none; max-width:60%; font-size:14px; color:var(--muted)}
+  .person-page .num-who{flex:1; min-width:0; text-align:right; font-size:15px; color:var(--muted); overflow-wrap:anywhere}
   .person-page .num-who b{font-weight:650; color:var(--ink)}
-  .person-page .info-line{gap:0; padding:0 6px 0 0}
-  .person-page .info-main{display:flex; align-items:baseline; justify-content:space-between; gap:12px; min-height:42px; padding:10px 0 10px 13px}
-  .person-page .info-main span,.person-page .who-menu .org-text span{flex:none; font-size:13.5px; line-height:1.4}
-  .person-page .info-main b{min-width:0; font-size:15px; line-height:1.4; text-align:right}
-  .person-page .info-main:last-child{padding-right:29px}
+  .person-page button.num-line .num-who b{color:var(--opens)}
+  .person-page .info-line{gap:0; padding:0}
+  .person-page .info-main{display:flex; align-items:baseline; justify-content:space-between; gap:12px; min-height:43px; padding:10px 14px; text-decoration:none}
+  .person-page .info-main span,.person-page .who-menu .org-text>span{flex:none; font-size:14px; line-height:1.45; color:var(--muted)}
+  .person-page .info-main b{min-width:0; font-size:15px; line-height:1.45; text-align:right}
+  .person-page a.info-main b,.person-page button.info-main b,.person-page .who-menu .org-text b{color:var(--opens)}
   .person-page .info-main.long{display:block}
   .person-page .info-main.long b{text-align:left; font-weight:500}
-  .person-page .info-act{width:36px; height:42px; margin-left:-7px}
-  .person-page .info-more{min-height:42px; padding:4px 13px; gap:8px; font-size:14.5px}
-  .person-page .info-more .org-plus{width:auto; height:auto; margin:0; font-size:20px}
-  .person-page .info-act svg{width:18px; height:18px}
-  .person-page .x-btn{width:40px; height:42px; margin:0}
-  .person-page .x-btn svg{width:22px; height:22px; padding:5px}
+  .person-page .info-more{min-height:44px; padding:5px 14px; gap:8px; font-size:15px}
+  .person-page .info-more .org-plus,.person-page .org-add .org-plus{width:auto; height:auto; margin:0; font-size:20px}
+  .person-page .org-card .org-add .org-text b{font-size:15px; font-weight:600; color:var(--brass)}
+  .person-page .x-btn{width:44px; height:43px; margin:0; color:var(--muted)}
+  html.night .person-page .x-btn{color:var(--muted)}
+  .person-page .x-btn svg{width:22px; height:22px; padding:5px; background:none}
+  .person-page .info-main:not(:last-child),.person-page .x-line>.org-line:not(:last-child){padding-right:2px}
   .person-page .pic .x-btn{width:36px; height:36px}
-  .person-page .x-line>.org-line{padding-right:4px}
-  .person-page .org-card .x-line>.org-line:last-child{padding-right:13px}
-  .person-page .x-line .x-btn{margin-right:6px}
+  .person-page .pic .x-btn svg{background:var(--card)}
   .person-page .who-menu .org-text{display:flex; align-items:center; justify-content:space-between; gap:12px}
   .person-page .who-menu .org-text b{min-width:0; text-align:right}
-  .person-page .who-menu .row-avatar{width:30px; height:30px}
-  .person-page .org-add .org-plus{width:auto; height:auto; font-size:20px}
-  .person-page .info-chips{gap:6px; padding:9px 11px}
-  .person-page .info-chip{min-height:34px; padding:0 11px; font-size:13px}
-  .person-page .quiet-link{min-height:38px; margin-top:0; font-size:13px}
-  .person-page .same-fold{min-height:42px; padding:4px 13px; font-size:14.5px}
+  .person-page .who-menu .row-avatar{display:grid; width:32px; height:32px}
+  .person-page .info-chips{gap:7px; padding:11px 13px 4px}
+  .person-page .info-chip{min-height:38px; padding:0 13px; border:1px solid var(--line); font-size:14px; font-weight:600}
+  .person-page .quiet-link{min-height:42px; margin-top:0; font-size:13.5px}
+  .end-links{display:flex; justify-content:center; gap:14px}
+  .end-links .quiet-link{margin:0}
+  .person-page .same-fold{min-height:44px; padding:5px 14px; font-size:15px}
   .person-page .same-fold b{font-weight:600}
-  .person-page .pics-in{padding:9px}
-  .person-page .pics-in .photos-grid{grid-template-columns:repeat(auto-fill,minmax(68px,1fr)); gap:8px}
-  .person-page .pic-btn{min-height:42px; font-size:14px}
-  .person-page .delete-btn{min-height:42px; margin-top:16px; font-size:14px}
+  .person-page .pics-in{padding:10px}
+  .person-page .pics-in .photos-grid{grid-template-columns:repeat(auto-fill,minmax(70px,1fr)); gap:8px; margin:0}
+  .person-page .pic-bar{gap:0}
+  .person-page .pic-btn{color:var(--opens); min-height:40px; border:0; background:none; font-size:14.5px}
+  .person-page .pics-in:has(.pic-bar){padding:4px 10px}
+  .person-page .pics-in:has(.pic){padding:10px}
+  .person-page .delete-btn{display:block; width:auto; min-height:44px; margin:8px auto 0; padding:0 16px; border:0; background:none; font-size:15px}
 </style>
 </head>
 <body>
@@ -2150,7 +2147,7 @@ window.addEventListener("load", function(){
       <div id="header-search-row">
         <button class="search-btn" id="header-search" type="button" aria-label="Search everything">
           <svg width="21" height="21" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7" stroke-width="2.4"/><path d="M16 16l5.5 5.5" stroke-width="2.4" stroke-linecap="round"/></svg>
-          <span>Search everything</span>
+          <span>Search</span>
         </button>
         <button id="header-add" class="hidden" type="button" aria-label="Add a member">+ Add</button>
       </div>
@@ -5227,33 +5224,75 @@ function nearWord(a, b){ /* edit distance up to 1 (2 for long words) */
   }
   return prev[b.length] <= max;
 }
-function boxNameMatches(names, q){
+function boxNameMatches(names, q, near){
   if (alnum(q).length < 2) return false;
   var qw = boxWords(q);
   if (!qw.length) return false;
   var hay = [];
   names.forEach(function(n){ hay = hay.concat(boxWords(n)); });
   return qw.every(function(w){
-    return hay.some(function(h){ return nearWord(w, h); });
+    return hay.some(function(h){ return near ? nearWord(w, h) : h.indexOf(w) === 0; });
   });
 }
-function matchingBoxes(q){
-  var out = [];
+/* The letters in front of a box's numbers: WSPU, KY, C */
+function unitLetters(d){
+  return d === "KJ FD" ? "KJFD" : normalizeAgencyUnit(d, "7").replace(/[\s-]*7$/, "");
+}
+/* Boxes that fit what was typed: by letters first, then by name.
+   near: a name spelled a little differently counts too. */
+function matchingBoxes(q, near){
+  var letters = alnum(q), byLetters = [], byName = [];
+  function fits(names){ return boxNameMatches(names, q, near); }
   departments.forEach(function(d){
-    var a = nycAgency(d), names = [d];
-    if (a){ names.push(a.short || ""); names.push(a.prefix + " units"); }
+    var a = nycAgency(d), names = [d], own = alnum(unitLetters(d)), n = catCount(d);
+    if (a) names.push(a.short || "");
     if (/^KJ /.test(d)) names.push("Kiryas Joel " + d.slice(3));
-    if (boxNameMatches(names, q)) out.push({emblem:deptEmblem(d), name:d,
-      count:countText(catCount(d), "member", "members"), box:{kind:"dept", name:d}});
+    var hit = own && (own === letters || (letters.length > 2 && own.indexOf(letters) === 0));
+    var whole = alnum(boxWords(d).join(""));
+    if (hit || fits(names) || (letters.length > 3 && whole.indexOf(alnum(boxWords(q).join(""))) === 0)) (hit ? byLetters : byName).push({emblem:deptEmblem(d), name:d,
+      count:n ? countText(n, "member", "members") : "No members yet", box:{kind:"dept", name:d}});
   });
   [["PD","police","Police Departments sheriff"], ["EMS","ems","Orange County EMS"],
    ["FD","ocfd","Orange County FD fire departments"]].forEach(function(p){
-    if (!maySee(p[0])) return;
-    if (boxNameMatches([catDisplay(p[0]), p[2]], q)) out.push({emblem:p[1],
+    if (maySee(p[0]) && fits([catDisplay(p[0]), p[2]])) byName.push({emblem:p[1],
       name:catDisplay(p[0]), count:countText(catCount(p[0]), "entry", "entries"),
       box:{kind:"oc", cat:p[0]}});
   });
-  return out;
+  return byLetters.concat(byName);
+}
+/* The boxes on top of a search. Everywhere: all that fit. In a group
+   (Shomrim): its own, or else any. In one box: any other one, once it is
+   clear that a box is meant and not the start of a name. */
+function boxesForSearch(q, scope, near){
+  var list = matchingBoxes(q, near), box = scope.box || {}, letters = alnum(q);
+  if (scope.kind === "all") return list;
+  if (box.kind === "group"){
+    var all = groupDepts(box.name), mine = list.filter(function(b){ return all.indexOf(b.name) !== -1; });
+    return mine.length === all.length && all.length > 1 ? [] : mine.length ? mine : letters.length > 1 ? list : [];
+  }
+  return list.filter(function(b){
+    if (b.name === (box.name || scope.cat) || (b.box.cat && b.box.cat === (box.cat || scope.cat))) return false;
+    return letters.length > 3 || (letters.length > 1 && alnum(unitLetters(b.name)) === letters);
+  });
+}
+/* "Borough Park", "Hatzolah": the way it is written here; '' when the same */
+function orgSpelling(q){
+  var t = boxWords(q).join(" ");
+  return t && t !== norm(q).trim() ? t : "";
+}
+function boxLines(list){
+  var menu = el("div", "step-menu search-boxes");
+  list.forEach(function(b){
+    var row = el("button", "org-line"), logo = el("span", "org-logo"), t = el("span", "org-text"); row.type = "button";
+    row.setAttribute("aria-label", "Open " + b.name);
+    logo.appendChild(logoImg(b.emblem)); row.appendChild(logo);
+    t.appendChild(el("b", null, b.name)); row.appendChild(t);
+    row.appendChild(el("span", "home-notice-num", b.count));
+    var chev = el("span", "step-chev", "\u203a"); chev.setAttribute("aria-hidden", "true"); row.appendChild(chev);
+    row.addEventListener("click", function(){ navigate({view:"box", box:b.box}); });
+    menu.appendChild(row);
+  });
+  return menu;
 }
 /* The unit letters used most (F, C, W, KY…), for the unit pad. */
 var _unitPrefixes = null;
@@ -5312,16 +5351,6 @@ function renderSearch(state, focus){
   viewSearch.appendChild(backButton("Back"));
   viewSearch.appendChild(el("h2", "box-title", "Search"));
   viewSearch.appendChild(el("p", "box-sub", scopeTitle(scope)));
-  /* The top header search is everything; a search opened from
-     inside a box or area stays in that box or area only. */
-  var help = viewSearch.appendChild(el("p", "search-help", scope.kind === "all"
-    ? "Everything — pick an area, or type an area, truck/unit number, item, name, or radio ID."
-    : scopeTitle(scope) + " only — " + (scope.kind === "box" && scope.box.kind === "oc"
-      ? "pick " + (scope.box.cat === "FD" ? "departments" : "towns") + ", then type."
-      : canPickArea
-      ? "pick an area, or type an area, truck/unit number, item, name, or radio ID."
-      : "type a truck/unit number, item, name, or radio ID.")));
-
   var wrap = el("div", "search-wrap");
   wrap.innerHTML = SEARCH_SVG;
   var input = el("input");
@@ -5472,9 +5501,6 @@ function renderSearch(state, focus){
     pickHost.innerHTML = "";
     var one = tnoun.replace(/s$/, ""), typed = !!input.value.trim();
     var folded = !pickOpen && (picks.length || typed);
-    help.classList.toggle("hidden", !!folded);
-    input.placeholder = picks.length === 1 ? "Search in " + groupDisplay(scope.box.cat, picks[0])
-      : picks.length ? "Search in " + picks.length + " " + tnoun : "";
     var head = el("div", "search-picks-head");
     head.appendChild(el("span", null, picks.length
       ? "Searching in " + picks.length + " " + (picks.length === 1 ? one : tnoun)
@@ -5531,8 +5557,11 @@ function renderSearch(state, focus){
   var host = el("div");
   viewSearch.appendChild(host);
 
+  function areaFits(sec, q){
+    return alnum(q).length > 1 && matches([groupDisplay(sec.cat, sec.group), deptSearch(sec.cat, sec.group)], q);
+  }
   function update(){
-    var q = input.value.trim();
+    var q = input.value.trim(), townHits = null;
     state.q = input.value;
     try { history.replaceState(state, ""); } catch (e) {}
     clear.classList.toggle("hidden", !input.value);
@@ -5557,20 +5586,15 @@ function renderSearch(state, focus){
         "Tap the " + tnoun + " you want, or type to search all of them."));
       return;
     }
-    /* main search: boxes whose name fits what was typed */
-    if (scope.kind === "all" && q){
-      var bx = matchingBoxes(q);
-      if (bx.length){
-        host.appendChild(el("h3", "list-head", "Boxes"));
-        var bgrid = el("div", "boxes search-boxes");
-        bx.forEach(function(b){
-          bgrid.appendChild(boxCard(b.emblem, b.name, b.count,
-            function(){ navigate({view:"box", box:b.box}); }));
-        });
-        host.appendChild(bgrid);
-        requestAnimationFrame(fitBoxNames);
-      }
-    }
+    /* the organization that was typed, on top of its people */
+    var bx = q ? boxesForSearch(q, scope, false) : [];
+    if (townPick) secs.forEach(function(sec){
+      if (!areaFits(sec, q)) return;
+      townHits = townHits || el("div", "area-list search-boxes");
+      townHits.appendChild(areaRow(sec, false));
+    });
+    if (townHits) host.appendChild(townHits);
+    else if (bx.length) host.appendChild(boxLines(bx));
     if (canPickArea && !townPick){
       var areas = secs.filter(function(sec){
         return matches([sec.group, groupDisplay(sec.cat, sec.group),
@@ -5604,13 +5628,23 @@ function renderSearch(state, focus){
     }
 
     /* typed search: every matching entry, grouped by area */
-    var total = 0, groups = [];
+    var total = 0, groups = [], q2 = orgSpelling(q);
     secs.forEach(function(sec){
       var hits = sec.entries.filter(function(e){
-        return !e.divider && matches(entryHay(e), q);
+        return !e.divider && (matches(entryHay(e), q) || (q2 && matches(entryHay(e), q2)));
       });
       if (hits.length){ groups.push({sec:sec, hits:hits}); total += hits.length; }
     });
+    /* first the organization he typed, or the one whose number it is */
+    if (q){
+      var typedUnit = unitNorm(q), isIt = function(e){ return unitNorm(personUnitLabel(e) || e.unit) === typedUnit ? 1 : 0; };
+      groups.forEach(function(g){
+        g.hits.sort(function(a, b){ return isIt(b) - isIt(a); });
+        var at = bx.map(function(b){ return b.name; }).indexOf(g.sec.cat);
+        g.top = (isIt(g.hits[0]) ? 200 : 0) + (at === -1 ? 0 : 100 - at);
+      });
+      groups.sort(function(a, b){ return b.top - a.top; });
+    }
     if (q || !canPickArea){
       var count = el("p", "results-count");
       count.appendChild(el("strong", null, String(total)));
@@ -5618,8 +5652,13 @@ function renderSearch(state, focus){
         total === 1 ? " result" : " results"));
       host.appendChild(count);
     }
+    if (!total && alnum(q).length > 6 && !bx.length && !townHits){
+      bx = boxesForSearch(q, scope, true);
+      if (bx.length) host.insertBefore(boxLines(bx), host.firstChild);
+    }
     if (!total){
-      host.appendChild(el("div", "empty", q ? "No results" : "Nothing here yet"));
+      if (q && (bx.length || townHits)) count.remove();
+      else host.appendChild(el("div", "empty", q ? "No results" : "Nothing here yet"));
       return;
     }
     groups.forEach(function(g){
@@ -6713,7 +6752,7 @@ function openOrgSheet(title, any, now, count, done, plain){
   head.appendChild(el("h3", null, title));
   x.type = "button"; x.setAttribute("aria-label", "Close"); head.appendChild(x); sheet.appendChild(head);
   var find = el("input", "agency-find org-sheet-find"); find.type = "text"; find.autocomplete = "off"; find.spellcheck = false;
-  find.placeholder = "Search an organization"; find.setAttribute("aria-label", "Search an organization");
+  find.setAttribute("aria-label", "Search an organization");
   sheet.appendChild(find);
   var body = el("div", "org-sheet-body"); sheet.appendChild(body);
   function close(){ hideOrgSheet(); popSheet(); }
@@ -6808,7 +6847,7 @@ function renderSameList(){
   var sub = el("p", "box-sub"); viewArea.appendChild(sub);
   var find = el("input", "agency-find same-find");
   find.type = "text"; find.autocomplete = "off"; find.spellcheck = false;
-  find.placeholder = "Search a name or organization"; find.value = samePageQuery;
+  find.value = samePageQuery;
   find.setAttribute("aria-label", "Search a name or organization");
   viewArea.appendChild(find);
   var orgs = el("div", "step-menu same-orgs"); viewArea.insertBefore(orgs, find);
@@ -7209,7 +7248,6 @@ function renderNames(){
   input.type = "text";
   input.setAttribute("inputmode", "search");
   input.setAttribute("aria-label", "Search by name");
-  input.placeholder = "Search by name";
   input.autocomplete = "off";
   input.setAttribute("autocapitalize", "off");
   input.spellcheck = false;
@@ -7230,6 +7268,9 @@ function renderNames(){
       return matches(personHay(p), q);
     });
     host.innerHTML = "";
+    var bx = q ? boxesForSearch(q, {kind:"names"}, !hits.length && alnum(q).length > 6) : [];
+    if (bx.length) host.appendChild(boxLines(bx));
+    if (!hits.length && bx.length) return;
     if (q){
       var count = el("p", "results-count");
       count.appendChild(el("strong", null, String(hits.length)));
@@ -8400,6 +8441,29 @@ function openProfilePhotoSheet(entry, onChange){
 /* The top of his info: name and current unit large, the
    agency being viewed under them, his role/area small, and
    at the top right the round profile photo. */
+/* Favorite: a star on top of his page */
+function starButton(entry){
+  var b = el("button", "star-btn"); b.type = "button"; b.setAttribute("aria-label", "Favorite");
+  function paint(){
+    var on = isFav(entry);
+    b.textContent = on ? "\u2605" : "\u2606"; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on ? "true" : "false");
+  }
+  b.addEventListener("click", function(){ toggleFav(entry); paint(); });
+  paint();
+  return b;
+}
+/* Call and WhatsApp, when there is a phone */
+function callButtons(entry){
+  var ph = personPhone(entry);
+  if (entry.vacant || !ph.any) return null;
+  var row = el("div", "call-row"), call = el("a"); call.href = telLink(ph.any);
+  call.innerHTML = CALL_SVG; call.appendChild(el("span", null, "Call")); row.appendChild(call);
+  if (ph.cell){
+    var wa = el("a"); wa.href = waLink(ph.cell); wa.target = "_blank"; wa.rel = "noopener";
+    wa.innerHTML = WA_SVG; wa.appendChild(el("span", null, "WhatsApp")); row.appendChild(wa);
+  }
+  return row;
+}
 function buildProfileHeader(entry, agencyLabel){
   var head = el("div", "profile-head");
   var main = el("div", "profile-main");
@@ -8420,40 +8484,6 @@ function buildProfileHeader(entry, agencyLabel){
     agency = agency ? agency + " \u00b7 Vacant" : "Vacant";
   if (agency) where.appendChild(el("span", "profile-agency", (where.firstChild ? " \u00b7 " : "") + agency));
   main.appendChild(where);
-  if (!entry.vacant){
-    var acts = el("div", "profile-quick");
-    var star = el("button", "profile-star");
-    star.type = "button";
-    function paintStar(){
-      var on = isFav(entry);
-      star.innerHTML = "";
-      star.appendChild(el("b", "star-ic", on ? "\u2605" : "\u2606"));
-      star.appendChild(el("span", null, on ? "Favorite" : "Favorite"));
-      star.classList.toggle("on", on);
-      star.setAttribute("aria-pressed", on ? "true" : "false");
-    }
-    star.addEventListener("click", function(){ toggleFav(entry); paintStar(); });
-    paintStar();
-    acts.appendChild(star);
-    var ph = personPhone(entry);
-    if (ph.any){
-      var call = el("a", "profile-qbtn profile-call"); call.href = telLink(ph.any);
-      call.innerHTML = CALL_SVG; call.appendChild(el("span", null, "Call"));
-      acts.appendChild(call);
-      if (ph.cell){
-        var wa = el("a", "profile-qbtn profile-wa"); wa.href = waLink(ph.cell); wa.target = "_blank"; wa.rel = "noopener";
-        wa.innerHTML = WA_SVG; wa.appendChild(el("span", null, "WhatsApp"));
-        acts.appendChild(wa);
-      }
-    }
-    var vc = el("button", "profile-qbtn profile-vcard");
-    vc.type = "button";
-    vc.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="8.5" r="3.5"/><path d="M3.5 20c.8-3.6 3.4-5.4 6.5-5.4 1.3 0 2.5.3 3.5.9M18 14v6M15 17h6"/></svg>';
-    vc.appendChild(el("span", null, "Contact"));
-    vc.addEventListener("click", function(){ saveVCard(entry, agencyLabel); });
-    acts.appendChild(vc);
-    head.classList.add("has-quick");
-  }
   var entryRoles = memberRoles(entry);
   if (entryRoles.length || entry.area){
     var roleLine = el("p", "role-line");
@@ -8470,12 +8500,8 @@ function buildProfileHeader(entry, agencyLabel){
       roleLine.appendChild(el("span", null, "Area: " + entry.area));
     main.appendChild(roleLine);
   }
-  var quickRow = head.classList.contains("has-quick") ? acts : null;
-  var side = el("div", "profile-side"), card = el("div", "id-card"), top = el("div", "id-top");
-  side.appendChild(buildProfileAvatar(entry));
-  top.appendChild(main); top.appendChild(side); card.appendChild(top);
-  head.appendChild(card);
-  if (quickRow) head.appendChild(quickRow);
+  head.appendChild(buildProfileAvatar(entry));
+  head.appendChild(main);
   return head;
 }
 /* The phone and address fields, right under License plate
@@ -8532,7 +8558,7 @@ function pictureButtons(take, picked, many){
    he has any. */
 function buildPhotosSection(entry, editing){
   var host = el("section", "pics-card" + (editing ? "" : " hidden"));
-  if (editing) host.appendChild(el("h3", "card-title", "Pictures"));
+  host.setAttribute("aria-label", "Pictures");
   var card = el("div", "step-menu pics-in"), grid = el("div", "photos-grid hidden"), status = el("p", "photos-status");
   status.setAttribute("role", "alert");
   card.appendChild(grid); card.appendChild(status); host.appendChild(card);
@@ -8776,7 +8802,6 @@ function formField(label, value, opts){
   input.autocomplete = opts.autocomplete || "off";
   if (opts.inputMode) input.setAttribute("inputmode", opts.inputMode);
   if (opts.dirAuto) input.setAttribute("dir", "auto");
-  if (opts.placeholder) input.placeholder = opts.placeholder;
   if (opts.autocapitalize)
     input.setAttribute("autocapitalize", opts.autocapitalize);
   input.value = value || "";
@@ -9591,7 +9616,7 @@ function renderGallery(into){
   wrap.innerHTML = SEARCH_SVG;
   var q = el("input");
   q.type = "text"; q.setAttribute("inputmode", "search"); q.value = galleryQuery;
-  q.placeholder = "Find a unit or a name"; q.setAttribute("aria-label", "Find in pictures");
+  q.setAttribute("aria-label", "Find in pictures");
   q.autocomplete = "off"; q.setAttribute("dir", "auto");
   wrap.appendChild(q);
   into.appendChild(wrap);
@@ -9904,9 +9929,9 @@ function inboxCard(item){
   }
   var q = el("input", "inbox-search");
   q.type = "search";
-  q.placeholder = "Whose is it? Unit or name";
-  q.setAttribute("aria-label", "Who is this");
+  q.setAttribute("aria-label", "Whose is it?");
   q.setAttribute("dir", "auto");
+  body.appendChild(el("p", "inbox-whose", "Whose is it?"));
   body.appendChild(q);
   var results = el("div", "inbox-results");
   body.appendChild(results);
@@ -9965,7 +9990,6 @@ function renderAddPerson(state, focusFirst){
   var org = el("div", "step-menu add-org"), fUnit = formField("Unit number", "", {idPrefix:"new"}), fCell = formField("Cellphone", "", {idPrefix:"new", type:"tel", inputMode:"tel"});
   [fName.wrap, known, fOther.wrap, org].forEach(function(n){ form.appendChild(n); });
   var pair = el("div", "form-pair"); pair.appendChild(fUnit.wrap); pair.appendChild(fCell.wrap); form.appendChild(pair);
-  form.appendChild(el("p", "add-more-say", "Plate, address, pictures and more organizations come right after."));
   var error = el("p", "form-error"), save = el("button", "save-btn", "Add him");
   error.setAttribute("role", "alert"); save.type = "submit";
   form.appendChild(error); form.appendChild(save); viewEdit.appendChild(form);
@@ -9982,7 +10006,6 @@ function renderAddPerson(state, focusFirst){
         showOrg(); fUnit.input.focus();
       });
     }));
-    fUnit.input.placeholder = agency ? unitNumberPlaceholder(agency.cat) : "";
   }
   /* Yiddish typed in the name itself needs no second name */
   function second(){ fOther.wrap.querySelector("label").textContent = /[\u0590-\u05FF]/.test(fName.input.value) ? "Name in English" : "Name in Yiddish"; }
@@ -10482,7 +10505,6 @@ function boxPicker(start){
   var input = el("input"), list = el("div", "box-pick-list hidden");
   lab.htmlFor = input.id = "list-cat"; list.id = "list-cat-options";
   input.type = "text"; input.autocomplete = "off"; input.spellcheck = false; input.value = start || "";
-  input.placeholder = "Type to search";
   input.setAttribute("role", "combobox"); input.setAttribute("aria-autocomplete", "list");
   input.setAttribute("aria-controls", list.id); input.setAttribute("aria-expanded", "false");
   list.setAttribute("role", "listbox"); list.setAttribute("aria-label", "Categories");
@@ -10548,15 +10570,14 @@ function renderListPaste(){
   }, "Where the list goes"));
   var fName = null, sel = null;
   if (d.isNew){
-    fName = formField("Category name", d.name, {dirAuto:true, placeholder:"Rockland Chaverim", idPrefix:"list"});
+    fName = formField("Category name", d.name, {dirAuto:true, idPrefix:"list"});
     form.appendChild(fName.wrap);
   } else {
     sel = boxPicker(d.cat);
     form.appendChild(sel.wrap);
   }
   form.appendChild(el("p", "list-step", "2. Paste the list"));
-  var fText = formField("The list", d.text, {textarea:true, dirAuto:true, idPrefix:"list",
-    placeholder:"RC-1  Moshe Weiss  845-555-0100\nRC-2  Yossi Levi  845-555-0101"});
+  var fText = formField("The list", d.text, {textarea:true, dirAuto:true, idPrefix:"list"});
   fText.wrap.classList.add("list-paste");
   form.appendChild(fText.wrap);
   form.appendChild(el("p", "list-help", "From WhatsApp, Excel, Word, email or a website. One person on a line works best."));
@@ -10716,7 +10737,7 @@ function renderListCheck(){
   }
   if (d.isNew && d.found.rows.some(function(r){ return r.unit || d.countIsUnit && r.count; })){
     var fp = formField("Letters before the unit number (optional)", d.prefix,
-      {idPrefix:"list", placeholder:"RC", autocapitalize:"characters"});
+      {idPrefix:"list", autocapitalize:"characters"});
     fp.wrap.classList.add("list-prefix");
     fp.input.addEventListener("change", function(){
       var v = fp.input.value.trim().replace(/[^A-Za-z]/g, "").slice(0, 6).toUpperCase();
@@ -10904,7 +10925,7 @@ function renderEditBox(state){
   var form = el("form", "edit-card"), logo = rec.logo || "";
   var fName = formField("Category name", rec.box, {dirAuto:true, idPrefix:"box"});
   var fPhone = formField("Phone number (optional)", rec.phone, {type:"tel", inputMode:"tel", idPrefix:"box"});
-  var fPre = formField("Letters before the unit number (optional)", rec.prefix, {idPrefix:"box", autocapitalize:"characters", placeholder:"RC"});
+  var fPre = formField("Letters before the unit number (optional)", rec.prefix, {idPrefix:"box", autocapitalize:"characters"});
   form.appendChild(fName.wrap); form.appendChild(fPhone.wrap); form.appendChild(fPre.wrap);
   var lw = el("div", "form-field"), show = el("span", "box-emblem box-logo-pick");
   var pick = el("label", "inbox-btn inbox-light", "Choose a logo"), file = el("input");
@@ -11042,10 +11063,6 @@ function unitHeldMessage(cat, unit, holder){
   var shown = cat === "KJ FD" ? kjfdUnitDisplay(unit) : unit;
   return shown + " is held by " + cleanMemberName(holder) +
     ". Check the unit number.";
-}
-function unitNumberPlaceholder(cat){
-  if (ownBox(cat) && !ownBox(cat).prefix) return "";
-  return isDepartment(cat) ? "Just the number" : "";
 }
 /* RC12, "RC 12" and 12 are all RC-12 in a category whose letters are RC. */
 function prefixUnit(prefix, unit){
@@ -11352,7 +11369,6 @@ function numberLine(say, num, after, who, whoNum, go){
   row.appendChild(w);
   if (go){
     row.type = "button"; row.addEventListener("click", go);
-    var chev = el("span", "step-chev", "\u203a"); chev.setAttribute("aria-hidden", "true"); row.appendChild(chev);
   }
   return row;
 }
@@ -11455,8 +11471,6 @@ function buildAddToAgency(entry, pick){
         slide:function(){ archiveSame(entry, e, true); slim.remove(); }});
       maybe.appendChild(slim);
     });
-    fUnit.input.placeholder = unitNumberPlaceholder(selected.cat) ||
-      "His unit there";
     save.textContent = "Add to " + selected.label;
   }
   selected = agencies.filter(function(a){ return a.cat === pick; })[0] || null;
@@ -11612,8 +11626,7 @@ function buildAddToAgency(entry, pick){
    the Names page). */
 function buildOrgCard(entries, entry, editing){
   var box = el("section", "org-card"), list = el("div", "step-menu"), seen = {};
-  if (editing) box.appendChild(el("h3", "card-title", "Organizations"));
-  else box.setAttribute("aria-label", "Also in");
+  box.setAttribute("aria-label", editing ? "Organizations" : "Also in");
   function line(mark, title, num, go, off){
     var wrap = el("div", "x-line"), row = el(go ? "button" : "div", "org-line");
     if (mark) row.appendChild(mark);
@@ -11621,7 +11634,6 @@ function buildOrgCard(entries, entry, editing){
     if (num) row.appendChild(el("span", "num-pill", num));
     if (go){
       row.type = "button"; row.addEventListener("click", go);
-      if (!editing){ var chev = el("span", "step-chev", "\u203a"); chev.setAttribute("aria-hidden", "true"); row.appendChild(chev); }
     }
     wrap.appendChild(row);
     if (off) wrap.appendChild(xButton(title, function(){ off(wrap); }));
@@ -11632,7 +11644,7 @@ function buildOrgCard(entries, entry, editing){
     var here = e.key === entry.key;
     if (here && !editing) return;
     line(null, orgLabel(e), personUnitLabel(e),
-      !editing ? function(){ openEdit(e); } : here ? function(){ navigate(Object.assign(editState(e, "edit"), {part:"unit"})); } : function(){ openEdit(e, "edit"); },
+      !editing ? function(){ openOtherList(e); } : here ? function(){ navigate(Object.assign(editState(e, "edit"), {part:"unit"})); } : function(){ openEdit(e, "edit"); },
       editing ? function(wrap){ askOff(e, wrap); } : null);
   });
   /* a number in an organization that is not one of his lines here */
@@ -11645,7 +11657,7 @@ function buildOrgCard(entries, entry, editing){
       seen[norm] = 1;
       line(null, c.jump ? c.jump.cat : otherAgencyLabel(c.text) || "Other unit",
         otherUnitDisplay(c.text, null).replace(/^\(|\)$/g, ""),
-        c.jump && !editing ? function(){ if (c.jump.entry) openEdit(c.jump.entry); else openNumber(c.jump, c.text); } : null,
+        c.jump && !editing ? function(){ openNumber(c.jump, c.text); } : null,
         !editing ? null : function(){
           var was = entryOverlayFields(e), f = entryOverlayFields(e), left = otherTokens(e.otherUnit).filter(function(t){ return t !== c.text; });
           if (left.length === otherTokens(e.otherUnit).length) f.note = String(f.note || "").replace("(" + c.text + ")", "").trim();
@@ -11803,7 +11815,6 @@ function platePicture(input, was){
 function buildInfoCard(entry, lines, editing){
   var box = el("section", "info-card");
   box.setAttribute("aria-label", "Info");
-  if (editing) box.appendChild(el("h3", "card-title", "Info"));
   var card = el("div", "step-menu info-list"); box.appendChild(card);
   function digits(t){ return t.replace(/\D/g, ""); }
   function tight(t){ return t.toUpperCase().replace(/[^A-Z0-9\u0590-\u05FF]/g, ""); }
@@ -11816,7 +11827,7 @@ function buildInfoCard(entry, lines, editing){
     {k:"ids", label:"ID", add:"ID"},
     {k:"note", label:"Note", add:"Note", area:true},
     editing && entry.member ? {k:"prevUnit", label:"He was before", add:"Previous unit", many:/,\s*/, same:prevUnitKey,
-      show:function(t){ return entry.cat === "KJ FD" ? kjfdUnitDisplay(t) : t; }, hint:unitNumberPlaceholder(entry.cat),
+      show:function(t){ return entry.cat === "KJ FD" ? kjfdUnitDisplay(t) : t; },
       clean:function(t){ return normalizePrevUnits(entry.cat, t); }} : null,
     editing && entry.member ? {k:"prevHeldBy", label:"Had " + (personUnitLabel(entry) || "this number") + " before him", add:"Who had it before",
       many:/\s*[,;]\s*|\s+\/\s+/} : null
@@ -11871,8 +11882,7 @@ function buildInfoCard(entry, lines, editing){
     if (old) old.cancel();
     var form = el("form", "info-form"), was = part ? f.show ? f.show(part.text) : part.text : "";
     form.setAttribute("aria-label", f.label);
-    var input = formField(f.label, was, {idPrefix:"info", type:f.type, inputMode:f.type, textarea:f.area, dirAuto:!f.type && !f.caps,
-      placeholder:f.hint, autocapitalize:f.caps ? "characters" : undefined});
+    var input = formField(f.label, was, {idPrefix:"info", type:f.type, inputMode:f.type, textarea:f.area, dirAuto:!f.type && !f.caps, autocapitalize:f.caps ? "characters" : undefined});
     form.appendChild(input.wrap);
     var shot = f.k === "plate" ? platePicture(input.input, partsOf(f).map(function(p){ return p.text; }).join(", ")) : null;
     if (shot) form.appendChild(shot.node);
@@ -11901,7 +11911,7 @@ function buildInfoCard(entry, lines, editing){
     });
     if (spot.classList.contains("info-chip")){
       form.cancel = function(){ typedInForm = false; form.remove(); };
-      card.insertBefore(form, spot.parentNode);
+      card.insertBefore(form, all);
     } else spot.replaceWith(form);
     input.input.focus();
     form.scrollIntoView({block:"nearest"});
@@ -11918,7 +11928,10 @@ function buildInfoCard(entry, lines, editing){
     if (editing && (!parts.length || f.many)) chip("+ " + f.add, function(b){ edit(f, null, b); });
     parts.forEach(function(part){
       var text = part.text, shown = f.type ? phoneDisplay(text) : f.show ? f.show(text) : text;
-      var row = el("div", "info-line"), main = el(editing ? "button" : "div", "info-main");
+      var link = editing ? "" : f.type && text.replace(/\D/g, "").length >= 7 ? telLink(text) : f.k === "address" ? "map"
+        : f.k === "note" && MAIL_RE.test(text) ? "mailto:" + text.match(MAIL_RE)[0] : "";
+      var row = el("div", "info-line"), main = editing ? el("button", "info-main") : link === "map" ? mapsLink(text, "info-main") : el(link ? "a" : "div", "info-main");
+      if (link === "map") main.textContent = ""; else if (link) main.href = link;
       if (editing){ main.type = "button"; main.setAttribute("aria-label", "Change " + f.label.toLowerCase() + ", " + shown); }
       if (f.area) main.classList.add("long");
       main.appendChild(el("span", null, f.label));
@@ -11929,27 +11942,18 @@ function buildInfoCard(entry, lines, editing){
       if (editing){
         main.addEventListener("click", function(){ edit(f, part, row); });
         row.appendChild(xButton(f.label + ", " + shown, function(){ save(changed(part, ""), f.label + " removed"); }));
-        return;
-      }
-      function act(a, svg, label){
-        a.className = "info-act"; a.textContent = ""; a.innerHTML = svg;
-        a.setAttribute("aria-label", label); a.title = label;
-        row.appendChild(a);
-      }
-      if (f.type && text.replace(/\D/g, "").length >= 7){
-        var call = el("a"); call.href = telLink(text); act(call, CALL_SVG, "Call " + text);
-      } else if (f.k === "address") act(mapsLink(text), MAP_SVG, "Open in Maps");
-      else if (f.k === "note" && MAIL_RE.test(text)){
-        var mail = el("a"), to = text.match(MAIL_RE)[0]; mail.href = "mailto:" + to; act(mail, MAIL_SVG, "Email " + to);
       }
     });
   });
   if (editing){
-    card.appendChild(chips);
+    var more = el("button", "info-more"), all = el("div", "hidden"); more.type = "button";
+    more.appendChild(el("span", "org-plus", "+")); more.appendChild(el("b", null, "Add info"));
+    more.addEventListener("click", function(){ more.remove(); all.classList.remove("hidden"); all.scrollIntoView({block:"nearest"}); });
+    card.appendChild(more); card.appendChild(all); all.appendChild(chips);
     if (entry.member){
       var whole = el("button", "quiet-link", "Or paste everything at once"); whole.type = "button";
       whole.addEventListener("click", function(){ allAtOnce(whole); });
-      card.appendChild(whole);
+      all.appendChild(whole);
     }
   } else if (!card.firstChild){
     if (!canEdit()) card.appendChild(el("p", "admin-msg", "No details yet"));
@@ -11965,7 +11969,7 @@ function buildInfoCard(entry, lines, editing){
   function allAtOnce(open){
       var old = card.querySelector(".info-form"); if (old) old.cancel();
       var form = el("form", "info-form"); form.setAttribute("aria-label", "Fill it all in at once");
-      var field = formField("Everything you have", "", {idPrefix:"info", textarea:true, dirAuto:true, placeholder:"845-555-0123, 5 Main St Monroe NY, plate ABC-1234"});
+      var field = formField("Everything you have", "", {idPrefix:"info", textarea:true, dirAuto:true});
       form.appendChild(field.wrap);
       var found = el("div", "info-found"); found.setAttribute("aria-live", "polite"); form.appendChild(found);
       var row = el("div", "info-btns"), no = el("button", "same-no", "Cancel"), yes = el("button", "same-yes", "Save");
@@ -12009,7 +12013,7 @@ function buildInfoCard(entry, lines, editing){
         var go = list.filter(function(c){ return c.on; });
         if (go.length) save(go, go.length > 1 ? "Saved " + go.length + " details" : go[0].f.label + " saved");
       });
-      card.insertBefore(form, chips);
+      card.insertBefore(form, all);
       field.input.focus();
       form.scrollIntoView({block:"nearest"});
   }
@@ -12034,20 +12038,56 @@ function hasOrgs(entry){ return entry.member && !entry.vacant && !isApparatusEnt
    from before, his pictures. Everything to change is behind Edit. */
 function renderProfileHome(state, entry, agencyLabel){
   viewEdit.classList.add("person-page");
+  var top = el("div", "edit-top"), right = el("span", "edit-right");
+  top.appendChild(viewEdit.querySelector(".back-btn")); top.appendChild(right); viewEdit.appendChild(top);
+  if (!entry.vacant) right.appendChild(starButton(entry));
   if (canEdit()){
-    var top = el("div", "edit-top"), go = el("button", "edit-go", "Edit"); go.type = "button";
-    top.appendChild(viewEdit.querySelector(".back-btn")); top.appendChild(go); viewEdit.appendChild(top);
+    var go = el("button", "edit-go", "Edit"); go.type = "button"; right.appendChild(go);
     go.addEventListener("click", function(){ navigate(editState(entry, "edit")); });
   }
   viewEdit.appendChild(buildProfileHeader(entry, agencyLabel));
+  var calls = callButtons(entry);
+  if (calls) viewEdit.appendChild(calls);
   var lines = entry.vacant ? [entry] : (personOf(entry.key) || {entries:[entry]}).entries;
-  if (hasOrgs(entry)) viewEdit.appendChild(profileOrgs(entry));
-  viewEdit.appendChild(buildInfoCard(entry, lines));
-  var old = buildHistoryCard(entry, lines);
-  if (old) viewEdit.appendChild(old);
+  /* everything about him on one card: gray says what it is, blue opens */
+  var card = el("div", "person-card"), old = buildHistoryCard(entry, lines);
+  if (hasOrgs(entry)) card.appendChild(profileOrgs(entry));
+  card.appendChild(buildInfoCard(entry, lines));
+  if (old) card.appendChild(old);
+  viewEdit.appendChild(card);
   viewEdit.appendChild(buildPhotosSection(entry));
   var same = buildSamePerson(entry);
   if (same) viewEdit.appendChild(same);
+  if (!entry.vacant && (entry.member || calls)){
+    var end = el("div", "end-links");
+    [["Share", function(){ shareProfile(entry, lines); }], ["Save to my contacts", function(){ saveVCard(entry, agencyLabel); }]].forEach(function(o){
+      var b = el("button", "quiet-link", o[0]); b.type = "button"; b.addEventListener("click", o[1]); end.appendChild(b);
+    });
+    viewEdit.appendChild(end);
+  }
+}
+/* What is sent: his name, his numbers, his phones and address. Not his
+   plate, ID, note or pictures. */
+function profileText(entry, lines){
+  var name = cleanMemberName(entry), out = [name], had = {};
+  if (entry.nameYiddish && entry.nameYiddish !== name) out.push(entry.nameYiddish);
+  [entry].concat(lines.filter(function(e){ return e.key !== entry.key; })).forEach(function(e){
+    out.push(joinShort([personUnitLabel(e) || e.unit, orgLabel(e)], ""));
+  });
+  [["phoneCell", "Cellphone"], ["phoneHome", "Home phone"], ["address", "Address"]].forEach(function(f){
+    [entry].concat(lines).forEach(function(e){
+      var v = String(e[f[0]] || "").trim(), id = f[0] + v.toUpperCase().replace(/[^A-Z0-9]/g, "");
+      if (!v || had[id]) return;
+      had[id] = 1; out.push(f[1] + ": " + (f[0] === "address" ? v : phoneDisplay(v)));
+    });
+  });
+  return out.filter(Boolean).join("\n");
+}
+function shareProfile(entry, lines){
+  var text = profileText(entry, lines);
+  if (navigator.share){ navigator.share({text:text}).catch(function(){}); return; }
+  navigator.clipboard.writeText(text).then(function(){ refreshMsg("Copied, paste it anywhere"); },
+    function(){ refreshMsg("Could not share on this device"); });
 }
 /* Everything about him on one page. Tap a line to change it, x takes it off,
    + adds. The same for everyone in every organization. */
@@ -12059,16 +12099,15 @@ function renderEditHome(state, entry){
   var lines = entry.vacant ? [entry] : (personOf(entry.key) || {entries:[entry]}).entries;
   var who = el("div", "step-menu who-menu"), name = cleanMemberName(entry), unit = personUnitLabel(entry) || entry.unit;
   function row(label, text, go){
-    var b = el("button", "org-line"), t = el("span", "org-text"), chev = el("span", "step-chev", "\u203a"); b.type = "button";
+    var b = el("button", "org-line"), t = el("span", "org-text"); b.type = "button";
     t.appendChild(el("span", null, label)); var x = el("b", null, text); x.setAttribute("dir", "auto"); t.appendChild(x); b.appendChild(t);
-    chev.setAttribute("aria-hidden", "true"); b.appendChild(chev);
     b.addEventListener("click", go); who.appendChild(b);
     return b;
   }
   function part(p){ return function(){ navigate(Object.assign(editState(entry, "edit"), {part:p})); }; }
   if (entry.member && !isApparatusEntry(entry)){
-    var face = row("Picture", "Change his picture", function(){ openProfilePhotoSheet(entry, function(){ notifyPhotosChanged(); }); });
-    face.insertBefore(rowAvatar(entry), face.firstChild);
+    var face = row("Picture", "", function(){ openProfilePhotoSheet(entry, function(){ notifyPhotosChanged(); }); });
+    face.querySelector("b").appendChild(rowAvatar(entry));
   }
   row(entry.member ? "Name and unit" : "Unit", joinShort([unit, name, entry.nameYiddish !== name && entry.nameYiddish], "No name yet"), part("unit"));
   if (rolesFor(entry)) row("Role", joinShort(memberRoles(entry).map(function(x){ return x.label; }), "None"), part("roles"));
@@ -12135,8 +12174,7 @@ function renderEdit(state, focusFirst){
      still works the same way. */
   var fUnit = formField("Unit", entry
     ? (state.cat === "KJ FD" ? kjfdUnitDisplay(entry.unit)
-       : entry.unit) : "",
-    {placeholder:unitNumberPlaceholder(state.cat)});
+       : entry.unit) : "");
   form.appendChild(fUnit.wrap);
   var fName = null, fOther = null, fArea = null, fPlate = null;
   var contactFields = null;
@@ -12147,8 +12185,7 @@ function renderEdit(state, focusFirst){
         ? entry.prevUnit.split(/,\s*/).map(function(token){
             return kjfdUnitDisplay(token);
           }).join(", ")
-        : entry.prevUnit) : "",
-      {placeholder:unitNumberPlaceholder(state.cat)});
+        : entry.prevUnit) : "");
     form.appendChild(fPrevUnit.wrap);
     fPrevHeld = formField("Unit # Previous held by",
       entry ? entry.prevHeldBy : "", {dirAuto:true});
@@ -13707,13 +13744,13 @@ function renderAdmin(note){
 
   var add = el("form", "admin-card");
   add.appendChild(el("h3", "", "Add a person"));
-  var fName = el("input"); fName.placeholder = "Name"; fName.autocomplete = "off";
-  var fEmail = el("input"); fEmail.placeholder = "Email"; fEmail.type = "email";
+  var nameBox = formField("Name", "", {idPrefix:"access"}), emailBox = formField("Email", "", {idPrefix:"access", type:"email"});
+  var fName = nameBox.input, fEmail = emailBox.input; fName.autocomplete = "off";
   fEmail.autocapitalize = "off"; fEmail.autocomplete = "off";
   var rights = rightsPicker({edit:false, scope:null});
   var go = el("button", "primary-btn", "Add & get code"); go.type = "submit";
   var msg = el("p", "admin-msg");
-  add.appendChild(fName); add.appendChild(fEmail); add.appendChild(rights.node); add.appendChild(go); add.appendChild(msg);
+  add.appendChild(nameBox.wrap); add.appendChild(emailBox.wrap); add.appendChild(rights.node); add.appendChild(go); add.appendChild(msg);
   add.addEventListener("submit", function(ev){
     ev.preventDefault();
     var email = fEmail.value.trim().toLowerCase();
