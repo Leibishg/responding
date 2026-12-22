@@ -1025,6 +1025,35 @@ window.addEventListener("load", function(){
     .profile-avatar{width:74px; height:74px; min-height:74px}
     .profile-avatar .avatar-placeholder{width:50px; height:50px}
   }
+  .id-card{flex:1 1 100%; min-width:0; padding:16px 15px 13px; border-radius:20px; color:#fff; position:relative; overflow:hidden;
+    background:radial-gradient(120% 130% at 100% 0,#2b5f97 0,#163f6d 42%,#0c2745 100%); border:1px solid #c0a05a; box-shadow:0 8px 22px rgba(12,39,69,.24)}
+  .id-top{display:flex; align-items:flex-start; gap:14px}
+  .id-card .profile-name,.id-card .profile-name-yiddish{color:#fff}
+  .id-card .profile-unit{color:#f0cf7e}
+  .id-card .profile-agency,.id-card .role-line{color:#d5e0ec}
+  .id-card .avatar-camera{border-color:#163f6d; background:#c0a05a; color:#0c2745}
+  .id-logos{display:flex; flex-wrap:wrap; gap:9px; margin-top:13px; padding-top:12px; border-top:1px solid rgba(255,255,255,.17)}
+  .id-logo{display:grid; place-items:center; width:44px; height:44px; padding:5px; border:0; border-radius:50%; background:#fff; overflow:hidden}
+  .id-logo.on{box-shadow:0 0 0 3px #f0cf7e}
+  .id-logo img,.id-logo svg,.id-logo .emblem-svg{display:block; width:100%; height:100%; object-fit:contain}
+  button.id-logo:active{transform:scale(.94)}
+  button.id-logo:focus-visible{outline:3px solid #f0cf7e; outline-offset:2px}
+  .info-line + .info-all,.info-form + .info-all,.info-all + .info-chips{border-top:1px solid var(--line-soft)}
+  .info-all-open{display:flex; align-items:center; gap:11px; width:100%; min-height:58px; padding:8px 14px; border:0; background:var(--brass-soft); color:var(--ink); font:inherit; text-align:left}
+  .info-all-open svg{flex:none; width:26px; height:26px; color:var(--brass)}
+  .info-all-open b,.info-all-open span span{display:block}
+  .info-all-open b{font-size:15.5px}
+  .info-all-open span span{font-size:12.5px; color:var(--muted)}
+  .info-got{display:flex; align-items:center; gap:11px; min-height:50px; padding:5px 0; border-bottom:1px solid var(--line-soft)}
+  .info-got input{flex:none; width:22px; height:22px; min-height:0; accent-color:var(--brass)}
+  .info-got>span{flex:1; min-width:0; overflow-wrap:anywhere}
+  .info-got span span{display:block; font-size:12.5px; color:var(--muted)}
+  .info-got b{display:block; font-size:15px; white-space:pre-line}
+  .info-btns .same-yes:disabled{opacity:.45}
+  .photo-strip{display:flex; gap:9px; margin:0 -14px 14px; padding:0 14px 2px; overflow-x:auto; scrollbar-width:none}
+  .photo-strip::-webkit-scrollbar{display:none}
+  .photo-strip .photo-thumb,.strip-add{flex:none; width:92px; height:92px; border-radius:14px; overflow:hidden}
+  .strip-add{display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; border:1px dashed var(--brass); background:none; color:var(--ink); font:inherit; font-size:12.5px; font-weight:650}
   .card-title{margin:14px 2px 7px; font-size:14px; font-weight:700; color:var(--muted)}
   .org-line{display:flex; align-items:center; gap:11px; width:100%; min-height:56px; padding:7px 14px 7px 11px; border:0; background:none;
     color:var(--ink); font:inherit; text-align:left}
@@ -1800,7 +1829,7 @@ window.addEventListener("load", function(){
   .photo-thumb img{width:100%; height:100%; display:block; object-fit:cover}
   .photo-thumb:active{opacity:.82}
   .photo-viewer{
-    position:fixed; inset:0; z-index:60; background:rgba(9,22,38,.96);
+    position:fixed; inset:0; z-index:190; background:rgba(9,22,38,.96);
     display:flex; flex-direction:column;
     padding:calc(10px + env(safe-area-inset-top,0px)) 14px
       calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
@@ -6544,6 +6573,8 @@ function buildSamePerson(entry){
     if (!old || !now) return;
     var y = box.getBoundingClientRect().top;
     old.replaceWith(profileOrgs(now));
+    var logos = viewEdit.querySelector(".id-logos"), fresh = buildLogoStrip(now);
+    if (logos && fresh) logos.replaceWith(fresh);
     window.scrollBy(0, box.getBoundingClientRect().top - y);
   });
   list.forEach(function(x){ box.appendChild(make({a:entry, b:x.entry, phone:x.phone}, [x.entry])); });
@@ -8234,6 +8265,26 @@ function openProfilePhotoSheet(entry, onChange){
 /* The top of his info: name and current unit large, the
    agency being viewed under them, his role/area small, and
    at the top right the round profile photo. */
+/* The logos of everywhere he is, along the foot of his card. The one that
+   is open has the gold ring; another one opens him there. */
+function buildLogoStrip(entry){
+  if (!entry.member || entry.vacant || isApparatusEntry(entry)) return null;
+  var strip = el("div", "id-logos");
+  var lines = (personOf(entry.key) || {entries:[entry]}).entries;
+  lines.forEach(function(e){
+    var here = e.key === entry.key, b = el(here ? "span" : "button", "id-logo" + (here ? " on" : ""));
+    b.appendChild(logoImg(isDepartment(e.cat) ? deptEmblem(e.cat) : catEmblem(e.cat)));
+    var label = [orgLabel(e), personUnitLabel(e)].filter(Boolean).join(" ");
+    b.title = label;
+    if (!here){
+      b.type = "button";
+      b.setAttribute("aria-label", "Open " + label);
+      b.addEventListener("click", function(){ openEdit(e); });
+    }
+    strip.appendChild(b);
+  });
+  return strip;
+}
 function buildProfileHeader(entry, agencyLabel){
   var head = el("div", "profile-head");
   var main = el("div", "profile-main");
@@ -8315,11 +8366,13 @@ function buildProfileHeader(entry, agencyLabel){
       roleLine.appendChild(el("span", null, "Area: " + entry.area));
     main.appendChild(roleLine);
   }
-  head.appendChild(main);
   var quickRow = head.classList.contains("has-quick") ? acts : null;
-  var side = el("div", "profile-side");
+  var side = el("div", "profile-side"), card = el("div", "id-card"), top = el("div", "id-top");
   side.appendChild(buildProfileAvatar(entry));
-  head.appendChild(side);
+  top.appendChild(main); top.appendChild(side); card.appendChild(top);
+  var logos = buildLogoStrip(entry);
+  if (logos) card.appendChild(logos);
+  head.appendChild(card);
   if (quickRow) head.appendChild(quickRow);
   return head;
 }
@@ -11479,6 +11532,62 @@ function buildOrgCard(entries, entry){
 /* His details. Tap one to change it right here; what is missing is one
    tap to fill in. A phone or address that only another of his lines has
    shows here too, and is changed there. */
+var MAIL_RE = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/;
+var MAIL_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="m4 7 8 6 8-6"/></svg>';
+/* Loose text about someone, sorted: {phoneCell, phoneHome, address, plate,
+   note}. What fits nowhere is left for the note, so nothing gets lost. */
+function sortDetails(text, entry, now){
+  var got = {}, rest = String(text || ""), LABEL = "(?:(?:his|her|the)\\s+)?";
+  function take(re, use){
+    rest = rest.replace(re, function(){
+      var a = Array.prototype.slice.call(arguments);
+      return use.apply(null, a) === false ? a[0] : "\n";
+    });
+  }
+  var mails = [];
+  take(new RegExp("(?:" + LABEL + "e-?mail(?: address)?(?: is)?\\s*:?\\s*)?(" + MAIL_RE.source + ")", "gi"), function(all, m){ mails.push(m); });
+  function phone(k, d){ if (got[k]) return false; got[k] = phoneDisplay(d); }
+  var plain = [];
+  take(new RegExp("(?:" + LABEL + "\\b(cell|mobile|home|house|phone|tel|number)(?:\\s*(?:phone|number|#))*(?: is)?\\s*[:.-]?\\s*)?(?:\\+?1[\\s.-]?)?(\\(?\\b\\d{3}\\)?[\\s.-]*\\d{3}[\\s.-]*\\d{4})\\b(?:\\s*\\(?(cell|mobile|home|house)\\b\\)?)?", "gi"),
+    function(all, before, d, after){
+      var w = (/^(cell|mobile|home|house)$/i.test(before || "") ? before : after || "").toLowerCase();
+      if (/home|house/.test(w)) return phone("phoneHome", d);
+      if (w) return phone("phoneCell", d);
+      plain.push(d);
+    });
+  /* a number with no word on it: his cell first, then his home */
+  plain.forEach(function(d){
+    var same = ["phoneCell", "phoneHome"].filter(function(k){ return now[k].text && now[k].text.replace(/\D/g, "") === d.replace(/\D/g, ""); })[0];
+    var k = same || ["phoneCell", "phoneHome"].filter(function(x){ return !got[x] && !now[x].text; })[0] ||
+      ["phoneCell", "phoneHome"].filter(function(x){ return !got[x]; })[0];
+    if (!k || got[k]) rest += "\n" + phoneDisplay(d); else got[k] = phoneDisplay(d);
+  });
+  function plate(s){
+    s = s.toUpperCase().replace(/[^A-Z0-9]/g, "");
+    if (got.plate || s.length < 5 || s.length > 8 || !/\d/.test(s)) return false;
+    got.plate = /^[A-Z]{3}\d{4}$/.test(s) ? s.slice(0, 3) + "-" + s.slice(3) : s;
+  }
+  take(new RegExp(LABEL + "\\b(?:license\\s+)?plate(?:\\s*(?:number|#))?(?: is)?\\s*[:.-]?\\s*((?:[a-z]{1,3}[\\s-]?){0,4}\\d[\\d\\s-]*\\d(?:[a-z]{1,3}\\b|\\s[a-z]{1,2}(?=\\s*(?:[,\\n]|$)))?)", "i"), function(all, s){ return plate(s); });
+  function address(s){ if (got.address) return false; got.address = s.replace(/^[^\w]+/, "").replace(/\s+/g, " ").replace(/[\s,.]+$/, "").trim(); }
+  var TOWNS = "monroe|kiryas joel|palm tree|harriman|highland mills|central valley|woodbury|chester|blooming grove|washingtonville|goshen|middletown|bloomingburg|monsey|spring valley|new square|airmont|suffern|wesley hills|chestnut ridge|new city|pomona|nanuet|brooklyn|queens|staten island|bronx|manhattan|new york|monticello|liberty|fallsburg|south fallsburg|woodbourne|woodridge|loch sheldrake|ellenville|lakewood|jackson|toms river|passaic|clifton|teaneck|linden|elizabeth";
+  var STREET = "(?:^|[^\\w-])\\d{1,5}(?:-\\d{1,4})?[a-z]?\\s+(?:[a-z0-9.'\\u2019]+\\s+){1,4}?(?:street|st|avenue|ave|av|road|rd|drive|dr|lane|ln|court|ct|place|pl|boulevard|blvd|way|terrace|ter|circle|cir|parkway|pkwy|highway|hwy|route|rte|trail|loop|square|sq|heights|hts|turnpike|tpke)\\b\\.?";
+  take(new RegExp("(?:" + LABEL + "\\b(?:home\\s+)?(?:address(?: is)?|lives (?:at|on|in))\\s*:?\\s*)?(" + STREET +
+    "(?:[\\s,]*(?:#|apt\\.?|apartment|unit|suite)\\s*#?[\\w-]+)?" +
+    "(?:[ ,]*[a-z][a-z.' ]*?,?\\s*\\b(?:ny|nj|ct|pa|fl|md|ca|new york|new jersey)\\b(?:\\s+\\d{5}(?:-\\d{4})?)?|[ ,]*\\b(?:" + TOWNS + ")\\b|,[ ]*[a-z][a-z.' ]*(?=[,\\n]|$))?)", "i"),
+    function(all, s){ return address(s); });
+  take(new RegExp(LABEL + "\\baddress(?: is)?\\s*:?\\s*([^\\n]+)", "i"), function(all, s){ return address(s); });
+  take(/\b([A-Z]{3}[ -]?\d{4})\b/, function(all, s){ return plate(s); });
+  /* his own name and number are no news */
+  [cleanMemberName(entry), entry.nameYiddish, entry.unit].forEach(function(s){
+    if (s) rest = rest.split(s).join("\n");
+  });
+  var left = rest.replace(/\bnote\s*:/gi, "\n").split(/\n/).map(function(s){
+    return s.replace(/^[\s,;:.\u00b7-]+|[\s,;:\u00b7-]+$/g, "").replace(/^(?:and|his|is)$/i, "");
+  }).filter(Boolean);
+  left = mails.concat(left).join("\n");
+  if (left) got.note = left;
+  return got;
+}
 function buildInfoCard(entry, lines){
   var box = el("section", "info-card");
   box.appendChild(el("h3", "card-title", "Info"));
@@ -11493,19 +11602,29 @@ function buildInfoCard(entry, lines){
     {k:"note", label:"Note", add:"Note", area:true}
   ].filter(Boolean);
   function valueOf(e, f){ return String((f.k === "note" ? e.displayNote : e[f.k]) || "").trim(); }
-  function save(f, src, text){
+  /* list: [{f, src, text}]; what was there before comes back with Undo */
+  function save(list, undone){
+    var before = list.map(function(c){ return {f:c.f, src:c.src, text:valueOf(c.src, c.f)}; });
     var ok = commitOverlay(function(){
-      var x = entryOverlayFields(src);
-      if (f.k === "ids") text = cleanIdText(text);
-      x[f.k] = text;
-      x.note = noteForSave(src, f.k === "note" ? text : src.displayNote,
-        {unit:x.unit, name:x.name, otherUnit:x.otherUnit, ids:x.ids, plate:x.plate, prevUnit:x.prevUnit, prevHeldBy:x.prevHeldBy});
-      writeEntryOverlay(src, x);
+      var by = {};
+      list.forEach(function(c){ (by[c.src.key] = by[c.src.key] || []).push(c); });
+      Object.keys(by).forEach(function(key){
+        var src = findEntry(key), x = entryOverlayFields(src), note = src.displayNote;
+        by[key].forEach(function(c){
+          if (c.f.k === "note") note = c.text;
+          else x[c.f.k] = c.f.k === "ids" ? cleanIdText(c.text) : c.text;
+        });
+        x.note = noteForSave(src, note,
+          {unit:x.unit, name:x.name, otherUnit:x.otherUnit, ids:x.ids, plate:x.plate, prevUnit:x.prevUnit, prevHeldBy:x.prevHeldBy});
+        writeEntryOverlay(src, x);
+      });
     });
     if (!ok){ refreshMsg("Could not save on this device. Try again."); return; }
     typedInForm = false;
-    refreshMsg("Saved");
     renderState(navState, {noAnim:true, scroll:window.scrollY});
+    if (undone) refreshMsg("Put back");
+    else showUndoBar(list.length > 1 ? "Saved " + list.length + " details" : list[0].text ? list[0].f.label + " saved" : list[0].f.label + " removed",
+      function(){ save(before, true); });
   }
   function edit(f, src, spot){
     var old = card.querySelector(".info-form");
@@ -11523,7 +11642,7 @@ function buildInfoCard(entry, lines){
     form.addEventListener("submit", function(ev){
       ev.preventDefault();
       var text = input.input.value.trim();
-      if (text === was) form.cancel(); else save(f, src, text);
+      if (text === was) form.cancel(); else save([{f:f, src:src, text:text}]);
     });
     if (spot.classList.contains("info-chip")){
       form.cancel = function(){ typedInForm = false; form.remove(); };
@@ -11532,7 +11651,7 @@ function buildInfoCard(entry, lines){
     input.input.focus();
     form.scrollIntoView({block:"nearest"});
   }
-  var chips = el("div", "info-chips");
+  var chips = el("div", "info-chips"), now = {};
   fields.forEach(function(f){
     var src = entry, text = valueOf(entry, f);
     if (!text && f.shared) lines.some(function(e){
@@ -11540,6 +11659,7 @@ function buildInfoCard(entry, lines){
       if (v){ src = e; text = v; }
       return !!v;
     });
+    now[f.k] = {f:f, src:src, text:text};
     if (!text){
       var chip = el("button", "info-chip", "+ " + f.add); chip.type = "button";
       chip.setAttribute("aria-label", "Add " + f.label.toLowerCase());
@@ -11562,10 +11682,69 @@ function buildInfoCard(entry, lines){
     if (f.type && text.replace(/\D/g, "").length >= 7){
       var call = el("a"); call.href = telLink(text); act(call, CALL_SVG, "Call " + text);
     } else if (f.k === "address") act(mapsLink(text), MAP_SVG, "Open in Maps");
+    else if (f.k === "note" && MAIL_RE.test(text)){
+      var mail = el("a"), to = text.match(MAIL_RE)[0]; mail.href = "mailto:" + to; act(mail, MAIL_SVG, "Email " + to);
+    }
     card.appendChild(row);
   });
   if (chips.firstChild) card.appendChild(chips);
+  if (entry.member && chips.firstChild) card.insertBefore(allAtOnce(), chips);
   return box;
+  /* Paste it, type it or say it, all together: each thing finds its place. */
+  function allAtOnce(){
+    var wrap = el("div", "info-all"), open = el("button", "info-all-open"); open.type = "button";
+    open.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9zM19 16v4M17 18h4"/></svg>';
+    var tx = el("span"); tx.appendChild(el("b", null, "Fill it all in at once"));
+    tx.appendChild(el("span", null, "Paste or say it, and it goes in the right place"));
+    open.appendChild(tx); wrap.appendChild(open);
+    open.addEventListener("click", function(){
+      var old = card.querySelector(".info-form"); if (old) old.cancel();
+      var form = el("form", "info-form"); form.setAttribute("aria-label", "Fill it all in at once");
+      var field = formField("Everything you have", "", {idPrefix:"info", textarea:true, dirAuto:true, placeholder:"845-555-0123, 5 Main St Monroe NY, plate ABC-1234"});
+      form.appendChild(field.wrap);
+      var found = el("div", "info-found"); found.setAttribute("aria-live", "polite"); form.appendChild(found);
+      var row = el("div", "info-btns"), no = el("button", "same-no", "Cancel"), yes = el("button", "same-yes", "Save");
+      no.type = "button"; yes.type = "submit"; yes.disabled = true;
+      row.appendChild(no); row.appendChild(yes); form.appendChild(row);
+      form.cancel = function(){ typedInForm = false; form.replaceWith(wrap); };
+      no.addEventListener("click", function(){ form.cancel(); open.focus({preventScroll:true}); });
+      var list = [], off = {};
+      function count(){ yes.disabled = !list.some(function(c){ return c.on; }); }
+      field.input.addEventListener("input", function(){
+        var got = sortDetails(field.input.value, entry, now);
+        list = []; found.innerHTML = "";
+        fields.forEach(function(f){
+          var text = got[f.k], was = now[f.k].text;
+          if (!text) return;
+          if (f.k === "note" && was) text = was + "\n" + text;
+          var same = f.type ? text.replace(/\D/g, "") === was.replace(/\D/g, "") : text === was;
+          var c = {f:f, src:now[f.k].src, text:text, on:!same}, id = f.k + got[f.k];
+          /* what is there already is changed only if he says so */
+          if (was && f.k !== "note") c.on = false;
+          if (id in off) c.on = off[id];
+          var line = el("label", "info-got"), box = el("input"); box.type = "checkbox"; box.checked = c.on; box.disabled = same;
+          line.appendChild(box);
+          var what = el("span"); what.appendChild(el("span", null, f.label));
+          var b = el("b", null, f.type ? phoneDisplay(got[f.k]) : got[f.k]); b.setAttribute("dir", "auto"); what.appendChild(b);
+          if (same) what.appendChild(el("span", null, "Already there"));
+          else if (was && f.k !== "note") what.appendChild(el("span", null, "Instead of " + (f.type ? phoneDisplay(was) : was)));
+          line.appendChild(what);
+          box.addEventListener("change", function(){ off[id] = c.on = box.checked; count(); });
+          found.appendChild(line); list.push(c);
+        });
+        count();
+      });
+      form.addEventListener("submit", function(ev){
+        ev.preventDefault();
+        var go = list.filter(function(c){ return c.on; });
+        if (go.length) save(go);
+      });
+      wrap.replaceWith(form);
+      field.input.focus();
+      form.scrollIntoView({block:"nearest"});
+    });
+    return wrap;
+  }
 }
 var MAP_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>';
 /* ----- a profile in steps -----
@@ -11604,22 +11783,52 @@ function profileOrgs(entry){
   var lines = (personOf(entry.key) || {entries:[entry]}).entries;
   return buildOrgCard(lines.slice().sort(function(a, b){ return (b.key === entry.key) - (a.key === entry.key); }), entry);
 }
+/* His photos in a row to slide through. The row is there from the start,
+   so nothing moves when they come in. */
+function buildPhotoStrip(entry){
+  var box = el("section", "photo-strip-box"), h = el("h3", "card-title", "Photos"), strip = el("div", "photo-strip");
+  box.appendChild(h); box.appendChild(strip);
+  var add = el("button", "strip-add"), plus = el("span", "org-plus", "+"); add.type = "button";
+  add.appendChild(plus); add.appendChild(el("span", null, "Add photo"));
+  add.addEventListener("click", function(){ navigate({view:"edit", mode:"edit", entryKey:entry.key, section:"photos", direct:false, cat:entry.cat, group:entry.group, member:entry.member}); });
+  strip.appendChild(add);
+  var urls = [];
+  function clear(){ urls.forEach(function(u){ URL.revokeObjectURL(u); }); urls = []; }
+  function load(){
+    listPhotosForKeys(photoKeysForEntry(entry)).then(function(list){
+      clear();
+      strip.querySelectorAll(".photo-thumb").forEach(function(x){ x.remove(); });
+      h.textContent = list.length ? countText(list.length, "photo", "photos") : "Photos";
+      list.forEach(function(photo, i){
+        var url = URL.createObjectURL(photo.blob), b = el("button", "photo-thumb"), img = el("img");
+        urls.push(url); b.type = "button";
+        b.setAttribute("aria-label", "View photo " + (i + 1) + " of " + list.length);
+        img.src = url; img.alt = ""; b.appendChild(img);
+        b.addEventListener("click", function(){
+          openPhotoViewer(list, i, urls, function(){ notifyPhotosChanged(); });
+        });
+        strip.insertBefore(b, add);
+      });
+    }).catch(function(){});
+  }
+  document.addEventListener("responding-photos-changed", function on(){
+    if (document.contains(box)) load();
+    else { document.removeEventListener("responding-photos-changed", on); clear(); }
+  });
+  load();
+  return box;
+}
 function renderProfileHome(state, entry, agencyLabel){
   viewEdit.appendChild(buildProfileHeader(entry, agencyLabel));
   var lines = entry.vacant ? [entry] : (personOf(entry.key) || {entries:[entry]}).entries;
   if (entry.member && !entry.vacant && !isApparatusEntry(entry)) viewEdit.appendChild(profileOrgs(entry));
   viewEdit.appendChild(buildInfoCard(entry, lines));
+  viewEdit.appendChild(buildPhotoStrip(entry));
   var menu = el("div", "step-menu");
   menu.appendChild(stepRow(STEP_TITLES.units,
     joinShort([otherChips(entry).map(function(c){ return c.text; }).join(", "),
       entry.prevUnit && "Previous " + entry.prevUnit, entry.prevHeldBy && "Held before by " + entry.prevHeldBy], "Previous number, who had it before"),
     {section:"units"}));
-  var photos = stepRow(STEP_TITLES.photos, "See or add photos", {section:"photos"});
-  listPhotosForKeys(photoKeysForEntry(entry)).then(function(list){
-    if (list.length) photos.querySelector(".step-text span").textContent =
-      countText(list.length, "photo", "photos");
-  }).catch(function(){});
-  menu.appendChild(photos);
   menu.appendChild(stepRow(state.member ? "Edit member" : "Edit entry",
     state.member ? "Name, unit, roles, or delete" : "Change the details, or delete", {section:"edit"}));
   viewEdit.appendChild(menu);
