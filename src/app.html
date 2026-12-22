@@ -7712,8 +7712,14 @@ function buildProfileHeader(entry, agencyLabel){
     nameRow.appendChild(title);
     var yiddish = el("span", "profile-name-yiddish",
       entry.nameYiddish);
-    yiddish.setAttribute("dir", "rtl");
-    yiddish.setAttribute("lang", "yi");
+    /* The second name can also be the English one: that reads from the left. */
+    if (/[\u0590-\u05FF]/.test(entry.nameYiddish)){
+      yiddish.setAttribute("dir", "rtl");
+      yiddish.setAttribute("lang", "yi");
+    } else {
+      yiddish.setAttribute("dir", "ltr");
+      yiddish.style.cssText = "margin-left:0;text-align:left;width:100%";
+    }
     nameRow.appendChild(yiddish);
     main.appendChild(nameRow);
   } else main.appendChild(title);
@@ -8050,7 +8056,7 @@ function openDetailsPopup(entry){
   box.appendChild(title);
   if (entry.nameYiddish && name && entry.nameYiddish !== name){
     var y = el("p", "details-pop-yiddish", entry.nameYiddish);
-    y.setAttribute("dir", "rtl");
+    y.setAttribute("dir", "auto");
     box.appendChild(y);
   }
   var sub = [name ? unit : "", entry.member ? entry.group
