@@ -1317,8 +1317,12 @@ window.addEventListener("load", function(){
   /* ===== Home: agencies as logo tiles, all on one screen ===== */
   .home-section{margin:0 0 14px}
   .home-section h3{margin:0 2px 7px; font-size:13px; font-weight:700; color:var(--muted)}
-  .home-section h3:has(.home-date){display:flex; justify-content:space-between; gap:8px}
-  .home-date{font-weight:500; font-size:12px; white-space:nowrap}
+  .home-top{margin:4px 0 18px}
+  .home-hello{margin:0 2px; font-family:inherit; font-size:24px; font-weight:750; line-height:1.25; color:var(--ink); overflow-wrap:anywhere}
+  .home-date{margin:2px 2px 12px; font-size:14px; color:var(--muted)}
+  .home-top .search-btn{display:flex; align-items:center; justify-content:flex-start; gap:10px; width:100%; min-height:52px; margin:0; padding:0 16px;
+    border:1px solid var(--line); border-radius:14px; background:var(--card); color:var(--muted); font-size:16px; font-weight:500; box-shadow:var(--shadow)}
+  .home-top .search-btn svg{flex:none; width:20px; height:20px}
   .home-tiles{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px}
   .home-tile{display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px; min-width:0;
     min-height:76px; padding:7px 3px 6px; border:1px solid var(--line); border-radius:14px; background:var(--card); color:var(--ink);
@@ -4292,6 +4296,19 @@ function homeDate(){
   } catch (e) {}
   return date;
 }
+/* The top of the home screen: hello, the date, and one search over
+   every organization. */
+function homeTop(){
+  var top = el("section", "home-top"), hour = new Date().getHours(), rec = storedAccount();
+  var first = ((rec && rec.name) || "").trim().split(/\s+/)[0];
+  var hello = el("h2", "home-hello", (hour >= 5 && hour < 12 ? "Good morning"
+    : hour >= 12 && hour < 18 ? "Good afternoon" : "Good evening") + (first ? ", " : ""));
+  if (first) hello.appendChild(el("bdi", null, first));
+  top.appendChild(hello);
+  top.appendChild(el("p", "home-date", homeDate()));
+  top.appendChild(searchButton("Search everything", {kind:"all"}, "Search a name, unit or town"));
+  return top;
+}
 /* One agency on the home screen: its logo with the name under it. */
 function homeTile(emblem, name, label, box){
   var b = el("button", "home-tile");
@@ -4378,7 +4395,8 @@ function renderDeptGroup(name){
 }
 function renderHome(){
   viewHome.innerHTML = "";
-  /* Every agency, then your people. */
+  /* A greeting and the search on top, then every agency, then your people. */
+  viewHome.appendChild(homeTop());
   /* KJ on its own, then one box each for all the Hatzalahs, Shomrim and
      Chaveirim (their branches are inside), and the county lists. */
   var tiles = [], own = [], groups = {};
@@ -4395,9 +4413,7 @@ function renderHome(){
     tiles.push(homeTile(catEmblem(p[0]), catDisplay(p[0]), p[1], {kind:"oc", cat:p[0]}));
   });
   if (!own.length) tiles.push(newBoxTile());
-  var first = homeSection("Organizations", tiles);
-  first.firstChild.appendChild(el("span", "home-date", homeDate()));
-  viewHome.appendChild(first);
+  viewHome.appendChild(homeSection("Organizations", tiles));
   if (own.length) viewHome.appendChild(homeSection("More categories", own.concat(newBoxTile())));
   /* Favorites, then Recent: who you opened lately, one tap away. */
   var byKey = {};
