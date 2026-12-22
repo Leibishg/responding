@@ -1260,43 +1260,38 @@ window.addEventListener("load", function(){
   /* ===== Big text ===== */
   html.bigtext main, html.bigtext #tabbar{zoom:1.14}
   /* ===== Quick dial ===== */
-  .quick-dial{margin:-12px -14px 14px; padding:12px 0 12px; color:#fff;
+  .quick-dial{margin:-12px -14px 12px; padding:6px 0 8px; color:#fff;
     background:radial-gradient(120% 150% at 100% 0%, #2a5a8f 0%, #12365e 50%, #0c2745 100%)}
-  .qd-head{display:flex; align-items:center; justify-content:space-between; gap:10px; padding:0 16px; margin:0 0 9px}
-  .qd-head h3{margin:0; font-size:15px; font-weight:750; white-space:nowrap}
-  .qd-head span{font-size:12px; color:#c9d6e6; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
-  /* Every tab looks the same: two rows of logos, swipe sideways. */
-  .qd-strip{display:grid; grid-auto-flow:column; grid-template-rows:repeat(2,auto); grid-auto-columns:76px; justify-content:start;
-    gap:8px 4px; overflow-x:auto; padding:2px 12px; scrollbar-width:none; -webkit-overflow-scrolling:touch}
+  /* Small: tabs and search on one line, then one row of logos to swipe. */
+  .qd-strip{display:grid; grid-auto-flow:column; grid-auto-columns:72px; justify-content:start;
+    gap:0 2px; overflow-x:auto; padding:0 10px; scrollbar-width:none; -webkit-overflow-scrolling:touch}
   .qd-strip::-webkit-scrollbar{display:none}
-  .qd-item{display:flex; flex-direction:column; align-items:center; gap:6px;
-    text-decoration:none; color:#fff; border-radius:14px; padding:4px 0; transition:transform .12s ease}
+  .qd-item{display:flex; flex-direction:column; align-items:center; gap:5px;
+    text-decoration:none; color:#fff; border-radius:14px; padding:2px 0; transition:transform .12s ease}
   .qd-item:active{transform:scale(.94)}
   .qd-item:focus-visible{outline:2px solid var(--brass-bright); outline-offset:-2px}
   .qd-face{position:relative; display:block}
-  .qd-logo{width:52px !important; height:52px !important; border-radius:50% !important; border:2px solid #fff !important}
-  .qd-name{font-size:12px; font-weight:650; line-height:1.2; width:100%; min-height:29px; text-align:center;
+  .qd-logo{width:46px !important; height:46px !important; border-radius:50% !important; border:2px solid #fff !important}
+  .qd-name{font-size:12px; font-weight:650; line-height:1.2; width:100%; text-align:center;
     display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; overflow-wrap:break-word}
-  .qd-kind{font-size:11px; color:#c9d6e6; margin-top:-5px}
-  .qd-found .qd-name{min-height:0}
+  .qd-kind{font-size:11px; color:#c9d6e6; margin-top:-4px}
   .qd-phone{position:absolute; right:-5px; bottom:-3px; width:23px; height:23px; border-radius:50%; background:#1f8a4c; color:#fff;
     border:2px solid #12365e; display:grid; place-items:center}
   .qd-phone svg{width:12px; height:12px}
-  .qd-tabs{display:flex; gap:6px; padding:0 14px; margin:0 0 10px}
-  .qd-tab{flex:1; min-height:36px; padding:0 6px; border:1px solid rgba(255,255,255,.28); border-radius:18px;
-    background:transparent; color:#fff; font-size:13.5px; font-weight:650}
-  .qd-tab[aria-pressed="true"]{background:#fff; color:#12365e; border-color:#fff}
+  .qd-tabs{display:flex; align-items:center; gap:4px; padding:0 14px; margin:0 0 4px}
+  .qd-tab{flex:1; height:44px; padding:0; border:0; background:none; color:#fff; font-size:13.5px; font-weight:650}
+  .qd-tab span{display:block; line-height:30px; border-radius:15px}
+  .qd-tab[aria-pressed="true"] span{background:#fff; color:#12365e}
   .qd-tab:focus-visible, .qd-find:focus-visible{outline:2px solid var(--brass-bright); outline-offset:-2px}
-  .qd-head .qd-date{flex:1; text-align:right}
-  .qd-find{flex:none; width:44px; height:44px; margin:-8px -8px -8px 0; padding:0; border:0; border-radius:50%; background:none;
+  .qd-find{flex:none; width:44px; height:44px; margin:0 -8px 0 0; padding:0; border:0; border-radius:50%; background:none;
     color:#fff; display:grid; place-items:center}
   .qd-find svg{width:21px; height:21px}
-  .qd-search{display:flex; align-items:center; gap:4px; padding:0 14px; margin:0 0 10px}
+  .qd-search{display:flex; align-items:center; gap:4px; padding:0 14px; margin:0 0 4px}
   .qd-search input{flex:1; min-width:0; height:44px; padding:0 14px; border:0; border-radius:22px; background:#fff; color:#14202e;
     font-size:16px; font-family:inherit}
   .qd-search input:focus{outline:2px solid var(--brass-bright)}
   .qd-search .qd-find{margin:0 -8px 0 0; font-size:22px}
-  .qd-note{margin:8px 16px 0; font-size:12px; color:#c9d6e6}
+  .qd-note{margin:4px 16px 0; font-size:11.5px; color:#c9d6e6}
   /* ===== Long-press sheet ===== */
   .quick-back{position:fixed; inset:0; z-index:200; background:rgba(8,16,26,.45); display:flex; align-items:flex-end; justify-content:center;
     animation:fadein .15s ease-out}
@@ -1349,6 +1344,8 @@ window.addEventListener("load", function(){
   /* ===== Home: agencies as logo tiles, all on one screen ===== */
   .home-section{margin:0 0 14px}
   .home-section h3{margin:0 2px 7px; font-size:13px; font-weight:700; color:var(--muted)}
+  .home-section h3:has(.home-date){display:flex; justify-content:space-between; gap:8px}
+  .home-date{font-weight:500; font-size:12px; white-space:nowrap}
   .home-tiles{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px}
   .home-tile{display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px; min-width:0;
     min-height:76px; padding:7px 3px 6px; border:1px solid var(--line); border-radius:14px; background:var(--card); color:var(--ink);
@@ -4053,21 +4050,18 @@ function quickDial(){
     if (q || quickDialTab !== "main")
       body.appendChild(el("p", "qd-note", "Mostly station and office numbers. Emergency: 911"));
   }
-  var head = el("div", "qd-head");
-  head.appendChild(el("h3", null, "Quick dial"));
-  head.appendChild(el("span", "qd-date", homeDate()));
-  wrap.appendChild(head);
+  wrap.setAttribute("aria-label", "Quick dial");
   if (quickDialQ === null){
     var find = el("button", "qd-find");
     find.type = "button";
     find.setAttribute("aria-label", "Search quick dial");
     find.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 20.5 20.5"/></svg>';
     find.addEventListener("click", function(){ quickDialQ = ""; again(".qd-search input"); });
-    head.appendChild(find);
     var tabs = el("div", "qd-tabs");
     QUICK_TABS.forEach(function(t){
-      var b = el("button", "qd-tab", t[1]);
+      var b = el("button", "qd-tab");
       b.type = "button";
+      b.appendChild(el("span", null, t[1]));
       b.setAttribute("aria-pressed", String(quickDialTab === t[0]));
       b.addEventListener("click", function(){
         quickDialTab = t[0];
@@ -4075,6 +4069,7 @@ function quickDial(){
       });
       tabs.appendChild(b);
     });
+    tabs.appendChild(find);
     wrap.appendChild(tabs);
   } else {
     /* Searching: the field takes the place of the tabs. */
@@ -4144,7 +4139,9 @@ function renderHome(){
   [["PD","OC Police"], ["EMS","OC EMS"], ["FD","OC FD"]].forEach(function(p){
     local.push(homeTile(catEmblem(p[0]), catDisplay(p[0]), p[1], {kind:"oc", cat:p[0]}));
   });
-  viewHome.appendChild(homeSection("KJ, Catskills & Orange County", local));
+  var first = homeSection("KJ, Catskills & Orange County", local);
+  first.firstChild.appendChild(el("span", "home-date", homeDate()));
+  viewHome.appendChild(first);
   viewHome.appendChild(homeSection("New York City", city));
   /* Favorites, then Recent: who you opened lately, one tap away. */
   var byKey = {};
