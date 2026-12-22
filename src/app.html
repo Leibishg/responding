@@ -1366,7 +1366,9 @@ window.addEventListener("load", function(){
   .add-whole{margin:8px 0 12px}
   .list-paste textarea::placeholder,.edit-card input::placeholder{color:var(--muted); opacity:.55}
   .org-actions .paste-btn{background:var(--card); color:var(--navy); border:1px solid var(--line); box-shadow:none}
-  .org-actions:has(.paste-btn)>*{flex:1 1 auto}
+  .org-actions:has(.paste-btn){flex-wrap:wrap}
+  .org-actions:has(.paste-btn)>*{flex:1 1 40%}
+  .org-actions:has(.paste-btn)>:first-child{flex-basis:100%}
   .org-actions .add-btn,.org-actions .search-btn{white-space:nowrap; padding:4px 9px}
   .own-edit{border:0; background:none; color:var(--navy); font-weight:650; font-size:13.5px; text-decoration:underline;
     text-underline-offset:3px; padding:0 2px; min-height:40px}
@@ -3536,6 +3538,11 @@ function entryRow(e, q){
   var listOther = stripCrossedText(e.otherUnit, fmt);
   var listIds = fmt.crossIds ? "" : stripCrossedText(e.ids, fmt);
   var listNote = stripCrossedText(fmt.displayNote, fmt);
+  /* Emails and "Please check" reminders are read in the profile;
+     on the row they would push the name out. */
+  listNote = listNote.replace(/\bPlease check:.*$/i, "")
+    .replace(/[^\s@;,]+@[^\s@;,]+\.[a-z]{2,}/gi, "")
+    .replace(/^[\s;,]+|[\s;,]+$/g, "");
   if (fmt.crossAll){
     /* A vacant number: the unit shows, the main name is empty,
        and who held it before is inside the profile. */
