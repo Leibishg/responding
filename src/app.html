@@ -1288,10 +1288,6 @@ window.addEventListener("load", function(){
     border-radius:999px; padding:6px 12px; font-size:13.5px; font-weight:700; min-height:0}
   .pad-toggle svg{width:15px; height:15px}
   .pad-toggle.on{background:var(--navy-fill); border-color:var(--navy-fill); color:#fff}
-  .recent-searches{display:flex; gap:6px; flex-wrap:wrap}
-  .recent-q{border:1px solid var(--line-soft); background:var(--chip); color:var(--ink); border-radius:999px; padding:5px 11px;
-    font-size:13px; font-weight:600; min-height:0}
-  .recent-q::before{content:"\21BA  "; color:var(--muted)}
   .unit-pad{background:var(--card); border:1px solid var(--line); border-radius:18px; padding:10px; margin:8px 0 12px; box-shadow:var(--shadow);
     animation:viewin .18s ease-out}
   .unit-pad.hidden{display:none}
@@ -1573,13 +1569,6 @@ window.addEventListener("load", function(){
   .recent-head h3{margin:0; font-size:13px; letter-spacing:.6px; text-transform:uppercase; color:var(--muted)}
   .recent-clear{border:0; background:none; color:var(--muted); font:inherit; font-size:12.5px; text-decoration:underline;
     cursor:pointer; padding:0; min-height:0}
-  .recent-strip{display:flex; gap:8px; overflow-x:auto; padding:2px 2px 6px; scrollbar-width:none; -webkit-overflow-scrolling:touch}
-  .recent-strip::-webkit-scrollbar{display:none}
-  .recent-chip{flex:none; width:74px; display:flex; flex-direction:column; align-items:center; gap:3px; padding:8px 4px;
-    background:var(--card); border:1px solid var(--line); border-radius:14px; font:inherit; cursor:pointer; min-height:0}
-  .recent-chip .row-avatar{width:42px; height:42px}
-  .recent-chip b{font-size:12px; color:var(--navy); white-space:nowrap; max-width:66px; overflow:hidden; text-overflow:ellipsis}
-  .recent-chip>span:last-child{font-size:11.5px; color:var(--muted); white-space:nowrap; max-width:66px; overflow:hidden; text-overflow:ellipsis}
   .quiz{margin-top:10px}
   .quiz-photo{display:block; width:min(100%, 40vh); max-width:420px; aspect-ratio:1; object-fit:cover; margin:0 auto 12px;
     border-radius:18px; box-shadow:0 6px 22px rgba(12,39,69,.18)}
@@ -1922,7 +1911,7 @@ window.addEventListener("load", function(){
   /* ---- Access (admin) screen ---- */
   .emblem-access{background:#eef0f6; color:var(--navy)}
   body.admin-open{overflow:hidden}
-  .admin-sheet{position:fixed; inset:0; z-index:60; overflow:auto; background:var(--bg);
+  .admin-sheet{position:fixed; inset:0; z-index:170; overflow:auto; background:var(--bg);
     padding:calc(env(safe-area-inset-top) + 12px) 14px calc(env(safe-area-inset-bottom) + 24px)}
   .admin-head{display:flex; align-items:center; justify-content:space-between; max-width:640px; margin:0 auto 10px}
   .admin-head h2{font-family:var(--serif); font-size:24px; margin:0; color:var(--navy)}
@@ -1975,8 +1964,6 @@ window.addEventListener("load", function(){
   .fav-act.fav-call,.fav-act.fav-wa{background:var(--chip); color:var(--navy)}
   #view-home .home-notice{min-height:50px; margin:0 0 24px; border-color:transparent; box-shadow:0 1px 3px rgba(40,34,20,.07)}
   .home-notice-num{flex:none; font-size:14px; color:var(--muted); font-variant-numeric:tabular-nums}
-  .recent-chip{border:0; background:none; box-shadow:none; padding:2px 0}
-  .recent-chip .row-avatar{width:50px; height:50px; margin-bottom:3px}
   .face-initials{font-size:15px}
   .profile-head .profile-quick>*,.profile-head .profile-star{border:0; background:var(--card); color:var(--ink); font-weight:650; box-shadow:0 1px 3px rgba(40,34,20,.07)}
   .profile-head .profile-quick svg,.profile-head .profile-star .star-ic{color:var(--navy)}
@@ -2002,6 +1989,33 @@ window.addEventListener("load", function(){
   .quiet-menu .step-row{min-height:52px; padding:7px 14px}
   .quiet-menu .step-text b{font-size:15.5px; font-weight:600}
   .quiet-menu .step-text span:empty{display:none}
+  /* what someone may do and see */
+  .admin-user-may{font-size:13px; color:var(--ink); margin-top:2px}
+  .rights-title{font-size:13px; font-weight:700; color:var(--muted); margin:6px 0 5px}
+  .rights-two{display:flex; gap:4px; padding:4px; margin-bottom:8px; background:var(--chip); border-radius:12px}
+  .rights-two button{flex:1; min-height:40px; border:0; border-radius:9px; background:none; color:var(--muted); font:inherit; font-size:14.5px; font-weight:650}
+  .rights-two button.on{background:var(--card); color:var(--navy); box-shadow:var(--shadow)}
+  .rights-list{border:1px solid var(--line-soft); border-radius:12px; margin-bottom:12px; overflow:hidden}
+  .rights-head,.rights-list>.rights-line{border-top:1px solid var(--line-soft)}
+  .rights-list>:first-child{border-top:0}
+  .rights-head{display:flex; align-items:center; justify-content:space-between}
+  .rights-line{display:flex; align-items:center; gap:10px; min-height:44px; padding:0 12px; font-size:15px; flex:1}
+  .rights-kids .rights-line{padding-left:36px; min-height:40px; font-size:14px}
+  .admin-card .rights-line input{width:20px; min-height:0; height:20px; margin:0; padding:0; flex:none; accent-color:var(--navy)}
+  .rights-open{border:0; background:none; min-height:44px; padding:0 14px; color:var(--muted); font:inherit; font-size:13.5px; text-decoration:underline}
+  .admin-may{margin-top:8px}
+  /* only sees */
+  .viewonly #header-add,.viewonly .add-btn,.viewonly .tab-add,.viewonly .avatar-camera,.viewonly .photos-add-wrap,
+  .viewonly .import-done,.viewonly .org-tools{display:none!important}
+  /* search history */
+  .past-searches{margin:14px 0}
+  .past-list{background:var(--card); border:1px solid var(--line-soft); border-radius:14px; overflow:hidden}
+  .past-row{display:flex; align-items:center; border-top:1px solid var(--line-soft)}
+  .past-row:first-child{border-top:0}
+  .past-go{flex:1; min-width:0; display:flex; align-items:center; gap:12px; min-height:46px; padding:0 0 0 14px; border:0; background:none; color:var(--ink); font:inherit; font-size:16px; text-align:left}
+  .past-go svg{width:19px; height:19px; flex:none; color:var(--muted)}
+  .past-go span{overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .past-x{width:46px; height:46px; border:0; background:none; color:var(--muted); font-size:20px}
 </style>
 </head>
 <body>
@@ -2219,14 +2233,27 @@ var ownBoxes = Object.create(null);
 function ownBox(cat){ return ownBoxes[cat] || null; }
 function readOwnBoxes(){
   departments.length = 0;
-  BUILT_IN_BOXES.forEach(function(d){ departments.push(d); });
+  BUILT_IN_BOXES.forEach(function(d){ if (maySee(d)) departments.push(d); });
   ownBoxes = Object.create(null);
   overlay.added.forEach(function(a){
     if (!a || !a.id || typeof a.box !== "string" || !a.box.trim()) return;
-    if (ownBoxes[a.box] || departments.indexOf(a.box) !== -1 || CAT_ORDER.indexOf(a.box) !== -1) return;
+    if (ownBoxes[a.box] || departments.indexOf(a.box) !== -1 || BUILT_IN_BOXES.indexOf(a.box) !== -1 || CAT_ORDER.indexOf(a.box) !== -1) return;
     ownBoxes[a.box] = a;
     departments.push(a.box);
   });
+}
+/* What this login may see and do. The server checks it too; here it only
+   keeps away what would not work. scope: category names, "*Hatzalah" for
+   all of one kind, null for everything (see supabase/003_permissions.sql). */
+var ACCOUNT_KEY = "kj-first-response-account-v2";
+function myRights(){ return storedAccount() || {}; }
+function canEdit(){ var r = myRights(); return !!r.admin || r.edit !== false; }
+function myScope(){ var r = myRights(); return !r.admin && Array.isArray(r.scope) ? r.scope : null; }
+function maySee(cat){
+  var s = myScope();
+  if (!s) return true;
+  var m = / (Hatzalah|Shomrim|Chaveirim)$/.exec(cat);
+  return s.indexOf(cat) !== -1 || !!m && s.indexOf("*" + m[1]) !== -1;
 }
 var OWN_BOX_ROLES = ["chief", "coordinator", "dispatcher", "service", "paramedic", "observer"];
 function isDepartment(cat){ return departments.indexOf(cat) !== -1; }
@@ -3983,6 +4010,11 @@ function renderState(state, opts){
   closePhotoViewer();
   closeCamera();
   closeProfilePhotoSheet();
+  /* a page to change things, reached by an old Back or a link */
+  if (!canEdit() && (["add-multi", "add-list", "edit-box", "photo-inbox", "same-list"].indexOf(state.view) !== -1 ||
+      state.view === "edit" && (state.mode === "add" || state.section === "edit" || state.section === "agency")))
+    state = {view:"home", depth:state.depth};
+  document.documentElement.classList.toggle("viewonly", !canEdit());
   navState = state;
   typedInForm = false;
   currentFocusKey = state.focusKey || null;
@@ -4562,44 +4594,13 @@ function renderDeptGroup(name){
   });
   viewBox.appendChild(grid);
 }
-/* Who you opened lately, one tap away. */
-function buildRecent(byKey){
-  var recent = recentKeys().map(function(k){ return byKey[k]; }).filter(Boolean).slice(0, 10);
-  if (!recent.length) return null;
-  var rs = el("section", "recent");
-  var rh = el("div", "recent-head");
-  rh.appendChild(el("h3", null, "Recent"));
-  var rclear = el("button", "recent-clear", "Clear");
-  rclear.type = "button";
-  rclear.addEventListener("click", function(){
-    try { localStorage.removeItem(RECENT_KEY); } catch (e) {}
-    renderHome();
-  });
-  rh.appendChild(rclear);
-  rs.appendChild(rh);
-  var strip = el("div", "recent-strip");
-  recent.forEach(function(e){
-    var b = el("button", "recent-chip");
-    b.type = "button";
-    b.appendChild(faceOf(e));
-    b.appendChild(el("b", null, personUnitLabel(e) || e.unit || ""));
-    var nm = el("span", null, (cleanMemberName(e) || "").split(" ")[0] || "");
-    nm.setAttribute("dir", "auto");
-    b.appendChild(nm);
-    b.title = (personUnitLabel(e) || e.unit || "") + " " + (cleanMemberName(e) || "");
-    b.addEventListener("click", function(){ openEdit(e); });
-    strip.appendChild(b);
-  });
-  rs.appendChild(strip);
-  return rs;
-}
 function renderHome(){
   viewHome.innerHTML = "";
   /* A greeting and the search on top, then every agency, then your people. */
   var byKey = {};
   allEntries.forEach(function(e){ if (!e.divider && !e.vacant) byKey[e.key] = e; });
   viewHome.appendChild(homeTop());
-  viewHome.appendChild(sameNotice());
+  if (canEdit()) viewHome.appendChild(sameNotice());
   /* KJ on its own, then one box each for all the Hatzalahs, Shomrim and
      Chaveirim (their branches are inside), and the county lists. */
   var tiles = [], own = [], groups = {};
@@ -4613,12 +4614,15 @@ function renderHome(){
     if (groups[g.name]) tiles.push(homeTile(groupEmblem(g), g.name, g.name, {kind:"group", name:g.name}));
   });
   [["PD","OC Police"], ["EMS","OC EMS"], ["FD","OC FD"]].forEach(function(p){
+    if (!maySee(p[0])) return;
     tiles.push(homeTile(catEmblem(p[0]), catDisplay(p[0]), p[1], {kind:"oc", cat:p[0]}));
   });
-  if (!own.length) tiles.push(newBoxTile());
-  viewHome.appendChild(homeSection("Organizations", tiles));
-  if (own.length) viewHome.appendChild(homeSection("More categories", own.concat(newBoxTile())));
-  /* Favorites, one tap from a call, then who you opened lately. */
+  /* a new category is for someone who sees everything */
+  var plus = canEdit() && !myScope() ? [newBoxTile()] : [];
+  if (!own.length) tiles = tiles.concat(plus);
+  if (tiles.length) viewHome.appendChild(homeSection("Organizations", tiles));
+  if (own.length) viewHome.appendChild(homeSection("More categories", own.concat(plus)));
+  /* Favorites, one tap from a call. */
   var favs = [], favSeen = {};
   favKeys().forEach(function(k){
     var e = byKey[k]; if (!e) return;
@@ -4659,8 +4663,6 @@ function renderHome(){
     fs.appendChild(fl);
     viewHome.appendChild(fs);
   }
-  var people = buildRecent(byKey);
-  if (people) viewHome.appendChild(people);
 }
 
 /* ----- Save the App (Add to Home Screen), Android and Apple ----- */
@@ -5190,6 +5192,7 @@ function matchingBoxes(q){
   });
   [["PD","police","Police Departments sheriff"], ["EMS","ems","Orange County EMS"],
    ["FD","ocfd","Orange County FD fire departments"]].forEach(function(p){
+    if (!maySee(p[0])) return;
     if (boxNameMatches([catDisplay(p[0]), p[2]], q)) out.push({emblem:p[1],
       name:catDisplay(p[0]), count:countText(catCount(p[0]), "entry", "entries"),
       box:{kind:"oc", cat:p[0]}});
@@ -5219,7 +5222,10 @@ function rememberSearch(q){
   var list = recentSearches().filter(function(x){ return x.toLowerCase() !== q.toLowerCase() &&
     !(q.toLowerCase().indexOf(x.toLowerCase()) === 0); });
   list.unshift(q);
-  try { localStorage.setItem(RSEARCH_KEY, JSON.stringify(list.slice(0, 12))); } catch (e) {}
+  keepSearches(list.slice(0, 12));
+}
+function keepSearches(list){
+  try { localStorage.setItem(RSEARCH_KEY, JSON.stringify(list)); } catch (e) {}
 }
 /* "F nineteen", "unit F 19", "K Y dash 4": as it would be typed. */
 function spokenToQuery(t){
@@ -5311,8 +5317,6 @@ function renderSearch(state, focus){
     padBtn.type = "button";
     padBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="6" cy="5" r="1.9"/><circle cx="12" cy="5" r="1.9"/><circle cx="18" cy="5" r="1.9"/><circle cx="6" cy="11" r="1.9"/><circle cx="12" cy="11" r="1.9"/><circle cx="18" cy="11" r="1.9"/><circle cx="6" cy="17" r="1.9"/><circle cx="12" cy="17" r="1.9"/><circle cx="18" cy="17" r="1.9"/></svg><span>Unit pad</span>';
     tools.appendChild(padBtn);
-    var recentHost = el("div", "recent-searches");
-    tools.appendChild(recentHost);
     viewSearch.appendChild(tools);
     var pad = el("div", "unit-pad hidden");
     var pre = el("div", "pad-prefixes");
@@ -5337,6 +5341,9 @@ function renderSearch(state, focus){
     });
     pad.appendChild(keys);
     viewSearch.appendChild(pad);
+    var recentHost = el("section", "past-searches");
+    recentHost.setAttribute("aria-label", "Search history");
+    viewSearch.appendChild(recentHost);
     function setQ(v){
       input.value = v;
       input.dispatchEvent(new Event("input"));
@@ -5355,11 +5362,25 @@ function renderSearch(state, focus){
     function drawRecent(){
       recentHost.innerHTML = "";
       if (input.value.trim()) return;
-      recentSearches().slice(0, 6).forEach(function(q){
-        var c = el("button", "recent-q", q);
-        c.type = "button";
-        c.addEventListener("click", function(){ setQ(q); });
-        recentHost.appendChild(c);
+      var list = recentSearches();
+      if (!list.length) return;
+      var head = el("div", "recent-head"), wipe = el("button", "recent-clear", "Clear all");
+      head.appendChild(el("h3", null, "Search history"));
+      wipe.type = "button";
+      wipe.addEventListener("click", function(){ keepSearches([]); drawRecent(); });
+      head.appendChild(wipe); recentHost.appendChild(head);
+      var box = el("div", "past-list"); recentHost.appendChild(box);
+      list.forEach(function(q){
+        var row = el("div", "past-row"), go = el("button", "past-go"), x = el("button", "past-x", "\u00d7");
+        go.type = x.type = "button";
+        go.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>';
+        var t = el("span", null, q); t.setAttribute("dir", "auto"); go.appendChild(t);
+        go.addEventListener("click", function(){ setQ(q); });
+        x.setAttribute("aria-label", "Remove " + q);
+        x.addEventListener("click", function(){
+          keepSearches(recentSearches().filter(function(y){ return y !== q; })); drawRecent();
+        });
+        row.appendChild(go); row.appendChild(x); box.appendChild(row);
       });
     }
     var saveT = null;
@@ -5369,6 +5390,12 @@ function renderSearch(state, focus){
       var q = input.value.trim();
       if (q.length >= 2 && !/-$/.test(q)) saveT = setTimeout(function(){ rememberSearch(q); }, 1600);
     });
+    /* opening someone from the results keeps what was typed right away */
+    viewSearch.onpointerup = function(ev){
+      var q = input.value.trim();
+      if (input.isConnected && q.length >= 2 && !tools.contains(ev.target) && !pad.contains(ev.target) &&
+          !wrap.contains(ev.target) && ev.target.closest("button, .row")) rememberSearch(q);
+    };
     drawRecent();
   }
 
@@ -6599,6 +6626,7 @@ function sameDesk(after){
 }
 var sameOpenFor = "";
 function buildSamePerson(entry){
+  if (!canEdit()) return null;
   var gone = archivedSame();
   var list = sameMatches(entry).slice(0, 3).filter(function(x){ return gone.indexOf(sameId(entry.key, x.entry.key)) === -1; });
   if (!list.length) return null;
@@ -6791,6 +6819,7 @@ function sameNotice(){
 }
 /* The links someone confirmed, on the Units page, each with a way back. */
 function buildSameLinks(entry){
+  if (!canEdit()) return null;
   var links = sameRecords().filter(function(a){ return a.yes && a.same.indexOf(entry.key) !== -1; })
     .map(function(a){ return findEntry(a.same[a.same[0] === entry.key ? 1 : 0]); }).filter(Boolean);
   if (!links.length) return null;
@@ -7524,7 +7553,7 @@ function openPhotoViewer(photos, index, urls, onChange){
       foot.appendChild(yes);
       foot.appendChild(keep);
     });
-    foot.appendChild(del);
+    if (canEdit()) foot.appendChild(del);
   }
   prev.addEventListener("click", function(){ if (idx > 0){ idx--; show(); } });
   next.addEventListener("click", function(){
@@ -7845,7 +7874,8 @@ function buildProfileAvatar(entry){
   }
   document.addEventListener("responding-photos-changed", onPhotosChanged);
   btn.addEventListener("click", function(){
-    openProfilePhotoSheet(entry, refresh);
+    if (canEdit()) openProfilePhotoSheet(entry, refresh);
+    else openEdit(entry, "photos");
   });
   refresh();
   return btn;
@@ -8579,7 +8609,7 @@ function buildPhotosSection(entry){
   addWrap.appendChild(input);
   host.appendChild(addWrap);
   var empty = el("p", "photos-empty",
-    "No photos yet \u2014 tap Take photo, or Add from gallery.");
+    canEdit() ? "No photos yet \u2014 tap Take photo, or Add from gallery." : "No photos yet.");
   host.appendChild(empty);
   var grid = el("div", "photos-grid hidden");
   host.appendChild(grid);
@@ -8816,18 +8846,7 @@ function saveVCard(entry, agency){
   document.body.appendChild(a); a.click(); a.remove();
 }
 /* Recent: the last people opened on this phone, for the home screen. */
-var RECENT_KEY = "responding-recent-v1";
-function recentKeys(){
-  try { var r = JSON.parse(localStorage.getItem(RECENT_KEY) || "[]"); return Array.isArray(r) ? r : []; }
-  catch (e) { return []; }
-}
-function rememberRecent(key){
-  var list = recentKeys().filter(function(k){ return k !== key; });
-  list.unshift(key);
-  try { localStorage.setItem(RECENT_KEY, JSON.stringify(list.slice(0, 12))); } catch (e) {}
-}
 function openEdit(entry, section){
-  if (entry && entry.key) rememberRecent(entry.key);
   navigate({view:"edit", mode:"edit", entryKey:entry.key,
     section:section || "", direct:!!section,
     cat:entry.cat, group:entry.group, member:entry.member});
@@ -8904,7 +8923,7 @@ function agencyOptions(){
   var agencies = departments.map(function(d){
     return {label:d, cat:d, group:d};
   });
-  ["PD", "EMS", "FD"].forEach(function(c){
+  ["PD", "EMS", "FD"].filter(maySee).forEach(function(c){
     agencies.push({label:catDisplay(c), cat:c, group:catDisplay(c)});
   });
   return agencies;
@@ -11337,7 +11356,7 @@ function askTaken(form, save, o){
   ]);
 }
 function buildAddToAgency(entry){
-  if (!entry.member || entry.vacant || isApparatusEntry(entry))
+  if (!canEdit() || !entry.member || entry.vacant || isApparatusEntry(entry))
     return null;
   var linkedCats = {};
   otherChips(entry).forEach(function(chip){
@@ -11845,11 +11864,11 @@ function buildInfoCard(entry, lines){
       chips.appendChild(chip);
       return;
     }
-    var row = el("div", "info-line"), main = el("button", "info-main"); main.type = "button";
-    main.setAttribute("aria-label", "Change " + f.label.toLowerCase() + ", " + text);
+    var row = el("div", "info-line"), main = el(canEdit() ? "button" : "div", "info-main");
+    if (canEdit()){ main.type = "button"; main.setAttribute("aria-label", "Change " + f.label.toLowerCase() + ", " + text); }
     main.appendChild(el("span", null, f.label + (src === entry ? "" : " \u00b7 from " + orgLabel(src))));
     var b = el("b", null, f.type ? phoneDisplay(text) : text); b.setAttribute("dir", "auto"); main.appendChild(b);
-    main.addEventListener("click", function(){ edit(f, src, row); });
+    if (canEdit()) main.addEventListener("click", function(){ edit(f, src, row); });
     row.focus = function(o){ main.focus(o); };
     row.appendChild(main);
     function act(a, svg, label){
@@ -11866,7 +11885,8 @@ function buildInfoCard(entry, lines){
     card.appendChild(row);
   });
   /* what is missing waits behind one quiet line */
-  if (chips.firstChild){
+  if (!card.firstChild && !canEdit()) card.appendChild(el("p", "admin-msg", "No details yet"));
+  if (chips.firstChild && canEdit()){
     var more = el("button", "info-more"), plus = el("span", "org-plus", "+"); more.type = "button";
     more.appendChild(plus); more.appendChild(el("b", null, "Add info"));
     more.addEventListener("click", function(){
@@ -12004,7 +12024,7 @@ function renderProfileHome(state, entry, agencyLabel){
     joinShort([entry.prevUnit && "Previous " + entry.prevUnit, entry.prevHeldBy && "Held before by " + entry.prevHeldBy], ""),
     {section:"units"}));
   menu.appendChild(photosRow(entry));
-  menu.appendChild(stepRow(state.member ? "Edit member" : "Edit entry",
+  if (canEdit()) menu.appendChild(stepRow(state.member ? "Edit member" : "Edit entry",
     "", {section:"edit"}));
   viewEdit.appendChild(menu);
 }
@@ -12488,7 +12508,6 @@ function updateWatermark(show){
    (only a salted hash of it is in this page), then create a password.
    After that: username / email + password, and the device stays
    logged in until Lock is tapped. */
-var ACCOUNT_KEY = "kj-first-response-account-v2";
 var SESSION_KEY = "kj-first-response-session-v2";
 /* ================= Login, shared sync, admin =================
    Login is checked by the server. First time: email + the 6-digit
@@ -12654,7 +12673,7 @@ function updateFpButton(){
   var b = document.getElementById("login-fp");
   b.lastChild.textContent = "Log in with " + fpName();
   b.classList.toggle("hidden", !(fpSupported && loginStep === "login" &&
-    fpRecord() && OC.sections.length));
+    fpRecord() && hasData()));
 }
 document.getElementById("login-fp").addEventListener("click", function(){
   var r = fpRecord(), b = this;
@@ -12746,7 +12765,7 @@ function unlock(){
 /* Photos shared from the gallery (Share -> Responding) wait in the
    service worker's cache; once logged in, they go to Add photos. */
 function takeSharedPhotos(){
-  if (!("caches" in window)) return;
+  if (!canEdit() || !("caches" in window)) return;
   caches.open("responding-shared-photos").then(function(cache){
     return cache.keys().then(function(keys){
       if (!keys.length) return;
@@ -12848,9 +12867,10 @@ document.getElementById("lock-btn").addEventListener("click", lock);
     }
     item("Names", "Everyone, by name",
       function(){ navigate({view:"box", box:{kind:"names"}}); });
-    item("Photos", "Gallery, take photo, select from gallery",
+    if (canEdit()) item("Photos", "Gallery, take photo, select from gallery",
       function(){ navigate({view:"photo-inbox"}); });
-    item("Add a list or category", "Paste a whole list, the app sorts it",
+    else item("Photos", "Everyone\u2019s photos", function(){ navigate({view:"gallery"}); });
+    if (canEdit() && !myScope()) item("Add a list or category", "Paste a whole list, the app sorts it",
       function(){ startList(null); });
     item("Who\u2019s this?", "Face quiz: learn the members",
       function(){ navigate({view:"quiz"}); });
@@ -13069,7 +13089,7 @@ function renderStats(){
     if (t === "home") navResetHome();
     else if (t === "search") navigate({view:"search", scope:{kind:"all"}, q:""}, {focusSearch:true});
     else if (t === "names") navigate({view:"box", box:{kind:"names"}});
-    else if (t === "photos") navigate({view:"photo-inbox"});
+    else if (t === "photos") navigate({view:canEdit() ? "photo-inbox" : "gallery"});
     else if (t === "add") navigate({view:"add-multi"}, {focusFirst:true});
     else if (t === "more"){ ev.stopPropagation(); document.getElementById("menu-btn").click(); }
   });
@@ -13142,8 +13162,17 @@ document.querySelectorAll(".pw-toggle").forEach(function(btn){
   });
 });
 function loggedIn(res){
+  var scope = res.admin ? null : res.scope || null;
   saveAccount({username: res.email, name: res.name || "", admin: !!res.admin,
-    token: res.token});
+    edit: res.edit !== false, scope: scope, token: res.token});
+  /* This phone's copy was for someone who sees other things: it goes. */
+  if (sync.scope !== scopeKey(scope)){
+    emptyCopy(); sync.scope = scopeKey(scope); saveSync(); saveOverlayLocal();
+    BASE = null; OC = {sections:[]};
+    Object.keys(MEMBERS).forEach(function(k){ MEMBERS[k] = []; });
+    try { localStorage.removeItem(DATA_KEY); } catch (e) {}
+    dropPhotos({}).catch(function(){});
+  }
   try { localStorage.removeItem("kj-first-response-lock-v1"); } catch (e) {}
   /* First login on this phone: download the directory, then open. */
   loginBtn.textContent = "Loading…";
@@ -13159,7 +13188,7 @@ function loggedIn(res){
     });
   }
   return attempt(0).then(function(){ unlock(); }, function(err){
-    if (OC.sections.length) unlock();
+    if (hasData()) unlock();
     else {
       loginBusy = false;
       var why = err && err.message ? String(err.message).slice(0, 80) : "unknown";
@@ -13218,11 +13247,12 @@ document.getElementById("login-form").addEventListener("submit", function(ev){
 });
 
 /* ---------- directory data ---------- */
+function hasData(){ return !!(BASE && BASE.data); }
 function fetchBase(){
   var have = BASE && BASE.rev ? BASE.rev : 0;
   return authed("r_base", {p_have: have}).then(function(res){
     if (!res || !res.data) return false;
-    var hadData = OC.sections.length > 0;
+    var hadData = hasData();
     BASE = {rev: res.rev, data: res.data};
     try { localStorage.setItem(DATA_KEY, JSON.stringify(BASE)); } catch (e) {}
     if (!hadData){
@@ -13244,6 +13274,7 @@ var sync = (function(){
   s.shadow = s.shadow || {};
   s.photosUp = s.photosUp || {};
   s.photosDel = s.photosDel || {};
+  if (s.scope === undefined) s.scope = null; /* what this phone's copy was made for */
   return s;
 })();
 function saveSync(){
@@ -13287,6 +13318,7 @@ function applyRow(row){
 }
 var saveOverlayLocal = saveOverlay;
 saveOverlay = function(){
+  if (!canEdit()) return false;
   var ok = saveOverlayLocal();
   syncSoon();
   return ok;
@@ -13320,6 +13352,7 @@ function base64ToBuffer(b64){
   return bytes.buffer;
 }
 function pushPhotos(){
+  if (!canEdit()) return Promise.resolve();
   var chain = Promise.resolve();
   Object.keys(sync.photosDel).forEach(function(id){
     chain = chain.then(function(){
@@ -13379,6 +13412,39 @@ function pullPhotos(rows){
   });
 }
 
+/* What he may see has changed: a whole new copy, and what was here goes. */
+function scopeKey(scope){ return Array.isArray(scope) ? scope.slice().sort().join("|") : null; }
+function emptyCopy(){
+  overlay.edited = {}; overlay.deleted = {}; overlay.added = []; overlay.profilePhotos = {};
+  sync.shadow = {}; sync.rev = 0; sync.photosUp = {}; sync.photosDel = {};
+}
+function dropPhotos(keep){
+  return allLocalPhotos().then(function(list){
+    return Promise.all(list.map(function(p){
+      if (!keep[p.id]) return deletePhotoLocal(p.id).catch(function(){});
+    }));
+  });
+}
+function freshCopy(scope){
+  return Promise.all([authed("r_base", {p_have: 0}), authed("r_pull", {p_since: 0})]).then(function(res){
+    var base = res[0], pull = res[1];
+    if (!base || !base.data || !pull) return;
+    /* changed something just now: that goes up first */
+    if (canEdit() && overlayChanges().length){ syncAgain = true; return; }
+    emptyCopy();
+    BASE = {rev: base.rev, data: base.data}; OC = base.data.OC; MEMBERS = base.data.MEMBERS;
+    try { localStorage.setItem(DATA_KEY, JSON.stringify(BASE)); } catch (e) {}
+    (pull.overlay || []).forEach(applyRow);
+    sync.rev = pull.rev || 0; sync.scope = scopeKey(scope);
+    saveSync(); saveOverlayLocal();
+    refreshAfterSync();
+    var keep = {};
+    (pull.photos || []).forEach(function(p){ if (!p.gone) keep[p.id] = 1; });
+    return dropPhotos(keep).then(function(){ return pullPhotos(pull.photos || []); })
+      .then(function(){ notifyPhotosChanged({}); });
+  });
+}
+
 /* ---------- the sync run ---------- */
 var syncBusy = false, syncAgain = false, syncTimer = null, syncRun = null;
 function syncSoon(){
@@ -13389,9 +13455,10 @@ function syncNow(){
   if (!storedAccount() || !staysLoggedIn()) return Promise.resolve();
   if (syncBusy){ syncAgain = true; return syncRun; }
   syncBusy = true;
-  var rows = overlayChanges();
+  var rows = canEdit() ? overlayChanges() : [], refused = false;
   var push = rows.length
-    ? authed("r_push", {p_rows: rows}).then(function(){
+    ? authed("r_push", {p_rows: rows}).then(function(out){
+        refused = !!(out && out.refused);
         rows.forEach(function(r){
           if (r.gone) delete sync.shadow[r.k];
           else sync.shadow[r.k] = JSON.stringify(r.v);
@@ -13419,10 +13486,15 @@ function syncNow(){
   }).then(function(){ return fetchBase(); }).then(function(){
     return authed("r_me").then(function(me){
       var rec = storedAccount();
-      if (rec && me && (rec.admin !== !!me.admin || rec.name !== me.name)){
-        rec.admin = !!me.admin; rec.name = me.name || ""; saveAccount(rec);
-        if (navState.view === "home") renderHome();
+      if (!rec || !me) return;
+      var scope = me.admin ? null : me.scope || null, edit = me.edit !== false;
+      if (rec.admin !== !!me.admin || rec.name !== me.name || (rec.edit !== false) !== edit ||
+          scopeKey(rec.scope) !== scopeKey(scope)){
+        rec.admin = !!me.admin; rec.name = me.name || ""; rec.edit = edit; rec.scope = scope; saveAccount(rec);
+        refreshAfterSync();
       }
+      if (refused) refreshMsg("That was not saved. You can\u2019t change this.");
+      if (refused || sync.scope !== scopeKey(scope)) return freshCopy(scope);
     });
   }).then(function(){ return true; }, function(){ return false; /* offline: try again later */ })
   .then(function(ok){
@@ -13557,6 +13629,77 @@ function shareText(email, code){
     "\n\nFirst-time login:\nEmail: " + email + "\nCode: " + code +
     "\n\nOpen the link. iPhone: in Safari tap Share, then \u201CAdd to Home Screen\u201D, and open Responding from the new icon. Android: in Chrome tap \u22EE, then \u201CInstall app\u201D.\nThen tap \u201CFirst time? I have a code\u201D and make your password.";
 }
+/* What someone can be shown: all of one kind, or one organization. */
+function scopeChoices(){
+  var out = [];
+  ["Hatzalah", "Shomrim", "Chaveirim"].forEach(function(n){
+    var kids = departments.filter(function(d){ return new RegExp(" " + n + "$").test(d); });
+    out.push({v:"*" + n, label:n, kids:kids});
+  });
+  departments.forEach(function(d){
+    if (!/ (Hatzalah|Shomrim|Chaveirim)$/.test(d)) out.push({v:d, label:d, kids:[]});
+  });
+  [["PD","OC Police"], ["EMS","OC EMS"], ["FD","OC FD"]].forEach(function(p){ out.push({v:p[0], label:p[1], kids:[]}); });
+  return out;
+}
+function scopeLabel(v){
+  return v.charAt(0) === "*" ? "all " + v.slice(1) : {PD:"OC Police", EMS:"OC EMS", FD:"OC FD"}[v] || v;
+}
+function rightsText(u){
+  return (u.edit ? "Sees and edits " : "Only sees ") + (u.scope ? u.scope.map(scopeLabel).join(", ") : "everything");
+}
+/* {node, value()}: value is {edit, scope}, or null when nothing is picked. */
+function rightsPicker(now){
+  var node = el("div", "rights"), edit = !!now.edit, some = !!now.scope, on = {};
+  (now.scope || []).forEach(function(v){ on[v] = 1; });
+  function two(title, opts, get, set){
+    node.appendChild(el("div", "rights-title", title));
+    var row = el("div", "rights-two"); row.setAttribute("role", "group"); row.setAttribute("aria-label", title);
+    var btns = opts.map(function(o){
+      var b = el("button", "", o[1]); b.type = "button";
+      b.addEventListener("click", function(){ set(o[0]); draw(); });
+      row.appendChild(b);
+      return b;
+    });
+    function draw(){ btns.forEach(function(b, i){
+      var yes = opts[i][0] === get(); b.classList.toggle("on", yes); b.setAttribute("aria-pressed", yes ? "true" : "false"); }); }
+    draw(); node.appendChild(row);
+  }
+  two("He can", [[false, "Only see"], [true, "See, add & edit"]], function(){ return edit; }, function(v){ edit = v; });
+  two("He sees", [[false, "Everything"], [true, "Only some"]], function(){ return some; },
+    function(v){ some = v; list.classList.toggle("hidden", !some); });
+  var list = el("div", "rights-list" + (some ? "" : " hidden"));
+  node.appendChild(list);
+  function line(v, label, cls, change){
+    var l = el("label", "rights-line " + cls), box = el("input"); box.type = "checkbox"; box.checked = !!on[v];
+    l.appendChild(box); l.appendChild(el("span", null, label));
+    box.addEventListener("change", function(){ if (box.checked) on[v] = 1; else delete on[v]; if (change) change(); });
+    l.box = box;
+    return l;
+  }
+  scopeChoices().forEach(function(c){
+    if (!c.kids.length){ list.appendChild(line(c.v, c.label, "")); return; }
+    var kids = el("div", "rights-kids hidden"), rows = [], head = el("div", "rights-head");
+    var open = el("button", "rights-open"); open.type = "button";
+    function say(){
+      var n = c.kids.filter(function(k){ return on[k]; }).length;
+      open.textContent = on[c.v] ? "All" : n ? n + " picked" : "Pick some";
+      rows.forEach(function(r){ r.box.disabled = !!on[c.v]; r.box.checked = !!on[c.v] || !!on[r.v]; });
+    }
+    var all = line(c.v, "All " + c.label, "", function(){ c.kids.forEach(function(k){ delete on[k]; }); say(); });
+    head.appendChild(all); head.appendChild(open); list.appendChild(head); list.appendChild(kids);
+    c.kids.forEach(function(k){ var r = line(k, k, "", say); r.v = k; rows.push(r); kids.appendChild(r); });
+    open.addEventListener("click", function(){
+      kids.classList.toggle("hidden"); open.setAttribute("aria-expanded", kids.classList.contains("hidden") ? "false" : "true");
+    });
+    open.setAttribute("aria-expanded", "false");
+    say();
+  });
+  return {node:node, value:function(){
+    var scope = some ? Object.keys(on) : null;
+    return scope && !scope.length ? null : {edit:edit, scope:scope};
+  }};
+}
 function renderAdmin(note){
   adminEl.innerHTML = "";
   var head = el("div", "admin-head");
@@ -13571,15 +13714,18 @@ function renderAdmin(note){
   var fName = el("input"); fName.placeholder = "Name"; fName.autocomplete = "off";
   var fEmail = el("input"); fEmail.placeholder = "Email"; fEmail.type = "email";
   fEmail.autocapitalize = "off"; fEmail.autocomplete = "off";
+  var rights = rightsPicker({edit:false, scope:null});
   var go = el("button", "primary-btn", "Add & get code"); go.type = "submit";
   var msg = el("p", "admin-msg");
-  add.appendChild(fName); add.appendChild(fEmail); add.appendChild(go); add.appendChild(msg);
+  add.appendChild(fName); add.appendChild(fEmail); add.appendChild(rights.node); add.appendChild(go); add.appendChild(msg);
   add.addEventListener("submit", function(ev){
     ev.preventDefault();
     var email = fEmail.value.trim().toLowerCase();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ msg.textContent = "Enter a valid email."; return; }
+    var may = rights.value();
+    if (!may){ msg.textContent = "Pick at least one thing to see."; return; }
     go.disabled = true;
-    authed("r_admin_invite", {p_email: email, p_name: fName.value.trim()}).then(function(res){
+    authed("r_admin_invite", {p_email: email, p_name: fName.value.trim(), p_edit: may.edit, p_scope: may.scope}).then(function(res){
       renderAdmin({email: res.email, code: res.code});
     }, function(err){ go.disabled = false; msg.textContent = errorText(err); });
   });
@@ -13612,13 +13758,14 @@ function renderAdmin(note){
     (users || []).forEach(function(u){
       var row = el("div", "admin-user" + (u.active ? "" : " off"));
       var top = el("div", "admin-user-top");
-      top.appendChild(el("span", "admin-user-name", (u.name || u.email) + (u.admin ? " \u00B7 Admin" : "")));
+      top.appendChild(el("span", "admin-user-name", (u.name || u.email) + (u.admin ? " \u00B7 Founder" : "")));
       var status = !u.active ? "Blocked" : u.waiting ? "Waiting for first login"
         : u.phone ? (u.phones > 1 ? "On " + u.phones + " phones" : "On phone") +
             (u.phoneLabel ? ": " + u.phoneLabel : "") : "No phone yet";
       top.appendChild(el("span", "admin-user-status", status));
       row.appendChild(top);
       if (u.name) row.appendChild(el("div", "admin-user-email", u.email));
+      row.appendChild(el("div", "admin-user-may", rightsText(u)));
       var acts = el("div", "admin-user-acts");
       function act(label, fn, danger){
         var b = el("button", "admin-act" + (danger ? " danger" : ""), label); b.type = "button";
@@ -13638,9 +13785,23 @@ function renderAdmin(note){
         return authed("r_admin_invite", {p_email: u.email, p_name: u.name}).then(function(res){
           renderAdmin({email: res.email, code: res.code}); });
       });
-      if (!self){
-        act(u.admin ? "Remove admin" : "Make admin", function(){
-          return authed("r_admin_set_admin", {p_user: u.id, p_admin: !u.admin}).then(function(){ renderAdmin(); });
+      if (!u.admin){
+        act("Change what he can do", function(){
+          var form = el("form", "admin-may"), pick = rightsPicker(u), err = el("p", "admin-msg");
+          var btns = el("div", "info-btns"), no = el("button", "same-no", "Cancel"), yes = el("button", "same-yes", "Save");
+          no.type = "button"; yes.type = "submit"; btns.appendChild(no); btns.appendChild(yes);
+          form.appendChild(pick.node); form.appendChild(btns); form.appendChild(err);
+          no.addEventListener("click", function(){ form.replaceWith(acts); acts.querySelectorAll("button").forEach(function(b){ b.disabled = false; }); });
+          form.addEventListener("submit", function(ev){
+            ev.preventDefault();
+            var may = pick.value();
+            if (!may){ err.textContent = "Pick at least one thing to see."; return; }
+            yes.disabled = true;
+            authed("r_admin_perm", {p_user: u.id, p_edit: may.edit, p_scope: may.scope}).then(function(){ renderAdmin(); },
+              function(e){ yes.disabled = false; err.textContent = errorText(e); });
+          });
+          acts.replaceWith(form);
+          return Promise.resolve();
         });
         act(u.active ? "Block" : "Unblock", function(){
           if (u.active && !confirm("Block " + (u.name || u.email) + "? They can't open the app until unblocked."))
@@ -13697,7 +13858,7 @@ window.addEventListener("appinstalled", function(){
 /* Stay logged in across opens until Lock is tapped (or the admin
    releases this phone). Any failure falls back to the login screen. */
 try {
-  if (storedAccount() && staysLoggedIn() && OC.sections.length) unlock();
+  if (storedAccount() && staysLoggedIn() && hasData()) unlock();
   else setupLogin(false);
 } catch (e) {
   try {
