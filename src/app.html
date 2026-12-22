@@ -11733,8 +11733,8 @@ function buildAddToAgency(entry, pick){
   }
   return card;
 }
-/* Every organization he is in, on one card, each opening his line there,
-   and always a way to add one more. entry is the line now open (none on
+/* Every organization he is in, on one card. Tap one: its list, at his number,
+   not his details, on his page and on Edit. And always a way to add one more. entry is the line now open (none on
    the Names page). */
 function buildOrgCard(entries, entry, editing){
   var box = el("section", "org-card"), list = el("div", "step-menu"), seen = {};
@@ -11755,8 +11755,7 @@ function buildOrgCard(entries, entry, editing){
   entries.forEach(function(e){
     var here = e.key === entry.key;
     if (here && !editing) return;
-    line(null, orgLabel(e), personUnitLabel(e),
-      !editing ? function(){ openOtherList(e); } : here ? function(){ navigate(Object.assign(editState(e, "edit"), {part:"unit"})); } : function(){ openEdit(e, "edit"); },
+    line(null, orgLabel(e), personUnitLabel(e), function(){ openOtherList(e); },
       editing ? function(wrap){ askOff(e, wrap); } : null);
   });
   /* a number in an organization that is not one of his lines here */
@@ -11769,7 +11768,7 @@ function buildOrgCard(entries, entry, editing){
       seen[norm] = 1;
       line(null, c.jump ? c.jump.cat : otherAgencyLabel(c.text) || "Other unit",
         otherUnitDisplay(c.text, null).replace(/^\(|\)$/g, ""),
-        c.jump && !editing ? function(){ openNumber(c.jump, c.text); } : null,
+        c.jump ? function(){ openNumber(c.jump, c.text); } : null,
         !editing ? null : function(){
           var was = entryOverlayFields(e), f = entryOverlayFields(e), left = otherTokens(e.otherUnit).filter(function(t){ return t !== c.text; });
           if (left.length === otherTokens(e.otherUnit).length) f.note = String(f.note || "").replace("(" + c.text + ")", "").trim();
