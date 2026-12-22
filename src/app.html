@@ -6729,7 +6729,7 @@ function renderSameList(){
   find.setAttribute("aria-label", "Search a name or organization");
   viewArea.appendChild(find);
   var orgs = el("div", "same-orgs"), pickOne = el("select"), pickTwo = el("select");
-  [[pickOne, "Organization"], [pickTwo, "Together with"]].forEach(function(x){
+  [[pickOne, "Organization on top"], [pickTwo, "Check against"]].forEach(function(x){
     var l = el("label"); l.appendChild(el("span", null, x[1])); l.appendChild(x[0]); orgs.appendChild(l);
   });
   viewArea.insertBefore(orgs, find);
@@ -6784,13 +6784,15 @@ function renderSameList(){
     });
   }
   /* Everyone who may be the same as one person goes together under him,
-     so all his options show at once: [{who, pairs}], the surest first. */
+     so all his options show at once: [{who, pairs}], the surest first.
+     With an organization chosen, the one on top is always from there. */
   function groups(pairs){
     var by = {}, used = {}, out = [];
     pairs.forEach(function(p){
       [p.a, p.b].forEach(function(e){ (by[e.key] = by[e.key] || []).push(p); });
     });
-    function free(e){ return by[e.key].filter(function(p){ return !used[p.id]; }); }
+    function onTop(p, e){ return inOrg(e, samePageOrg) && inOrg(p.a.key === e.key ? p.b : p.a, samePageWith); }
+    function free(e){ return by[e.key].filter(function(p){ return !used[p.id] && onTop(p, e); }); }
     pairs.forEach(function(p){
       if (used[p.id]) return;
       var a = free(p.a), b = free(p.b), who = b.length > a.length ? p.b : p.a, all = who === p.a ? a : b;
@@ -6816,7 +6818,7 @@ function renderSameList(){
   }, {rootMargin:"1500px 0px"});
   function addMore(n){
     all.slice(shown, shown + n).forEach(function(g){
-      if (g.pairs.length === 1){ list.appendChild(make(g.pairs[0], [g.pairs[0].a, g.pairs[0].b], samePageArchive)); return; }
+      if (g.pairs.length === 1 && !samePageOrg){ list.appendChild(make(g.pairs[0], [g.pairs[0].a, g.pairs[0].b], samePageArchive)); return; }
       var box = el("section", "pair-group"), head = el("button", "pair-head"), nm = el("b");
       head.type = "button";
       nm.appendChild(el("bdi", null, cleanMemberName(g.who) || personUnitLabel(g.who)));
