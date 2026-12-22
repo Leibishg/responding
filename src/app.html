@@ -10770,8 +10770,8 @@ function buildAddToAgency(entry){
     function same(){
       if (held === mine){ link(cleanMemberName(entry) === mine ? "" : mine); return; }
       step("Which spelling do you want?", "", "", [
-        {label:held, sub:"As in " + agency.label, go:function(){ link(held); }},
-        {label:mine, sub:"As in " + orgLabel(entry), go:function(){ link(mine); }},
+        {label:held, sub:"The one till now", go:function(){ link(held); }},
+        {label:mine, sub:"The new one", go:function(){ link(mine); }},
         {label:"Keep both", sub:"Each list stays as it is", go:function(){ link(""); }}
       ]);
     }
@@ -10791,9 +10791,9 @@ function buildAddToAgency(entry){
     }
     function ask(){
       step("There\u2019s already someone on " + unitLabel + " in " + agency.label + ": ", held, ".", [
-        {main:true, label:"Same person", sub:"Link the two", go:same},
+        {main:true, label:"Same person", sub:held === mine ? "Link the two" : "Just a different spelling", go:same},
         {label:"Change it to " + mine, sub:"He has " + unitLabel + " now. " + held + " comes off the list, saved as who had it before.", go:replace},
-        {label:"None of these", sub:"Go back and check the number", go:function(){
+        {label:"I made a mistake", sub:"Change nothing, go back to the number", go:function(){
           close();
           error.textContent = unitLabel + " is taken. Check the unit number.";
           fUnit.input.focus();
