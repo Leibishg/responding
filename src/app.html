@@ -1403,7 +1403,12 @@ window.addEventListener("load", function(){
   .same-tabs{margin:10px 0 8px}
   .same-find{margin:0 0 12px}
   .same-more{display:block; width:100%; min-height:46px; border-radius:8px; font-weight:700; font-size:15px}
-  .pair-group{margin:0 0 10px; padding:4px 7px 1px; border:1px solid var(--brass); border-radius:15px}
+  .group-slide{position:relative; margin:0 0 10px; border-radius:15px; overflow:hidden; background:var(--brass-soft)}
+  .group-slide>.pair-under{align-items:flex-start; padding-top:16px}
+  .group-slide.sliding .pair-group{transition:none}
+  .group-slide:has(>.pair-under:focus-visible) .pair-group{transform:translateX(-120px)}
+  .group-slide .pair-head{touch-action:pan-y; user-select:none; -webkit-user-select:none}
+  .pair-group{position:relative; margin:0; background:var(--bg); transition:transform .17s ease-out; padding:4px 7px 1px; border:1px solid var(--brass); border-radius:15px}
   .pair-head{display:flex; align-items:center; gap:8px; width:100%; min-height:50px; padding:5px 5px 6px 9px; border:0; background:none; color:var(--ink); font:inherit; text-align:left}
   .pair-head-text{flex:1; min-width:0; overflow-wrap:anywhere}
   .pair-head b{display:block; font-size:16px; line-height:1.25}
@@ -6304,6 +6309,44 @@ function archiveSame(a, b, on){
 }
 var CHECK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 var CROSS_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>';
+/* Dragging grip sideways moves front with it; far enough and it is gone. */
+function slideAway(grip, front, wrap, go){
+  /* the slide: sideways only, so scrolling up and down stays as it is */
+  var x0 = 0, y0 = 0, dx = 0, id = null, on = false, slid = false;
+  grip.addEventListener("pointerdown", function(ev){
+    if (ev.button || id !== null) return;
+    id = ev.pointerId; x0 = ev.clientX; y0 = ev.clientY; dx = 0; on = slid = false;
+  });
+  grip.addEventListener("pointermove", function(ev){
+    if (ev.pointerId !== id) return;
+    dx = ev.clientX - x0;
+    if (!on){
+      if (Math.abs(ev.clientY - y0) > 12 && Math.abs(ev.clientY - y0) > Math.abs(dx)){ id = null; return; }
+      if (Math.abs(dx) < 10) return;
+      on = slid = true;
+      try { grip.setPointerCapture(id); } catch (e) {}
+      wrap.classList.add("sliding");
+    }
+    front.style.transform = "translateX(" + dx + "px)";
+  });
+  function end(ev){
+    if (ev.pointerId !== id) return;
+    id = null;
+    if (!on) return;
+    on = false;
+    wrap.classList.remove("sliding");
+    if (ev.type === "pointerup" && Math.abs(dx) > Math.min(110, wrap.offsetWidth * .3)){
+      front.style.transform = "translateX(" + (dx < 0 ? -110 : 110) + "%)";
+      setTimeout(go, 170);
+    } else front.style.transform = "";
+  }
+  grip.addEventListener("pointerup", end);
+  grip.addEventListener("pointercancel", end);
+  /* letting go after a slide is not a tap */
+  grip.addEventListener("click", function(ev){
+    if (slid){ slid = false; ev.stopPropagation(); ev.preventDefault(); }
+  }, true);
+}
 /* One slim question: the people, an X and a check; slid sideways it goes
    to his own archive (or back out of it). o: {people, names, phone, put,
    answer(yes), slide}. The button under it does the same without sliding. */
@@ -6334,41 +6377,7 @@ function sameSlim(o){
     front.appendChild(b);
   });
   wrap.appendChild(under); wrap.appendChild(front);
-  /* the slide: sideways only, so scrolling up and down stays as it is */
-  var x0 = 0, y0 = 0, dx = 0, id = null, on = false, slid = false;
-  front.addEventListener("pointerdown", function(ev){
-    if (ev.button || id !== null) return;
-    id = ev.pointerId; x0 = ev.clientX; y0 = ev.clientY; dx = 0; on = slid = false;
-  });
-  front.addEventListener("pointermove", function(ev){
-    if (ev.pointerId !== id) return;
-    dx = ev.clientX - x0;
-    if (!on){
-      if (Math.abs(ev.clientY - y0) > 12 && Math.abs(ev.clientY - y0) > Math.abs(dx)){ id = null; return; }
-      if (Math.abs(dx) < 10) return;
-      on = slid = true;
-      try { front.setPointerCapture(id); } catch (e) {}
-      wrap.classList.add("sliding");
-    }
-    front.style.transform = "translateX(" + dx + "px)";
-  });
-  function end(ev){
-    if (ev.pointerId !== id) return;
-    id = null;
-    if (!on) return;
-    on = false;
-    wrap.classList.remove("sliding");
-    if (ev.type === "pointerup" && Math.abs(dx) > Math.min(110, wrap.offsetWidth * .3)){
-      front.style.transform = "translateX(" + (dx < 0 ? -110 : 110) + "%)";
-      setTimeout(o.slide, 170);
-    } else front.style.transform = "";
-  }
-  front.addEventListener("pointerup", end);
-  front.addEventListener("pointercancel", end);
-  /* letting go after a slide is not a tap */
-  front.addEventListener("click", function(ev){
-    if (slid){ slid = false; ev.stopPropagation(); ev.preventDefault(); }
-  }, true);
+  slideAway(front, front, wrap, o.slide);
   return wrap;
 }
 /* A box that can close up smoothly, so what is under it glides up, and
@@ -6460,8 +6469,25 @@ function sameDesk(after){
       reopen(x);
     });
   }
+  /* the whole box of one person at once */
+  function slideAll(pairs, put, back){
+    var xs = open.filter(function(x){ return pairs.indexOf(x.p) !== -1; }), n = xs.length;
+    if (!n) return;
+    if (!xs.every(function(x){ return archiveSame(x.p.a, x.p.b, put); })){
+      refreshMsg("Could not save on this device. Try again."); back(); return;
+    }
+    xs.forEach(close);
+    after(-n, n, xs, true);
+    showUndoBar(put ? "Archived " + (n > 1 ? "all " + n : "it") + ", only for you" : "Put back", function(){
+      xs.forEach(function(x){ archiveSame(x.p.a, x.p.b, !put); open.push(x); });
+      back();
+      after(n, -n, xs, false);
+    });
+  }
+  make.slideAll = slideAll;
+  return make;
   /* p: {a, b, phone}; people: who to show on it */
-  return function(p, people, archived){
+  function make(p, people, archived){
     var x = {p:p};
     x.node = sameSlim({people:people, names:cleanMemberName(p.a) + " and " + cleanMemberName(p.b), phone:p.phone,
       put:archived ? "Put back" : "Archive",
@@ -6469,7 +6495,7 @@ function sameDesk(after){
     x.box = foldBox(x.node);
     open.push(x);
     return x.box;
-  };
+  }
 }
 function buildSamePerson(entry){
   var gone = archivedSame();
@@ -6583,7 +6609,7 @@ function renderSameList(){
     all = groups(now); shown = 0;
     sub.textContent = samePageQuery ? countText(now.length, "match", "matches")
       : samePageArchive ? (left.length ? "Only you archived these. The others still see them. Slide one to put it back." : "Nothing archived.")
-      : left.length ? "Not sure? Slide it away. It is archived only for you." : "All done. Nothing left to check.";
+      : left.length ? "Not sure? Slide it away, or slide the name to take his whole box. It is archived only for you." : "All done. Nothing left to check.";
     list.innerHTML = "";
     addMore(samePageMax);
     tabText();
@@ -6606,7 +6632,16 @@ function renderSameList(){
       head.addEventListener("click", function(){ openEdit(g.who); });
       box.appendChild(head);
       g.pairs.forEach(function(p){ box.appendChild(make(p, [p.a === g.who || p.a.key === g.who.key ? p.b : p.a], samePageArchive)); });
-      g.box = foldBox(box);
+      /* sliding him by the name takes the whole box */
+      var wrap = el("div", "group-slide"), under = el("button", "pair-under"), word = samePageArchive ? "Put all back" : "Archive all";
+      under.type = "button";
+      under.setAttribute("aria-label", word + ": " + cleanMemberName(g.who));
+      under.appendChild(el("span", null, word)); under.appendChild(el("span", null, word));
+      function all(){ make.slideAll(g.pairs, !samePageArchive, function(){ box.style.transform = ""; }); }
+      under.addEventListener("click", all);
+      wrap.appendChild(under); wrap.appendChild(box);
+      slideAway(head, box, wrap, all);
+      g.box = foldBox(wrap);
       list.appendChild(g.box);
     });
     shown = Math.min(all.length, shown + n);
