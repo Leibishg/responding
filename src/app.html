@@ -6701,10 +6701,10 @@ function orgPickName(v, any){
 }
 /* The organizations to pick from, in a sheet from the bottom, each with
    how many there are to check: count(v). One with nothing left is there
-   too, pale, so nobody looks for it. skip: the one picked on the other side. */
+   too, pale, so nobody looks for it. */
 var orgSheetEl = null;
 function hideOrgSheet(){ if (orgSheetEl){ orgSheetEl.remove(); orgSheetEl = null; } }
-function openOrgSheet(title, any, now, skip, count, done){
+function openOrgSheet(title, any, now, count, done){
   hideOrgSheet();
   var back = orgSheetEl = el("div", "quick-back"), sheet = el("div", "quick-sheet org-sheet");
   sheet.setAttribute("role", "dialog"); sheet.setAttribute("aria-label", title);
@@ -6719,7 +6719,7 @@ function openOrgSheet(title, any, now, skip, count, done){
   function hasMembers(v){ return allEntries.some(function(e){ return e.member && !e.vacant && inOrg(e, v); }); }
   function row(v, name){
     var n = count(v);
-    if (v && !n && v !== now && (v === skip || !hasMembers(v))) return null;
+    if (v && !n && v !== now && !hasMembers(v)) return null;
     var b = el("button", "org-line" + (v === now ? " picked" : "") + (n ? "" : " none")); b.type = "button";
     b.setAttribute("aria-label", orgPickName(v, any) + ", " + n + " to check");
     if (v === now) b.setAttribute("aria-current", "true");
@@ -6756,7 +6756,7 @@ function openOrgSheet(title, any, now, skip, count, done){
     ["Hatzalah", "Shomrim", "Chaveirim"].forEach(function(g){
       var list = departments.filter(function(d){ var m = kinds.exec(d); return m && m[1] === g; }).sort(function(a, b){
         return /^KJ /.test(b) - /^KJ /.test(a) || a.localeCompare(b);
-      }).map(function(d){ return row(d, d.replace(kinds, "")); }).filter(Boolean);
+      }).map(function(d){ return row(d, /^KJ /.test(d) ? d : d.replace(kinds, "")); }).filter(Boolean);
       part(g, list.length > 1 ? [row("*" + g, "All " + g)].concat(list) : list);
     });
     part("Others", departments.filter(function(d){ return !kinds.test(d); }).concat(CAT_ORDER).map(function(d){ return row(d, orgPickName(d)); }));
@@ -6808,13 +6808,13 @@ function renderSameList(){
     left = pairsBetween(myPairs(samePageArchive), samePageOrg, samePageWith); count = left.length;
     other = pairsBetween(myPairs(!samePageArchive), samePageOrg, samePageWith).length;
   }
-  function pickRow(label, any, now, skip, count, done){
+  function pickRow(label, any, now, count, done){
     var b = el("button", "org-line"), t = el("span", "org-text"), chev = el("span", "same-orgs-chev"); b.type = "button";
     b.appendChild(orgPickLogo(now));
     t.appendChild(el("span", null, label)); t.appendChild(el("b", null, orgPickName(now, any))); b.appendChild(t);
     chev.setAttribute("aria-hidden", "true"); b.appendChild(chev);
     b.setAttribute("aria-haspopup", "dialog");
-    b.addEventListener("click", function(){ openOrgSheet(label, any, now, skip, count, done); });
+    b.addEventListener("click", function(){ openOrgSheet(label, any, now, count, done); });
     orgs.appendChild(b);
   }
   function picked(one, two){
@@ -6823,9 +6823,9 @@ function renderSameList(){
   }
   function showPicks(){
     orgs.innerHTML = "";
-    pickRow("Organization on top", "All organizations", samePageOrg, samePageWith,
+    pickRow("Organization on top", "All organizations", samePageOrg,
       function(v){ return pairsBetween(myPairs(samePageArchive), v, samePageWith).length; }, function(v){ picked(v, samePageWith); });
-    pickRow("Organization on the bottom", "All organizations", samePageWith, samePageOrg,
+    pickRow("Organization on the bottom", "All organizations", samePageWith,
       function(v){ return pairsBetween(myPairs(samePageArchive), samePageOrg, v).length; }, function(v){ picked(samePageOrg, v); });
   }
   load(); showPicks();
