@@ -1352,9 +1352,22 @@ window.addEventListener("load", function(){
   .same-text{align-items:flex-start}
   .same-text b{font-size:15.5px}
   .same-text span{color:var(--muted); font-size:13.5px}
-  .same-list .same-card{margin-bottom:10px}
-  .same-list .same-card + .same-card{margin-top:0}
-  .same-why{margin:2px 0; font-size:13px; font-weight:650; color:var(--muted)}
+  .pair{position:relative; margin-bottom:6px; border-radius:12px; overflow:hidden; background:var(--brass-soft)}
+  .pair-under{position:absolute; inset:0; display:flex; align-items:center; justify-content:space-between; width:100%; padding:0 16px; border:0;
+    background:none; color:var(--ink); font:inherit; font-size:14px; font-weight:700}
+  .pair-front{position:relative; display:flex; align-items:center; gap:6px; padding:5px 8px 5px 12px; border:1px solid var(--line); border-radius:12px;
+    background:var(--card); touch-action:pan-y; user-select:none; -webkit-user-select:none; transition:transform .17s ease-out}
+  .pair.sliding .pair-front{transition:none}
+  .pair:has(.pair-under:focus-visible) .pair-front{transform:translateX(-96px)}
+  .pair-who{flex:1; min-width:0}
+  .pair-line{display:block; width:100%; padding:3px 0; border:0; background:none; color:var(--ink); font:inherit; text-align:left; overflow-wrap:anywhere}
+  .pair-line b{display:block; font-size:14.5px; font-weight:700; line-height:1.25}
+  .pair-line span{display:block; font-size:12px; line-height:1.3; color:var(--muted)}
+  .pair-btn{flex:none; display:grid; place-items:center; width:44px; height:44px; padding:0; border-radius:50%}
+  .pair-btn svg{width:21px; height:21px}
+  .pair-no{border:1px solid var(--line); background:var(--card); color:var(--muted)}
+  .pair-yes{border:0; background:var(--navy-fill); color:#fff}
+  .same-tabs{margin:10px 0 8px}
   .same-find{margin:0 0 12px}
   .same-more{display:block; width:100%; min-height:46px; border-radius:8px; font-weight:700; font-size:15px}
   .same-undo{display:flex; align-items:center; justify-content:space-between; min-height:44px; margin-bottom:10px; padding:0 4px 0 12px; color:var(--muted); font-size:14px}
@@ -6230,38 +6243,128 @@ function sameLine(e){
   open.addEventListener("click", function(){ openEdit(e); });
   return open;
 }
+/* Pairs he slid away because he is not sure. Kept on this phone only:
+   everyone else is still asked, and he can bring them back. */
+var ARCH_KEY = "responding-same-archive-v1";
+function archivedSame(){
+  try { var a = JSON.parse(localStorage.getItem(ARCH_KEY) || "[]"); return Array.isArray(a) ? a : []; }
+  catch (e) { return []; }
+}
+function archiveSame(a, b, on){
+  var id = sameId(a.key, b.key), all = archivedSame().filter(function(x){ return x !== id; });
+  if (on) all.push(id);
+  try { localStorage.setItem(ARCH_KEY, JSON.stringify(all)); return true; } catch (e) { return false; }
+}
+var CHECK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+var CROSS_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>';
+/* One slim question: the people, an X and a check; slid sideways it goes
+   to his own archive (or back out of it). o: {people, names, phone, put,
+   answer(yes), slide}. The button under it does the same without sliding. */
+function sameSlim(o){
+  var wrap = el("div", "pair"), under = el("button", "pair-under"), front = el("div", "pair-front");
+  under.type = "button";
+  under.setAttribute("aria-label", o.put + ": " + o.names);
+  under.appendChild(el("span", null, o.put)); under.appendChild(el("span", null, o.put));
+  under.addEventListener("click", o.slide);
+  var who = el("div", "pair-who");
+  o.people.forEach(function(e){
+    var b = el("button", "pair-line"); b.type = "button";
+    var nm = el("b"); nm.appendChild(el("bdi", null, cleanMemberName(e) || personUnitLabel(e)));
+    if (e.nameYiddish && e.nameYiddish !== cleanMemberName(e)){
+      nm.appendChild(document.createTextNode(" ")); nm.appendChild(el("bdi", null, e.nameYiddish));
+    }
+    b.appendChild(nm);
+    b.appendChild(el("span", null, [personUnitLabel(e), orgLabel(e), o.phone && (e.phoneCell || e.phoneHome)].filter(Boolean).join(" \u00b7 ")));
+    b.addEventListener("click", function(){ openEdit(e); });
+    who.appendChild(b);
+  });
+  front.appendChild(who);
+  [[false, "pair-no", CROSS_SVG, "No, two people: "], [true, "pair-yes", CHECK_SVG, "Yes, same person: "]].forEach(function(x){
+    var b = el("button", "pair-btn " + x[1]); b.type = "button";
+    b.innerHTML = x[2]; b.title = x[0] ? "Same person" : "Not the same";
+    b.setAttribute("aria-label", x[3] + o.names);
+    b.addEventListener("click", function(){ o.answer(x[0]); });
+    front.appendChild(b);
+  });
+  wrap.appendChild(under); wrap.appendChild(front);
+  /* the slide: sideways only, so scrolling up and down stays as it is */
+  var x0 = 0, y0 = 0, dx = 0, id = null, on = false, slid = false;
+  front.addEventListener("pointerdown", function(ev){
+    if (ev.button || id !== null) return;
+    id = ev.pointerId; x0 = ev.clientX; y0 = ev.clientY; dx = 0; on = slid = false;
+  });
+  front.addEventListener("pointermove", function(ev){
+    if (ev.pointerId !== id) return;
+    dx = ev.clientX - x0;
+    if (!on){
+      if (Math.abs(ev.clientY - y0) > 12 && Math.abs(ev.clientY - y0) > Math.abs(dx)){ id = null; return; }
+      if (Math.abs(dx) < 10) return;
+      on = slid = true;
+      try { front.setPointerCapture(id); } catch (e) {}
+      wrap.classList.add("sliding");
+    }
+    front.style.transform = "translateX(" + dx + "px)";
+  });
+  function end(ev){
+    if (ev.pointerId !== id) return;
+    id = null;
+    if (!on) return;
+    on = false;
+    wrap.classList.remove("sliding");
+    if (ev.type === "pointerup" && Math.abs(dx) > Math.min(110, wrap.offsetWidth * .3)){
+      front.style.transform = "translateX(" + (dx < 0 ? -110 : 110) + "%)";
+      setTimeout(o.slide, 170);
+    } else front.style.transform = "";
+  }
+  front.addEventListener("pointerup", end);
+  front.addEventListener("pointercancel", end);
+  /* letting go after a slide is not a tap */
+  front.addEventListener("click", function(ev){
+    if (slid){ slid = false; ev.stopPropagation(); ev.preventDefault(); }
+  }, true);
+  return wrap;
+}
 function buildSamePerson(entry){
-  var list = sameSuggestions(entry);
+  var gone = archivedSame();
+  var list = sameSuggestions(entry).filter(function(e){ return gone.indexOf(sameId(entry.key, e.key)) === -1; });
   if (!list.length) return null;
   var box = el("section", "same-box");
   box.appendChild(el("h3", null, "Same person?"));
   list.forEach(function(e){
-    var card = el("div", "same-card");
-    card.appendChild(sameLine(e));
-    var row = el("div", "same-answers");
-    var no = el("button", "same-no", "No"), yes = el("button", "same-yes", "Yes, same");
-    no.type = yes.type = "button";
-    no.setAttribute("aria-label", "No, " + cleanMemberName(e) + " is someone else");
-    yes.setAttribute("aria-label", "Yes, same person as " + cleanMemberName(e) + " in " + orgLabel(e));
-    no.addEventListener("click", function(){ answerSame(entry, e, false); });
-    yes.addEventListener("click", function(){ answerSame(entry, e, true); });
-    row.appendChild(no); row.appendChild(yes);
-    card.appendChild(row);
-    box.appendChild(card);
+    box.appendChild(sameSlim({people:[e], names:cleanMemberName(entry) + " and " + cleanMemberName(e), put:"Archive",
+      answer:function(yes){ answerSame(entry, e, yes); },
+      slide:function(){
+        archiveSame(entry, e, true);
+        refreshMsg("Archived, only for you");
+        renderState(navState, {noAnim:true});
+      }}));
   });
   return box;
 }
 /* ----- Look-alikes: every open question on one page ----- */
-var samePageQuery = "", samePageMax = 30;
-function sameWhy(p){
-  if (p.phone) return "Same phone number";
-  var heb = /[\u05D0-\u05EA]/, x = cleanMemberName(p.a), y = cleanMemberName(p.b);
-  return x === y ? "Same name" : heb.test(x) !== heb.test(y) ? "Same name in Yiddish and English" : "Names sound alike";
+var samePageQuery = "", samePageMax = 30, samePageArchive = false;
+/* The open questions, without the ones he archived (or only those). */
+function myPairs(archived){
+  var gone = {};
+  archivedSame().forEach(function(id){ gone[id] = 1; });
+  return samePairs().filter(function(p){ return !!gone[sameId(p.a.key, p.b.key)] === !!archived; });
 }
 function renderSameList(){
   viewArea.innerHTML = "";
   viewArea.appendChild(backButton("Back"));
   viewArea.appendChild(el("h2", "box-title", "Same person?"));
+  var tabs = el("div", "seg same-tabs");
+  var tabBtns = [false, true].map(function(arch){
+    var b = el("button", "seg-btn"); b.type = "button";
+    b.addEventListener("click", function(){
+      if (samePageArchive === arch) return;
+      samePageArchive = arch; samePageMax = 30;
+      renderSameList();
+    });
+    tabs.appendChild(b);
+    return b;
+  });
+  viewArea.appendChild(tabs);
   var sub = el("p", "box-sub"); viewArea.appendChild(sub);
   var find = el("input", "agency-find same-find");
   find.type = "text"; find.autocomplete = "off"; find.spellcheck = false;
@@ -6271,7 +6374,7 @@ function renderSameList(){
   var list = el("div", "same-list"); viewArea.appendChild(list);
   var more = el("button", "same-no same-more", "Show more"); more.type = "button";
   viewArea.appendChild(more);
-  var left = samePairs().slice(), cards = {};
+  var left = myPairs(samePageArchive), other = myPairs(!samePageArchive).length, cards = {};
   function fits(){
     var words = samePageQuery.toLowerCase().split(/\s+/).filter(Boolean);
     if (!words.length) return left;
@@ -6282,8 +6385,15 @@ function renderSameList(){
   }
   function draw(){
     var now = fits(), want = {};
-    sub.textContent = !left.length ? "All done. Nothing left to check."
-      : (samePageQuery ? countText(now.length, "match", "matches") + " of " : "") + left.length + " to check, the surest first. Your answers are saved right away.";
+    tabBtns.forEach(function(b, i){
+      var arch = !!i;
+      b.textContent = (arch ? "Archived " : "To check ") + (arch === samePageArchive ? left.length : other);
+      b.classList.toggle("on", arch === samePageArchive);
+      b.setAttribute("aria-pressed", arch === samePageArchive ? "true" : "false");
+    });
+    sub.textContent = samePageQuery ? countText(now.length, "match", "matches")
+      : samePageArchive ? (left.length ? "Only you archived these. The others still see them. Slide one to put it back." : "Nothing archived.")
+      : left.length ? "Not sure? Slide it away. It is archived only for you." : "All done. Nothing left to check.";
     now.slice(0, samePageMax).forEach(function(p){
       want[p.id] = 1;
       list.appendChild(cards[p.id] || (cards[p.id] = card(p)));
@@ -6292,28 +6402,24 @@ function renderSameList(){
     more.classList.toggle("hidden", now.length <= samePageMax);
   }
   function card(p){
-    var c = el("div", "same-card");
-    c.appendChild(el("p", "same-why", sameWhy(p)));
-    [p.a, p.b].forEach(function(e){
-      var line = sameLine(e), t = line.querySelector(".same-text");
-      if (e.nameYiddish && e.nameYiddish !== cleanMemberName(e)){
-        var y = el("span", null, e.nameYiddish); y.setAttribute("dir", "auto");
-        t.insertBefore(y, t.lastChild);
-      }
-      if (p.phone) t.appendChild(el("span", null, [e.phoneCell, e.phoneHome].filter(Boolean).join(", ")));
-      c.appendChild(line);
-    });
-    var row = el("div", "same-answers");
-    var no = el("button", "same-no", "No"), yes = el("button", "same-yes", "Yes, same");
-    no.type = yes.type = "button";
-    var names = cleanMemberName(p.a) + " and " + cleanMemberName(p.b);
-    no.setAttribute("aria-label", "No, " + names + " are two people");
-    yes.setAttribute("aria-label", "Yes, " + names + " are the same person");
-    no.addEventListener("click", function(){ answer(p, false); });
-    yes.addEventListener("click", function(){ answer(p, true); });
-    row.appendChild(no); row.appendChild(yes);
-    c.appendChild(row);
-    return c;
+    return sameSlim({people:[p.a, p.b], names:cleanMemberName(p.a) + " and " + cleanMemberName(p.b), phone:p.phone,
+      put:samePageArchive ? "Put back" : "Archive",
+      answer:function(yes){ answer(p, yes); },
+      slide:function(){
+        if (!archiveSame(p.a, p.b, !samePageArchive)){ refreshMsg("Could not save on this device. Try again."); renderSameList(); return; }
+        left = left.filter(function(x){ return x.id !== p.id; });
+        other++;
+        done(p, samePageArchive ? "Put back." : "Archived, only for you.", function(){ archiveSame(p.a, p.b, samePageArchive); });
+      }});
+  }
+  /* what was just done, where the pair was, with one tap back */
+  function done(p, text, undoIt){
+    var old = list.querySelector(".same-undo"); if (old) old.remove();
+    var undo = el("div", "same-undo"), back = el("button", null, "Undo"); back.type = "button";
+    undo.appendChild(el("span", null, text)); undo.appendChild(back);
+    list.insertBefore(undo, cards[p.id]);
+    back.addEventListener("click", function(){ undoIt(); renderState(navState, {noAnim:true}); });
+    draw();
   }
   function answer(p, yes){
     if (!commitOverlay(function(){ setSame(p.a.key, p.b.key, yes); })){
@@ -6325,19 +6431,9 @@ function renderSameList(){
       if (!yes || [x.a.key, x.b.key].indexOf(p.a.key) === -1 && [x.a.key, x.b.key].indexOf(p.b.key) === -1) return true;
       return sameMatches(findEntry(x.a.key)).some(function(m){ return m.entry.key === x.b.key; });
     });
-    pairsCache = left; pairsCacheFor = allEntries;
-    /* a wrong tap: one tap back */
-    var old = list.querySelector(".same-undo"); if (old) old.remove();
-    var undo = el("div", "same-undo"), back = el("button", null, "Undo"); back.type = "button";
-    undo.appendChild(el("span", null, yes ? "Linked." : "Marked as two people."));
-    undo.appendChild(back);
-    var at = cards[p.id];
-    list.insertBefore(undo, at);
-    back.addEventListener("click", function(){
-      if (!commitOverlay(function(){ setSame(p.a.key, p.b.key, null); })) return;
-      renderState(navState, {noAnim:true});
+    done(p, yes ? "Linked as one person." : "Marked as two people.", function(){
+      commitOverlay(function(){ setSame(p.a.key, p.b.key, null); });
     });
-    draw();
   }
   find.addEventListener("input", function(){ samePageQuery = find.value.trim(); samePageMax = 30; draw(); });
   more.addEventListener("click", function(){ samePageMax += 30; draw(); });
@@ -6352,9 +6448,9 @@ function sameNotice(){
   t.appendChild(el("span", null, "Similar names or the same phone number"));
   b.appendChild(t);
   var chev = el("span", "step-chev", "\u203a"); chev.setAttribute("aria-hidden", "true"); b.appendChild(chev);
-  b.addEventListener("click", function(){ samePageQuery = ""; samePageMax = 30; navigate({view:"same-list"}); });
+  b.addEventListener("click", function(){ samePageQuery = ""; samePageMax = 30; samePageArchive = false; navigate({view:"same-list"}); });
   function show(){
-    var n = samePairs().length;
+    var n = myPairs(false).length;
     head.textContent = "Same person? " + n + " to check";
     b.classList.toggle("hidden", !n);
   }
