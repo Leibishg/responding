@@ -1375,7 +1375,6 @@ window.addEventListener("load", function(){
   /* ===== Home: agencies as logo tiles, all on one screen ===== */
   .home-section{margin:0 0 14px}
   .home-section h3{margin:0 2px 7px; font-size:13px; font-weight:700; color:var(--muted)}
-  .home-top{margin:4px 0 18px}
   .search-chip .chip-x{margin-left:auto; padding-left:6px; font-size:16px; line-height:1}
   .box-pick-list{margin-top:6px; max-height:264px; overflow-y:auto; -webkit-overflow-scrolling:touch; border:1px solid var(--line); border-radius:10px; background:var(--card)}
   .box-pick-list button{display:flex; align-items:center; justify-content:space-between; gap:10px; width:100%; min-height:44px; padding:8px 12px; border:0;
@@ -1387,8 +1386,19 @@ window.addEventListener("load", function(){
   .box-pick-list button.at small,.box-pick-list button:hover small{color:#fff}
   .box-pick-list .list-help{margin:0; padding:12px}
   .search-chip-more{color:var(--navy); border-style:dashed; font-weight:700}
-  .home-hello{margin:0 2px; font-family:inherit; font-size:24px; font-weight:750; line-height:1.25; color:var(--ink); overflow-wrap:anywhere}
-  .home-date{margin:2px 2px 12px; font-size:14px; color:var(--muted)}
+  .home-top{margin:2px 0 16px; padding:17px 15px 12px}
+  .home-sky{position:absolute; top:11px; right:13px; width:58px; height:58px}
+  .home-sky svg{display:block; width:100%; height:100%}
+  .home-hello{margin:0 60px 0 1px; font-family:var(--serif); font-size:25px; font-weight:700; line-height:1.2; color:#fff; overflow-wrap:anywhere}
+  .home-date{margin:3px 60px 14px 1px; font-size:14px; color:#f0cf7e}
+  .home-total{margin:10px 0 0; text-align:center; font-size:12.5px; color:#d5e0ec}
+  .home-tile-count{margin-top:-3px; font-size:11.5px; line-height:1.2; color:var(--muted); font-variant-numeric:tabular-nums}
+  .home-bar{display:block; height:5px; margin-top:6px; border-radius:4px; background:var(--chip); overflow:hidden}
+  .home-bar i{display:block; height:100%; border-radius:4px; background:var(--brass-bright)}
+  .face{position:relative; display:block; flex:none}
+  .face-logo{position:absolute; right:-5px; bottom:-3px; display:grid; place-items:center; width:21px; height:21px; padding:1.5px; border-radius:50%; background:#fff; box-shadow:0 0 0 1px var(--line); overflow:hidden}
+  .face-logo img,.face-logo svg,.face-logo .emblem-svg{display:block; width:100%; height:100%; object-fit:contain; border-radius:50%}
+  .face-initials{font-size:15px; font-weight:750; letter-spacing:.3px; line-height:1; color:#6d5522}
   .home-top .search-btn{display:flex; align-items:center; justify-content:flex-start; gap:10px; width:100%; min-height:52px; margin:0; padding:0 16px;
     border:1px solid var(--line); border-radius:14px; background:var(--card); color:var(--muted); font-size:16px; font-weight:500; box-shadow:var(--shadow)}
   .home-top .search-btn svg{flex:none; width:20px; height:20px}
@@ -1588,7 +1598,7 @@ window.addEventListener("load", function(){
     background:var(--card); border:1px solid var(--line); border-radius:14px; font:inherit; cursor:pointer; min-height:0}
   .recent-chip .row-avatar{width:42px; height:42px}
   .recent-chip b{font-size:12px; color:var(--navy); white-space:nowrap; max-width:66px; overflow:hidden; text-overflow:ellipsis}
-  .recent-chip span{font-size:11.5px; color:var(--muted); white-space:nowrap; max-width:66px; overflow:hidden; text-overflow:ellipsis}
+  .recent-chip>span:last-child{font-size:11.5px; color:var(--muted); white-space:nowrap; max-width:66px; overflow:hidden; text-overflow:ellipsis}
   .quiz{margin-top:10px}
   .quiz-photo{display:block; width:min(100%, 40vh); max-width:420px; aspect-ratio:1; object-fit:cover; margin:0 auto 12px;
     border-radius:18px; box-shadow:0 6px 22px rgba(12,39,69,.18)}
@@ -4425,19 +4435,80 @@ function homeDate(){
 }
 /* The top of the home screen: hello, the date, and one search over
    every organization. */
-function homeTop(){
-  var top = el("section", "home-top"), hour = new Date().getHours(), rec = storedAccount();
-  var first = ((rec && rec.name) || "").trim().split(/\s+/)[0];
-  var hello = el("h2", "home-hello", (hour >= 5 && hour < 12 ? "Good morning"
-    : hour >= 12 && hour < 18 ? "Good afternoon" : "Good evening") + (first ? ", " : ""));
+function homeTop(count, orgs){
+  var top = el("section", "home-top id-card"), now = new Date(), hour = now.getHours(), day = now.getDay(), rec = storedAccount();
+  var first = ((rec && rec.name) || "").trim().split(/\s+/)[0], night = hour < 5 || hour >= 18;
+  var words = day === 5 && hour >= 12 || day === 6 && hour < 18 ? "Good Shabbos"
+    : day === 6 && hour >= 21 ? "Good week"
+    : hour >= 5 && hour < 12 ? "Good morning" : night ? "Good evening" : "Good afternoon";
+  var sky = el("span", "home-sky"); sky.setAttribute("aria-hidden", "true");
+  sky.innerHTML = night
+    ? '<svg viewBox="0 0 64 64"><path d="M42 40.5A19 19 0 0 1 24.6 14 19 19 0 1 0 49 38.6a19 19 0 0 1-7 1.9z" fill="#f0cf7e"/><g fill="#fff"><circle cx="46" cy="13" r="1.7"/><circle cx="55" cy="24" r="1.2"/><circle cx="37" cy="21" r="1.1"/></g></svg>'
+    : '<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="12" fill="#f0cf7e"/><g stroke="#f0cf7e" stroke-width="3" stroke-linecap="round"><path d="M32 8v6M32 50v6M8 32h6M50 32h6M15 15l4.3 4.3M44.7 44.7L49 49M49 15l-4.3 4.3M19.3 44.7L15 49"/></g></svg>';
+  top.appendChild(sky);
+  var hello = el("h2", "home-hello", words + (first ? ", " : ""));
   if (first) hello.appendChild(el("bdi", null, first));
   top.appendChild(hello);
   top.appendChild(el("p", "home-date", homeDate()));
   top.appendChild(searchButton("Search everything", {kind:"all"}, "Search a name, unit or town"));
+  if (count) top.appendChild(el("p", "home-total", count.toLocaleString("en-US") + " members \u00b7 " + countText(orgs, "organization", "organizations")));
   return top;
 }
+/* Someone's picture with the logo of his organization on its corner. */
+function faceWithLogo(e){
+  var w = el("span", "face"), b = el("span", "face-logo");
+  var face = rowAvatar(e), words = cleanMemberName(e).replace(/[^A-Za-z\u05D0-\u05EA\s]/g, "").split(/\s+/).filter(Boolean);
+  if (words.length){ /* no photo: his initials, not the same head for everyone */
+    var none = face.firstChild;
+    none.className = "face-initials"; none.setAttribute("dir", "auto");
+    none.textContent = (words[0].charAt(0) + (words.length > 1 ? words[words.length - 1].charAt(0) : "")).toUpperCase();
+  }
+  w.appendChild(face);
+  b.appendChild(logoImg(isDepartment(e.cat) ? deptEmblem(e.cat) : catEmblem(e.cat)));
+  w.appendChild(b);
+  return w;
+}
+/* Who came in lately: [{when, cat, list}], newest first. The time is in the
+   id that the phone gave him; lists put in by hand have numbered ids and
+   are left out. Several in one organization on a day are one line. */
+function justAdded(byKey){
+  var now = Date.now(), by = {}, out = [];
+  (overlay.added || []).forEach(function(a){
+    if (!a.member || !a.id || /^[a-z]{3}\d{4}[a-z]{5}$/.test(a.id)) return;
+    var when = parseInt(String(a.id).slice(0, 8), 36), e = byKey["a|" + a.id];
+    if (!e || !(when <= now) || now - when > 14 * 864e5) return;
+    var id = new Date(when).toDateString() + a.cat, g = by[id];
+    if (!g) out.push(g = by[id] = {when:0, cat:a.cat, list:[]});
+    g.when = Math.max(g.when, when);
+    g.list.push({when:when, e:e});
+  });
+  out.forEach(function(g){ g.list.sort(function(x, y){ return y.when - x.when; }); });
+  return out.sort(function(x, y){ return y.when - x.when; }).slice(0, 5);
+}
+function buildJustAdded(byKey){
+  var groups = justAdded(byKey);
+  if (!groups.length) return null;
+  var box = el("section", "just-added"), list = el("div", "step-menu");
+  box.appendChild(el("h3", "card-title", "Just added"));
+  groups.forEach(function(g){
+    var one = g.list.length === 1 ? g.list[0].e : null, row = el("button", "org-line"), logo = el("span", "org-logo"), tx = el("span", "org-text");
+    row.type = "button";
+    logo.appendChild(logoImg(isDepartment(g.cat) ? deptEmblem(g.cat) : catEmblem(g.cat))); row.appendChild(logo);
+    var b = el("b", null, one ? cleanMemberName(one) || personUnitLabel(one) : g.list.length + " new members"); b.setAttribute("dir", "auto"); tx.appendChild(b);
+    tx.appendChild(el("span", null, (one && cleanMemberName(one) ? personUnitLabel(one) + " \u00b7 " : "") + orgLabel(g.list[0].e)));
+    row.appendChild(tx);
+    var d = new Date(g.when), days = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(g.when).setHours(0, 0, 0, 0)) / 864e5);
+    row.appendChild(el("span", "org-here", days < 1 ? "Today" : days === 1 ? "Yesterday" : d.toLocaleDateString("en-US", {month:"short", day:"numeric"})));
+    row.addEventListener("click", function(){
+      if (one) openEdit(one); else navigate({view:"box", box:{kind:isDepartment(g.cat) ? "dept" : "oc", name:g.cat, cat:g.cat}});
+    });
+    list.appendChild(row);
+  });
+  box.appendChild(list);
+  return box;
+}
 /* One agency on the home screen: its logo with the name under it. */
-function homeTile(emblem, name, label, box){
+function homeTile(emblem, name, label, box, count){
   var b = el("button", "home-tile");
   b.type = "button";
   b.title = name;
@@ -4446,6 +4517,7 @@ function homeTile(emblem, name, label, box){
   badge.appendChild(logoImg(emblem));
   b.appendChild(badge);
   b.appendChild(el("span", "home-tile-name", label));
+  if (count) b.appendChild(el("span", "home-tile-count", count.toLocaleString("en-US")));
   b.addEventListener("click", function(){ navigate({view:"box", box:box}); });
   return b;
 }
@@ -4520,32 +4592,71 @@ function renderDeptGroup(name){
   });
   viewBox.appendChild(grid);
 }
+/* Who you opened lately, one tap away. */
+function buildRecent(byKey){
+  var recent = recentKeys().map(function(k){ return byKey[k]; }).filter(Boolean).slice(0, 10);
+  if (!recent.length) return null;
+  var rs = el("section", "recent");
+  var rh = el("div", "recent-head");
+  rh.appendChild(el("h3", null, "Recent"));
+  var rclear = el("button", "recent-clear", "Clear");
+  rclear.type = "button";
+  rclear.addEventListener("click", function(){
+    try { localStorage.removeItem(RECENT_KEY); } catch (e) {}
+    renderHome();
+  });
+  rh.appendChild(rclear);
+  rs.appendChild(rh);
+  var strip = el("div", "recent-strip");
+  recent.forEach(function(e){
+    var b = el("button", "recent-chip");
+    b.type = "button";
+    b.appendChild(faceWithLogo(e));
+    b.appendChild(el("b", null, personUnitLabel(e) || e.unit || ""));
+    var nm = el("span", null, (cleanMemberName(e) || "").split(" ")[0] || "");
+    nm.setAttribute("dir", "auto");
+    b.appendChild(nm);
+    b.title = (personUnitLabel(e) || e.unit || "") + " " + (cleanMemberName(e) || "");
+    b.addEventListener("click", function(){ openEdit(e); });
+    strip.appendChild(b);
+  });
+  rs.appendChild(strip);
+  return rs;
+}
 function renderHome(){
   viewHome.innerHTML = "";
   /* A greeting and the search on top, then every agency, then your people. */
-  viewHome.appendChild(homeTop());
+  var byKey = {}, counts = {}, total = 0;
+  allEntries.forEach(function(e){
+    if (e.divider || e.vacant) return;
+    byKey[e.key] = e;
+    if (isApparatusEntry(e)) return;
+    counts[e.cat] = (counts[e.cat] || 0) + 1;
+    if (e.member && isDepartment(e.cat)) total++;
+  });
+  viewHome.appendChild(homeTop(total, departments.filter(function(d){ return counts[d]; }).length));
+  var people = buildRecent(byKey);
+  if (people) viewHome.appendChild(people);
   viewHome.appendChild(sameNotice());
   /* KJ on its own, then one box each for all the Hatzalahs, Shomrim and
      Chaveirim (their branches are inside), and the county lists. */
   var tiles = [], own = [], groups = {};
   departments.forEach(function(d){
     var g = deptGroup(d);
-    if (/^KJ /.test(d)) tiles.push(homeTile(deptEmblem(d), d, d, {kind:"dept", name:d}));
-    else if (g) groups[g] = 1;
-    else own.push(homeTile(deptEmblem(d), d, d, {kind:"dept", name:d}));
+    if (/^KJ /.test(d)) tiles.push(homeTile(deptEmblem(d), d, d, {kind:"dept", name:d}, counts[d]));
+    else if (g) groups[g] = (groups[g] || 0) + (counts[d] || 0);
+    else own.push(homeTile(deptEmblem(d), d, d, {kind:"dept", name:d}, counts[d]));
   });
   DEPT_GROUPS.forEach(function(g){
-    if (groups[g.name]) tiles.push(homeTile(groupEmblem(g), g.name, g.name, {kind:"group", name:g.name}));
+    if (g.name in groups) tiles.push(homeTile(groupEmblem(g), g.name, g.name, {kind:"group", name:g.name}, groups[g.name]));
   });
   [["PD","OC Police"], ["EMS","OC EMS"], ["FD","OC FD"]].forEach(function(p){
-    tiles.push(homeTile(catEmblem(p[0]), catDisplay(p[0]), p[1], {kind:"oc", cat:p[0]}));
+    tiles.push(homeTile(catEmblem(p[0]), catDisplay(p[0]), p[1], {kind:"oc", cat:p[0]}, counts[p[0]]));
   });
   if (!own.length) tiles.push(newBoxTile());
   viewHome.appendChild(homeSection("Organizations", tiles));
   if (own.length) viewHome.appendChild(homeSection("More categories", own.concat(newBoxTile())));
-  /* Favorites, then Recent: who you opened lately, one tap away. */
-  var byKey = {};
-  allEntries.forEach(function(e){ if (!e.divider && !e.vacant) byKey[e.key] = e; });
+  /* Favorites, one tap from a call, then who came in lately. */
   var favs = [], favSeen = {};
   favKeys().forEach(function(k){
     var e = byKey[k]; if (!e) return;
@@ -4562,7 +4673,7 @@ function renderHome(){
       var row = el("div", "fav-row");
       var who = el("button", "fav-who");
       who.type = "button";
-      who.appendChild(rowAvatar(e));
+      who.appendChild(faceWithLogo(e));
       var t = el("span", "fav-text");
       t.appendChild(el("b", null, personUnitLabel(e) || e.unit || ""));
       var nm = el("span", null, cleanMemberName(e) || ""); nm.setAttribute("dir", "auto");
@@ -4586,35 +4697,8 @@ function renderHome(){
     fs.appendChild(fl);
     viewHome.appendChild(fs);
   }
-  var recent = recentKeys().map(function(k){ return byKey[k]; }).filter(Boolean).slice(0, 10);
-  if (recent.length){
-    var rs = el("section", "recent");
-    var rh = el("div", "recent-head");
-    rh.appendChild(el("h3", null, "Recent"));
-    var rclear = el("button", "recent-clear", "Clear");
-    rclear.type = "button";
-    rclear.addEventListener("click", function(){
-      try { localStorage.removeItem(RECENT_KEY); } catch (e) {}
-      renderHome();
-    });
-    rh.appendChild(rclear);
-    rs.appendChild(rh);
-    var strip = el("div", "recent-strip");
-    recent.forEach(function(e){
-      var b = el("button", "recent-chip");
-      b.type = "button";
-      b.appendChild(rowAvatar(e));
-      b.appendChild(el("b", null, personUnitLabel(e) || e.unit || ""));
-      var nm = el("span", null, (cleanMemberName(e) || "").split(" ")[0] || "");
-      nm.setAttribute("dir", "auto");
-      b.appendChild(nm);
-      b.title = (personUnitLabel(e) || e.unit || "") + " " + (cleanMemberName(e) || "");
-      b.addEventListener("click", function(){ openEdit(e); });
-      strip.appendChild(b);
-    });
-    rs.appendChild(strip);
-    viewHome.appendChild(rs);
-  }
+  var news = buildJustAdded(byKey);
+  if (news) viewHome.appendChild(news);
 }
 
 /* ----- Save the App (Add to Home Screen), Android and Apple ----- */
@@ -6720,13 +6804,15 @@ function sameNotice(){
   var b = el("button", "home-notice hidden");
   b.type = "button";
   var t = el("span", "home-notice-text"), head = el("b"); t.appendChild(head);
-  t.appendChild(el("span", null, "Similar names or the same phone number"));
+  var bar = el("span", "home-bar"), fill = el("i"); bar.appendChild(fill); t.appendChild(bar);
   b.appendChild(t);
   var chev = el("span", "step-chev", "\u203a"); chev.setAttribute("aria-hidden", "true"); b.appendChild(chev);
   b.addEventListener("click", function(){ samePageQuery = ""; samePageMax = 30; samePageArchive = false; navigate({view:"same-list"}); });
   function show(){
     var n = myPairs(false).length;
-    head.textContent = "Same person? " + n + " to check";
+    var done = sameRecords().length;
+    head.textContent = "Same person? " + n + " to check" + (done ? ", " + done + " done" : "");
+    fill.style.width = Math.max(2, 100 * done / (done + n || 1)) + "%";
     b.classList.toggle("hidden", !n);
   }
   if (pairsCache && pairsCacheFor === allEntries) show();
