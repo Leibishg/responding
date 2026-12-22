@@ -1319,6 +1319,15 @@ window.addEventListener("load", function(){
   .home-section h3{margin:0 2px 7px; font-size:13px; font-weight:700; color:var(--muted)}
   .home-top{margin:4px 0 18px}
   .search-chip .chip-x{margin-left:auto; padding-left:6px; font-size:16px; line-height:1}
+  .box-pick-list{margin-top:6px; max-height:264px; overflow-y:auto; -webkit-overflow-scrolling:touch; border:1px solid var(--line); border-radius:10px; background:var(--card)}
+  .box-pick-list button{display:flex; align-items:center; justify-content:space-between; gap:10px; width:100%; min-height:44px; padding:8px 12px; border:0;
+    border-bottom:1px solid var(--line); background:none; color:var(--ink); font:inherit; font-size:15px; text-align:left}
+  .box-pick-list button:last-child{border-bottom:0}
+  .box-pick-list button.on{font-weight:700}
+  .box-pick-list button.at,.box-pick-list button:hover{background:var(--navy-fill); color:#fff}
+  .box-pick-list small{flex:none; color:var(--muted); font-weight:700}
+  .box-pick-list button.at small,.box-pick-list button:hover small{color:#fff}
+  .box-pick-list .list-help{margin:0; padding:12px}
   .search-chip-more{color:var(--navy); border-style:dashed; font-weight:700}
   .home-hello{margin:0 2px; font-family:inherit; font-size:24px; font-weight:750; line-height:1.25; color:var(--ink); overflow-wrap:anywhere}
   .home-date{margin:2px 2px 12px; font-size:14px; color:var(--muted)}
@@ -9750,6 +9759,91 @@ function renderAddList(state, focus){
   if (state.step === 2 && listDraft.found) renderListCheck();
   else renderListPaste(focus);
 }
+/* Pick a category by typing: part of its name, or the letters in front
+   of its unit numbers (RH). */
+function boxPicker(start){
+  var chosen = start, at = -1, shown = [], letters = {};
+  allEntries.forEach(function(e){
+    if (!e.member || !isDepartment(e.cat)) return;
+    var m = (e.unit || "").match(/^([A-Za-z]{1,5})-?\d/);
+    var c = letters[e.cat] || (letters[e.cat] = {}), k = m ? m[1].toLowerCase() : "";
+    c[k] = (c[k] || 0) + 1;
+  });
+  function mainLetters(n){
+    /* only when most of the category goes by them */
+    var c = letters[n] || {}, all = 0;
+    Object.keys(c).forEach(function(k){ all += c[k]; });
+    return Object.keys(c).filter(function(k){ return k && c[k] > all / 2; })[0] || "";
+  }
+  var wrap = el("div", "form-field box-pick"), lab = el("label", null, "Category");
+  var input = el("input"), list = el("div", "box-pick-list hidden");
+  lab.htmlFor = input.id = "list-cat"; list.id = "list-cat-options";
+  input.type = "text"; input.autocomplete = "off"; input.spellcheck = false; input.value = start || "";
+  input.placeholder = "Type to search";
+  input.setAttribute("role", "combobox"); input.setAttribute("aria-autocomplete", "list");
+  input.setAttribute("aria-controls", list.id); input.setAttribute("aria-expanded", "false");
+  list.setAttribute("role", "listbox"); list.setAttribute("aria-label", "Categories");
+  wrap.appendChild(lab); wrap.appendChild(input); wrap.appendChild(list);
+  function open(on){
+    list.classList.toggle("hidden", !on);
+    input.setAttribute("aria-expanded", on ? "true" : "false");
+    if (!on) input.removeAttribute("aria-activedescendant");
+  }
+  function pick(n){ chosen = n; input.value = n; open(false); }
+  function mark(i){
+    at = i;
+    [].forEach.call(list.querySelectorAll("button"), function(b, k){
+      b.classList.toggle("at", k === i);
+      if (k === i){ input.setAttribute("aria-activedescendant", b.id); b.scrollIntoView({block:"nearest"}); }
+    });
+  }
+  function draw(q){
+    var words = q.toLowerCase().split(/[^a-z0-9\u0590-\u05FF]+/).filter(Boolean), exact = [], rest = [];
+    departments.forEach(function(n){
+      var name = n.toLowerCase(), pre = mainLetters(n), byPre = false;
+      if (!words.every(function(w){
+        if (w === pre){ byPre = true; return true; }
+        /* he may spell it another way: Hatzoloh, Chaverim */
+        return name.indexOf(w) !== -1 || /^hat[sz]/.test(w) && /hatz/.test(name) || /^cha[vw]/.test(w) && /chav/.test(name);
+      })) return;
+      (byPre ? exact : rest).push(n);
+    });
+    shown = exact.concat(rest);
+    list.innerHTML = "";
+    shown.forEach(function(n, i){
+      var b = el("button", n === chosen ? "on" : "");
+      b.type = "button"; b.id = "list-cat-" + i; b.tabIndex = -1;
+      b.setAttribute("role", "option"); b.setAttribute("aria-selected", n === chosen ? "true" : "false");
+      b.appendChild(el("span", null, n));
+      if (mainLetters(n)) b.appendChild(el("small", null, mainLetters(n).toUpperCase()));
+      /* keep the field's focus, so the list is not gone before the tap */
+      b.addEventListener("mousedown", function(ev){ ev.preventDefault(); });
+      b.addEventListener("click", function(){ pick(n); input.blur(); });
+      list.appendChild(b);
+    });
+    if (!shown.length) list.appendChild(el("p", "list-help", "No category like that."));
+    at = -1; open(true);
+  }
+  input.addEventListener("focus", function(){ input.select(); draw(""); });
+  input.addEventListener("click", function(){ if (list.classList.contains("hidden")) draw(""); });
+  input.addEventListener("input", function(){ chosen = ""; draw(input.value); });
+  input.addEventListener("keydown", function(ev){
+    var isOpen = !list.classList.contains("hidden");
+    if (ev.key === "ArrowDown" || ev.key === "ArrowUp"){
+      ev.preventDefault();
+      if (!isOpen) draw(chosen ? "" : input.value);
+      if (shown.length) mark((at + (ev.key === "ArrowDown" ? 1 : at < 0 ? 0 : -1) + shown.length) % shown.length);
+    } else if (ev.key === "Enter" && isOpen){
+      ev.preventDefault();
+      if (shown[at] || !chosen && shown[0]) pick(shown[at] || shown[0]); else open(false);
+    } else if (ev.key === "Escape" && isOpen){ ev.stopPropagation(); open(false); }
+  });
+  input.addEventListener("blur", function(){
+    if (!chosen && shown.length === 1) pick(shown[0]);
+    open(false);
+  });
+  return {wrap:wrap, input:input, value:function(){ return chosen; }};
+}
 function renderListPaste(){
   var d = listDraft;
   viewEdit.appendChild(el("h2", "box-title", "Add a list"));
@@ -9764,14 +9858,8 @@ function renderListPaste(){
     fName = formField("Category name", d.name, {dirAuto:true, placeholder:"Rockland Chaverim", idPrefix:"list"});
     form.appendChild(fName.wrap);
   } else {
-    var w = el("div", "form-field"), lab = el("label", null, "Category");
-    lab.htmlFor = "list-cat";
-    sel = el("select", "list-select");
-    sel.id = "list-cat";
-    departments.forEach(function(n){
-      var o = el("option", null, n); o.value = n; o.selected = n === d.cat; sel.appendChild(o);
-    });
-    w.appendChild(lab); w.appendChild(sel); form.appendChild(w);
+    sel = boxPicker(d.cat);
+    form.appendChild(sel.wrap);
   }
   form.appendChild(el("p", "list-step", "2. Paste the list"));
   var fText = formField("The list", d.text, {textarea:true, dirAuto:true, idPrefix:"list",
@@ -9786,7 +9874,7 @@ function renderListPaste(){
   function keep(){
     d.text = fText.input.value;
     if (fName) d.name = fName.input.value.trim().replace(/\s+/g, " ");
-    if (sel) d.cat = sel.value;
+    if (sel && sel.value()) d.cat = sel.value();
   }
   form.addEventListener("input", keep);
   if (d.isNew){
@@ -9816,6 +9904,7 @@ function renderListPaste(){
     ev.preventDefault();
     keep();
     error.textContent = "";
+    if (sel && !sel.value()){ error.textContent = "Pick the category from the list."; sel.input.focus(); return; }
     if (!d.text.trim()){ error.textContent = "Paste the list first."; fText.input.focus(); return; }
     var found = readList(d.text);
     if (d.isNew && !d.name && found.title && !boxNameProblem(found.title)) d.name = found.title;
