@@ -399,7 +399,7 @@ window.addEventListener("load", function(){
   .org-panel .search-wrap{margin-top:10px}
   .org-panel .search-wrap input{min-height:40px; font-size:15px; border-radius:9px}
   /* Inside a box: the organization's real logo at the top, by its name. */
-  .box-head{display:flex; align-items:center; gap:10px; margin:0; flex-wrap:wrap}
+  .box-head{display:flex; align-items:center; gap:10px; margin:0}
   .box-head-logo{
     width:44px; height:44px; border-radius:10px; flex:none; overflow:hidden;
     border:1px solid var(--line-soft); background:var(--card);
@@ -411,7 +411,8 @@ window.addEventListener("load", function(){
     .box-head{gap:8px}
     .box-head-logo{width:46px; height:46px; border-radius:9px}
   }
-  .box-head .box-sub{margin:1px 0 0; font-size:12.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .box-head .box-sub{margin:1px 0 0; font-size:13px; line-height:1.35}
+  .box-phone{white-space:nowrap; font-variant-numeric:tabular-nums}
   .box-head .box-eyebrow{margin:0}
   /* Inside an opened box, Search and Add sit half-and-half in one
      small row instead of big bars stacked one under the other. */
@@ -425,45 +426,18 @@ window.addEventListener("load", function(){
   }
   .org-actions .search-btn svg{width:15px; height:15px}
   .org-actions .add-btn{font-weight:700}
-  /* Organization phone: no big box — just the small underlined
-     number on the right side of the header, with a small green
-     call button. The whole thing is one tap-to-call link. */
-  .org-phone{
-    display:flex; align-items:center; gap:6px; flex:none;
-    margin-left:auto; min-height:40px; padding:2px 0 2px 4px;
-    text-decoration:none;
-  }
-  .org-phone-number{
-    font-size:13px; font-weight:700; line-height:1.2; color:var(--navy);
-    text-decoration:underline; text-underline-offset:3px;
-    text-decoration-thickness:1px; text-decoration-color:var(--brass-bright);
-    font-variant-numeric:tabular-nums; white-space:nowrap;
-  }
-  .org-phone-btn{
-    width:30px; height:30px; border-radius:50%; flex:none;
-    display:grid; place-items:center;
-    background:#1f9d4d; color:#fff;
-    box-shadow:0 2px 6px rgba(31,157,77,.35);
-    transition:background .15s ease;
-  }
-  .org-phone-btn svg{width:14px; height:14px; display:block}
-  @media (hover:hover){.org-phone:hover .org-phone-btn{background:#1a8a42}}
+  /* The organization's number is under its name; the green button calls it. */
+  .org-phone{flex:none; display:grid; place-items:center; width:44px; height:44px; margin-right:-4px; border-radius:50%}
+  .org-phone-btn{width:36px; height:36px; border-radius:50%; display:grid; place-items:center; background:#1f9d4d; color:#fff}
+  .org-phone-btn svg{width:17px; height:17px; display:block}
   .org-phone:active .org-phone-btn{background:#157337}
-  .org-phone:focus-visible{outline:3px solid rgba(192,160,90,.65); outline-offset:2px; border-radius:8px}
-  /* A long organization name keeps its full name: the phone
-     drops to its own small row on the right instead of
-     cutting the name off. Short names stay on one line. */
-  @media (max-width:560px){
-    .box-head.phone-wrap .org-phone{
-      flex:1 1 100%; justify-content:flex-end; min-height:34px;
-    }
-  }
-  @media (max-width:374px){
-    .org-phone{gap:5px}
-    .org-phone-number{font-size:12.5px}
-    .org-phone-btn{width:29px; height:29px}
-    .org-phone-btn svg{width:13px; height:13px}
-  }
+  .org-phone:focus-visible{outline:3px solid rgba(192,160,90,.65); outline-offset:2px}
+  /* The tiny Yiddish / English switch at the end of the Back line */
+  .back-row{margin:0 0 6px}
+  .letters{display:inline-flex; flex:none; padding:2px; border-radius:14px; background:var(--card); box-shadow:0 1px 3px rgba(40,34,20,.09)}
+  .letters button{position:relative; display:grid; place-items:center; width:32px; min-width:0; height:24px; min-height:0; padding:0; border:0; border-radius:12px; background:none; color:var(--muted); font:inherit; font-size:13px; font-weight:750; line-height:1}
+  .letters button::after{content:""; position:absolute; inset:-11px -5px}
+  .letters button.on{background:var(--navy-fill); color:#fff}
   /* Town picker (Police / OC EMS / OC FD): small boxes, pick any number,
      then Search shows just those towns' entries. */
   .picker-help{color:var(--muted); font-size:13px; margin:0 2px 10px}
@@ -887,17 +861,6 @@ window.addEventListener("load", function(){
 
   /* Highlighted in his notes: shown as a highlight, not as words. */
   .fmt-highlight{background:var(--mark); border-radius:4px; padding:0 3px}
-  /* Former (crossed-out) units/names: hidden from list rows, shown
-     inside the profile circled as former. */
-  .former-row{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:4px 0 12px}
-  .former-label{font-size:13px; font-weight:700; color:var(--muted)}
-  .former-chip{
-    display:inline-flex; align-items:center; min-height:30px; padding:3px 14px;
-    border:1.5px solid var(--brass); border-radius:999px;
-    background:var(--brass-soft); color:var(--navy);
-    font-weight:700; font-size:14px; unicode-bidi:plaintext;
-  }
-  .former-chip.highlight-chip{background:var(--mark); border-color:transparent}
   /* Other unit in the profile: a tappable chip when that unit exists
      in another box, a plain label when it does not (yet). */
   
@@ -1045,7 +1008,7 @@ window.addEventListener("load", function(){
   .x-ask p{margin:0 0 9px; font-weight:700; font-size:15px}
   .x-opt{display:block; width:100%; min-height:46px; margin-top:7px; border:1px solid var(--line); border-radius:10px; background:var(--card); color:var(--ink); font:inherit; font-size:15px; font-weight:650}
   .x-opt.red{border-color:var(--err); color:var(--err)}
-  .num-pill{flex:none; max-width:46%; padding:4px 11px; border:1.5px solid var(--brass); border-radius:20px; color:var(--navy); font-size:14.5px; font-weight:750; line-height:1.35; text-align:center; font-variant-numeric:tabular-nums}
+  .num-pill{flex:none; max-width:46%; padding:4px 11px; border:1.5px solid var(--brass); border-radius:20px; color:var(--navy); font-size:14.5px; font-weight:750; line-height:1.35; text-align:center; white-space:nowrap; font-variant-numeric:tabular-nums}
   .num-line .num-pill{min-width:74px}
   .edit-top{display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 0 8px}
   .edit-top .back-btn{margin:0}
@@ -1399,6 +1362,15 @@ window.addEventListener("load", function(){
   .pair-btn svg{width:21px; height:21px}
   .pair-no{border:1px solid var(--line); background:var(--card); color:var(--muted)}
   .pair-yes{border:0; background:var(--navy-fill); color:#fff}
+  .ask-box{display:flex; align-items:center; gap:6px; margin:0 0 12px; padding:7px 8px 7px 14px; border-radius:14px; background:var(--brass-soft)}
+  .ask-box.thanks{justify-content:center; color:var(--navy); font-size:16px}
+  .ask-text{flex:1; min-width:0; display:flex; flex-direction:column; align-items:stretch; overflow-wrap:anywhere}
+  .ask-text>span{font-size:13px; line-height:1.3; color:var(--muted)}
+  .ask-text b{font-size:17px; line-height:1.3; text-align:left; unicode-bidi:plaintext}
+  .ask-text small{font-size:12.5px; line-height:1.3; color:var(--muted)}
+  .ask-text input{width:100%; min-height:44px; margin:5px 0 3px; padding:0 12px; border:1px solid var(--line); border-radius:11px; background:var(--card); color:var(--ink); font:inherit; font-size:17px}
+  .ask-form{flex:1; display:flex; align-items:flex-end; gap:8px; min-width:0}
+  .ask-form .pair-btn{margin-bottom:3px}
   .same-tabs{margin:10px 0 8px}
   .same-find{margin:0 0 12px}
   .same-orgs{margin:12px 0; border-color:transparent; box-shadow:0 1px 3px rgba(40,34,20,.07)}
@@ -2025,7 +1997,7 @@ window.addEventListener("load", function(){
   .person-page .step-menu,.person-page .same-box,.person-card{margin:0 0 12px; border:0; border-radius:12px; background:var(--card); box-shadow:0 1px 3px rgba(40,34,20,.07); overflow:hidden}
   .person-page .person-card section .step-menu{margin:0; border-radius:0; box-shadow:none}
   .person-card>section{margin:0}
-  .person-card:not(:has(.org-line,.info-line,.info-more,.former-row)){display:none}
+  .person-card:not(:has(.org-line,.info-line,.info-more)){display:none}
   /* every line has a line over it; the first one's is cut off */
   .person-card>:first-child,.person-card>.hidden + section,.person-page>.step-menu>:first-child,.person-page>section:not(.same-box) .step-menu>:first-child{margin-top:-1px}
   .person-page .org-line,.person-page .info-line,.person-page .info-more,.person-page .info-form,.person-page .info-chips,.person-page .x-ask{border:0; border-top:1px solid var(--line-soft); box-shadow:none}
@@ -2719,7 +2691,8 @@ function entryHay(e){
     ? otherChips(e).map(function(c){
         return otherAgencyLabel(c.text);
       }).join(" ") : "";
-  return [e.unit, e.name, e.nameYiddish || "", e.otherUnit, chips,
+  var over = e.member && otherName(e);
+  return [e.unit, e.name, e.nameYiddish || "", over ? over.text : "", e.otherUnit, chips,
     chipAgencies, e.ids, e.displayNote,
     e.plate ? "license plate " + e.plate : "",
     e.phoneHome || "", e.phoneCell || "", e.address || "",
@@ -3795,6 +3768,10 @@ function otherAgencyLabel(token){
   if (/^L-?\d/i.test(t)) return "Lakewood Hatzolah";
   if (/^Montreal(?:[\s-]*M)?-\d/i.test(t) || /^M-\d/.test(t))
     return "Montreal Hatzolah";
+  /* letters he told the name of */
+  var said = /^([A-Za-z]{2,5})-?\d/.exec(t);
+  said = said && overlay.edited["org:" + said[1].toLowerCase()];
+  if (said && said.name) return said.name;
   return "";
 }
 /* A Catskills place name written with the other unit is the
@@ -3834,7 +3811,7 @@ function stripAreaFromOther(otherUnit){
    only a member the user added himself can still show clean here.
    Tapping an other-unit chip instead jumps to that same member
    inside the other agency's list. */
-function entryRow(e, q){
+function entryRow(e, q, list){
   var fmt = e.fmt || parseNoteFmt(e.note);
   var roles = memberRoles(e);
   var catskills = e.cat === "Catskills Hatzalah" ||
@@ -3875,6 +3852,8 @@ function entryRow(e, q){
     listUnit = e.unit; listName = "";
     listOther = ""; listIds = e.ids;
   }
+  var said = nameShown(e, list);
+  if (listName ? said.turned : !e.vacant && listUnit) listName = said.big;
   /* KJ FD: the "FD" written after each unit in the notes is not
      shown (KJFD goes before the unit instead, below), and a
      right-side ID that only repeats the unit number is not
@@ -4039,9 +4018,9 @@ function entryRow(e, q){
   row.addEventListener("click", function(){ openEdit(e); });
   return row;
 }
-function rowsCard(entries, q){
+function rowsCard(entries, q, list){
   var rows = el("div", "rows");
-  entries.forEach(function(e){ rows.appendChild(entryRow(e, q)); });
+  entries.forEach(function(e){ rows.appendChild(entryRow(e, q, list)); });
   return rows;
 }
 /* Member list in list order, section headers as dividers between cards. */
@@ -4091,6 +4070,8 @@ function renderState(state, opts){
     var him = findEntry(state.personKey);
     state = him ? Object.assign(editState(him), {depth:state.depth}) : {view:"box", box:{kind:"names"}, depth:state.depth};
   }
+  if (state.view === "area" && isDepartment(state.cat))
+    state = {view:"box", box:{kind:"dept", name:state.cat}, depth:state.depth};
   document.documentElement.classList.toggle("viewonly", !canEdit());
   viewEdit.classList.remove("person-page");
   navState = state;
@@ -4282,6 +4263,13 @@ function backButton(label){
   b.addEventListener("click", goBack);
   return b;
 }
+/* Back, and what belongs at the end of its line */
+function backRow(right){
+  var top = el("div", "edit-top back-row");
+  top.appendChild(backButton("Back"));
+  if (right) top.appendChild(right);
+  return top;
+}
 function searchButton(label, scope, shortLabel){
   var b = el("button", "search-btn");
   b.type = "button";
@@ -4301,6 +4289,10 @@ function addButton(label, cat, group, member){
   });
   return b;
 }
+/* An organization opens its own page, a town its list */
+function openList(sec){
+  navigate(isDepartment(sec.cat) ? {view:"box", box:{kind:"dept", name:sec.cat}} : {view:"area", cat:sec.cat, group:sec.group});
+}
 function groupHead(sec, showCat){
   var head = el("button", "group-head");
   head.type = "button";
@@ -4314,9 +4306,7 @@ function groupHead(sec, showCat){
   var chev = el("span", "chev", "›");
   chev.setAttribute("aria-hidden", "true");
   head.appendChild(chev);
-  head.addEventListener("click", function(){
-    navigate({view:"area", cat:sec.cat, group:sec.group});
-  });
+  head.addEventListener("click", function(){ openList(sec); });
   return head;
 }
 
@@ -4521,15 +4511,15 @@ function boxHead(emblem, eyebrow, title, sub, phoneNumber, logoNode){
   var text = el("div", "box-head-text");
   if (eyebrow) text.appendChild(el("p", "box-eyebrow", eyebrow));
   text.appendChild(el("h2", "box-title", title));
-  if (sub) text.appendChild(el("p", "box-sub", sub));
-  head.appendChild(text);
-  /* Small underlined number + green call button on the right
-     side of the header; tapping either calls right away. */
+  var under = el("p", "box-sub", sub || "");
   if (phoneNumber){
-    head.classList.add("has-phone");
-    if (title.length > 14) head.classList.add("phone-wrap");
-    head.appendChild(orgPhoneLink(title, phoneNumber));
+    if (sub) under.appendChild(document.createTextNode(" \u00b7 "));
+    under.appendChild(el("span", "box-phone", phoneNumber));
   }
+  if (sub || phoneNumber) text.appendChild(under);
+  head.appendChild(text);
+  /* the green button calls it */
+  if (phoneNumber) head.appendChild(orgPhoneLink(title, phoneNumber));
   return head;
 }
 var EMBLEMS = {
@@ -4620,7 +4610,7 @@ function homeTop(){
 }
 /* Someone's picture, or his initials when there is none. */
 function faceOf(e){
-  var face = rowAvatar(e), words = cleanMemberName(e).replace(/[^A-Za-z\u05D0-\u05EA\s]/g, "").split(/\s+/).filter(Boolean);
+  var face = rowAvatar(e), words = nameShown(e, "-").big.replace(/[^A-Za-z\u05D0-\u05EA\s]/g, "").split(/\s+/).filter(Boolean);
   if (words.length){
     var none = face.firstChild;
     none.className = "face-initials"; none.setAttribute("dir", "auto");
@@ -4687,7 +4677,7 @@ function renderDeptGroup(name){
   var g = DEPT_GROUPS.filter(function(x){ return x.name === name; })[0];
   var list = g ? groupDepts(name) : [], total = 0;
   viewBox.innerHTML = "";
-  viewBox.appendChild(backButton("All boxes"));
+  viewBox.appendChild(backRow());
   if (!list.length){ viewBox.appendChild(el("div", "empty", "Nothing here yet.")); return; }
   list.forEach(function(d){ total += catCount(d); });
   var panel = el("div", "org-panel");
@@ -4760,7 +4750,7 @@ function renderHome(){
       who.appendChild(faceOf(e));
       var t = el("span", "fav-text");
       t.appendChild(el("b", null, personUnitLabel(e) || e.unit || ""));
-      var nm = el("span", null, cleanMemberName(e) || ""); nm.setAttribute("dir", "auto");
+      var nm = el("span", null, nameShown(e, "-").big); nm.setAttribute("dir", "auto");
       t.appendChild(nm);
       who.appendChild(t);
       who.addEventListener("click", function(){ openEdit(e); });
@@ -4996,12 +4986,53 @@ function orgPhoneLink(name, number){
   var link = el("a", "org-phone");
   link.href = "tel:+1" + number.replace(/\D/g, "");
   link.setAttribute("aria-label", "Call " + name + " at " + number);
-  link.appendChild(el("span", "org-phone-number", number));
   var btn = el("span", "org-phone-btn");
   btn.setAttribute("aria-hidden", "true");
   btn.innerHTML = PHONE_SVG;
   link.appendChild(btn);
   return link;
+}
+/* A tiny switch on top of a list of names: Yiddish or English. Lit is the
+   way they show now. No switch where there is nothing to turn. */
+function lettersSwitch(list, entries, turn){
+  var heb = 0, all = 0, can = readNameBook().any ? entries().filter(function(e){ return !!otherName(e); }).length : 0;
+  if (can < (isDepartment(list) ? 1 : 2)) return null;
+  entries().forEach(function(e){ var n = e.divider ? "" : hisName(e); if (n){ all++; if (HEB.test(n)) heb++; } });
+  var box = el("span", "letters"), now = lettersOf[list] || (heb > all * .9 ? "y" : heb < all * .1 ? "e" : "");
+  box.setAttribute("role", "group"); box.setAttribute("aria-label", "Names in");
+  [["y", "\u05D0", "Yiddish"], ["e", "A", "English"]].forEach(function(o){
+    var b = el("button"); b.type = "button"; b.setAttribute("aria-label", o[2]);
+    b.appendChild(el("span", null, o[1]));
+    b.addEventListener("click", function(){
+      if (lettersOf[list] === o[0]) return;
+      now = lettersOf[list] = o[0];
+      try { localStorage.setItem(LETTERS_KEY, JSON.stringify(lettersOf)); } catch (e) {}
+      paint(); turn();
+    });
+    b._is = o[0]; box.appendChild(b);
+  });
+  function paint(){
+    [].forEach.call(box.children, function(b){ b.classList.toggle("on", b._is === now); b.setAttribute("aria-pressed", b._is === now ? "true" : "false"); });
+  }
+  paint();
+  return box;
+}
+/* The names turn over, one after the other, like on a station board: the
+   ones on the screen are seen turning, the rest are just turned. */
+function noMotion(){ return !Element.prototype.animate || window.matchMedia("(prefers-reduced-motion: reduce)").matches; }
+var TURN_IN = [{transform:"rotateX(-90deg)"}, {transform:"rotateX(0)"}];
+function turnNames(view){
+  var still = noMotion(), n = 0;
+  [].slice.call(view.querySelectorAll(".row")).forEach(function(row){
+    var e = row._entry, name = row.querySelector(".row-name"), at = still || !name ? null : row.getBoundingClientRect();
+    if (!e) return;
+    function swap(){ var next = entryRow(e, ""); if (row.parentNode) row.replaceWith(next); return next; }
+    if (!at || at.top > window.innerHeight || at.bottom < 0){ swap(); return; }
+    name.animate([{transform:"rotateX(0)"}, {transform:"rotateX(90deg)"}], {duration:110, delay:n++ * 26, easing:"ease-in", fill:"forwards"}).onfinish = function(){
+      var now = swap().querySelector(".row-name");
+      if (now) now.animate(TURN_IN, {duration:190, easing:"ease-out"});
+    };
+  });
 }
 /* Role filter per department, kept while the box is open. */
 var deptRoleFilter = {};
@@ -5011,7 +5042,9 @@ function renderBox(box){
   if (box.kind === "roles" && canEdit() && isDepartment(box.name)){ renderRolePick(box); return; }
   if (box.kind === "roles") box = {kind:"dept", name:box.name};
   viewBox.innerHTML = "";
-  viewBox.appendChild(backButton(deptGroup(box.name || "") ? "Back" : "All boxes"));
+  viewBox.appendChild(backRow(box.kind === "dept" && lettersSwitch(box.name, function(){
+    return (findSection(box.name, box.name) || {entries:[]}).entries;
+  }, function(){ turnNames(viewBox); })));
   if (box.kind === "dept" && !isDepartment(box.name)){
     viewBox.appendChild(el("div", "empty", "This category is gone."));
     return;
@@ -5118,8 +5151,8 @@ function renderRolePick(box){
   var sec = findSection(box.name, box.name);
   (sec ? sec.entries : []).forEach(function(e){
     if (e.divider || e.fmt.crossAll || !(roleToggleKeysFor(e.cat, e) || []).length || isApparatusEntry(e)) return;
-    var b = el("button", "row pick-row"), tick = el("span", "pick-tick"), name = el("span", "row-name", cleanMemberName(e));
-    b.type = "button"; b._hay = [personUnitLabel(e), e.unit, e.name, e.nameYiddish]; tick.innerHTML = CHECK_SVG; name.setAttribute("dir", "auto");
+    var b = el("button", "row pick-row"), tick = el("span", "pick-tick"), name = el("span", "row-name", nameShown(e).big);
+    b.type = "button"; b._hay = [personUnitLabel(e), e.unit, e.name, e.nameYiddish, (otherName(e) || {}).text]; tick.innerHTML = CHECK_SVG; name.setAttribute("dir", "auto");
     var main = el("span", "row-main"); main.appendChild(el("span", "row-unit", personUnitLabel(e) || e.unit)); main.appendChild(name);
     b.appendChild(rowAvatar(e)); b.appendChild(main); b.appendChild(tick);
     function paint(){ b.setAttribute("aria-pressed", hasRole(findEntry(e.key) || e, box.role) ? "true" : "false"); }
@@ -5165,7 +5198,7 @@ function renderTownPicker(cat){
   var noun = cat === "FD" ? "department" : "town";
   var nouns = noun + "s";
   viewBox.innerHTML = "";
-  viewBox.appendChild(backButton("All boxes"));
+  viewBox.appendChild(backRow());
   var panel = el("div", "org-panel");
   viewBox.appendChild(panel);
   panel.appendChild(boxHead(catEmblem(cat), null, catDisplay(cat),
@@ -5235,7 +5268,9 @@ function renderTownPicker(cat){
 /* ----- one area (or a member box opened as an area) ----- */
 function renderArea(cat, group){
   viewArea.innerHTML = "";
-  viewArea.appendChild(backButton("Back"));
+  viewArea.appendChild(backRow(lettersSwitch(listKey(cat, group), function(){
+    return (findSection(cat, group) || {entries:[]}).entries;
+  }, function(){ turnNames(viewArea); })));
   var member = isDepartment(cat);
   var sec = findSection(cat, group);
   var entries = sec ? sec.entries : [];
@@ -5295,9 +5330,7 @@ function areaRow(sec, showCat){
   var chev = el("span", "area-chev", "›");
   chev.setAttribute("aria-hidden", "true");
   b.appendChild(chev);
-  b.addEventListener("click", function(){
-    navigate({view:"area", cat:sec.cat, group:sec.group});
-  });
+  b.addEventListener("click", function(){ openList(sec); });
   return b;
 }
 /* Main search can find the boxes themselves by name, loosely:
@@ -5772,7 +5805,7 @@ function renderSearch(state, focus){
     }
     groups.forEach(function(g){
       if (scope.kind !== "area") host.appendChild(groupHead(g.sec, scope.kind === "all"));
-      host.appendChild(rowsCard(g.hits, q));
+      host.appendChild(rowsCard(g.hits, q, scope.kind === "all" || scope.kind === "box" && scope.box.kind === "group" ? "-" : ""));
     });
   }
   input.addEventListener("input", update);
@@ -5788,32 +5821,15 @@ function renderSearch(state, focus){
 }
 
 /* ----- profile: former units, other-unit links, photos ----- */
-function buildFormerRow(entry){
+/* The numbers of his that are crossed out on the list, without the ones that
+   already have a line of their own. */
+function formerNumbers(entry){
   var shown = {};
-  [entry.prevUnit, entry.prevHeldBy,
-   entry.prevUnitLocal, entry.prevHeldLocal].forEach(function(v){
-    (v || "").split(/,\s*/).forEach(function(part){
-      var norm = alnum(part);
-      if (norm) shown[norm] = true;
-    });
+  shown[alnum(entry.unit)] = true;
+  [entry.prevUnit, entry.prevUnitLocal].forEach(function(v){
+    (v || "").split(/,\s*/).forEach(function(part){ shown[alnum(part)] = true; });
   });
-  if (entry.vacant) shown[alnum(entry.unit)] = true;
-  var former = entry.former.filter(function(v){
-    return !shown[alnum(v)];
-  });
-  if (!former.length && !entry.fmt.highlighted) return null;
-  var row = el("div", "former-row");
-  if (former.length){
-    row.appendChild(el("span", "former-label", "Former"));
-    former.forEach(function(v){
-      var chip = el("span", "former-chip", v);
-      chip.setAttribute("dir", "auto");
-      row.appendChild(chip);
-    });
-  }
-  if (entry.fmt.highlighted)
-    row.appendChild(el("span", "former-chip highlight-chip", "Highlighted"));
-  return row;
+  return entry.former.filter(function(v){ return /\d/.test(v) && !shown[alnum(v)]; });
 }
 
 /* Other unit, split into its parts: "(KY-60) (C-183)" is two,
@@ -5926,6 +5942,125 @@ function isSelfToken(token, entry){
 function cleanMemberName(e){
   var name = stripCrossedText(e.name || "", e.fmt || parseNoteFmt(e.note));
   return name.replace(/[?*\/]+/g, " ").replace(/\s+/g, " ").trim();
+}
+/* ----- his name in the other letters -----
+   Some lists are written in Yiddish and some in English. What each word is
+   in the other letters comes with the lists from the server, private like
+   them (e|yid): y and e are lines of word=word, the most used first, with a
+   "?" at the end when it is only a guess; by has the letters, for a word
+   that is not there yet. A word with "$" is how it is written as a last
+   name; nothing after the "=" is a name nobody writes in the other letters;
+   s has the words on his own lists that look like a slip, and how they are
+   written elsewhere. What he answers about one word is kept beside it, as
+   e|yid:<word> ("-" is only as it is written) and e|ok:<word>. */
+var HEB = /[\u05D0-\u05EA]/;
+var nameBook = null, nameBookFor = null;
+function readNameBook(){
+  if (nameBookFor === allEntries) return nameBook;
+  nameBookFor = allEntries;
+  var src = overlay.edited.yid || {}, b = nameBook = {y:Object.create(null), e:Object.create(null), by:[], odd:Object.create(null), any:!!src.y};
+  function lines(text, each){
+    String(text || "").split("\n").forEach(function(l){
+      var i = l.indexOf("="), sure = l.slice(-1) !== "?";
+      if (i > 0) each(l.slice(0, i), sure ? l.slice(i + 1) : l.slice(i + 1, -1), sure);
+    });
+  }
+  lines(src.y, function(w, h, sure){ b.y[w] = [h, sure]; });
+  lines(src.e, function(h, w, sure){ b.e[h] = [w, sure]; });
+  lines(src.by, function(a, h){ b.by.push([a, h]); });
+  lines(src.s, function(w, h){ if (!overlay.edited["ok:" + w]) b.odd[w] = h; });
+  Object.keys(overlay.edited).forEach(function(k){
+    var v = overlay.edited[k], w = k.slice(4);
+    if (k.slice(0, 4) === "yid:" && v && v.to) (HEB.test(w) ? b.e : b.y)[w] = [v.to, true];
+  });
+  /* back to English: the spelling used most */
+  Object.keys(b.y).forEach(function(w){
+    var h = b.y[w][0];
+    if (h && !b.e[h]) b.e[h] = [w.replace("$", "").replace(/(^|[^a-z'\u2019])([a-z])/g, function(m, x, c){ return x + c.toUpperCase(); }), b.y[w][1]];
+  });
+  return b;
+}
+/* A word that is not in the book: letter by letter, always a guess. */
+function byLetters(w){
+  var out = "", i = 0, by = readNameBook().by;
+  while (i < w.length){
+    var hit = by.filter(function(r){ return w.indexOf(r[0], i) === i; })[0];
+    if (hit){
+      if (!i && /^[aeiou]/.test(hit[0]) && /^(?:\u05D9|\u05D5(?!\u05D5))/.test(hit[1])) out = "\u05D0";
+      out += hit[1];
+    }
+    i += hit ? hit[0].length : 1;
+  }
+  return out.replace(/[\u05DA\u05DD\u05DF\u05E3\u05E5](?=[\u05D0-\u05EA])/g, function(c){ return String.fromCharCode(c.charCodeAt(0) + 1); })
+    .replace(/[\u05DB\u05DE\u05E0\u05E4\u05E6]$/, function(c){ return String.fromCharCode(c.charCodeAt(0) - 1); });
+}
+function nameWords(name){
+  return String(name || "").replace(/[()\[\].,;?*]/g, " ").split(/[\s\/]+/).filter(Boolean);
+}
+/* One word in the other letters, {key, to, sure}, or null when there is
+   nothing. key is the line of the book it came from. */
+function wordOver(w, last){
+  var b = readNameBook(), k = w.toLowerCase(), g = null, h;
+  if (HEB.test(w)){ k = w; g = b.e[w]; }
+  else {
+    if (last && b.y[k + "$"]) k += "$";
+    g = b.y[k];
+    if (!g && b.by.length && /^[a-z][a-z'\u2019-]*$/.test(k) && (h = byLetters(k.replace(/['\u2019]/g, "")))) g = k.length === 1 ? [h + "'", true] : [h, false];
+  }
+  return g && g[0] ? {key:k, to:g[0], sure:g[1]} : null;
+}
+/* His whole name, {text, sure, parts}, one part for each word */
+function nameOver(name){
+  var words = nameWords(name), parts = words.map(function(w, i){ return wordOver(w, i && i === words.length - 1); });
+  if (!words.length || /\d/.test(name) || parts.some(function(g){ return !g || g.to === "-"; })) return null;
+  return {text:parts.map(function(g){ return g.to; }).join(" "), sure:parts.every(function(g){ return g.sure; }), parts:parts};
+}
+/* The words of a name there is nothing for */
+function noWord(name){
+  return !readNameBook().any || /\d/.test(name) ? [] : nameWords(name).filter(function(w){ return !wordOver(w); });
+}
+/* How a name on a Yiddish list would be spelled without its slip: {text,
+   words, fix(text)}, or null */
+function oddName(name){
+  var odd = readNameBook().odd, hit = [];
+  function fix(text){
+    if (odd[text]){ hit.push(text); return odd[text]; }
+    return String(text || "").split(/(\s+)/).map(function(w){ if (!odd[w]) return w; hit.push(w); return odd[w]; }).join("");
+  }
+  var now = fix(name);
+  return hit.length ? {text:now, words:hit, fix:fix} : null;
+}
+/* {text, sure}: as it is written for him, or on another line of his, or
+   word by word (parts). Null when there is nothing to say. */
+function otherName(e){
+  if (e.over !== undefined) return e.over;
+  e.over = null;
+  if (e.divider || e.vacant || isApparatusEntry(e)) return null;
+  var name = hisName(e), heb = HEB.test(name), got = null;
+  if (!name) return null;
+  if (e.nameYiddish && HEB.test(e.nameYiddish) !== heb) return e.over = {text:e.nameYiddish, sure:true, saved:true};
+  /* of what his other lines say, the one closest to this name */
+  var mine = sameNames({name:name, fmt:e.fmt, nameYiddish:""}), best = 0;
+  (personOf(e.key) || {entries:[]}).entries.forEach(function(x){
+    [cleanMemberName(x), x.nameYiddish].forEach(function(n){
+      var s = !n || HEB.test(n) === heb || x.key === e.key ? 0 : sameScore(mine, sameNames({name:n, fmt:x.fmt, nameYiddish:""}));
+      if (s > best){ best = s; got = {text:n, sure:true, saved:true}; }
+    });
+  });
+  return e.over = got || nameOver(name);
+}
+/* Which letters the names of a list show in, as pressed on top of it. Only
+   to look at, on this phone: the list itself is never changed. */
+var LETTERS_KEY = "responding-letters-v1", lettersOf = {};
+try { lettersOf = JSON.parse(localStorage.getItem(LETTERS_KEY) || "{}") || {}; } catch (e) {}
+function listKey(cat, group){ return isDepartment(cat) ? cat : cat + "|" + group; }
+/* His name now, {big, small}: big in the letters of his list ("-" is as it
+   is written). Small only when it is sure: what is a guess is asked on his
+   page, and has a "?" where he turned the names over. */
+function nameShown(e, list){
+  var own = hisName(e), o = otherName(e), want = lettersOf[list || listKey(e.cat, e.group)];
+  if (own && o && want && HEB.test(own) !== (want === "y")) return {big:o.text + (o.sure ? "" : "?"), small:own, turned:true};
+  return {big:own, small:o && o.sure ? o.text : ""};
 }
 /* Entries by unit (and its aliases), and entries by the unit
    their other-unit field points at, rebuilt whenever the data
@@ -6167,6 +6302,17 @@ function buildChipsCache(){
   if (chipsCache && chipsCacheFor === allEntries) return chipsCache;
   chipsCache = {};
   chipsCacheFor = allEntries;
+  /* A number of his that someone else has now, on a line that says he had
+     it before: a number from before, not another organization of his. */
+  allEntries.forEach(function(e){
+    if (e.divider || e.vacant || !e.otherUnit || !cleanMemberName(e)) return;
+    currentOtherTokens(e).forEach(function(token){
+      var t = findOtherTarget(token, e);
+      if (t && t.prevHeldBy && twoPeople(e, t) && heldNames(t.prevHeldBy).some(function(n){
+        return sameScore(sameNames(e), sameNames({name:n, note:"", nameYiddish:""})) > 0;
+      })) e.former.push(token);
+    });
+  });
   allEntries.forEach(function(e){
     var chips = [];
     if (!e.fmt.crossAll){
@@ -6217,7 +6363,7 @@ function buildChipsCache(){
   }
   function addDerived(e, source){
     if (!source || source.key === e.key) return;
-    if (e.fmt.crossAll || source.fmt.crossAll) return;
+    if (e.fmt.crossAll || source.fmt.crossAll || twoPeople(e, source)) return;
     if (hasChipTo(e, source)) return;
     var text = (source.unit || "").replace(/\*+$/, "").trim();
     if (!text || hasChipText(e, text)) return;
@@ -6435,6 +6581,37 @@ function sameId(a, b){
 function sameRecords(){
   return overlay.added.filter(function(a){ return a && Array.isArray(a.same) && a.same.length === 2; });
 }
+/* What someone answered about two lines: true, false, or undefined */
+var saidCache = null, saidFor = null;
+function saidSame(a, b){
+  if (saidFor !== allEntries){
+    saidFor = allEntries; saidCache = Object.create(null);
+    sameRecords().forEach(function(r){ saidCache[r.id] = !!r.yes; });
+  }
+  return saidCache[sameId(a.key, b.key)];
+}
+/* one sound apart, or an initial that says little */
+function nearSound(a, b){
+  if (a === b || a.charAt(0) === "." || b.charAt(0) === ".") return true;
+  if (/^#/.test(a) || /^#/.test(b)) return false;
+  var s = a.length < b.length ? a : b, l = s === a ? b : a;
+  if (s.length < 2 || l.length - s.length > 1) return false;
+  for (var i = 0; i < l.length; i++){
+    var rest = l.slice(0, i) + l.slice(i + 1);
+    if (rest === (s.length === l.length ? s.slice(0, i) + s.slice(i + 1) : s)) return true;
+  }
+  return false;
+}
+/* Two lines with nothing alike in their names are two people, whatever
+   number is written at them, unless someone said it is one man. */
+function twoPeople(a, b){
+  var said = saidSame(a, b);
+  if (said !== undefined) return !said;
+  var x = sameNames(a), y = sameNames(b);
+  return x.length > 0 && y.length > 0 && !x.some(function(p){ return y.some(function(q){
+    return nearSound(p.last, q.last) || p.given.some(function(g){ return q.given.some(function(h){ return nearSound(g, h); }); });
+  }); });
+}
 /* Pairs already confirmed to be two different people. */
 var SAME_NOT = {"KY122 W131":1, "KY332 C110":1, "B214 C103":1, "KY39 C194":1, "KY71 KY72":1, "C152 C407":1, "KYSVC WSV9":1};
 var sameCache = null, sameCacheFor = null, samePhones = {};
@@ -6573,6 +6750,7 @@ function archiveSame(a, b, on){
 }
 var CHECK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 var CROSS_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>';
+var PEN_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19l1-4L16.2 4.8a1.6 1.6 0 0 1 2.3 0l.7.7a1.6 1.6 0 0 1 0 2.3L9 18z"/></svg>';
 /* Dragging grip sideways moves front with it; far enough and it is gone. */
 function slideAway(grip, front, wrap, go){
   /* the slide: sideways only, so scrolling up and down stays as it is */
@@ -7194,7 +7372,7 @@ function buildPersons(){
           c.target.key !== e.key &&
           unitNorm(c.target.unit) !== unitNorm(e.unit);
       });
-      if (identifiesOther) return;
+      if (identifiesOther || !chip.linked && twoPeople(e, chip.target)) return;
       var a = find(e.key), b = find(chip.target.key);
       if (a !== b) parent[b] = a;
     });
@@ -7306,6 +7484,8 @@ function personHay(p){
       return otherAgencyLabel(text);
     }));
   p.entries.forEach(function(e){
+    var over = otherName(e);
+    if (over) hay.push(over.text);
     hay.push(personUnitLabel(e), orgLabel(e), e.unit,
       e.plate ? "license plate " + e.plate : "",
       e.phoneHome || "", e.phoneCell || "", e.address || "");
@@ -7313,16 +7493,20 @@ function personHay(p){
   return hay;
 }
 var namesQuery = "";
+/* his name in the letters chosen on top of Names */
+function personSaid(p){
+  return nameShown(p.entries.filter(function(e){ return e.key === p.id; })[0] || p.entries[0], "Names").big || p.name;
+}
 function personRow(p, q){
-  var row = el("button", "row person-row");
+  var row = el("button", "row person-row"), said = personSaid(p);
   row.type = "button";
-  row.setAttribute("aria-label", p.name + ", " +
+  row.setAttribute("aria-label", said + ", " +
     countText(p.orgCount, "organization", "organizations") +
     ": " + personUnitsLine(p));
   var main = el("span", "person-main");
   var name = el("span", "person-name");
   name.setAttribute("dir", "auto");
-  appendHighlighted(name, p.name, q);
+  appendHighlighted(name, said, q);
   main.appendChild(name);
   var units = el("span", "person-units");
   units.setAttribute("dir", "auto");
@@ -7343,8 +7527,16 @@ function personRow(p, q){
 }
 function renderNames(){
   viewBox.innerHTML = "";
-  viewBox.appendChild(backButton("All boxes"));
+  viewBox.appendChild(backRow(lettersSwitch("Names", function(){ return allEntries; }, function(){
+    sort(); update();
+    if (!noMotion()) [].slice.call(host.querySelectorAll(".person-name"), 0, 14).forEach(function(n, i){ n.animate(TURN_IN, {duration:190, delay:i * 26, easing:"ease-out", fill:"backwards"}); });
+  })));
   var persons = buildPersons();
+  function sort(){
+    persons = buildPersons().map(function(p){ return Object.assign({}, p, {said:personSaid(p)}); });
+    if (lettersOf.Names) persons.sort(function(a, b){ return a.said.localeCompare(b.said, ["he", "en"]); });
+  }
+  sort();
   var panel = el("div", "org-panel");
   viewBox.appendChild(panel);
   panel.appendChild(boxHead("names", null, "Names",
@@ -7394,7 +7586,7 @@ function renderNames(){
     }
     var letter = null, rows = null;
     hits.forEach(function(p){
-      var first = p.name.charAt(0).toUpperCase();
+      var first = p.said.charAt(0).toUpperCase();
       if (first !== letter){
         letter = first;
         var head = el("h3", "list-head", letter);
@@ -8581,14 +8773,15 @@ function callButtons(entry){
 function buildProfileHeader(entry, agencyLabel){
   var head = el("div", "profile-head");
   var main = el("div", "profile-main");
-  var name = hisName(entry);
+  var said = nameShown(entry), name = said.big;
   var unit = personUnitLabel(entry) || (entry.unit || "").trim();
-  var title = el("h2", "profile-name", name || unit || "Member");
+  var title = el("h2", "profile-name");
+  title.appendChild(el("span", entry.fmt.highlighted ? "fmt-highlight" : null, name || unit || "Member"));
   title.setAttribute("dir", "auto");
   main.appendChild(title);
   /* the same name in the other letters, smaller, right under it */
-  if (entry.nameYiddish && name && entry.nameYiddish !== name){
-    var second = el("p", "profile-name-2", entry.nameYiddish); second.setAttribute("dir", "auto");
+  if (said.small && said.small !== name){
+    var second = el("p", "profile-name-2", said.small); second.setAttribute("dir", "auto");
     main.appendChild(second);
   }
   var where = el("p", "profile-where");
@@ -8756,13 +8949,13 @@ function openDetailsPopup(entry){
   var box = el("div", "details-pop");
   box.setAttribute("role", "dialog");
   box.setAttribute("aria-modal", "true");
-  var name = hisName(entry);
+  var said = nameShown(entry), name = said.big;
   var unit = personUnitLabel(entry) || (entry.unit || "").trim();
   var title = el("h3", "details-pop-name", name || unit || "Details");
   title.setAttribute("dir", "auto");
   box.appendChild(title);
-  if (entry.nameYiddish && name && entry.nameYiddish !== name){
-    var y = el("p", "details-pop-yiddish", entry.nameYiddish);
+  if (said.small && said.small !== name){
+    var y = el("p", "details-pop-yiddish", said.small);
     y.setAttribute("dir", "auto");
     box.appendChild(y);
   }
@@ -8880,7 +9073,8 @@ function saveVCard(entry, agency){
   if (ph.cell) lines.push("TEL;TYPE=CELL:" + ph.cell);
   if (ph.home && ph.home !== ph.cell) lines.push("TEL;TYPE=HOME:" + ph.home);
   if (entry.address) lines.push("ADR;TYPE=HOME:;;" + esc(entry.address) + ";;;;");
-  if (entry.nameYiddish) lines.push("NICKNAME:" + esc(entry.nameYiddish));
+  var over = otherName(entry);
+  if (over && over.sure) lines.push("NICKNAME:" + esc(over.text));
   lines.push("END:VCARD");
   var text = lines.filter(Boolean).join("\r\n") + "\r\n";
   var fname = (unit || name || "contact").replace(/[^\w\- ]+/g, "").trim() + ".vcf";
@@ -8927,11 +9121,25 @@ function buildNameField(cat, name, nameYiddish, opts){
   opts = opts || {};
   var one = formField("Name", name, {idPrefix:opts.idPrefix, dirAuto:true, ariaLabel:opts.ariaLabel || "Name"});
   var two = formField("Name in Yiddish", nameYiddish, {idPrefix:opts.idPrefix, dirAuto:true}), wrap = el("div");
-  /* Yiddish in the first one: then the second is the English */
-  function say(){ two.wrap.querySelector("label").textContent = /[\u0590-\u05FF]/.test(one.input.value) ? "Name in English" : "Name in Yiddish"; }
-  one.input.addEventListener("input", say); say();
   wrap.appendChild(one.wrap); wrap.appendChild(two.wrap);
-  return {wrap:wrap, input:one.input, yiddishInput:two.input};
+  return {wrap:wrap, input:one.input, other:fillsItself(one, two, opts.said)};
+}
+/* The second name writes itself while the first is typed, until he writes in
+   it himself. Yiddish in the first one: then the second is the English.
+   Gives back what to save: nothing when it wrote itself, so a better
+   spelling later reaches him too. */
+function fillsItself(one, two, said){
+  var auto = !two.input.value, start = one.input.value;
+  function say(){
+    two.wrap.querySelector("label").textContent = HEB.test(one.input.value) ? "Name in English" : "Name in Yiddish";
+    if (!auto) return;
+    var o = said && one.input.value === start ? said : nameOver(one.input.value);
+    two.input.value = o ? o.text : "";
+  }
+  one.input.addEventListener("input", say);
+  two.input.addEventListener("input", function(){ auto = !two.input.value.trim(); });
+  say();
+  return function(){ return auto ? "" : two.input.value.trim(); };
 }
 /* The agencies a member can be added to: the member boxes,
    then Police Departments, Orange County EMS and FD. */
@@ -10124,8 +10332,7 @@ function renderAddPerson(state, focusFirst){
       });
     }));
   }
-  /* Yiddish typed in the name itself needs no second name */
-  function second(){ fOther.wrap.querySelector("label").textContent = /[\u0590-\u05FF]/.test(fName.input.value) ? "Name in English" : "Name in Yiddish"; }
+  var second = fillsItself(fName, fOther);
   /* He may be here already: then it is one more organization for him. */
   function lookFor(){
     known.innerHTML = "";
@@ -10154,14 +10361,14 @@ function renderAddPerson(state, focusFirst){
     known.appendChild(menu);
   }
   var wait = 0, taken = null;
-  fName.input.addEventListener("input", function(){ second(); clearTimeout(wait); wait = setTimeout(function(){ if (known.isConnected) lookFor(); }, 180); });
+  fName.input.addEventListener("input", function(){ clearTimeout(wait); wait = setTimeout(function(){ if (known.isConnected) lookFor(); }, 180); });
   form.addEventListener("input", function(){ taken = null; });
   form.addEventListener("submit", function(ev){ ev.preventDefault(); submit(); });
-  showOrg(); second();
+  showOrg();
   function submit(){
     if (form.closeTaken) form.closeTaken();
     error.textContent = "";
-    var name = fName.input.value.trim(), other = fOther.input.value.trim();
+    var name = fName.input.value.trim(), other = second();
     if (!name && other){ name = other; other = ""; }
     if (!agency){ error.textContent = "Choose the organization."; org.querySelector("button").focus(); return; }
     var unit = normalizeAgencyUnit(agency.cat, fUnit.input.value);
@@ -11476,7 +11683,7 @@ function numberLine(say, num, after, who, whoNum, go){
   if (num) t.appendChild(el("span", "num-pill", num));
   if (after) t.appendChild(document.createTextNode(" " + after));
   row.appendChild(t);
-  var w = el("span", "num-who"), b = el(who ? "b" : "span", null, who || "nobody now"); b.setAttribute("dir", "auto"); w.appendChild(b);
+  var w = el("span", "num-who"), b = el(who ? "b" : "span", null, who === null ? "" : who || "nobody now"); b.setAttribute("dir", "auto"); w.appendChild(b);
   if (whoNum){ w.appendChild(document.createTextNode(" ")); w.appendChild(el("span", "num-pill", whoNum)); }
   row.appendChild(w);
   if (go){
@@ -11499,17 +11706,28 @@ function buildHistoryCard(entry, lines){
         name ? "now " + name : "", "", now ? function(){ openEdit(now); } : null));
     });
   });
-  heldNames(entry.prevHeldBy).forEach(function(name){
-    var now = findPrevHolderCurrent(name, entry);
-    list.appendChild(numberLine(entry.vacant ? "Had it last" : "Before him", "", "", name, now ? personUnitLabel(now) || now.unit : "",
-      now ? function(){ openEdit(now); } : null));
+  var held = heldNames(entry.prevHeldBy), old = formerNumbers(entry), theirs = [];
+  /* numbers crossed out together with who had this number before him are that one's */
+  if (held.length === 1 && entry.prevHeldLocal || !hisName(entry)) theirs = old.splice(0);
+  held.forEach(function(name){
+    var now = findPrevHolderCurrent(name, entry), num = now ? personUnitLabel(now) || now.unit : theirs.length === 1 ? theirs[0] : "";
+    if (!now && num){
+      var there = numberJump(num, entry);
+      if (there && there.entry && sameScore(sameNames({name:name, note:"", nameYiddish:""}), sameNames(there.entry)) > 0) now = there.entry;
+    }
+    list.appendChild(numberLine(entry.vacant ? "Had it last" : "Before him", "", "", name, num, now ? function(){ openEdit(now); } : null));
   });
-  var former = buildFormerRow(entry);
-  if (!list.firstChild && !former) return null;
+  old.forEach(function(v){
+    if (/^(?:ID-?)?\d+$/i.test(v)){ list.appendChild(numberLine("Old ID", "", "", v, "", null)); return; }
+    var there = findOtherTarget(v, Object.assign({}, entry, {former:[]})), jump = there ? {cat:there.cat} : numberJump(v, entry);
+    if (!there && jump) there = jump.entry;
+    var who = there ? hisName(there) : "", where = there ? orgLabel(there) : jump ? jump.cat : otherAgencyLabel(v);
+    list.appendChild(numberLine("He was", v, where ? "in " + where : "", who ? "now " + who : null, "", who ? function(){ openEdit(there); } : null));
+  });
+  if (!list.firstChild) return null;
   var box = el("section", "history-card");
   box.setAttribute("aria-label", "Numbers from before");
-  if (list.firstChild) box.appendChild(list);
-  if (former) box.appendChild(former);
+  box.appendChild(list);
   return box;
 }
 
@@ -11762,13 +11980,13 @@ function buildOrgCard(entries, entry, editing){
   entries.forEach(function(e){
     otherChips(e).forEach(function(c){
       var norm = unitNorm(c.text);
-      if (c.target || !/\d/.test(c.text) || seen[norm]) return;
+      if (c.target && (!c.own || entries.some(function(x){ return x.key === c.target.key; })) || !/\d/.test(c.text) || seen[norm]) return;
       /* written at one of his lines, and he has a line there already */
       if (!editing && entries.some(function(x){ return unitNorm(personUnitLabel(x) || x.unit) === norm && (!c.jump || c.jump.cat === x.cat); })) return;
       seen[norm] = 1;
-      line(null, c.jump ? c.jump.cat : otherAgencyLabel(c.text) || "Other unit",
+      line(null, c.target ? orgLabel(c.target) : c.jump ? c.jump.cat : otherAgencyLabel(c.text) || "Other unit",
         otherUnitDisplay(c.text, null).replace(/^\(|\)$/g, ""),
-        c.jump ? function(){ openNumber(c.jump, c.text); } : null,
+        c.target ? function(){ openOtherList(c.target); } : c.jump ? function(){ openNumber(c.jump, c.text); } : null,
         !editing ? null : function(){
           var was = entryOverlayFields(e), f = entryOverlayFields(e), left = otherTokens(e.otherUnit).filter(function(t){ return t !== c.text; });
           if (left.length === otherTokens(e.otherUnit).length) f.note = String(f.note || "").replace("(" + c.text + ")", "").trim();
@@ -11945,6 +12163,8 @@ function buildInfoCard(entry, lines, editing){
   ].filter(Boolean);
   function valueOf(e, f){
     var v = String((f.k === "note" ? e.displayNote : e[f.k]) || "").trim();
+    /* crossed out on the list: his old one, under the numbers from before */
+    if (f.k === "ids" && !editing) v = e.fmt.crossIds ? "" : stripCrossedText(v, e.fmt);
     /* "(KY-M7)" is already his line in that organization */
     if (f.k === "note" && !editing && !e.member) otherChips(e).forEach(function(c){
       if (c.target || lines.some(function(x){ return unitNorm(personUnitLabel(x) || x.unit) === unitNorm(c.text); })) v = v.replace("(" + c.text + ")", "").trim();
@@ -12157,7 +12377,7 @@ function hasOrgs(entry){
 /* His name, also on a line that has only a number (KJ 147M is KY Medic-7) */
 function hisName(entry){
   var name = cleanMemberName(entry);
-  if (name || entry.vacant || entry.member) return name;
+  if (name || entry.vacant || isApparatusEntry(entry)) return name;
   ((personOf(entry.key) || {entries:[]}).entries).some(function(e){ return name = cleanMemberName(e); });
   return name || "";
 }
@@ -12176,6 +12396,8 @@ function renderProfileHome(state, entry, agencyLabel){
   var calls = callButtons(entry);
   if (calls) viewEdit.appendChild(calls);
   var lines = entry.vacant ? [entry] : (personOf(entry.key) || {entries:[entry]}).entries;
+  var ask = buildAsk(entry, lines);
+  if (ask) viewEdit.appendChild(ask);
   /* everything about him on one card: gray says what it is, blue opens */
   var card = el("div", "person-card"), old = buildHistoryCard(entry, lines);
   if (hasOrgs(entry)) card.appendChild(profileOrgs(entry));
@@ -12193,11 +12415,201 @@ function renderProfileHome(state, entry, agencyLabel){
     viewEdit.appendChild(end);
   }
 }
+/* ----- what the app is not sure of -----
+   On his page it asks, one thing at a time, in one line: a guess at his
+   name in the other letters, a "?" from the lists, a number someone else is
+   on, what to check on a pasted list. A question: {ask, value, hint, yes,
+   no, fix}; yes, no and fix(text) write the answer. fix alone is something
+   to type, from what "start" says. An answer about a word of a name counts
+   for everyone. */
+function askWord(key, to){ overlay.edited["yid:" + (HEB.test(key) ? key : key.toLowerCase())] = {to:to}; }
+function setFields(e, change){
+  var f = entryOverlayFields(e); change(f); writeEntryOverlay(e, f);
+}
+/* one of his numbers off his line, or another in its place */
+function swapNumber(e, token, now){
+  setFields(e, function(f){
+    var all = otherTokens(e.otherUnit);
+    if (all.indexOf(token) === -1) f.note = String(f.note || "").replace("(" + token + ")", now ? "(" + now + ")" : "").trim();
+    else f.otherUnit = all.map(function(t){ return t === token ? now : t; }).filter(Boolean).join("; ");
+  });
+}
+var CHECK_RE = /\n?Please check:([^\n]*)/i;
+function questionsFor(entry, lines){
+  var out = [], raw = stripCrossedText(entry.name || "", entry.fmt), name = cleanMemberName(entry), unit = personUnitLabel(entry) || entry.unit;
+  if (entry.vacant || isApparatusEntry(entry)) return out;
+  function named(v){ setFields(entry, function(f){ f.name = v; }); }
+  if (entry.member && !hisName(entry)){
+    if (/\d/.test(unit)) out.push({ask:"Who has " + unit + "?", value:"", fix:function(v){ if (v) named(v); }});
+    return out;
+  }
+  /* crossed out on the list: his number, or a part of his name */
+  function clause(re){
+    return String(entry.note || "").split(";").filter(function(c){ return !re.test(c); }).join(";").trim();
+  }
+  if (entry.fmt.crossUnit && entry.unit) out.push({ask:"Is this still his number?", value:entry.unit,
+    no:function(){ setFields(entry, function(f){ f.note = clause(/unit number crossed/i); f.prevUnit = entry.unit; f.unit = ""; }); },
+    yes:function(){ setFields(entry, function(f){ f.note = clause(/unit number crossed/i); }); }});
+  if (name && !entry.prevHeldLocal && raw !== entry.name && !/\?/.test(raw)) out.push({ask:"Is this his whole name?", value:entry.name,
+    no:function(){ setFields(entry, function(f){ f.note = clause(/crossed/i); f.name = raw; }); },
+    yes:function(){ setFields(entry, function(f){ f.note = clause(/crossed/i); }); }});
+  if (name && /\?/.test(raw)) out.push({ask:"Is this his name?", value:name, yes:function(){ named(name); }, fix:function(v){ if (v) named(v); }});
+  /* his Yiddish name looks like a slip: only he says if it is */
+  var field = HEB.test(name) ? "name" : "nameYiddish", odd = !out.length && entry.member ? oddName(field === "name" ? name : entry.nameYiddish || "") : null;
+  if (odd) out.push({ask:"Should it be spelled this way?", value:odd.text,
+    no:function(){ odd.words.forEach(function(w){ overlay.edited["ok:" + w] = {ok:true}; }); },
+    yes:function(){ setFields(entry, function(f){ f[field] = odd.fix(f[field]); }); },
+    fix:function(v){ setFields(entry, function(f){ f[field] = v; }); }});
+  /* typed in the letters the name already has: turned over for him */
+  function turned(v){ var o = HEB.test(v) === HEB.test(name) && nameOver(v); return o ? o.text : v; }
+  var over = otherName(entry), tongue = HEB.test(name) ? "English" : "Yiddish", none = over || out.length || !entry.member ? [] : noWord(name);
+  if (name && none.length) out.push({ask:"What is his name in " + tongue + "?", value:"",
+    no:function(){ none.forEach(function(w){ askWord(w, "-"); }); },
+    fix:function(v){ setFields(entry, function(f){ f.nameYiddish = turned(v); }); }});
+  if (name && over && !over.sure && !out.length) out.push({ask:"Is this right in " + tongue + "?", value:over.text,
+    yes:function(){ over.parts.forEach(function(g){ if (!g.sure) askWord(g.key, g.to); }); },
+    fix:function(v){
+      /* the words that were a guess are right for everyone from now on; a
+         word that was known is his own way of writing it */
+      var typed = nameWords(v = turned(v)), own = typed.length !== over.parts.length;
+      if (!own) over.parts.forEach(function(g, i){
+        if (!g.sure) askWord(g.key, typed[i]); else if (typed[i] !== g.to) own = true;
+      });
+      if (own) setFields(entry, function(f){ f.nameYiddish = v; });
+    }});
+  lines.forEach(function(e){
+    var open = /\?\s*$/.test(stripCrossedText(e.otherUnit || "", e.fmt)), had = {};
+    otherChips(e).forEach(function(c){
+      var text = otherUnitDisplay(c.text, null).replace(/[()]/g, ""), there = c.target || c.jump && c.jump.entry;
+      if (!c.own || c.linked || had[c.text]) return;
+      had[c.text] = 1;
+      /* already his page, or answered before */
+      if (there && (saidSame(e, there) !== undefined || lines.some(function(x){ return x.key === there.key; }))) return;
+      var where = there ? orgLabel(there) : c.jump ? c.jump.cat : otherAgencyLabel(c.text), who = there ? hisName(there) : "";
+      function off(){ swapNumber(e, c.text, ""); if (there) setSame(e.key, there.key, false); }
+      function mine(now){ return function(){ swapNumber(e, c.text, now); }; }
+      if (/\?/.test(c.text)){
+        var clean = c.text.replace(/\?/g, "");
+        if (!/\d/.test(clean)) return;
+        /* the "?" is inside the number: only he knows the rest of it */
+        if (/\?./.test(c.text)) out.push({ask:"What is his number" + (where ? " in " + where : "") + "?", value:c.text, start:clean,
+          no:off, fix:function(v){ swapNumber(e, c.text, v); }});
+        else out.push({ask:"Is he also this?", value:clean, hint:where, no:off, yes:mine(clean)});
+        return;
+      }
+      if (there && who && twoPeople(e, there) || c.jump && there && who) out.push({ask:"Is this also him?", value:who, hint:text + " \u00b7 " + where, no:off,
+        yes:function(){ setSame(e.key, there.key, true); }});
+      else if (c.jump && !there) out.push({ask:"Is he on this list too?", value:text, hint:c.jump.cat, no:off, yes:function(){
+        var id = newAddedId();
+        overlay.added.push({id:id, cat:c.jump.cat, group:c.jump.cat, member:true, unit:normalizeAgencyUnit(c.jump.cat, c.text), name:hisName(e), nameYiddish:"",
+          otherUnit:"", plate:"", phoneHome:"", phoneCell:"", address:"", prevUnit:"", prevHeldBy:"", ids:"", area:null, roles:null, note:""});
+        setSame(e.key, "a|" + id, true);
+      }});
+      else if (!there && !c.jump && !where && /^[A-Za-z]{2,5}-?\d+$/.test(c.text)) out.push({ask:"Which organization is " + text + "?", value:"",
+        fix:function(v){ if (v) overlay.edited["org:" + c.text.match(/^[A-Za-z]+/)[0].toLowerCase()] = {name:v}; }});
+    });
+    if (open && !Object.keys(had).length && e.key === entry.key) out.push({ask:"Does he have a number somewhere else?", value:"",
+      no:function(){ setFields(e, function(f){ f.otherUnit = ""; }); }, fix:function(v){ setFields(e, function(f){ f.otherUnit = v; }); }});
+    if (/\?/.test(e.area || "")) out.push({ask:"Is this his area?", value:e.area.replace(/\s*\?/g, ""),
+      no:function(){ setFields(e, function(f){ f.area = ""; f.otherUnit = stripAreaFromOther(f.otherUnit); }); },
+      yes:function(){ setFields(e, function(f){ f.area = e.area.replace(/\s*\?/g, ""); f.otherUnit = stripAreaFromOther(f.otherUnit); }); }});
+    var check = CHECK_RE.exec(e.note || "");
+    if (check) (check[1].match(/(?:home phone|cellphone|email|address|plate)(?:\s*\((?:[^()]|\([^()]*\))*\))?/gi) || []).forEach(function(item, i, all){
+      var kind = item.match(/^[a-z ]*[a-z]/i)[0].toLowerCase(), said = (item.match(/\((?:looks like|not complete:)\s*(.*)\)$/i) || [])[1] || "", half = /not complete/i.test(item);
+      var key = {"home phone":"phoneHome", cellphone:"phoneCell", address:"address", plate:"plate"}[kind], mail = kind === "email" ? (e.note.match(MAIL_RE) || [""])[0] : "";
+      var now = said || (key ? e[key] : mail);
+      if (!now) return;
+      function done(v){
+        setFields(e, function(f){
+          var left = all.filter(function(x){ return x !== item; });
+          f.note = String(f.note || "").replace(CHECK_RE, left.length ? "\nPlease check: " + left.join(", ") : "");
+          if (mail) f.note = f.note.replace(mail, v);
+          else f[key] = key === "phoneHome" || key === "phoneCell" ? phoneDisplay(v) : v;
+          f.note = f.note.trim();
+        });
+      }
+      out.push({ask:half ? "What is his whole " + kind + "?" : "Is this his " + kind + "?", value:now, no:half ? function(){ done(""); } : null, yes:half ? null : function(){ done(now); }, fix:done, tel:/phone/.test(kind)});
+    });
+  });
+  return out;
+}
+/* Changes something and gives back how to undo just that, or null. */
+function changeBack(mutate){
+  var was = JSON.parse(JSON.stringify([overlay.edited, overlay.added])), back = [];
+  if (!commitOverlay(mutate)) return null;
+  Object.keys(Object.assign({}, was[0], overlay.edited)).forEach(function(k){
+    if (JSON.stringify(was[0][k]) !== JSON.stringify(overlay.edited[k])) back.push(function(){ if (was[0][k]) overlay.edited[k] = was[0][k]; else delete overlay.edited[k]; });
+  });
+  var before = {}, after = {};
+  was[1].forEach(function(r){ before[r.id] = r; }); overlay.added.forEach(function(r){ after[r.id] = r; });
+  Object.keys(Object.assign({}, before, after)).forEach(function(id){
+    if (JSON.stringify(before[id]) !== JSON.stringify(after[id])) back.push(function(){
+      var at = -1; overlay.added.forEach(function(r, i){ if (r.id === id) at = i; });
+      if (at === -1) overlay.added.push(before[id]); else if (before[id]) overlay.added[at] = before[id]; else overlay.added.splice(at, 1);
+    });
+  });
+  return function(){ return commitOverlay(function(){ back.forEach(function(f){ f(); }); }); };
+}
+var askThanks = null; /* {key, h} of the page he just answered on */
+function buildAsk(entry, lines){
+  if (!canEdit()) return null;
+  var box = el("section", "ask-box"), q = questionsFor(entry, lines)[0], thanks = askThanks && askThanks.key === entry.key ? askThanks : null;
+  askThanks = null;
+  if (!q && !thanks) return null;
+  /* as high as the one before it, so nothing on the page moves */
+  if (thanks) box.style.minHeight = thanks.h + "px";
+  box.setAttribute("aria-live", "polite");
+  if (!q){
+    /* the last one is answered: a word of thanks, and the line closes */
+    box.classList.add("thanks"); box.appendChild(el("b", null, "Yasher koach!"));
+    var whole = foldBox(box);
+    setTimeout(function(){ if (whole.isConnected) fold(whole, true); }, 1500);
+    return whole;
+  }
+  var text = el("span", "ask-text"), value = el("b", null, q.value);
+  value.setAttribute("dir", "auto");
+  text.appendChild(el("span", null, q.ask));
+  if (q.value) text.appendChild(value);
+  if (q.hint) text.appendChild(el("small", null, q.hint));
+  box.appendChild(text);
+  function answer(how){
+    var undo = changeBack(how);
+    if (!undo){ refreshMsg("Could not save on this device. Try again."); return; }
+    askThanks = {key:entry.key, h:box.offsetHeight};
+    redraw();
+    showUndoBar("Saved", function(){ undo(); redraw(); });
+  }
+  function round(cls, svg, label, go){
+    var b = el("button", "pair-btn " + cls); b.type = "button"; b.innerHTML = svg; b.setAttribute("aria-label", label); b.addEventListener("click", go);
+    box.appendChild(b);
+    return b;
+  }
+  function type(){
+    var form = el("form", "ask-form"), input = el("input"), go = el("button", "pair-btn pair-yes");
+    input.type = q.tel ? "tel" : "text"; input.value = q.start || q.value; input.setAttribute("aria-label", q.ask); input.setAttribute("dir", "auto");
+    input.autocomplete = "off"; input.spellcheck = false; input.setAttribute("enterkeyhint", "done");
+    go.type = "submit"; go.innerHTML = CHECK_SVG; go.setAttribute("aria-label", "Save");
+    text.innerHTML = ""; text.appendChild(el("span", null, q.ask)); text.appendChild(input);
+    [].slice.call(box.querySelectorAll(".pair-btn")).forEach(function(b){ b.remove(); });
+    form.appendChild(text); form.appendChild(go); box.appendChild(form);
+    form.addEventListener("submit", function(ev){
+      ev.preventDefault();
+      var v = input.value.replace(/\s+/g, " ").trim();
+      if (!v){ input.focus(); return; }
+      answer(function(){ q.fix(v); });
+    });
+    return input;
+  }
+  if (q.fix && !q.yes && !q.no){ type(); return foldBox(box); }
+  if (q.no) round("pair-no", CROSS_SVG, "No", function(){ answer(q.no); });
+  if (q.fix) round("pair-no", PEN_SVG, "Fix it", function(){ type().focus(); });
+  if (q.yes) round("pair-yes", CHECK_SVG, "Yes", function(){ answer(q.yes); });
+  return foldBox(box);
+}
 /* What is sent: his name, his numbers, his phones and address. Not his
    plate, ID, note or pictures. */
 function profileText(entry, lines){
-  var name = hisName(entry), out = [name], had = {};
-  if (entry.nameYiddish && entry.nameYiddish !== name) out.push(entry.nameYiddish);
+  var said = nameShown(entry), sure = (otherName(entry) || {}).sure, out = sure ? [said.big, said.small] : [hisName(entry)], had = {};
   [entry].concat(lines.filter(function(e){ return e.key !== entry.key; })).forEach(function(e){
     out.push(joinShort([personUnitLabel(e) || e.unit, orgLabel(e)], ""));
   });
@@ -12236,7 +12648,7 @@ function renderEditHome(state, entry){
     var face = row("Picture", "", function(){ openProfilePhotoSheet(entry, function(){ notifyPhotosChanged(); }); });
     face.querySelector("b").appendChild(rowAvatar(entry));
   }
-  row(entry.member ? "Name and unit" : "Unit", joinShort([unit, name, entry.nameYiddish !== name && entry.nameYiddish], "No name yet"), part("unit"));
+  row(entry.member ? "Name and unit" : "Unit", joinShort([unit, name, (otherName(entry) || {}).sure ? otherName(entry).text : ""], "No name yet"), part("unit"));
   if (rolesFor(entry)) row("Role", joinShort(memberRoles(entry).map(function(x){ return x.label; }), "None"), part("roles"));
   viewEdit.appendChild(who);
   viewEdit.appendChild(buildInfoCard(entry, lines, true));
@@ -12336,7 +12748,7 @@ function renderEdit(state, focusFirst){
        number's name is empty. */
     fName = buildNameField(state.cat, entry
       ? (entry.vacant ? "" : stripCrossedText(entry.name, entry.fmt))
-      : "", entry && !entry.vacant ? entry.nameYiddish : "");
+      : "", entry && !entry.vacant ? entry.nameYiddish : "", {said:entry && otherName(entry)});
     form.appendChild(fName.wrap);
     fOther = formField("Other unit",
       otherFieldValue(entry, catskillsMember));
@@ -12442,9 +12854,7 @@ function renderEdit(state, focusFirst){
         rawUnit === entry.unit
       ? rawUnit : normalizeAgencyUnit(state.cat, rawUnit);
     var name = fName ? fName.input.value.trim() : "";
-    var nameYiddish = fName && fName.yiddishInput
-      ? fName.yiddishInput.value.trim()
-      : (entry ? entry.nameYiddish || "" : "");
+    var nameYiddish = fName ? fName.other() : (entry ? entry.nameYiddish || "" : "");
     var otherUnit = fOther ? fOther.input.value.trim() : "";
     var rawPrevUnit = fPrevUnit ? fPrevUnit.input.value.trim() : "";
     var prevUnit = state.mode === "edit" && entry &&
