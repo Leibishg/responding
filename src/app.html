@@ -1318,6 +1318,8 @@ window.addEventListener("load", function(){
   .home-section{margin:0 0 14px}
   .home-section h3{margin:0 2px 7px; font-size:13px; font-weight:700; color:var(--muted)}
   .home-top{margin:4px 0 18px}
+  .search-chip .chip-x{margin-left:auto; padding-left:6px; font-size:16px; line-height:1}
+  .search-chip-more{color:var(--navy); border-style:dashed; font-weight:700}
   .home-hello{margin:0 2px; font-family:inherit; font-size:24px; font-weight:750; line-height:1.25; color:var(--ink); overflow-wrap:anywhere}
   .home-date{margin:2px 2px 12px; font-size:14px; color:var(--muted)}
   .home-top .search-btn{display:flex; align-items:center; justify-content:flex-start; gap:10px; width:100%; min-height:52px; margin:0; padding:0 16px;
@@ -5078,7 +5080,7 @@ function renderSearch(state, focus){
   viewSearch.appendChild(el("p", "box-sub", scopeTitle(scope)));
   /* The top header search is everything; a search opened from
      inside a box or area stays in that box or area only. */
-  viewSearch.appendChild(el("p", "search-help", scope.kind === "all"
+  var help = viewSearch.appendChild(el("p", "search-help", scope.kind === "all"
     ? "Everything — pick an area, or type an area, truck/unit number, item, name, or radio ID."
     : scopeTitle(scope) + " only — " + (scope.kind === "box" && scope.box.kind === "oc"
       ? "pick " + (scope.box.cat === "FD" ? "departments" : "towns") + ", then type."
@@ -5208,22 +5210,32 @@ function renderSearch(state, focus){
     pickHost = el("div", "search-picks");
     viewSearch.appendChild(pickHost);
   }
+  /* Once one is picked, or something is typed, the long list folds
+     away, so the results are right under the search field. */
+  var pickOpen = false;
   function drawPicks(){
     pickHost.innerHTML = "";
+    var one = tnoun.replace(/s$/, ""), typed = !!input.value.trim();
+    var folded = !pickOpen && (picks.length || typed);
+    help.classList.toggle("hidden", !!folded);
+    input.placeholder = picks.length === 1 ? "Search in " + groupDisplay(scope.box.cat, picks[0])
+      : picks.length ? "Search in " + picks.length + " " + tnoun : "";
     var head = el("div", "search-picks-head");
     head.appendChild(el("span", null, picks.length
-      ? "Searching in " + picks.length + " " + (picks.length === 1 ? tnoun.replace(/s$/, "") : tnoun)
+      ? "Searching in " + picks.length + " " + (picks.length === 1 ? one : tnoun)
+      : folded ? "Searching all " + tnoun
       : "Pick " + tnoun + " to search in (or none for all):"));
     if (picks.length){
       var none = el("button", "search-picks-clear", "Clear");
       none.type = "button";
-      none.addEventListener("click", function(){ picks.length = 0; drawPicks(); update(); });
+      none.addEventListener("click", function(){ picks.length = 0; pickOpen = false; drawPicks(); update(); });
       head.appendChild(none);
     }
     pickHost.appendChild(head);
     var chips = el("div", "search-chips");
     (sectionsByCat[scope.box.cat] || []).forEach(function(sec){
       var on = picks.indexOf(sec.group) !== -1;
+      if (folded && !on) return;
       var c = el("button", "search-chip" + (on ? " on" : ""));
       c.type = "button";
       c.setAttribute("aria-pressed", on ? "true" : "false");
@@ -5236,15 +5248,30 @@ function renderSearch(state, focus){
         c.appendChild(el("span", "chip-slash", "/"));
         c.appendChild(el("small", null, String(n)));
       }
+      if (on){
+        var x = el("span", "chip-x", "\u00d7");
+        x.setAttribute("aria-hidden", "true");
+        c.appendChild(x);
+      }
       c.addEventListener("click", function(){
         var i = picks.indexOf(sec.group);
         if (i === -1) picks.push(sec.group); else picks.splice(i, 1);
+        pickOpen = false;
         drawPicks(); update();
+        /* picked: go on typing right away */
+        if (i === -1){ window.scrollTo(0, 0); input.focus({preventScroll:true}); }
       });
       chips.appendChild(c);
     });
+    if (folded){
+      var more = el("button", "search-chip search-chip-more", picks.length ? "+ Add " + one : "Pick " + tnoun);
+      more.type = "button";
+      more.addEventListener("click", function(){ pickOpen = true; drawPicks(); });
+      chips.appendChild(more);
+    }
     pickHost.appendChild(chips);
   }
+  if (townPick) input.addEventListener("input", function(){ pickOpen = false; drawPicks(); });
 
   var host = el("div");
   viewSearch.appendChild(host);
@@ -5348,6 +5375,7 @@ function renderSearch(state, focus){
   input.addEventListener("input", update);
   clear.addEventListener("click", function(){
     input.value = "";
+    if (townPick) drawPicks();
     update();
     input.focus();
   });
