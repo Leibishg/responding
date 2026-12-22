@@ -739,22 +739,23 @@ window.addEventListener("load", function(){
   .details-pop{background:var(--card); border-radius:14px; width:100%; max-width:340px;
     padding:16px 16px 12px; box-shadow:0 12px 36px rgba(12,39,69,.25);
     border-top:3px solid var(--brass)}
+  .details-pop-name,.details-pop-yiddish{text-align:left}
   .details-pop-name{font-family:var(--serif); font-size:18px; color:var(--navy); margin:0}
   .details-pop-yiddish{margin:2px 0 0; font-size:15px; color:var(--navy); font-weight:700}
   .details-pop-sub{margin:2px 0 10px; font-size:12.5px; color:var(--muted); font-weight:600}
-  .details-pop .org-card{margin:0 0 8px}
-  .details-pop .card-title{margin:0 0 5px; font-size:12px}
-  .details-pop .step-menu{box-shadow:none; border:1px solid var(--line-soft); margin:0}
-  .details-pop .org-line{min-height:48px; padding:5px 10px}
-  .details-pop .org-line .org-logo{width:30px; height:30px}
-  .details-pop .org-text b{font-size:14px}
+  /* his other organizations: plain lines, like the phone under them */
+  .details-pop .card-title,.details-pop .org-text span,.details-pop .role-badge{display:none}
+  .details-pop section.org-card,.details-pop .org-card .step-menu{margin:0; background:none; border:0; border-radius:0; box-shadow:none}
+  .details-pop .x-line{border-top:1px solid var(--line-soft)}
+  .details-pop .org-line{min-height:44px; padding:0; gap:8px}
+  .details-pop .org-text b{font-size:12px; font-weight:700; color:var(--muted)}
+  .details-pop .num-pill{padding:0; border:0; font-size:14px; font-weight:700}
   .details-pop-row{display:flex; justify-content:space-between; gap:12px; align-items:baseline;
     padding:7px 0; border-top:1px solid var(--line-soft)}
   .details-pop-label{font-size:12px; font-weight:700; color:var(--muted); flex:none}
   .details-pop-value{font-size:14px; font-weight:650; color:var(--ink); text-align:right;
     min-width:0; overflow-wrap:anywhere}
   .details-pop-tel{color:var(--navy); text-decoration:underline}
-  .details-pop-empty{color:#b9b2a2; font-weight:500}
   .details-pop-btns{display:flex; gap:8px; margin-top:12px}
   .details-pop-btns button{flex:1; border-radius:9px; padding:9px 0; font:inherit;
     font-size:14px; font-weight:700; cursor:pointer}
@@ -8581,6 +8582,7 @@ function openDetailsPopup(entry){
     return e ? String(e[k]).trim() : "";
   }
   function line(label, value, kind){
+    if (!value) return;
     var r = el("div", "details-pop-row");
     r.appendChild(el("span", "details-pop-label", label));
     var v;
@@ -8591,8 +8593,7 @@ function openDetailsPopup(entry){
       v = mapsLink(value, "details-pop-value details-pop-tel");
       v.setAttribute("dir", "auto");
     } else {
-      v = el("span", "details-pop-value" + (value ? "" : " details-pop-empty"),
-        value || "\u2014");
+      v = el("span", "details-pop-value", value);
       v.setAttribute("dir", "auto");
     }
     r.appendChild(v);
@@ -11549,10 +11550,9 @@ function buildAddToAgency(entry, pick){
 function buildOrgCard(entries, entry, editing){
   var box = el("section", "org-card"), list = el("div", "step-menu"), seen = {};
   box.appendChild(el("h3", "card-title", editing ? "Organizations" : "Also in"));
-  function line(emblem, title, sub, num, roles, go, off){
-    var wrap = el("div", "x-line"), row = el(go ? "button" : "div", "org-line"), logo = el("span", "org-logo");
-    if (emblem) logo.appendChild(emblem);
-    row.appendChild(logo);
+  function line(mark, title, sub, num, roles, go, off){
+    var wrap = el("div", "x-line"), row = el(go ? "button" : "div", "org-line");
+    if (mark) row.appendChild(mark);
     var tx = el("span", "org-text"), b = el("b", null, title); tx.appendChild(b);
     if (sub){ var small = el("span", null, sub); small.setAttribute("dir", "auto"); tx.appendChild(small); }
     row.appendChild(tx);
@@ -11570,7 +11570,7 @@ function buildOrgCard(entries, entry, editing){
   entries.forEach(function(e){
     var here = e.key === entry.key, name = cleanMemberName(e);
     if (here && !editing) return;
-    line(logoImg(isDepartment(e.cat) ? deptEmblem(e.cat) : catEmblem(e.cat)), orgLabel(e),
+    line(null, orgLabel(e),
       name && name !== cleanMemberName(entry) ? name : "", personUnitLabel(e), memberRoles(e),
       !editing ? function(){ openEdit(e); } : here ? function(){ navigate(Object.assign(editState(e, "edit"), {part:"unit"})); } : function(){ openEdit(e, "edit"); },
       editing ? function(wrap){ askOff(e, wrap); } : null);
@@ -11583,7 +11583,7 @@ function buildOrgCard(entries, entry, editing){
       /* written at one of his lines, and he has a line there already */
       if (!editing && entries.some(function(x){ return unitNorm(personUnitLabel(x) || x.unit) === norm && (!c.jump || c.jump.cat === x.cat); })) return;
       seen[norm] = 1;
-      line(c.jump ? logoImg(deptEmblem(c.jump.cat)) : null, c.jump ? c.jump.cat : otherAgencyLabel(c.text) || "Other unit", "",
+      line(null, c.jump ? c.jump.cat : otherAgencyLabel(c.text) || "Other unit", "",
         otherUnitDisplay(c.text, null).replace(/^\(|\)$/g, ""), null,
         c.jump && !editing ? function(){ if (c.jump.entry) openEdit(c.jump.entry); else openNumber(c.jump, c.text); } : null,
         !editing ? null : function(){
