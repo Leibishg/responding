@@ -340,7 +340,7 @@ window.addEventListener("load", function(){
   .emblem-save{background:#e2f2ee; color:#157337}
   /* whole patch, never cropped */
   .box-emblem img.area-logo, .box-head-logo img.area-logo{object-fit:contain}
-  .town-logo{display:block; width:40px; height:40px; margin:0 0 4px}
+  .town-logo{display:block; width:52px; height:52px; margin:0 0 4px}
   .town-logo img{width:100%; height:100%; object-fit:contain; display:block}
   .box-emblem .emblem-svg{display:grid; place-items:center}
   .box-head-logo .emblem-svg{display:grid; place-items:center; width:100%; height:100%; background:#e8eef7; color:#31517d}
@@ -402,10 +402,10 @@ window.addEventListener("load", function(){
   }
   .box-head-logo img{width:100%; height:100%; display:block; object-fit:cover}
   .box-head-text{flex:1; min-width:0}
-  .box-head .box-title{margin:0; font-size:clamp(17px,5.2vw,21px); line-height:1.15; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .box-head .box-title{margin:0; font-size:clamp(17px,5.2vw,21px); line-height:1.15; overflow-wrap:break-word}
   @media (max-width:374px){
     .box-head{gap:8px}
-    .box-head-logo{width:38px; height:38px; border-radius:9px}
+    .box-head-logo{width:46px; height:46px; border-radius:9px}
   }
   .box-head .box-sub{margin:1px 0 0; font-size:12.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
   .box-head .box-eyebrow{margin:0}
@@ -3892,18 +3892,73 @@ function catEmblem(cat){
    does not load, shows its list's shared logo. */
 var AREA_LOGOS = {
   PD:{
-    "NYSP":"pd-nysp.png", "Bloomingrove":"pd-blooming-grove.png",
-    "Cornwall town":"pd-cornwall.png", "Crawford":"pd-crawford.png",
-    "Goshen village":"pd-goshen-village.png", "Monroe village":"pd-monroe.png",
-    "Montgomery village":"pd-montgomery-village.png",
-    "New Windsor town":"pd-new-windsor.png", "Warwick town":"pd-warwick.png"
+    "Bloomingrove":"pd-blooming-grove.webp",
+    "Cornwall town":"pd-cornwall.webp",
+    "CornwallOH":"pd-cornwall-on-hudson.webp",
+    "Crawford":"pd-crawford.webp",
+    "Florida village":"pd-florida.webp",
+    "Goshen village":"pd-goshen-village.webp",
+    "Greenwood Lake":"pd-greenwood-lake.webp",
+    "Highland Falls village":"pd-highland-falls.webp",
+    "Highlands town":"pd-highlands.webp",
+    "Maybrook village":"pd-maybrook.webp",
+    "Middletown City":"pd-middletown.webp",
+    "Monroe village":"pd-monroe.webp",
+    "Montgomery town":"pd-montgomery-town.webp",
+    "Montgomery village":"pd-montgomery-village.webp",
+    "NYSP":"pd-nysp.webp",
+    "New Windsor town":"pd-new-windsor.webp",
+    "Newburgh city":"pd-newburgh.webp",
+    "Port Jervis City":"pd-port-jervis.webp",
+    "Wallkill town":"pd-wallkill.webp",
+    "Warwick town":"pd-warwick.webp",
+    "Washingtonville village":"pd-washingtonville.webp",
+    "Woodbury":"pd-woodbury.webp"
   },
   FD:{
-    "Highland Falls":"fd-highland-falls.png", "Kiryas Joel":"box:kjfd",
-    "Monroe":"fd-monroe.png", "Walden":"fd-walden.png"
+    "Air Guard":"fd-air-guard.webp",
+    "Campbell Hall":"fd-campbell-hall.webp",
+    "Chester":"fd-chester.webp",
+    "Coldenham":"fd-coldenham.webp",
+    "Cornwall":"fd-cornwall.webp",
+    "CornwallOH":"fd-cornwall-on-hudson.webp",
+    "Cronomer Valley":"fd-cronomer-valley.webp",
+    "Fort Montgomery":"fd-fort-montgomery.webp",
+    "Goodwill":"fd-goodwill.webp",
+    "Goshen":"fd-goshen.webp",
+    "Greenwood Lake":"fd-greenwood-lake.webp",
+    "Highland Falls":"fd-highland-falls.webp",
+    "Huguenot":"fd-huguenot.webp",
+    "Johnson":"fd-johnson.webp",
+    "Kiryas Joel":"box:kjfd",
+    "Maybrook":"fd-maybrook.webp",
+    "Mechanicstown":"fd-mechanicstown.webp",
+    "Middletown":"fd-middletown.webp",
+    "Monroe":"fd-monroe.webp",
+    "Montgomery":"fd-montgomery.webp",
+    "New Windsor":"fd-new-windsor.webp",
+    "Newburgh":"fd-newburgh.webp",
+    "Otisville":"fd-otisville.webp",
+    "Pine Bush":"fd-pine-bush.webp",
+    "Pocatello":"fd-pocatello.webp",
+    "Port Jervis":"fd-port-jervis.webp",
+    "Salisbury Mills":"fd-salisbury-mills.webp",
+    "Silver Lake":"fd-silver-lake.webp",
+    "Slate Hill":"fd-slate-hill.webp",
+    "Sparrow Bush":"fd-sparrow-bush.webp",
+    "Tuxedo":"fd-tuxedo.webp",
+    "Unionville":"fd-unionville.webp",
+    "Vails Gate":"fd-vails-gate.webp",
+    "Walden":"fd-walden.webp",
+    "Warwick":"fd-warwick.webp",
+    "Washingtonville":"fd-washingtonville.webp",
+    "West Point":"fd-west-point.webp",
+    "Winona Lake":"fd-winona-lake.webp",
+    "Woodbury":"fd-woodbury.webp"
   },
   EMS:{
-    "Goshen":"ems-goshen.png", "Monroe EMS":"ems-monroe.png"
+    "Goshen":"ems-goshen.webp",
+    "Monroe EMS":"ems-monroe.webp"
   }
 };
 function areaLogoImg(cat, group){
