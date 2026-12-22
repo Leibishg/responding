@@ -1410,8 +1410,14 @@ window.addEventListener("load", function(){
   .pair-head-text>span{display:block; font-size:12.5px; line-height:1.3; color:var(--muted)}
   .same-count{flex:none; padding:3px 10px; border-radius:20px; background:var(--brass-soft); color:var(--ink); font-size:12.5px; font-weight:700}
   .same-box h3 .same-count{margin-left:8px}
-  .same-undo{display:flex; align-items:center; justify-content:space-between; box-sizing:border-box; margin-bottom:6px; border:1px dashed var(--line); border-radius:12px; padding:0 4px 0 12px; color:var(--muted); font-size:14px}
-  .same-undo button{min-height:44px; padding:0 12px; border:0; background:none; color:var(--ink); font-weight:700; font-size:15px; text-decoration:underline}
+  .fold{overflow:hidden; transition:height .28s ease, opacity .2s ease; overflow-anchor:none}
+  .fold.shut{opacity:0; pointer-events:none}
+  .same-list,.same-box{overflow-anchor:none}
+  .undo-bar{position:fixed; left:12px; right:12px; bottom:calc(86px + env(safe-area-inset-bottom,0px)); z-index:79; display:flex; align-items:center;
+    justify-content:space-between; max-width:480px; min-height:46px; margin:0 auto; padding:0 4px 0 16px; border-radius:12px; background:#12263f; color:#fff;
+    font-size:14.5px; font-weight:600; box-shadow:0 4px 16px rgba(0,0,0,.28)}
+  .undo-bar button{min-height:46px; padding:0 14px; border:0; background:none; color:#f0cf7e; font:inherit; font-weight:750}
+  @media (prefers-reduced-motion:reduce){.fold,.pair-front{transition:none}}
   .home-notice{display:flex; align-items:center; gap:10px; width:100%; min-height:52px; margin:-6px 0 18px; padding:9px 14px; border:1px solid var(--brass);
     border-radius:12px; background:var(--card); color:var(--ink); font:inherit; text-align:left}
   .home-notice-text{flex:1; min-width:0; display:flex; flex-direction:column; gap:1px}
@@ -3928,6 +3934,7 @@ function renderState(state, opts){
      where the search button shrinks to make room for it. */
   headerAdd.classList.toggle("hidden", state.view !== "home");
   headerSearchRow.classList.toggle("with-add", state.view === "home");
+  closeUndoBar();
   viewHome.classList.toggle("hidden", state.view !== "home");
   viewBox.classList.toggle("hidden", state.view !== "box");
   viewArea.classList.toggle("hidden",
@@ -6364,27 +6371,60 @@ function sameSlim(o){
   }, true);
   return wrap;
 }
-/* Answers on a page of questions. Nothing on the screen ever moves: an
-   answered question turns into a line of the same height, with Undo on it. */
+/* A box that can close up smoothly, so what is under it glides up, and
+   open again in the same place. */
+function foldBox(node){
+  var box = el("div", "fold"); box.appendChild(node);
+  return box;
+}
+function fold(box, shut){
+  if (box.classList.contains("shut") === shut) return;
+  clearTimeout(box.foldTimer);
+  var top = box.getBoundingClientRect().bottom;
+  if (shut){
+    var h = box.offsetHeight;
+    box.classList.add("shut");
+    if (top < 60){ /* already scrolled past: close it with nothing seen moving */
+      box.style.display = "none";
+      window.scrollBy(0, -h);
+      return;
+    }
+    box.style.height = h + "px";
+    box.getBoundingClientRect();
+    box.style.height = "0px";
+    box.foldTimer = setTimeout(function(){ box.style.display = "none"; }, 320);
+  } else {
+    box.style.display = ""; box.style.height = "auto";
+    var full = box.offsetHeight;
+    box.style.height = "0px";
+    box.getBoundingClientRect();
+    box.classList.remove("shut");
+    box.style.height = full + "px";
+    box.foldTimer = setTimeout(function(){ box.style.height = ""; }, 320);
+  }
+}
+/* What was just done, over the bottom of the screen, with Undo. */
+var undoTimer = null;
+function closeUndoBar(){
+  clearTimeout(undoTimer);
+  var old = document.querySelector(".undo-bar"); if (old) old.remove();
+}
+function showUndoBar(text, undoIt){
+  closeUndoBar();
+  var bar = el("div", "undo-bar"), back = el("button", null, "Undo");
+  bar.setAttribute("role", "status"); back.type = "button";
+  bar.appendChild(el("span", null, text)); bar.appendChild(back);
+  back.addEventListener("click", function(){ closeUndoBar(); undoIt(); });
+  document.body.appendChild(bar);
+  undoTimer = setTimeout(closeUndoBar, 7000);
+}
+/* Answers on a page of questions: an answered one closes up. */
 function sameDesk(after){
   var open = [];
-  function settle(x, text, undoIt){
-    var bar = el("div", "same-undo"), h = x.node.offsetHeight;
-    bar.style.height = h + "px";
-    bar.appendChild(el("span", null, text));
-    x.node.replaceWith(bar);
-    x.bar = bar;
-    if (undoIt){
-      var back = el("button", null, "Undo"); back.type = "button";
-      back.addEventListener("click", undoIt);
-      bar.appendChild(back);
-      back.focus({preventScroll:true});
-    }
-  }
+  function settle(x){ fold(x.box, true); }
   function reopen(x){
     x.node.querySelector(".pair-front").style.transform = "";
-    if (x.bar) x.bar.replaceWith(x.node);
-    x.bar = null;
+    fold(x.box, false);
     open.push(x);
   }
   function close(x){ open = open.filter(function(y){ return y !== x; }); }
@@ -6400,23 +6440,25 @@ function sameDesk(after){
       return (ks.indexOf(p.a.key) !== -1 || ks.indexOf(p.b.key) !== -1) &&
         !sameMatches(findEntry(y.p.a.key)).some(function(m){ return m.entry.key === y.p.b.key; });
     });
-    settle(x, yes ? "Linked as one person" : "Two different people", function(){
+    after(-1 - also.length, 0, [x].concat(also), true);
+    settle(x);
+    also.forEach(function(y){ close(y); settle(y); });
+    showUndoBar(yes ? "Linked as one person" : "Two different people", function(){
       if (!commitOverlay(function(){ setSame(p.a.key, p.b.key, null); })) return;
+      after(1 + also.length, 0, [x].concat(also), false);
       reopen(x); also.forEach(reopen);
-      after(1 + also.length, 0, x.node);
     });
-    also.forEach(function(y){ close(y); settle(y, "Already answered by that"); });
-    after(-1 - also.length, 0, x.bar);
   }
   function slide(x, put){
-    if (!archiveSame(x.p.a, x.p.b, put)){ refreshMsg("Could not save on this device. Try again."); reopen(x); return; }
+    if (!archiveSame(x.p.a, x.p.b, put)){ refreshMsg("Could not save on this device. Try again."); x.node.querySelector(".pair-front").style.transform = ""; return; }
     close(x);
-    settle(x, put ? "Archived, only for you" : "Put back", function(){
+    after(-1, 1, [x], true);
+    settle(x);
+    showUndoBar(put ? "Archived, only for you" : "Put back", function(){
       archiveSame(x.p.a, x.p.b, !put);
+      after(1, -1, [x], false);
       reopen(x);
-      after(1, -1, x.node);
     });
-    after(-1, 1, x.bar);
   }
   /* p: {a, b, phone}; people: who to show on it */
   return function(p, people, archived){
@@ -6424,8 +6466,9 @@ function sameDesk(after){
     x.node = sameSlim({people:people, names:cleanMemberName(p.a) + " and " + cleanMemberName(p.b), phone:p.phone,
       put:archived ? "Put back" : "Archive",
       answer:function(yes){ answer(x, yes); }, slide:function(){ slide(x, !archived); }});
+    x.box = foldBox(x.node);
     open.push(x);
-    return x.node;
+    return x.box;
   };
 }
 function buildSamePerson(entry){
@@ -6434,18 +6477,26 @@ function buildSamePerson(entry){
   if (!list.length) return null;
   var box = el("section", "same-box");
   var h = el("h3", null, "Same person?");
-  if (list.length > 1) h.appendChild(el("span", "same-count", list.length + " options"));
+  var many = el("span", "same-count"), left = list.length, whole = foldBox(box);
+  function say(){
+    many.textContent = countText(left, "option", "options");
+    many.classList.toggle("hidden", left < 2);
+  }
+  say(); h.appendChild(many);
   box.appendChild(h);
-  var make = sameDesk(function(n, arch, spot){
+  var make = sameDesk(function(n){
+    left += n;
+    if (left) say();
+    setTimeout(function(){ fold(whole, !left); }, 0);
     /* his organizations, above, may have one more now: keep the place */
     var old = viewEdit.querySelector(".org-card"), now = findEntry(entry.key);
     if (!old || !now) return;
-    var y = spot.getBoundingClientRect().top;
+    var y = box.getBoundingClientRect().top;
     old.replaceWith(profileOrgs(now));
-    window.scrollBy(0, spot.getBoundingClientRect().top - y);
+    window.scrollBy(0, box.getBoundingClientRect().top - y);
   });
   list.forEach(function(x){ box.appendChild(make({a:entry, b:x.entry, phone:x.phone}, [x.entry])); });
-  return box;
+  return whole;
 }
 /* ----- Look-alikes: every open question on one page ----- */
 var samePageQuery = "", samePageMax = 30, samePageArchive = false;
@@ -6480,8 +6531,20 @@ function renderSameList(){
   var list = el("div", "same-list"); viewArea.appendChild(list);
   var more = el("button", "same-no same-more", "Show more"); more.type = "button";
   viewArea.appendChild(more);
-  var left = myPairs(samePageArchive), count = left.length, other = myPairs(!samePageArchive).length;
-  var make = sameDesk(function(n, moved){ count += n; other += moved; tabText(); });
+  var left = myPairs(samePageArchive), count = left.length, other = myPairs(!samePageArchive).length,
+      all = [], shown = 0;
+  var make = sameDesk(function(n, moved, xs, shut){
+    count += n; other += moved; tabText();
+    xs.forEach(function(x){
+      var g = x.p.group;
+      if (!g) return;
+      g.left += shut ? -1 : 1;
+      if (g.left && g.say) g.say();
+      if (g.box) setTimeout(function(){ fold(g.box, !g.left); }, 0);
+    });
+    /* always a few more under the ones he is on */
+    if (all.slice(0, shown).filter(function(g){ return g.left; }).length < 15) addMore(15);
+  });
   function tabText(){
     tabBtns.forEach(function(b, i){
       var arch = !!i;
@@ -6509,18 +6572,24 @@ function renderSameList(){
     pairs.forEach(function(p){
       if (used[p.id]) return;
       var a = free(p.a), b = free(p.b), who = b.length > a.length ? p.b : p.a, all = who === p.a ? a : b;
-      all.forEach(function(x){ used[x.id] = 1; });
-      out.push({who:who, pairs:all});
+      var g = {who:who, pairs:all, left:all.length};
+      all.forEach(function(x){ used[x.id] = 1; x.group = g; });
+      out.push(g);
     });
     return out;
   }
   function draw(){
-    var now = fits(), all = groups(now);
+    var now = fits();
+    all = groups(now); shown = 0;
     sub.textContent = samePageQuery ? countText(now.length, "match", "matches")
       : samePageArchive ? (left.length ? "Only you archived these. The others still see them. Slide one to put it back." : "Nothing archived.")
       : left.length ? "Not sure? Slide it away. It is archived only for you." : "All done. Nothing left to check.";
     list.innerHTML = "";
-    all.slice(0, samePageMax).forEach(function(g){
+    addMore(samePageMax);
+    tabText();
+  }
+  function addMore(n){
+    all.slice(shown, shown + n).forEach(function(g){
       if (g.pairs.length === 1){ list.appendChild(make(g.pairs[0], [g.pairs[0].a, g.pairs[0].b], samePageArchive)); return; }
       var box = el("section", "pair-group"), head = el("button", "pair-head"), nm = el("b");
       head.type = "button";
@@ -6531,21 +6600,20 @@ function renderSameList(){
       var tx = el("span", "pair-head-text"); tx.appendChild(nm);
       tx.appendChild(el("span", null, [personUnitLabel(g.who), orgLabel(g.who)].filter(Boolean).join(" \u00b7 ")));
       head.appendChild(tx);
-      head.appendChild(el("span", "same-count", g.pairs.length + " options"));
+      var many = el("span", "same-count"); head.appendChild(many);
+      g.say = function(){ many.textContent = countText(g.left, "option", "options"); };
+      g.say();
       head.addEventListener("click", function(){ openEdit(g.who); });
       box.appendChild(head);
       g.pairs.forEach(function(p){ box.appendChild(make(p, [p.a === g.who || p.a.key === g.who.key ? p.b : p.a], samePageArchive)); });
-      list.appendChild(box);
+      g.box = foldBox(box);
+      list.appendChild(g.box);
     });
-    more.classList.toggle("hidden", all.length <= samePageMax);
-    tabText();
+    shown = Math.min(all.length, shown + n);
+    more.classList.toggle("hidden", shown >= all.length);
   }
   find.addEventListener("input", function(){ samePageQuery = find.value.trim(); samePageMax = 30; left = myPairs(samePageArchive); count = left.length; draw(); });
-  more.addEventListener("click", function(){
-    var y = window.scrollY;
-    samePageMax += 30; left = myPairs(samePageArchive); count = left.length; draw();
-    window.scrollTo(0, y);
-  });
+  more.addEventListener("click", function(){ addMore(30); });
   draw();
 }
 /* On the home screen, when there is something to check. Counted after the
