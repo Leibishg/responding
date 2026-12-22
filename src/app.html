@@ -4226,7 +4226,7 @@ function quickDialList(tab){
       "KJ Hatzalah":"KJ Hatzalah"};
     NYC_HATZALAH.forEach(function(a){ if (a.short) SHORT[a.name] = a.short.replace(/ Hatzalah$/, ""); });
     return departments.filter(boxPhone).map(function(d){
-      return {name: SHORT[d] || d.replace(/ Hatzalah$/, ""), full: d, kind: "", phone: boxPhone(d), emblem: deptEmblem(d),
+      return {name: SHORT[d] || d.replace(/ Hatzalah$/, "").replace(/^Orange County (?=\S)/i, "OC "), full: d, kind: "", phone: boxPhone(d), emblem: deptEmblem(d),
         words: QUICK_WORDS[d] || ""};
     });
   }
@@ -4373,7 +4373,7 @@ function renderHome(){
     "Washington Heights Hatzalah":"Wash. Heights"};
   var local = [], city = [], own = [];
   departments.forEach(function(d){
-    if (ownBox(d)){ own.push(homeTile(deptEmblem(d), d, d, {kind:"dept", name:d})); return; }
+    if (ownBox(d)){ own.push(homeTile(deptEmblem(d), d, d.replace(/^Orange County (?=\S)/i, "OC "), {kind:"dept", name:d})); return; }
     var inCity = /Williamsburg/.test(d) || !!nycAgency(d);
     var label = LABEL[d] || (inCity ? d.replace(/ Hatzalah$/, "") : d);
     (inCity ? city : local).push(homeTile(deptEmblem(d), d, label, {kind:"dept", name:d}));
