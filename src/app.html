@@ -742,6 +742,12 @@ window.addEventListener("load", function(){
   .details-pop-name{font-family:var(--serif); font-size:18px; color:var(--navy); margin:0}
   .details-pop-yiddish{margin:2px 0 0; font-size:15px; color:var(--navy); font-weight:700}
   .details-pop-sub{margin:2px 0 10px; font-size:12.5px; color:var(--muted); font-weight:600}
+  .details-pop .org-card{margin:0 0 8px}
+  .details-pop .card-title{margin:0 0 5px; font-size:12px}
+  .details-pop .step-menu{box-shadow:none; border:1px solid var(--line-soft); margin:0}
+  .details-pop .org-line{min-height:48px; padding:5px 10px}
+  .details-pop .org-line .org-logo{width:30px; height:30px}
+  .details-pop .org-text b{font-size:14px}
   .details-pop-row{display:flex; justify-content:space-between; gap:12px; align-items:baseline;
     padding:7px 0; border-top:1px solid var(--line-soft)}
   .details-pop-label{font-size:12px; font-weight:700; color:var(--muted); flex:none}
@@ -8562,6 +8568,18 @@ function openDetailsPopup(entry){
       : groupTitle(entry.cat, entry.group) + " \u00b7 " + catDisplay(entry.cat)]
     .filter(Boolean).join(" \u00b7 ");
   if (sub) box.appendChild(el("p", "details-pop-sub", sub));
+  /* his other organizations and numbers, right under this one */
+  var lines = entry.vacant ? [entry] : (personOf(entry.key) || {entries:[entry]}).entries;
+  if (hasOrgs(entry)){
+    var also = profileOrgs(entry, false);
+    if (!also.classList.contains("hidden")) box.appendChild(also);
+    also.addEventListener("click", function(ev){ if (ev.target.closest("button")) closeDetailsPopup(); }, true);
+  }
+  /* what is only written at another organization of his counts too */
+  function has(k){
+    var e = [entry].concat(lines).filter(function(x){ return String(x[k] || "").trim(); })[0];
+    return e ? String(e[k]).trim() : "";
+  }
   function line(label, value, kind){
     var r = el("div", "details-pop-row");
     r.appendChild(el("span", "details-pop-label", label));
@@ -8580,16 +8598,16 @@ function openDetailsPopup(entry){
     r.appendChild(v);
     box.appendChild(r);
   }
-  line("Cellphone", (entry.phoneCell || "").trim(), "tel");
-  line("Home phone", (entry.phoneHome || "").trim(), "tel");
-  line("Address", (entry.address || "").trim(), "map");
-  line("License plate", (entry.plate || "").trim());
+  line("Cellphone", has("phoneCell"), "tel");
+  line("Home phone", has("phoneHome"), "tel");
+  line("Address", has("address"), "map");
+  line("License plate", has("plate"));
   var btns = el("div", "details-pop-btns");
-  var edit = el("button", "details-pop-edit", "Edit");
+  var edit = el("button", "details-pop-edit", canEdit() ? "Edit" : "Open");
   edit.type = "button";
   edit.addEventListener("click", function(){
     closeDetailsPopup();
-    openEdit(entry, "edit");
+    openEdit(entry, canEdit() ? "edit" : "");
   });
   var close = el("button", "details-pop-close", "Close");
   close.type = "button";
@@ -11562,6 +11580,8 @@ function buildOrgCard(entries, entry, editing){
     otherChips(e).forEach(function(c){
       var norm = unitNorm(c.text);
       if (c.target || !/\d/.test(c.text) || seen[norm]) return;
+      /* written at one of his lines, and he has a line there already */
+      if (!editing && entries.some(function(x){ return unitNorm(personUnitLabel(x) || x.unit) === norm && (!c.jump || c.jump.cat === x.cat); })) return;
       seen[norm] = 1;
       line(c.jump ? logoImg(deptEmblem(c.jump.cat)) : null, c.jump ? c.jump.cat : otherAgencyLabel(c.text) || "Other unit", "",
         otherUnitDisplay(c.text, null).replace(/^\(|\)$/g, ""), null,
