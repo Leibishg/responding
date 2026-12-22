@@ -734,7 +734,7 @@ window.addEventListener("load", function(){
   .role-filter.selected .role-count{color:rgba(255,255,255,.75)}
   .row-chev{font-family:var(--serif); font-size:17px; line-height:1; color:#b3a681; flex:none;
     padding:8px 4px 8px 12px; margin:-8px -4px -8px 0; cursor:pointer}
-  .details-pop-back{position:fixed; inset:0; z-index:60; background:rgba(12,39,69,.32);
+  .details-pop-back{position:fixed; inset:0; z-index:180; background:rgba(12,39,69,.32);
     display:flex; align-items:center; justify-content:center; padding:20px}
   .details-pop{background:var(--card); border-radius:14px; width:100%; max-width:340px;
     padding:16px 16px 12px; box-shadow:0 12px 36px rgba(12,39,69,.25);
@@ -1068,6 +1068,7 @@ window.addEventListener("load", function(){
   .info-line + .info-chips,.info-form + .info-chips{border-top:1px solid var(--line-soft)}
   .info-chip{min-height:40px; padding:0 13px; border:1px dashed var(--brass); border-radius:20px; background:none; color:var(--ink); font:inherit; font-size:14px; font-weight:650}
   .info-form{padding:6px 14px 13px}
+  .plate-say{margin:9px 0 0; font-size:13.5px; font-weight:600; color:var(--muted)}
   .info-btns{display:flex; gap:9px; margin-top:9px}
   .info-btns button{flex:1; min-height:46px; border-radius:8px; font-weight:700; font-size:15px}
   .agency-choice{display:inline-flex; align-items:center; gap:6px}
@@ -1648,7 +1649,7 @@ window.addEventListener("load", function(){
   /* Profile photo sheet: tap the round photo to take, pick,
      choose from his photos, or remove the profile photo. */
   .profile-sheet-overlay{
-    position:fixed; inset:0; z-index:62;
+    position:fixed; inset:0; z-index:180;
     background:rgba(9,22,38,.55);
     display:flex; align-items:flex-end; justify-content:center;
   }
@@ -1859,7 +1860,7 @@ window.addEventListener("load", function(){
 
   /* In-page camera: live preview, snap, retake or save. */
   .camera-overlay{
-    position:fixed; inset:0; z-index:65; background:rgba(9,22,38,.97);
+    position:fixed; inset:0; z-index:190; background:rgba(9,22,38,.97);
     display:flex; flex-direction:column;
     padding:calc(10px + env(safe-area-inset-top,0px)) 14px
       calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
@@ -8302,8 +8303,19 @@ function openProfilePhotoSheet(entry, onChange){
       var remove = el("button", "profile-remove",
         "Remove profile photo");
       remove.type = "button";
-      remove.addEventListener("click", function(){ done(""); });
-      chooseHost.appendChild(remove);
+      remove.addEventListener("click", function(){
+        var map = overlay.profilePhotos || {}, before = {};
+        photoKeysForEntry(entry).forEach(function(k){ if (Object.prototype.hasOwnProperty.call(map, k)) before[k] = map[k]; });
+        done("");
+        showUndoBar("Profile photo removed", function(){
+          photoKeysForEntry(entry).forEach(function(k){
+            if (k in before) overlay.profilePhotos[k] = before[k]; else delete overlay.profilePhotos[k];
+          });
+          saveOverlay();
+          notifyPhotosChanged({});
+        });
+      });
+      chooseHost.insertBefore(remove, adjust.nextSibling);
     }
   }).catch(function(){});
 
@@ -11719,6 +11731,35 @@ function sortDetails(text, entry, now){
   if (left) got.note = left;
   return got;
 }
+/* Take a picture of the plate, or pick one: the number is read into the box,
+   to look over before Save. {node, file} */
+function platePicture(input, was){
+  var out = {node:el("div", "plate-pic"), file:null}, row = el("div", "info-btns"), say = el("p", "plate-say hidden"), turn = 0;
+  say.setAttribute("role", "status");
+  function use(file){
+    if (!file) return;
+    var mine = ++turn, before = input.value;
+    out.file = file; typedInForm = true;
+    say.textContent = "Reading the plate\u2026"; say.classList.remove("hidden");
+    readPlate(file).then(function(list){ return surePlate(list) || list[0] || ""; }, function(){ return ""; }).then(function(plate){
+      if (mine !== turn) return;
+      if (!plate){ say.textContent = "Could not read it. Type the number, the picture is kept."; return; }
+      if (input.value !== before){ say.textContent = "It reads " + plate + "."; return; } /* he typed meanwhile: his stays */
+      var has = was.toUpperCase().replace(/[^A-Z0-9]/g, "").indexOf(plate.replace(/[^A-Z0-9]/g, "")) !== -1;
+      input.value = !was ? plate : has ? was : was + ", " + plate;
+      say.textContent = has ? "He has " + plate + " already." : "It reads " + plate + ". Check it, then Save.";
+    });
+  }
+  var take = el("button", "same-no", "Take picture"), pick = el("button", "same-no", "From gallery"), file = el("input");
+  take.type = pick.type = "button";
+  file.type = "file"; file.accept = "image/*"; file.hidden = true; file.setAttribute("aria-label", "Picture of the plate");
+  take.addEventListener("click", function(){ openCamera({key:"inbox"}, use, {returnShot:true}); });
+  pick.addEventListener("click", function(){ file.click(); });
+  file.addEventListener("change", function(){ var x = file.files && file.files[0]; file.value = ""; use(x); });
+  row.appendChild(take); row.appendChild(pick);
+  out.node.appendChild(row); out.node.appendChild(file); out.node.appendChild(say);
+  return out;
+}
 function buildInfoCard(entry, lines){
   var box = el("section", "info-card");
   box.setAttribute("aria-label", "Info");
@@ -11765,6 +11806,8 @@ function buildInfoCard(entry, lines){
     var input = formField(f.label, was, {idPrefix:"info", type:f.type, inputMode:f.type, textarea:f.area, dirAuto:!f.type && !f.caps,
       autocapitalize:f.caps ? "characters" : undefined});
     form.appendChild(input.wrap);
+    var shot = f.k === "plate" ? platePicture(input.input, was) : null;
+    if (shot) form.appendChild(shot.node);
     var row = el("div", "info-btns"), no = el("button", "same-no", "Cancel"), yes = el("button", "same-yes", "Save");
     no.type = "button"; yes.type = "submit";
     row.appendChild(no); row.appendChild(yes); form.appendChild(row);
@@ -11773,6 +11816,10 @@ function buildInfoCard(entry, lines){
     form.addEventListener("submit", function(ev){
       ev.preventDefault();
       var text = input.input.value.trim();
+      /* the picture goes with his photos */
+      if (shot && shot.file && text) addPhoto(src.key, shot.file, 0, "plate-").then(function(){ notifyPhotosChanged(); }).catch(function(){
+        refreshMsg("Could not save the picture on this device.");
+      });
       if (text === was) form.cancel(); else save([{f:f, src:src, text:text}]);
     });
     if (spot.classList.contains("info-chip")){
