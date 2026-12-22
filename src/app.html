@@ -537,8 +537,9 @@ window.addEventListener("load", function(){
     background:var(--card); border:1px solid var(--line); border-radius:12px;
     box-shadow:var(--shadow); overflow:hidden;
   }
-  /* Compact one-line rows: unit and other unit up front, then the name,
-     note inline in smaller gray, ID right. */
+  /* Compact rows: unit, name, other units, note in smaller gray, ID right.
+     One line when it fits; what does not fit goes to a second line, so no
+     name or number is ever cut off. */
   .row,.area-row{
     width:100%; display:flex; align-items:center; gap:7px; padding:3px 10px;
     min-height:34px;
@@ -556,13 +557,11 @@ window.addEventListener("load", function(){
   .area-list .area-row:nth-child(even):hover{background:#e7e9ec}
   .row:active,.area-row:active{background:var(--brass-soft)}
   .row-main{
-    flex:1; min-width:0; display:flex; align-items:baseline; gap:6px;
-    white-space:nowrap; overflow:hidden;
+    flex:1; min-width:0; display:flex; flex-wrap:wrap; align-items:baseline; gap:3px 6px;
   }
   .row-unit{
     font-size:13.5px; font-weight:650; line-height:1.25;
-    flex:0 0 auto; max-width:48%; min-width:46px;
-    overflow:hidden; text-overflow:ellipsis;
+    flex:0 1 auto; max-width:100%; min-width:46px; overflow-wrap:anywhere;
   }
   /* Small round profile icon at the start of every member row,
      before the unit #: his profile photo when one is set, the
@@ -585,16 +584,13 @@ window.addEventListener("load", function(){
   .person-row .row-avatar .avatar-placeholder{width:21px; height:21px}
   /* The other unit sits after the member's name as a small chip,
      in parentheses, so it reads from outside the row without
-     coming between his current unit and his name. The units keep their
-     full width (a member with two sub-agencies shows both chips
-     whole); the name/note give way first. Only a very long unit
-     or other unit ellipsizes, at its max-width. */
+     coming between his current unit and his name. Every chip shows
+     whole; chips that do not fit go to the next line. */
   .row-other{
     font-size:11.5px; font-weight:700; line-height:1.35; color:var(--navy);
     background:var(--brass-soft); border-radius:999px; padding:1px 7px;
-    flex:0 0 auto; max-width:46%; min-width:0;
-    overflow:hidden; text-overflow:ellipsis;
-    white-space:nowrap; font-variant-numeric:tabular-nums;
+    flex:0 1 auto; max-width:100%; min-width:0;
+    overflow-wrap:anywhere; font-variant-numeric:tabular-nums;
   }
   /* An other unit that exists in another agency's list: tapping the
      chip jumps to that member inside that list. The ring and chevron
@@ -611,11 +607,11 @@ window.addEventListener("load", function(){
   .rows .row.row-focus,.rows .row.row-focus:hover{background:var(--brass-soft)}
   .row-name{
     font-size:12.5px; line-height:1.25; unicode-bidi:plaintext;
-    flex:0 100 auto; min-width:0; overflow:hidden; text-overflow:ellipsis;
+    flex:0 1 auto; max-width:100%; min-width:0; overflow-wrap:anywhere;
   }
   .row-note{
     color:var(--muted); font-size:12px; line-height:1.25; unicode-bidi:plaintext;
-    flex:0 100 auto; min-width:0; overflow:hidden; text-overflow:ellipsis;
+    flex:0 1 auto; max-width:100%; min-width:0; overflow-wrap:anywhere;
   }
   .row-ids{
     font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
@@ -670,14 +666,14 @@ window.addEventListener("load", function(){
   }
   /* Neighborhood/area at the right corner, next to the radio ID. */
   .row-right{
-    display:flex; align-items:baseline; gap:8px; flex:none;
+    display:flex; flex-wrap:wrap; justify-content:flex-end; align-items:baseline; gap:2px 8px; flex:none;
     max-width:48%; min-width:0;
   }
   .row-area{
     color:var(--muted); font-size:12px; font-weight:650; line-height:1.25;
-    min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+    min-width:0; overflow-wrap:anywhere;
   }
-  .row-right .row-ids{max-width:none}
+  .row-right .row-ids{max-width:100%; white-space:normal}
   /* Role toggles in the edit form (admins set each detail):
      small and neat, piled one right next to the other. */
   .role-toggles{display:flex; flex-wrap:wrap; gap:5px; margin-top:2px}
