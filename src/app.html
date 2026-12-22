@@ -1396,6 +1396,7 @@ window.addEventListener("load", function(){
   .pair-line{display:block; width:100%; padding:3px 0; border:0; background:none; color:var(--ink); font:inherit; text-align:left; overflow-wrap:anywhere}
   .pair-line b{display:block; font-size:14.5px; font-weight:700; line-height:1.25}
   .pair-line span{display:block; font-size:12px; line-height:1.3; color:var(--muted)}
+  .pair-note{display:block; padding:1px 0 3px; font-size:12px; font-weight:650; color:var(--muted)}
   .pair-btn{flex:none; display:grid; place-items:center; width:44px; height:44px; padding:0; border-radius:50%}
   .pair-btn svg{width:21px; height:21px}
   .pair-no{border:1px solid var(--line); background:var(--card); color:var(--muted)}
@@ -6215,10 +6216,11 @@ function sameMatches(entry){
   if (!mine.length && !phones.length) return [];
   var tied = {};
   (personOf(entry.key) || {entries:[]}).entries.forEach(function(e){ tied[e.key] = 1; });
-  /* he has a unit in that list already, so this is someone else there */
+  /* his own line names a unit in that list already, so this is someone else
+     there. An answer someone gave here hides nobody: the rest are still asked. */
   var takenCats = {};
   otherChips(entry).forEach(function(c){
-    if (c.target){ tied[c.target.key] = 1; takenCats[c.target.cat] = 1; }
+    if (c.target){ tied[c.target.key] = 1; if (!c.linked) takenCats[c.target.cat] = 1; }
   });
   (sameAnswers()[entry.key] || []).forEach(function(k){ tied[k] = 1; });
   function look(x){
@@ -6438,24 +6440,47 @@ function sameDesk(after){
   }
   function close(x){ open = open.filter(function(y){ return y !== x; }); }
   function answer(x, yes){
-    var p = x.p;
-    if (!commitOverlay(function(){ setSame(p.a.key, p.b.key, yes); })){
+    var p = x.p, back = yes ? null : via(x);
+    /* one man cannot be him and not him: the check goes back too */
+    if (back){
+      var o = back.a.key === p.a.key || back.a.key === p.b.key ? back.b : back.a;
+      if (!window.confirm("This one and " + (personUnitLabel(o) || cleanMemberName(o)) +
+        " are the same person in the lists.\n\nIf this is not him, " + (personUnitLabel(o) || cleanMemberName(o)) + " is not him either. Take back that check too?")) return;
+    }
+    if (!commitOverlay(function(){ setSame(p.a.key, p.b.key, yes); if (back) setSame(back.a.key, back.b.key, false); })){
       refreshMsg("Could not save on this device. Try again."); return;
     }
     close(x);
-    /* a yes can answer other questions about these two as well */
-    var also = !yes ? [] : open.filter(function(y){
-      var ks = [y.p.a.key, y.p.b.key];
-      return (ks.indexOf(p.a.key) !== -1 || ks.indexOf(p.b.key) !== -1) &&
-        !sameMatches(findEntry(y.p.a.key)).some(function(m){ return m.entry.key === y.p.b.key; });
-    });
-    after(-1 - also.length, 0, [x].concat(also), true);
+    /* only this one is answered; the others wait for their own answer */
+    after(-1, 0, [x], true);
     settle(x);
-    also.forEach(function(y){ close(y); settle(y); });
+    if (yes) yeses.push(p);
+    notes();
     showUndoBar(yes ? "Linked as one person" : "Two different people", function(){
-      if (!commitOverlay(function(){ setSame(p.a.key, p.b.key, null); })) return;
-      after(1 + also.length, 0, [x].concat(also), false);
-      reopen(x); also.forEach(reopen);
+      if (!commitOverlay(function(){ setSame(p.a.key, p.b.key, null); if (back) setSame(back.a.key, back.b.key, true); })) return;
+      after(1, 0, [x], false);
+      reopen(x);
+      notes();
+    });
+  }
+  /* An option the lists already tie to one he checked (the same unit on both
+     lines) says so, and still waits for him. */
+  var yeses = [];
+  function via(x){
+    var one = personOf(x.p.a.key);
+    if (!one || one !== personOf(x.p.b.key)) return null;
+    return yeses.filter(function(q){
+      return [q.a.key, q.b.key].some(function(k){ return k === x.p.a.key || k === x.p.b.key; }) &&
+        sameAnswers()[q.a.key] && sameAnswers()[q.a.key].indexOf(q.b.key) !== -1;
+    })[0] || null;
+  }
+  function notes(){
+    open.forEach(function(x){
+      var q = via(x), old = x.node.querySelector(".pair-note");
+      if (old) old.remove();
+      if (!q) return;
+      var other = q.a.key === x.p.a.key || q.a.key === x.p.b.key ? q.b : q.a;
+      x.node.querySelector(".pair-who").appendChild(el("span", "pair-note", "Listed together with " + (personUnitLabel(other) || cleanMemberName(other))));
     });
   }
   function slide(x, put){
