@@ -1263,7 +1263,6 @@ window.addEventListener("load", function(){
 
   /* ===== Big text ===== */
   html.bigtext main, html.bigtext #tabbar{zoom:1.14}
-  /* ===== Quick dial ===== */
   /* ===== Long-press sheet ===== */
   .quick-back{position:fixed; inset:0; z-index:200; background:rgba(8,16,26,.45); display:flex; align-items:flex-end; justify-content:center;
     animation:fadein .15s ease-out}
@@ -1844,32 +1843,6 @@ window.addEventListener("load", function(){
     border:0; border-radius:0; background:none; box-shadow:none}
   .town-logo-round img{border-radius:50%; object-fit:cover}
   .town-logo .own-initials{border-radius:12px}
-  /* Quick call: a few plain buttons, no logos. Every other number is
-     behind All numbers, as a list. */
-  .quick-dial{margin:0 0 14px; padding:0; color:var(--ink); background:none; border-radius:0}
-  .qc-head{display:flex; align-items:center; justify-content:space-between; gap:8px; margin:0 2px 3px}
-  .qc-head h3{margin:0; font-size:13px; font-weight:700; color:var(--muted)}
-  .qc-all{min-height:44px; margin:-8px -8px -8px 0; padding:0 8px; border:0; background:none; color:var(--navy); font-size:13.5px; font-weight:700}
-  .qc-main{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px}
-  .qc-btn{display:flex; align-items:center; justify-content:center; gap:6px; min-width:0; min-height:44px; padding:0 8px;
-    border:1px solid var(--line); border-radius:12px; background:var(--card); color:var(--ink); text-decoration:none;
-    font-size:13px; font-weight:650}
-  .qc-btn span{min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
-  .qc-btn svg, .qc-row svg{flex:none; width:15px; height:15px; color:#1f8a4c}
-  .qc-btn:active, .qc-row:active{background:var(--chip)}
-  html.night .qc-btn svg, html.night .qc-row svg{color:#4fc07f}
-  .qc-panel{border:1px solid var(--line); border-radius:14px; background:var(--card); padding:10px}
-  .qc-panel input{width:100%; height:44px; padding:0 14px; border:1px solid var(--line); border-radius:10px; background:var(--card); color:var(--ink); font-size:16px}
-  .qc-tabs{display:flex; gap:4px; margin:8px 0 4px}
-  .qc-tab{flex:1; min-height:44px; padding:0; border:0; border-radius:10px; background:none; color:var(--muted); font-size:13.5px; font-weight:700}
-  .qc-tab[aria-pressed="true"]{background:var(--navy-fill); color:#fff}
-  .qc-list{max-height:52vh; overflow-y:auto; -webkit-overflow-scrolling:touch}
-  .qc-row{display:flex; align-items:center; gap:10px; min-height:46px; padding:4px 6px; border-top:1px solid var(--line-soft); color:var(--ink); text-decoration:none}
-  .qc-row:first-child{border-top:0}
-  .qc-row b{flex:1; min-width:0; font-size:14.5px; font-weight:650; overflow-wrap:anywhere}
-  .qc-row span{color:var(--muted); font-size:13px; font-variant-numeric:tabular-nums; white-space:nowrap}
-  .qc-btn:focus-visible, .qc-all:focus-visible, .qc-tab:focus-visible, .qc-row:focus-visible{outline:2px solid var(--brass-bright); outline-offset:-2px}
-  .qd-note{color:var(--muted); margin:8px 6px 0}
 </style>
 </head>
 <body>
@@ -3852,7 +3825,6 @@ function renderState(state, opts){
   closeProfilePhotoSheet();
   navState = state;
   typedInForm = false;
-  if (state.view !== "home"){ quickDialOpen = false; quickDialQ = ""; }
   currentFocusKey = state.focusKey || null;
   /* Slim one-row header everywhere except the main screen, so an
      organization's name is never cut off under a big header. */
@@ -4308,121 +4280,6 @@ setInterval(function(){ /* re-fit once the home screen is actually showing */
   for (var i = 0; i < ns.length; i++)
     if (ns[i].clientWidth && ns[i].scrollWidth > ns[i].clientWidth + 0.5){ fitBoxNames(); return; }
 }, 700);
-/* One tap to call, right on the home screen: the agencies' dispatch
-   first, then every police, fire and EMS department with a number.
-   All tabs look the same; the search looks through all of them. */
-var quickDialTab = "main", quickDialOpen = false, quickDialQ = "";
-/* The ones that stay on the home screen, one tap to call. */
-var QUICK_MAIN = ["KJ Hatzalah", "KJ FD", "Catskills Hatzalah", "Williamsburg Hatzalah", "Williamsburg Shomrim", "Orange County Chaveirim"];
-var QUICK_TABS = [["main","All"], ["PD","Police"], ["FD","Fire"], ["EMS","EMS"]];
-var QUICK_NAMES = {"CornwallOH":"Cornwall-on-Hudson", "Bloomingrove":"Blooming Grove",
-  /* long names break at the right place */
-  "Cuddebackville":"Cuddeback\u00adville", "Washingtonville":"Washington\u00adville", "Mechanicstown":"Mechanics\u00adtown",
-  "Washingtonville village":"Washington\u00adville village"};
-var QUICK_WORDS = {"NYSP":"new york state police troopers", "OCSO":"orange county sheriff office",
-  "MLSS/Empress":"mobile life", "KJ EMS":"kiryas joel", "KJ FD":"kiryas joel fire", "KJ Hatzalah":"kiryas joel"};
-function quickDialList(tab){
-  if (tab === "main"){
-    var SHORT = {"Williamsburg Hatzalah":"W'burg", "Williamsburg Shomrim":"Shomrim", "Catskills Hatzalah":"Catskills",
-      "KJ Hatzalah":"KJ Hatzalah"};
-    NYC_HATZALAH.forEach(function(a){ if (a.short) SHORT[a.name] = a.short.replace(/ Hatzalah$/, ""); });
-    return departments.filter(boxPhone).map(function(d){
-      return {name: SHORT[d] || d.replace(/ Hatzalah$/, "").replace(/^Orange County (?=\S)/i, "OC "), full: d, kind: "", phone: boxPhone(d), emblem: deptEmblem(d),
-        words: QUICK_WORDS[d] || ""};
-    });
-  }
-  var kind = {PD:"Police", FD:"Fire", EMS:"EMS"}[tab];
-  return Object.keys(AREA_PHONES[tab]).map(function(g){
-    var name = tab === "EMS" && g === "EMS" ? "County EMS" : QUICK_NAMES[g] || groupDisplay(tab, g);
-    return {name: name, full: name.replace(/\u00ad/g, "") + (/EMS$/.test(name) ? "" : " " + kind), kind: kind, phone: AREA_PHONES[tab][g], emblem: catEmblem(tab), cat: tab, group: g,
-      words: g + " " + deptLabel(tab, g) + " " + (QUICK_WORDS[g] || "")};
-  }).sort(function(a, b){ return a.name.localeCompare(b.name); });
-}
-function quickCallLink(d, cls){
-  var a = el("a", cls);
-  a.href = telLink(d.phone);
-  a.setAttribute("aria-label", "Call " + d.full + " " + d.phone);
-  a.innerHTML = CALL_SVG;
-  return a;
-}
-function quickDial(){
-  var wrap = el("section", "quick-dial");
-  wrap.setAttribute("aria-label", "Quick call");
-  function again(focus){
-    var next = quickDial();
-    wrap.parentNode.replaceChild(next, wrap);
-    next.querySelector(focus).focus({preventScroll:true});
-  }
-  var head = el("div", "qc-head");
-  head.appendChild(el("h3", null, "Quick call"));
-  var all = el("button", "qc-all", quickDialOpen ? "Close" : "All numbers \u203a");
-  all.type = "button";
-  all.setAttribute("aria-expanded", String(quickDialOpen));
-  all.addEventListener("click", function(){
-    quickDialOpen = !quickDialOpen; quickDialQ = "";
-    again(".qc-all");
-  });
-  head.appendChild(all);
-  wrap.appendChild(head);
-  if (!quickDialOpen){
-    var main = el("div", "qc-main");
-    quickDialList("main").filter(function(d){ return QUICK_MAIN.indexOf(d.full) !== -1; }).forEach(function(d){
-      var a = quickCallLink(d, "qc-btn");
-      a.appendChild(el("span", null, d.name.replace(/^OC /, "")));
-      main.appendChild(a);
-    });
-    wrap.appendChild(main);
-    return wrap;
-  }
-  var panel = el("div", "qc-panel"), input = el("input"), tabs = el("div", "qc-tabs"), body = el("div");
-  input.type = "text";
-  input.placeholder = "Town, organization or number";
-  input.setAttribute("aria-label", "Search all numbers");
-  input.autocomplete = "off";
-  input.value = quickDialQ;
-  input.addEventListener("input", function(){ quickDialQ = input.value; fill(); });
-  QUICK_TABS.forEach(function(t){
-    var b = el("button", "qc-tab", t[1]);
-    b.type = "button";
-    b.addEventListener("click", function(){ quickDialTab = t[0]; quickDialQ = input.value = ""; fill(); });
-    b.dataset.tab = t[0];
-    tabs.appendChild(b);
-  });
-  function fill(){
-    body.innerHTML = "";
-    var q = quickDialQ.trim().toLowerCase(), list;
-    [].forEach.call(tabs.children, function(b){
-      b.setAttribute("aria-pressed", String(!q && b.dataset.tab === quickDialTab));
-    });
-    if (q){
-      var words = q.split(/\s+/), digits = q.replace(/\D/g, "");
-      list = [];
-      QUICK_TABS.forEach(function(t){ list = list.concat(quickDialList(t[0])); });
-      list = list.filter(function(d){
-        var text = (d.full + " " + d.kind + " " + d.words).toLowerCase();
-        return words.every(function(w){ return text.indexOf(w) !== -1; }) ||
-          (digits.length > 2 && !/[a-z]/.test(q) && d.phone.replace(/\D/g, "").indexOf(digits) !== -1);
-      });
-    } else list = quickDialList(quickDialTab);
-    if (!list.length){ body.appendChild(el("p", "qd-note", "No number found")); return; }
-    var rows = el("div", "qc-list");
-    list.forEach(function(d){
-      var a = quickCallLink(d, "qc-row");
-      a.appendChild(el("b", null, d.full));
-      a.appendChild(el("span", null, d.phone));
-      rows.appendChild(a);
-    });
-    body.appendChild(rows);
-    if (q || quickDialTab !== "main")
-      body.appendChild(el("p", "qd-note", "Mostly station and office numbers. Emergency: 911"));
-  }
-  panel.appendChild(input);
-  panel.appendChild(tabs);
-  panel.appendChild(body);
-  fill();
-  wrap.appendChild(panel);
-  return wrap;
-}
 /* Today, with the Jewish date beside it. */
 function homeDate(){
   var now = new Date(), date = "";
@@ -4519,8 +4376,7 @@ function renderDeptGroup(name){
 }
 function renderHome(){
   viewHome.innerHTML = "";
-  /* Quick dial on top, then every agency, then your people. */
-  viewHome.appendChild(quickDial());
+  /* Every agency, then your people. */
   /* KJ on its own, then one box each for all the Hatzalahs, Shomrim and
      Chaveirim (their branches are inside), and the county lists. */
   var tiles = [], own = [], groups = {};
@@ -12127,7 +11983,6 @@ function refreshAfterSync(){
   if (appEl.classList.contains("hidden")) return;
   if (navState.view === "edit" || navState.view === "add-multi" ||
       navState.view === "add-list" || navState.view === "edit-box") return;
-  if (navState.view === "home" && quickDialOpen) return;
   if (document.querySelector(".profile-sheet-overlay, .crop-overlay, " +
       ".camera-overlay, .details-pop-back, #photo-viewer:not(.hidden)")) return;
   if (navState.view === "photo-inbox" || navState.view === "gallery" ||
