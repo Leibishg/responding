@@ -1195,6 +1195,7 @@ window.addEventListener("load", function(){
   .me-initials{flex:none; width:30px; height:30px; border-radius:50%; display:grid; place-items:center;
     background:linear-gradient(135deg,#2a5a8f,#12365e); color:#fff; font-size:12.5px; font-weight:800; letter-spacing:.4px}
   .me-name{white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  @media (max-width:350px){ #me-chip{padding-right:4px} .me-name{display:none} }
   /* Refresh: newest version and newest members, without closing the app. */
   #refresh-btn{flex:none; width:44px; height:44px; margin:-4px -6px -4px 0; padding:0; border:0; border-radius:50%; background:none;
     color:var(--navy); display:grid; place-items:center}
@@ -1521,6 +1522,32 @@ window.addEventListener("load", function(){
     border-radius:50%; border:0; background:transparent; color:var(--navy); display:grid; place-items:center; padding:0}
   .mic-btn svg{width:21px; height:21px}
   .clear-btn.hidden + .mic-btn{right:5px}
+  .home-search{position:relative}
+  .home-search .mic-btn{right:6px; width:44px; height:44px}
+  /* While he talks, only his words */
+  .heard{display:none; margin:0; padding:19vh 12px 0; font-family:var(--serif); font-size:27px; font-weight:700; line-height:1.3; text-align:center; color:var(--navy); overflow-wrap:anywhere}
+  .heard.quiet{color:var(--muted); font-weight:500}
+  .hearing>.heard{display:block}
+  .hearing>.heard ~ *{display:none}
+  /* An answer to what was said: the same lines as the favorites */
+  .talk{margin:14px 0 0}
+  .talk .fav-list{border-color:transparent; box-shadow:0 1px 3px rgba(40,34,20,.07)}
+  .talk .fav-row{padding:11px 12px}
+  .talk .fav-text b{font-size:16px}
+  .talk .fav-text span{white-space:normal; overflow-wrap:anywhere; color:var(--muted)}
+  .talk-say{margin:0 2px 8px; font-size:14px; color:var(--muted)}
+  .fav-list + .talk-say{margin:9px 2px 0}
+  .talk-say.sorry{margin:10px 4px 0}
+  .talk-say.sorry:empty{display:none}
+  .talk .talk-one{padding:14px 14px 12px}
+  .talk-one .fav-who{gap:13px}
+  .talk-one .row-avatar,.talk-one .org-logo{width:56px; height:56px}
+  .talk-one .org-logo img{width:54px; height:54px; max-width:none; max-height:none}
+  .talk-one .face-initials{font-size:20px}
+  .talk-one .fav-text{gap:2px}
+  .talk .talk-one .fav-text b{font-size:20px; font-family:var(--serif); line-height:1.25; overflow-wrap:anywhere}
+  .talk .call-row{margin:0; padding:0 14px 14px}
+  .talk .call-row a{background:var(--chip); box-shadow:none}
   .mic-btn.listening{background:#c62828; color:#fff; animation:micpulse 1.1s ease-in-out infinite}
   @keyframes micpulse{0%,100%{box-shadow:0 0 0 0 rgba(198,40,40,.45)} 50%{box-shadow:0 0 0 9px rgba(198,40,40,0)}}
   .recent{margin:0 0 14px}
@@ -4105,7 +4132,7 @@ function renderState(state, opts){
   else if (state.view === "box") renderBox(state.box);
   else if (state.view === "area") renderArea(state.cat, state.group);
   else if (state.view === "same-list") renderSameList();
-  else if (state.view === "search") renderSearch(state, !!opts.focusSearch);
+  else if (state.view === "search") renderSearch(state, !!opts.focusSearch, !!opts.listen);
   else if (state.view === "edit") renderEdit(state, !!opts.focusFirst);
   else if (state.view === "add-multi") renderAddPerson(state, !!opts.focusFirst);
   else if (state.view === "add-list") renderAddList(state);
@@ -4275,7 +4302,7 @@ function searchButton(label, scope, shortLabel){
   b.type = "button";
   b.setAttribute("aria-label", label);
   b.innerHTML = SEARCH_SVG;
-  b.appendChild(el("span", null, shortLabel || label));
+  b.appendChild(el("span", null, shortLabel === undefined ? label : shortLabel));
   b.addEventListener("click", function(){
     navigate({view:"search", scope:scope, q:""}, {focusSearch:true});
   });
@@ -4605,12 +4632,18 @@ function homeTop(){
   if (first) hello.appendChild(el("bdi", null, first));
   top.appendChild(hello);
   top.appendChild(el("p", "home-date", homeDate()));
-  top.appendChild(searchButton("Search everything", {kind:"all"}, "Search a name, unit or town"));
+  var field = el("div", "home-search"); top.appendChild(field);
+  field.appendChild(searchButton("Search everything", {kind:"all"}, ""));
+  if (canListen()){
+    var mic = el("button", "mic-btn"); mic.type = "button"; mic.innerHTML = MIC_SVG; mic.setAttribute("aria-label", "Say who you are looking for");
+    mic.addEventListener("click", function(){ navigate({view:"search", scope:{kind:"all"}, q:""}, {listen:true}); });
+    field.appendChild(mic);
+  }
   return top;
 }
 /* Someone's picture, or his initials when there is none. */
 function faceOf(e){
-  var face = rowAvatar(e), words = nameShown(e, "-").big.replace(/[^A-Za-z\u05D0-\u05EA\s]/g, "").split(/\s+/).filter(Boolean);
+  var face = rowAvatar(e), words = (e.vacant ? "" : nameShown(e, "-").big).replace(/[^A-Za-z\u05D0-\u05EA\s]/g, "").split(/\s+/).filter(Boolean);
   if (words.length){
     var none = face.firstChild;
     none.className = "face-initials"; none.setAttribute("dir", "auto");
@@ -4702,6 +4735,30 @@ function renderDeptGroup(name){
   });
   viewBox.appendChild(grid);
 }
+/* Someone, one tap from a call: his face, his number and name, his phone.
+   As an answer his name goes first. Or a list: its logo and its dispatch. */
+function callLine(e, sec, answer, one){
+  var row = el("div", "fav-row" + (one ? " talk-one" : "")), who = el("button", "fav-who"), t = el("span", "fav-text"); who.type = "button";
+  var name = sec ? isDepartment(sec.cat) ? sec.cat : groupTitle(sec.cat, sec.group) : nameShown(e, "-").big;
+  var ph = sec ? {any:areaPhone(sec.cat, sec.group) || ""} : personPhone(e), unit = sec ? "" : personUnitLabel(e) || e.unit || "";
+  if (sec){
+    var logo = el("span", "org-logo"); logo.appendChild(isDepartment(sec.cat) ? logoImg(deptEmblem(sec.cat)) : areaLogoImg(sec.cat, sec.group)); who.appendChild(logo);
+  } else who.appendChild(faceOf(e));
+  if (e && e.vacant) name = answer ? "" : name;
+  var two = sec ? [name, ph.any || countText(countEntries(sec), "member", "members")] : !answer ? [unit, name]
+    : [name || unit, joinShort([name ? unit : e.vacant && "Nobody has it now", orgLabel(e)], "")];
+  two.forEach(function(x, i){ var line = el(i ? "span" : "b", null, x); line.setAttribute("dir", "auto"); t.appendChild(line); });
+  who.appendChild(t);
+  who.addEventListener("click", function(){ if (sec) openList(sec); else openEdit(e); });
+  row.appendChild(who);
+  if (!one) [[ph.any && telLink(ph.any), "fav-call", "Call ", CALL_SVG], [ph.cell && waLink(ph.cell), "fav-wa", "WhatsApp ", WA_SVG]].forEach(function(x, i){
+    if (!x[0]) return;
+    var go = el("a", "fav-act " + x[1]); go.href = x[0]; go.innerHTML = x[3]; go.setAttribute("aria-label", x[2] + (name || unit));
+    if (i){ go.target = "_blank"; go.rel = "noopener"; }
+    row.appendChild(go);
+  });
+  return row;
+}
 function renderHome(){
   viewHome.innerHTML = "";
   /* A greeting and the search on top, then every agency, then your people. */
@@ -4743,31 +4800,7 @@ function renderHome(){
     fh.appendChild(el("h3", null, "Favorites"));
     fs.appendChild(fh);
     var fl = el("div", "fav-list");
-    favs.forEach(function(e){
-      var row = el("div", "fav-row");
-      var who = el("button", "fav-who");
-      who.type = "button";
-      who.appendChild(faceOf(e));
-      var t = el("span", "fav-text");
-      t.appendChild(el("b", null, personUnitLabel(e) || e.unit || ""));
-      var nm = el("span", null, nameShown(e, "-").big); nm.setAttribute("dir", "auto");
-      t.appendChild(nm);
-      who.appendChild(t);
-      who.addEventListener("click", function(){ openEdit(e); });
-      row.appendChild(who);
-      var ph = personPhone(e);
-      if (ph.any){
-        var c = el("a", "fav-act fav-call"); c.href = telLink(ph.any);
-        c.setAttribute("aria-label", "Call " + (cleanMemberName(e) || "")); c.innerHTML = CALL_SVG;
-        row.appendChild(c);
-        if (ph.cell){
-          var w = el("a", "fav-act fav-wa"); w.href = waLink(ph.cell); w.target = "_blank"; w.rel = "noopener";
-          w.setAttribute("aria-label", "WhatsApp " + (cleanMemberName(e) || "")); w.innerHTML = WA_SVG;
-          row.appendChild(w);
-        }
-      }
-      fl.appendChild(row);
-    });
+    favs.forEach(function(e){ fl.appendChild(callLine(e)); });
     fs.appendChild(fl);
     viewHome.appendChild(fs);
   }
@@ -4995,7 +5028,7 @@ function orgPhoneLink(name, number){
 /* A tiny switch on top of a list of names: Yiddish or English. Lit is the
    way they show now. No switch where there is nothing to turn. */
 function lettersSwitch(list, entries, turn){
-  var heb = 0, all = 0, can = readNameBook().any ? entries().filter(function(e){ return !!otherName(e); }).length : 0;
+  var heb = 0, all = 0, can = readNameBook().any ? entries().filter(function(e){ var o = otherName(e); return o && (o.sure || HEB.test(hisName(e))); }).length : 0;
   if (can < (isDepartment(list) ? 1 : 2)) return null;
   entries().forEach(function(e){ var n = e.divider ? "" : hisName(e); if (n){ all++; if (HEB.test(n)) heb++; } });
   var box = el("span", "letters"), now = lettersOf[list] || (heb > all * .9 ? "y" : heb < all * .1 ? "e" : "");
@@ -5464,28 +5497,279 @@ function rememberSearch(q){
 function keepSearches(list){
   try { localStorage.setItem(RSEARCH_KEY, JSON.stringify(list)); } catch (e) {}
 }
-/* "F nineteen", "unit F 19", "K Y dash 4": as it would be typed. */
-function spokenToQuery(t){
-  var nums = {zero:0, oh:0, one:1, two:2, three:3, four:4, for:4, five:5, six:6, seven:7, eight:8, nine:9, ten:10,
-    eleven:11, twelve:12, thirteen:13, fourteen:14, fifteen:15, sixteen:16, seventeen:17, eighteen:18, nineteen:19,
-    twenty:20, thirty:30, forty:40, fifty:50, sixty:60, seventy:70, eighty:80, ninety:90};
-  var w = String(t || "").toLowerCase().replace(/[.,?!]/g, " ").replace(/\bunit\b|\bnumber\b/g, " ")
-    .replace(/\bdash\b|\bhyphen\b/g, " ").split(/\s+/).filter(Boolean);
-  var out = [];
-  for (var i = 0; i < w.length; i++){
-    var x = w[i];
-    if (x in nums){
-      var n = nums[x];
-      if (n >= 20 && w[i + 1] in nums && nums[w[i + 1]] < 10){ n += nums[w[i + 1]]; i++; }
-      if (w[i + 1] === "hundred"){ n *= 100; i++; if (w[i + 1] === "and") i++; if (w[i + 1] in nums){ n += nums[w[i + 1]]; i++; if (nums[w[i]] >= 20 && w[i + 1] in nums && nums[w[i + 1]] < 10){ n += nums[w[i + 1]]; i++; } } }
-      out.push(String(n));
-    } else out.push(x);
+/* ----- plain talk -----
+   What he says, or types, the way one talks: "who has cat school 55", "call
+   Mochi", "the number of Williamsburg Shamram". The usual search goes first;
+   this is for when it finds nothing, or when he asks in whole words. */
+var TALK_NUMBERS = {zero:0, oh:0, one:1, two:2, three:3, four:4, five:5, six:6, seven:7, eight:8, nine:9, ten:10,
+  eleven:11, twelve:12, thirteen:13, fourteen:14, fifteen:15, sixteen:16, seventeen:17, eighteen:18, nineteen:19,
+  twenty:20, thirty:30, forty:40, fifty:50, sixty:60, seventy:70, eighty:80, ninety:90};
+/* a letter by its name, in front of a number: "see 55", "are H 12" */
+var TALK_LETTERS = {see:"c", sea:"c", kay:"k", why:"y", are:"r", you:"u", eff:"f", ex:"x", bee:"b", be:"b", dee:"d", gee:"g", pee:"p", tea:"t",
+  tee:"t", queue:"q", cue:"q", jay:"j", el:"l", em:"m", en:"n", ess:"s", vee:"v", aitch:"h"};
+/* The organizations, the way a phone writes them down when they are said */
+var TALK_EAR = [
+  [/\b(?:cats?|cap|kat)(?:'s)?[\s-]*(?:school|skill|skull|skil|kill|scale|scull)(?:'?s)?\b/g, " catskills "],
+  [/\b[hs]?[aou]t?[sz]{1,2}[aeou]l{1,2}[aeou]?h?'?s?\b|\bh[aou]t\s?[sz][aeou]l{1,2}[aeou]?h?\b|\bhats\s?allah\b/g, " hatzalah "],
+  [/\bsh[aou]m?[\s-]?r[aeiou]m'?s?\b|\bshamrocks?\b|\bshow\s?rooms?\b/g, " shomrim "],
+  [/\b(?:c?h|k|j|g)?[aou]v[aei]+y?[\s-]?r[aeiu]+m'?s?\b|\bhave\s?a\s?rim\b/g, " chaveirim "],
+  [/\bwilliams?\s?b[eu]rgh?\b/g, " williamsburg "], [/\b(?:borough|burrow|bureau|barrow|bora|burro)\s?park\b/g, " boro park "],
+  [/\bflat\s?bush\b/g, " flatbush "], [/\b(?:five|5) towns?\b/g, " rockaway "], [/\brock\s?land\b|\bmonsey\b/g, " rockland "], [/\b(?:skver|squ?are\s?town)\b/g, " new square "],
+  [/\bk\s?y\s?(?:paramedic|medic|m)[\s-]?(\d+)\b/g, " kymedic$1 "], [/\bk[jg]\s?(?:ems|ms|medics?)\b/g, " kj ems "], [/\bk[jg]\s?(?:fd|fire)\b/g, " kj fd "],
+  [/\b(?:kiryas|kiryat|karyas|carries|curious|kerry's)\s?jo(?:el|ell|le)\b/g, " kj "], [/\borange(?:\s?county)?\b/g, " oc "]
+];
+var TALK_ASK = /(?:^|\s)(?:who|who's|whos|whose|what|what's|whats|where|where's|call|dial|ring|phone|number|whatsapp|find|show|give|tell)(?=\s|$)/i;
+var TALK_CALL = /\b(?:call|phone|phones|telephone|dial|ring|whatsapp|text|cell|cellphone|number)\b/;
+var TALK_EXTRA = /^(?:who|whos|whose|what|whats|which|where|wheres|has|have|had|having|is|are|was|were|does|do|did|the|a|an|this|that|there|all|any|every|everybody|everyone|they|them|their|number|numbers|phone|phones|telephone|call|calls|dial|ring|whatsapp|text|cell|cellphone|for|of|in|at|by|from|on|to|with|and|please|me|my|show|find|search|look|looking|up|get|give|open|go|take|tell|unit|units|member|members|person|guy|department|dept|organization|name|named|called|his|him|he|i|i'm|need|want|can|could|you|your|hey|hi|hello|ok|okay|responding|bring|pull)$/;
+var TALK_ROLES = /^(coordinator|dispatcher|paramedic|medic|driver|captain|chief|lieutenant|observer)s?$/;
+var TALK_KINDS = /^(?:hatzalah|shomrim|chaveirim|fd|ems|police|kj)$/;
+/* The letters that numbers here start with: C, KY, WSPU */
+var unitStarts = null, unitStartsFor = null;
+function isUnitStart(l){
+  if (unitStartsFor !== allEntries){
+    unitStartsFor = allEntries; unitStarts = Object.create(null);
+    allEntries.forEach(function(e){
+      var m = e.divider ? null : /^([A-Za-z]{1,5})[-\s]?\d/.exec(personUnitLabel(e) || e.unit || "");
+      if (m) unitStarts[m[1].toLowerCase()] = true;
+    });
   }
-  /* single letters said apart ("k y 4") join up: KY4 */
-  return out.join(" ").replace(/\b([a-z]) (?=[a-z]\b)/g, "$1").replace(/\b([a-z]{1,3}) (\d+)\b/g, "$1$2")
-    .toUpperCase().replace(/^([A-Z]{1,3})(\d)/, "$1-$2");
+  return unitStarts[norm(l)] === true;
 }
-function renderSearch(state, focus){
+function talkLetter(w){ w = norm(w); return /^[a-z]$/.test(w) ? w : TALK_LETTERS.hasOwnProperty(w) ? TALK_LETTERS[w] : ""; }
+/* "one thirteen", "one oh five", "a hundred and five", "fifty five": the
+   number that starts at w[i], as [digits, words it took], or null */
+function spokenNumber(w, i){
+  var from = i, out = "", last = "";
+  if (/^\d{1,4}[a-z]$/i.test(w[i])) return [w[i].toUpperCase(), 1];
+  for (; i < w.length; i++){
+    var x = norm(w[i]), said = TALK_NUMBERS.hasOwnProperty(x), d = said ? String(TALK_NUMBERS[x]) : /^\d{1,4}$/.test(x) ? x : "";
+    if (x === "hundred" && out && out.length < 3){ out += "00"; last = "hundred"; }
+    else if (x === "and" && last === "hundred" && w[i + 1] && TALK_NUMBERS.hasOwnProperty(norm(w[i + 1]))) continue;
+    else if (!d) break;
+    else if (last === "tens" && said && /^[1-9]$/.test(d)){ out = out.slice(0, -1) + d; last = ""; }
+    else if (last === "hundred" && d.length < 3){ out = out.slice(0, -d.length) + d; last = d.length === 2 && d.slice(-1) === "0" ? "tens" : ""; }
+    else if (!out || last === "one" && out.length + d.length < 5){ out += d; last = d.length === 1 ? "one" : said && d.slice(-1) === "0" ? "tens" : ""; }
+    else break;
+  }
+  return out ? [out, i - from] : null;
+}
+/* As it would be typed: "K Y two" is KY-2, "see fifty five" C-55 */
+function spokenToQuery(said){
+  var w = [], out = [];
+  String(said || "").replace(/[\u2019`]/g, "'").replace(/(\d):(\d\d)\b/g, "$1$2").replace(/[,?!]|\.(?=\s|$)/g, " ").replace(/\bdash\b|\bhyphen\b/gi, " ")
+    .replace(/\bdouble[\s-]?(?:you|u)\b/gi, "W").split(/\s+/).forEach(function(x){
+      var m = /^([a-z]{1,5})-?(\d{1,4}[a-z]?)$/i.exec(x);
+      if (m && isUnitStart(m[1])) w.push(m[1], m[2]); else if (x) w.push(x);
+    });
+  /* "KY to", "C for": after a letter the last word is a number */
+  var n = w.length - 1, end = {to:"2", too:"2", "for":"4", won:"1", ate:"8"}[norm(w[n])];
+  if (end && n && (talkLetter(w[n - 1]) || isUnitStart(w[n - 1]) || /^medic$/i.test(w[n - 1]))) w[n] = end;
+  for (var i = 0; i < w.length; i++){
+    var d = /^five$/i.test(w[i]) && /^towns?$/i.test(w[i + 1] || "") ? null : spokenNumber(w, i);
+    if (!d){ out.push(w[i]); continue; }
+    i += d[1] - 1;
+    if (i === w.length - 2 && /^[a-m]$/i.test(w[i + 1]) && /\d$/.test(d[0])) d[0] += w[++i].toUpperCase();
+    /* the letters in front of it, said apart or as one */
+    var l = [], k = out.length;
+    while (k && l.length < 5 && talkLetter(out[k - 1])) l.unshift(talkLetter(out[--k]));
+    while (l.length && !isUnitStart(l.join(""))){ l.shift(); k++; }
+    if (!l.length && out.length && isUnitStart(out[out.length - 1])) l = [out[k = out.length - 1]];
+    var start = l.join("").toUpperCase();
+    if (start){ out.length = k; out.push(start + (/^(?:KJ|KJFD|FD|EMS)$/.test(start) ? " " : "-") + d[0]); }
+    else out.push(d[0]);
+  }
+  return out.join(" ").replace(/(^|\s)((?:[a-z] )+[a-z])(?=\s|$)/gi, function(all, s, l){ return s + l.replace(/ /g, "").toUpperCase(); });
+}
+/* The sound of a word, its vowels too, one way for both alphabets: o is a, o
+   and u, i is e, i and y; 1 tz, 2 sh, 3 ch */
+function talkSound(word){
+  var w = sameCode(word);
+  if (w.charAt(0) === "=") w = w.slice(1).replace(/tS|[Cc]/g, "1").replace(/ww/g, "v").replace(/[wa]/g, "o").replace(/[HKk]/g, "3").replace(/S/g, "2")
+    .replace(/T/g, "t").replace(/M/g, "m").replace(/N/g, "n").replace(/P/g, "p").replace(/z/g, "s").replace(/q/g, "k").replace(/[ye]/g, "i").replace(/v/g, "w");
+  else w = w.replace(/[^a-z]/g, "").replace(/tsch|tch|tz|ts|cz/g, "1").replace(/sch|sh/g, "2").replace(/ck/g, "k").replace(/[ck]h/g, "3").replace(/ph|f/g, "p")
+    .replace(/th/g, "t").replace(/x/g, "ks").replace(/c(?=[eiy])/g, "s").replace(/[cq]/g, "k").replace(/z/g, "s").replace(/v/g, "b").replace(/([^aeiouy])e$/, "$1")
+    .replace(/eu/g, "oi").replace(/[ae][iy]/g, "i").replace(/[aou]/g, "o").replace(/[eyj]/g, "i");
+  return w.replace(/(.)\1+/g, "$1");
+}
+/* How far one sound is from another, and from nothing */
+var TALK_FAR = {io:.35, bw:0, ow:.35, iw:.35, "3k":.35, "3h":.25, "1s":.5, "2s":.5, "12":.5, bp:.5, dt:.4, gk:.5, "3g":.6, mn:.5, pw:.5, rw:.7};
+function talkGap(c){ return c === "o" || c === "i" ? .35 : c === "h" ? .25 : c === "w" ? .5 : .9; }
+function talkFar(a, b){
+  if (a === b) return 0;
+  var f = TALK_FAR[a < b ? a + b : b + a];
+  return f === undefined ? 1 : f;
+}
+function talkLike(a, b){
+  var n = a.length, m = b.length, was = [0], now, i, j;
+  if (!n || !m || Math.abs(n - m) > 3) return 0;
+  for (j = 1; j <= m; j++) was[j] = was[j - 1] + talkGap(b.charAt(j - 1));
+  for (i = 1; i <= n; i++){
+    var c = a.charAt(i - 1), gap = talkGap(c);
+    now = [was[0] + gap];
+    for (j = 1; j <= m; j++){
+      var x = b.charAt(j - 1);
+      now[j] = Math.min(was[j - 1] + talkFar(c, x), was[j] + gap, now[j - 1] + talkGap(x));
+    }
+    was = now;
+  }
+  var like = 1 - was[m] / Math.max(n, m, 3);
+  return like < (Math.min(n, m) < 4 ? .85 : .72) ? 0 : like;
+}
+/* Every name here, word by word, made once for the lists as they are now */
+var talkBook = null, talkBookFor = null;
+function talkNames(){
+  if (talkBookFor === allEntries) return talkBook;
+  var at = Object.create(null), b = talkBook = {words:[], people:[], heard:Object.create(null)};
+  talkBookFor = allEntries;
+  allEntries.forEach(function(e){
+    if (e.divider || e.vacant) return;
+    var names = [hisName(e), e.nameYiddish, (otherName(e) || {}).text].filter(function(n, i, all){ return n && all.indexOf(n) === i; });
+    if (names.length) b.people.push({e:e, names:names.map(function(n){ return sameWords(n).map(function(w){
+      var k = norm(w);
+      if (at[k] === undefined){ at[k] = b.words.length; b.words.push({w:k, s:talkSound(w), g:sameGiven[sameCode(w)]}); }
+      return at[k];
+    }); })});
+  });
+  return b;
+}
+/* How well each word of the book fits this one */
+function talkHeard(word){
+  var b = talkNames(), k = norm(word);
+  return b.heard[k] || (b.heard[k] = (function(){
+    var s = talkSound(word), g = sameGiven[sameCode(word)];
+    return b.words.map(function(x){
+      return x.w === k ? 1 : g && g === x.g ? .97 : k.length > 2 && x.w.indexOf(k) === 0 ? .95 : talkLike(s, x.s);
+    });
+  })());
+}
+/* Who has a name that sounds like these words: {sure, near}. "gold burger"
+   is tried as one word too. inside: only these lines, by key. */
+function soundAlike(words, inside){
+  var ways = [words.map(talkHeard)], all = [], best = 0;
+  words.forEach(function(w, i){
+    if (i) ways.push(words.map(talkHeard).map(function(fits, j){
+      return j === i ? talkHeard(words[i - 1] + w).map(function(x){ return x < .9 ? 0 : x; }) : fits;
+    }).filter(function(fits, j){ return j !== i - 1; }));
+  });
+  talkNames().people.forEach(function(p){
+    if (inside && !inside[p.e.key]) return;
+    var top = 0, low = 0;
+    ways.forEach(function(way){ p.names.forEach(function(ws){
+      var sum = 0, least = 1, used = [];
+      if (ws.length < way.length || !way.every(function(fits){
+        var m = 0, at = -1;
+        ws.forEach(function(w, i){ if (!used[i] && fits[w] > m){ m = fits[w]; at = i; } });
+        used[at] = true; sum += m; least = Math.min(least, m);
+        return m;
+      })) return;
+      if (sum / way.length > top){ top = sum / way.length; low = least; }
+    }); });
+    if (top){ all.push({e:p.e, top:top, low:low}); best = Math.max(best, top); }
+  });
+  all.sort(function(a, b){ return b.top - a.top; });
+  function are(f){ return all.filter(f).map(function(x){ return x.e; }); }
+  var least = all.some(function(x){ return x.low === 1; }) ? .96 : .93;
+  return {sure:are(function(x){ return x.low >= least; }), near:are(function(x){ return x.top > best - .05; })};
+}
+/* The lists, by the words of their names */
+var talkLists = null, talkListsFor = null;
+function talkPlaces(words){
+  if (talkListsFor !== allEntries){
+    talkListsFor = allEntries;
+    talkLists = orderedSections().map(function(sec){
+      var own = isDepartment(sec.cat) ? alnum(unitLetters(sec.cat)) : "";
+      return {sec:sec, words:boxWords(own ? sec.cat : groupDisplay(sec.cat, sec.group) + " " + catDisplay(sec.cat)).concat(own.length > 1 ? own : [])};
+    });
+  }
+  return talkLists.filter(function(l){ return words.every(function(w){ return l.words.indexOf(w) !== -1; }); }).map(function(l){ return l.sec; });
+}
+/* Who has this number in these lists. Only a number, 55, is C-55 in the
+   Catskills and W-55 in Williamsburg. */
+function whoHasNumber(secs, u, asked){
+  var bare = /^\d/.test(u), hits = [], also = [];
+  secs.forEach(function(s){
+    var own = (isDepartment(s.cat) ? alnum(unitLetters(s.cat)).toUpperCase() : "") + u, n = hits.length, like = [];
+    s.entries.forEach(function(e){
+      if (e.divider) return;
+      var x = unitNorm(personUnitLabel(e) || e.unit);
+      var number = bare && x.replace(/^[A-Z]+/, "");
+      if (x === u || bare && (x === own || number === u && /[A-Z]$/.test(u))) hits.push(e);
+      else if (bare ? number.replace(/(\d)[A-Z]$/, "$1") === u : aliasIntersects(unitAliasNorms(x), unitAliasNorms(u))) like.push(e);
+    });
+    if (hits.length === n) also = also.concat(like);
+  });
+  return hits.length || bare && !asked ? hits : also;
+}
+/* Who or which list he means: {people, boxes, say, call, near}, or null */
+function plainTalk(q, scope){
+  var said = " " + spokenToQuery(q).toLowerCase().replace(/'s\b/g, "") + " ", call = TALK_CALL.test(said), orgs = [], units = [], names = [], all = [];
+  TALK_EAR.forEach(function(p){ said = said.replace(p[0], p[1]); });
+  said.split(/\s+/).filter(Boolean).forEach(function(w){
+    if (TALK_EXTRA.test(w)) return;
+    if (/^(?:[a-z]{1,7}-?)?\d+[a-z]?$/.test(w)){ units.push(unitNorm(w)); return; }
+    var o = boxWords(w);
+    all.push(w);
+    if (o.length && o[0].length > 1 && talkPlaces(o).length) orgs = orgs.concat(o);
+    else names.push(w.replace(TALK_ROLES, "$1"));
+  });
+  var role = names.length > 0 && names.every(function(w){ return TALK_ROLES.test(w); });
+  if (units.length > 1 || !orgs.length && !units.length && alnum(names.join("")).length < 2) return null;
+  var secs = orgs.length ? talkPlaces(orgs) : scopeSections(scope), near = false, people = [];
+  if (!secs.length){ near = true; secs = orgs.filter(function(w){ return !TALK_KINDS.test(w); }); secs = secs.length ? talkPlaces(secs) : []; }
+  function keysOf(list){ var k = Object.create(null); list.forEach(function(s){ s.entries.forEach(function(e){ k[e.key] = true; }); }); return k; }
+  function named(words, list){
+    var a = soundAlike(words, keysOf(list)), text = words.join(" "), out = a.sure;
+    if (!out.length) list.forEach(function(s){ out = out.concat(s.entries.filter(function(e){ return !e.divider && matches(entryHay(e), text); })); });
+    if (!out.length){ out = a.near; near = near || out.length > 0; }
+    return out;
+  }
+  if (role && !units.length) secs.forEach(function(s){
+    var k = names[0] === "medic" ? "paramedic" : names[0] === "dispatcher" ? "dispatchers" : names[0];
+    people = people.concat(s.entries.filter(function(e){ return !e.divider && (hasRole(e, k) || !ROLE_DEFS[names[0]] && k !== "paramedic" && matches(entryHay(e), k)); }));
+  });
+  else if (units.length) people = whoHasNumber(orgs.length || scope.kind !== "all" ? secs : secs.filter(function(s){ return isDepartment(s.cat) || /^[A-Z]/.test(units[0]); }), units[0], orgs.length > 0);
+  else if (names.length){
+    people = named(names, secs);
+    if (!people.length && orgs.length && !role){ near = true; people = named(names, scopeSections({kind:"all"})); }
+    if (!people.length && orgs.length && !role) people = soundAlike(all, null).sure;
+    if (!people.length && names.length > 1 && !role){
+      /* the first name was heard wrong: everyone with the last name, when they are few */
+      var last = soundAlike(names.slice(-1), keysOf(secs)).sure;
+      if (last.length < 13){ near = true; people = last; }
+    }
+  }
+  var lists = !people.length && orgs.length ? secs : [], had = Object.create(null);
+  if (!people.length && !lists.length) return null;
+  return {every:people, people:people.filter(function(e){
+    /* someone is one line, however many lists he is on */
+    var p = personOf(e.key), id = p && !units.length ? p.id : e.key;
+    return had[id] ? false : had[id] = true;
+  }), boxes:lists, call:call, near:near, exact:orgs.length > 0 && units.length > 0 && people.length > 0,
+    say:people.length ? near ? "Did you mean" : "" : units.length ? "Nobody has " + units[0] + " there" : role ? "No " + names[0].replace(TALK_ROLES, "$1") + " marked there yet" : near || names.length ? "Did you mean" : ""};
+}
+/* What he meant, on top of everything: one line each, or the one he meant
+   with big buttons to call */
+function talkAnswer(a){
+  var box = el("div", "talk"), list = el("div", "fav-list"), all = a.people.concat(a.boxes), one = all.length === 1;
+  if (a.say) box.appendChild(el("p", "talk-say", a.say));
+  all.forEach(function(x, i){ list.appendChild(i < a.people.length ? callLine(x, null, true, one) : callLine(null, x, true, one)); });
+  box.appendChild(list);
+  if (one){
+    var sec = a.boxes[0], call = sec ? callRow({any:areaPhone(sec.cat, sec.group)}) : callButtons(a.people[0]);
+    if (call) list.appendChild(call);
+    else if (a.call) box.appendChild(el("p", "talk-say", "No phone number yet"));
+  }
+  return box;
+}
+/* Of the ways the phone could have written it: 2 finds it, 1 something near */
+function howSure(q, scope){
+  var a = plainTalk(q, scope);
+  if (a && !a.say || boxesForSearch(q, scope, false).length) return 2;
+  return scopeSections(scope).some(function(s){ return s.entries.some(function(e){ return !e.divider && matches(entryHay(e), q); }); }) ? 2 : a ? 1 : 0;
+}
+var MIC_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>';
+function canListen(){ return window.SpeechRecognition || window.webkitSpeechRecognition; }
+function renderSearch(state, focus, listen){
   var scope = state.scope;
   var canPickArea = scope.kind === "all" ||
     (scope.kind === "box" && scope.box.kind === "oc");
@@ -5509,34 +5793,52 @@ function renderSearch(state, focus){
   wrap.appendChild(input);
   wrap.appendChild(clear);
   /* Voice search: say a unit or a name instead of typing. */
-  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  var SR = canListen();
   if (SR){
     var mic = el("button", "mic-btn");
     mic.type = "button";
     mic.setAttribute("aria-label", "Search by voice");
-    mic.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>';
-    var rec = null;
+    mic.innerHTML = MIC_SVG;
+    var rec = null, words = "", heard = el("p", "heard"), sorry = el("p", "talk-say sorry"); heard.setAttribute("aria-live", "polite"); sorry.setAttribute("role", "status");
+    input.addEventListener("input", function(){ sorry.textContent = ""; });
     mic.addEventListener("click", function(){
       if (rec){ try { rec.stop(); } catch (e) {} return; }
       try { rec = new SR(); } catch (e) { rec = null; return; }
-      rec.lang = "en-US"; rec.interimResults = true; rec.maxAlternatives = 1;
-      mic.classList.add("listening");
-      input.placeholder = "Listening\u2026";
+      rec.lang = "en-US"; rec.interimResults = true; rec.maxAlternatives = 5;
+      mic.classList.add("listening"); viewSearch.classList.add("hearing");
+      input.value = words = ""; heard.textContent = "I\u2019m listening\u2026"; heard.classList.add("quiet");
       rec.onresult = function(ev){
-        var t = "";
-        for (var i = 0; i < ev.results.length; i++) t += ev.results[i][0].transcript;
-        input.value = spokenToQuery(t);
+        var last = ev.results[ev.results.length - 1], before = "", ways = [];
+        if (!input.isConnected){ try { this.abort(); } catch (e) {} return; }
+        for (var i = 0; i < ev.results.length - 1; i++) before += ev.results[i][0].transcript + " ";
+        /* some phones say it all again each time */
+        if (norm(last[0].transcript).trim().indexOf(norm(before).trim()) === 0) before = "";
+        for (var j = 0; j < last.length; j++) ways.push(spokenToQuery(before + last[j].transcript));
+        words = heard.textContent = ways[0]; heard.classList.remove("quiet");
+        if (!last.isFinal) return;
+        for (var k = 0, best = 0; k < ways.length && best < 2; k++){
+          var sure = howSure(ways[k], scope);
+          if (sure > best){ best = sure; words = heard.textContent = ways[k]; }
+        }
+      };
+      rec.onend = rec.onerror = function(ev){
+        if (!rec) return;
+        mic.classList.remove("listening"); rec = null;
+        if (!input.isConnected) return;
+        viewSearch.classList.remove("hearing");
+        input.value = words;
         input.dispatchEvent(new Event("input"));
+        if (!words && ev.error && ev.error !== "aborted") sorry.textContent = /not-allowed|service/.test(ev.error) ? "The microphone is off for this app. You can allow it in the phone\u2019s settings."
+          : ev.error === "network" ? "Talking needs the internet." : "I didn\u2019t hear anything. Tap the microphone to try again.";
       };
-      rec.onend = rec.onerror = function(){
-        mic.classList.remove("listening"); input.placeholder = ""; rec = null;
-      };
-      try { rec.start(); } catch (e) { mic.classList.remove("listening"); rec = null; }
+      try { rec.start(); } catch (e) { mic.classList.remove("listening"); viewSearch.classList.remove("hearing"); rec = null; }
     });
     wrap.appendChild(mic);
     wrap.classList.add("has-mic");
   }
+  viewSearch.classList.remove("hearing");
   viewSearch.appendChild(wrap);
+  if (heard){ viewSearch.appendChild(heard); viewSearch.appendChild(sorry); }
   if (scope.kind === "all"){
     /* Unit pad: big keys to tap a unit number fast, no phone keyboard. */
     var tools = el("div", "search-tools");
@@ -5770,13 +6072,22 @@ function renderSearch(state, focus){
     }
 
     /* typed search: every matching entry, grouped by area */
-    var total = 0, groups = [], q2 = orgSpelling(q);
+    var total = 0, groups = [], q2 = orgSpelling(q), named = /\d/.test(q) ? [] : sameWords(q);
+    var alike = named.length > 1 && alnum(q).length > 4 && !TALK_ASK.test(q) ? soundAlike(named, null).sure : null;
+    if (alike && !alike.length) alike = null;
     secs.forEach(function(sec){
       var hits = sec.entries.filter(function(e){
         return !e.divider && (matches(entryHay(e), q) || (q2 && matches(entryHay(e), q2)));
       });
-      if (hits.length){ groups.push({sec:sec, hits:hits}); total += hits.length; }
+      if (hits.length || alike){ groups.push({sec:sec, hits:hits}); total += hits.length; }
     });
+    /* a whole name finds him in any spelling: Joel Weiss, Yoel Weisz */
+    if (alike){
+      if (total) groups.forEach(function(g){
+        g.sec.entries.forEach(function(e){ if (alike.indexOf(e) !== -1 && g.hits.indexOf(e) === -1){ g.hits.push(e); total++; } });
+      });
+      groups = groups.filter(function(g){ return g.hits.length; });
+    }
     /* first the organization he typed, or the one whose number it is */
     if (q){
       var typedUnit = unitNorm(q), isIt = function(e){ return unitNorm(personUnitLabel(e) || e.unit) === typedUnit ? 1 : 0; };
@@ -5787,11 +6098,30 @@ function renderSearch(state, focus){
       });
       groups.sort(function(a, b){ return b.top - a.top; });
     }
+    /* asked the way one talks: the answer goes on top. The rest is for when
+       nothing is written that way. */
+    var asked = TALK_ASK.test(q), talk = q && (!total && !bx.length && !townHits || asked || /\d/.test(q) && /[a-z]{3}/i.test(q)) ? plainTalk(q, scope) : null;
+    if (talk && total && (talk.say || !asked && !talk.exact)) talk = null;
+    if (talk && talk.people.length > 12){
+      /* too many for an answer: the usual list of them */
+      if (talk.say) host.appendChild(el("p", "talk-say", talk.say));
+      groups = orderedSections().map(function(sec){
+        return {sec:sec, hits:sec.entries.filter(function(e){ return talk.every.indexOf(e) !== -1; })};
+      }).filter(function(g){ return g.hits.length; });
+      total = talk.every.length;
+      talk = null;
+    } else if (talk){
+      host.appendChild(talkAnswer(talk));
+      groups.forEach(function(g){ g.hits = g.hits.filter(function(e){ return talk.every.indexOf(e) === -1; }); });
+      groups = groups.filter(function(g){ return g.hits.length; });
+      total = groups.reduce(function(n, g){ return n + g.hits.length; }, 0);
+      if (!total) return;
+    }
     if (q || !canPickArea){
       var count = el("p", "results-count");
       count.appendChild(el("strong", null, String(total)));
       count.appendChild(document.createTextNode(
-        total === 1 ? " result" : " results"));
+        (talk ? " more" : "") + (total === 1 ? " result" : " results")));
       host.appendChild(count);
     }
     if (!total && alnum(q).length > 6 && !bx.length && !townHits){
@@ -5817,7 +6147,8 @@ function renderSearch(state, focus){
   });
   if (townPick) drawPicks();
   update();
-  if (focus) setTimeout(function(){ input.focus(); }, 60);
+  if (listen && mic) mic.click();
+  else if (focus) setTimeout(function(){ input.focus(); }, 60);
 }
 
 /* ----- profile: former units, other-unit links, photos ----- */
@@ -5995,7 +6326,7 @@ function byLetters(w){
     .replace(/[\u05DB\u05DE\u05E0\u05E4\u05E6]$/, function(c){ return String.fromCharCode(c.charCodeAt(0) - 1); });
 }
 function nameWords(name){
-  return String(name || "").replace(/[()\[\].,;?*]/g, " ").split(/[\s\/]+/).filter(Boolean);
+  return String(name || "").replace(/^captain\s/i, "").replace(/[()\[\].,;?*]/g, " ").split(/[\s\/]+/).filter(Boolean);
 }
 /* One word in the other letters, {key, to, sure}, or null when there is
    nothing. key is the line of the book it came from. */
@@ -6055,11 +6386,11 @@ var LETTERS_KEY = "responding-letters-v1", lettersOf = {};
 try { lettersOf = JSON.parse(localStorage.getItem(LETTERS_KEY) || "{}") || {}; } catch (e) {}
 function listKey(cat, group){ return isDepartment(cat) ? cat : cat + "|" + group; }
 /* His name now, {big, small}: big in the letters of his list ("-" is as it
-   is written). Small only when it is sure: what is a guess is asked on his
-   page, and has a "?" where he turned the names over. */
+   is written). In Yiddish only when it is sure: else he stays in English,
+   and his page asks. */
 function nameShown(e, list){
   var own = hisName(e), o = otherName(e), want = lettersOf[list || listKey(e.cat, e.group)];
-  if (own && o && want && HEB.test(own) !== (want === "y")) return {big:o.text + (o.sure ? "" : "?"), small:own, turned:true};
+  if (own && o && want && HEB.test(own) !== (want === "y") && (o.sure || want !== "y")) return {big:o.text, small:own, turned:true};
   return {big:own, small:o && o.sure ? o.text : ""};
 }
 /* Entries by unit (and its aliases), and entries by the unit
@@ -6485,7 +6816,7 @@ var SAME_GIVEN = [
   "yoel yoely yoeli yoily joel =ywal =ywaly", "moshe mosha moishe moishy moses moshy =mSh =mwSy =mwySy",
   "yitzchok yitzchak yitzchock yitzchuk yitschock yitchok yitz yitzi isaac izhak itzik itzy itchy =ycHq =aycyq",
   "yaakov yakov yankov jacob yanky yankee yankel jake jack =yeqb =yenqy", "yosef yossi yossy yossie joseph josef =ywsP =ywsy",
-  "yisroel yisrael israel isreal sruli sruly =ySral", "avrohom avraham avrahm avrum avrumi avrumy avromi abraham abe avi =abrhM =abrM =abrmy =abrwmy",
+  "yisroel yisrael israel isreal sruli sruly =ySral", "avrohom avraham avrahm avrum avrumi avrumy avromi avromie avrumie avremi avram avrom avrohm abraham abe avi =abrhM =abrM =abrmy =abrwmy",
   "dovid duvid david dudi duvy =dwd =dwdy", "shlomo shloma shlome shloime shloimy shlomie shlomy solomon =Slmh =Slwmy",
   "shmelke =Smelqa shmuel shmiel shmeil shmiely shmuly shmulie shmully samuel sam =Smwal =Smwaly", "yehuda yehudah yida yuda yeeda yidel judah juda =ywda =yhwdh =ywdl",
   "shimon simon shimmy =SmewN =Symy", "mordechai mordchai mordche mordcha mordcha motty motti mutty =mrdky =maty", "menachem mendel mendy =mnHM =mendl =mendy",
@@ -8759,9 +9090,9 @@ function starButton(entry){
   return b;
 }
 /* Call and WhatsApp, when there is a phone */
-function callButtons(entry){
-  var ph = personPhone(entry);
-  if (entry.vacant || !ph.any) return null;
+function callButtons(entry){ return entry.vacant ? null : callRow(personPhone(entry)); }
+function callRow(ph){
+  if (!ph.any) return null;
   var row = el("div", "call-row"), call = el("a"); call.href = telLink(ph.any);
   call.innerHTML = CALL_SVG; call.appendChild(el("span", null, "Call")); row.appendChild(call);
   if (ph.cell){
