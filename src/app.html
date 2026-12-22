@@ -2248,6 +2248,7 @@ function buildData(){
       var ov = overlay.edited[key] || {};
       var entry = finishEntry({
         key:key, source:"builtin", cat:d, group:d, member:true,
+        renumbered: ov.unit != null && ov.unit !== m.unit,
         divider: !m.unit && !m.name && /^section:/.test(m.note || ""),
         unit: ov.unit != null ? ov.unit : m.unit,
         name: ov.name != null ? ov.name : m.name,
@@ -2311,6 +2312,7 @@ function buildData(){
   });
 
   finalizeHistory();
+  placeByRole(findSection("KJ FD", "KJ FD"));
 
   /* A box with no name and nothing in it (only explanatory lines
      were in it) is not a town; it does not show. */
@@ -2333,6 +2335,57 @@ function buildData(){
   effectiveSections.forEach(function(sec){
     sec.entries.forEach(function(e){ if (!e.divider) allEntries.push(e); });
   });
+}
+/* KJ FD's list has headings (Duty Crew, Observers, Apparatus). An
+   added member, one whose roles no longer fit the heading he is
+   written under, or one with a new number goes under the heading of
+   his own role (none: the regular members, on top), by number. */
+function placeByRole(sec){
+  if (!sec) return;
+  var KINDS = [["observer", /observer|probie/i], ["dutyCrew", /duty crew/i],
+    ["apparatus", /apparatus/i]];
+  function kindOf(text){
+    for (var i = 0; i < KINDS.length; i++) if (KINDS[i][1].test(text || "")) return KINDS[i][0];
+    return "";
+  }
+  function order(unit){
+    unit = String(unit || "").trim();
+    var n = parseInt((/\d+/.exec(unit) || ["9999"])[0], 10);
+    if (/^(?:C|(?:KJFD[\s-]*)?Car[\s-]?)\d+$/i.test(unit)) return n - 2000;
+    if (/^DC|^safety/i.test(unit)) return -1000;
+    return n;
+  }
+  var moving = [];
+  var kept = sec.entries.filter(function(e){
+    if (e.divider) return true;
+    var now = kindOf(e.section), want = now;
+    if (Array.isArray(e.roleKeys)){
+      if (!now || e.roleKeys.indexOf(now) === -1){
+        want = "";
+        KINDS.some(function(k){
+          if (e.roleKeys.indexOf(k[0]) === -1) return false;
+          want = k[0]; return true;
+        });
+      }
+    }
+    if (e.source !== "added" && want === now && !e.renumbered) return true;
+    moving.push({e:e, want:want});
+    return false;
+  });
+  moving.forEach(function(m){
+    var start = 0, i;
+    if (m.want){
+      for (i = 0; i < kept.length; i++)
+        if (kept[i].divider && kindOf(kept[i].note) === m.want) break;
+      start = i < kept.length ? i + 1 : kept.length;
+    }
+    m.e.section = start ? kept[start - 1].section : "";
+    var mine = order(m.e.unit);
+    for (i = start; i < kept.length && !kept[i].divider; i++)
+      if (m.want !== "apparatus" && order(kept[i].unit) > mine) break;
+    kept.splice(i, 0, m.e);
+  });
+  sec.entries = kept;
 }
 buildData();
 function countEntries(sec){
