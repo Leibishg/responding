@@ -1190,6 +1190,20 @@ window.addEventListener("load", function(){
   .me-initials{flex:none; width:30px; height:30px; border-radius:50%; display:grid; place-items:center;
     background:linear-gradient(135deg,#2a5a8f,#12365e); color:#fff; font-size:12.5px; font-weight:800; letter-spacing:.4px}
   .me-name{white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  /* Refresh: newest version and newest members, without closing the app. */
+  #refresh-btn{flex:none; width:44px; height:44px; margin:-4px -6px -4px 0; padding:0; border:0; border-radius:50%; background:none;
+    color:var(--navy); display:grid; place-items:center}
+  #refresh-btn:active{background:var(--brass-soft)}
+  #refresh-btn:focus-visible{outline:2px solid var(--brass-bright); outline-offset:-2px}
+  #refresh-btn svg{width:22px; height:22px}
+  #refresh-btn.busy svg{animation:spin .9s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  #update-bar, #refresh-msg{position:fixed; z-index:79; left:12px; right:12px; bottom:calc(82px + env(safe-area-inset-bottom,0px));
+    max-width:520px; margin:0 auto; border-radius:14px; background:#12365e; color:#fff; font-size:15px; font-weight:650;
+    box-shadow:0 6px 22px rgba(8,16,26,.35)}
+  #update-bar{display:flex; align-items:center; justify-content:space-between; gap:12px; padding:8px 8px 8px 16px}
+  #update-btn{flex:none; min-height:44px; padding:0 18px; border:0; border-radius:10px; background:#fff; color:#12365e; font-size:15px; font-weight:750}
+  #refresh-msg{z-index:81; padding:14px 16px; text-align:center}
   /* the old ⋮ menu opens as a panel from the bottom ("More") */
   #app-menu{position:fixed !important; left:0 !important; right:0 !important; top:auto !important; bottom:calc(60px + env(safe-area-inset-bottom,0px)) !important;
     min-width:0 !important; z-index:150 !important; border-radius:20px 20px 0 0 !important; border:0 !important;
@@ -1849,6 +1863,7 @@ window.addEventListener("load", function(){
         <span class="logo-mark" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><circle cx="24" cy="24" r="17.5" stroke="#c0a05a" stroke-width="1.6"/><path d="M24 13v22M14.5 18.5l19 11M33.5 18.5l-19 11" stroke="#12365e" stroke-width="3.2" stroke-linecap="round"/><circle cx="24" cy="24" r="3" fill="#c0a05a"/></svg></span>
         <h1>Responding</h1>
         <button id="me-chip" type="button" aria-label="Your account and more"><span class="me-initials"></span><span class="me-name"></span></button>
+        <button id="refresh-btn" type="button" aria-label="Refresh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.5-5.8"/><path d="M20.5 3.2v4.3h-4.3"/></svg></button>
         <button id="header-search-icon" type="button" aria-label="Search everything">
           <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7" stroke-width="2.4"/><path d="M16 16l5.5 5.5" stroke-width="2.4" stroke-linecap="round"/></svg>
         </button>
@@ -1880,6 +1895,8 @@ window.addEventListener("load", function(){
   </main>
 </div>
 
+<div id="update-bar" class="hidden"><span>A new version is ready</span><button type="button" id="update-btn">Refresh</button></div>
+<div id="refresh-msg" class="hidden" role="status"></div>
 <nav id="tabbar" class="hidden" aria-label="Main">
   <button type="button" data-tab="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 11 12 4l8.5 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/></svg>Home</button>
   <button type="button" data-tab="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 20.5 20.5"/></svg>Search</button>
@@ -3651,6 +3668,7 @@ function renderState(state, opts){
   closeCamera();
   closeProfilePhotoSheet();
   navState = state;
+  typedInForm = false;
   if (state.view !== "home") quickDialQ = null;
   currentFocusKey = state.focusKey || null;
   /* Slim one-row header everywhere except the main screen, so an
@@ -9873,6 +9891,7 @@ function unlock(){
   appEl.classList.remove("hidden");
   updateWatermark(true);
   syncNow();
+  setTimeout(function(){ checkUpdate().catch(function(){}); }, 1500);
   takeSharedPhotos();
   updateTabbar(navState);
   if (typeof applyNight === "function") applyNight();
@@ -9908,6 +9927,7 @@ function takeSharedPhotos(){
   }
 }
 function lock(){
+  document.getElementById("update-bar").classList.add("hidden");
   var rec = storedAccount();
   var keep = fpSupported && !!fpRecord(); /* a fingerprint opens it again */
   if (rec && !keep) rpc("r_logout", {p_token: rec.token, p_device: deviceId()}).catch(function(){});
@@ -10510,14 +10530,14 @@ function pullPhotos(rows){
 }
 
 /* ---------- the sync run ---------- */
-var syncBusy = false, syncAgain = false, syncTimer = null;
+var syncBusy = false, syncAgain = false, syncTimer = null, syncRun = null;
 function syncSoon(){
   clearTimeout(syncTimer);
   syncTimer = setTimeout(syncNow, 1200);
 }
 function syncNow(){
   if (!storedAccount() || !staysLoggedIn()) return Promise.resolve();
-  if (syncBusy){ syncAgain = true; return Promise.resolve(); }
+  if (syncBusy){ syncAgain = true; return syncRun; }
   syncBusy = true;
   var rows = overlayChanges();
   var push = rows.length
@@ -10529,7 +10549,7 @@ function syncNow(){
         saveSync();
       })
     : Promise.resolve();
-  return push.then(pushPhotos).then(function(){
+  syncRun = push.then(pushPhotos).then(function(){
     return authed("r_pull", {p_since: sync.rev});
   }).then(function(res){
     var ovRows = (res && res.overlay) || [];
@@ -10549,12 +10569,83 @@ function syncNow(){
         if (navState.view === "home") renderHome();
       }
     });
-  }).catch(function(){ /* offline: try again later */ })
-  .then(function(){
+  }).then(function(){ return true; }, function(){ return false; /* offline: try again later */ })
+  .then(function(ok){
     syncBusy = false;
     if (syncAgain){ syncAgain = false; syncSoon(); }
+    return ok;
+  });
+  return syncRun;
+}
+
+/* ---------- Refresh ----------
+   The button in the header sends and gets the newest changes, and
+   when a newer version of the app is out, loads it. The app also
+   looks for a newer version by itself and shows a small bar; it
+   never reloads on its own. build.js stamps APP_BUILD and writes
+   the same stamp to version.json. */
+var APP_BUILD = "dev";
+var updateReady = false, updateChecked = 0, refreshBusy = false, typedInForm = false;
+var refreshBtn = document.getElementById("refresh-btn");
+viewEdit.addEventListener("input", function(){ typedInForm = true; });
+/* true: a newer version is out. Fails when there is no internet. */
+function checkUpdate(){
+  updateChecked = Date.now();
+  return fetch("version.json", {cache:"no-store"}).then(function(res){
+    if (!res.ok) throw new Error("http_" + res.status);
+    return res.json();
+  }).then(function(v){
+    updateReady = !!(v && v.build) && v.build !== APP_BUILD;
+    document.getElementById("update-bar").classList.toggle("hidden",
+      !updateReady || appEl.classList.contains("hidden"));
+    return updateReady;
   });
 }
+function checkUpdateQuietly(){
+  if (Date.now() - updateChecked > 120000) checkUpdate().catch(function(){});
+}
+var refreshMsgTimer = null;
+function refreshMsg(text){
+  var m = document.getElementById("refresh-msg");
+  m.textContent = text;
+  m.classList.remove("hidden");
+  clearTimeout(refreshMsgTimer);
+  refreshMsgTimer = setTimeout(function(){ m.classList.add("hidden"); }, 2600);
+}
+/* Something typed or a new photo that is not saved yet. */
+function unsavedWork(){
+  return (navState.view === "edit" || navState.view === "add-multi") && typedInForm ||
+    photoInbox.some(function(p){ return !p.done; });
+}
+function refreshApp(){
+  if (refreshBusy) return;
+  refreshBusy = true;
+  refreshBtn.classList.add("busy");
+  /* a slow connection must not hold it up: edits are kept on the phone */
+  var synced = Promise.race([syncNow(), new Promise(function(done){
+    setTimeout(function(){ done(false); }, 15000);
+  })]);
+  Promise.all([checkUpdate().catch(function(){ return null; }), synced]).then(function(res){
+    if (appEl.classList.contains("hidden")) return;
+    if (res[0]){
+      if (unsavedWork() && !window.confirm("Refresh now? What you did not save yet will be lost.")) return;
+      /* put the new page in the phone's saved copy, then open it */
+      return fetch(location.pathname, {cache:"reload"}).then(function(page){
+        if (!page.ok) throw new Error("http_" + page.status);
+        return page.text();
+      }).then(function(){ location.reload(); });
+    }
+    refreshMsg(res[0] === null || !res[1] ? "Could not refresh. Check your internet and try again."
+      : "Everything is up to date");
+  }).catch(function(){
+    refreshMsg("Could not refresh. Check your internet and try again.");
+  }).then(function(){
+    refreshBusy = false;
+    refreshBtn.classList.remove("busy");
+  });
+}
+refreshBtn.addEventListener("click", refreshApp);
+document.getElementById("update-btn").addEventListener("click", refreshApp);
 function refreshAfterSync(){
   buildData();
   /* never redraw under someone who is typing in a form */
@@ -10568,11 +10659,11 @@ function refreshAfterSync(){
   renderState(navState, {scroll: window.scrollY || 0});
 }
 document.addEventListener("visibilitychange", function(){
-  if (document.visibilityState === "visible") syncNow();
+  if (document.visibilityState === "visible"){ syncNow(); checkUpdateQuietly(); }
 });
 window.addEventListener("online", function(){ syncNow(); });
 setInterval(function(){
-  if (document.visibilityState === "visible") syncNow();
+  if (document.visibilityState === "visible"){ syncNow(); checkUpdateQuietly(); }
 }, 60000);
 
 /* ---------- admin: Access screen ---------- */
@@ -10755,7 +10846,7 @@ document.addEventListener("contextmenu", function(ev){
 }, true);
 window.__kjBooted = true;
 if ("serviceWorker" in navigator && location.protocol === "https:")
-  navigator.serviceWorker.register("sw.js").catch(function(){});
+  navigator.serviceWorker.register("sw.js", {updateViaCache:"none"}).catch(function(){});
 </script>
 </body>
 </html>

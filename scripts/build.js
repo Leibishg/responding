@@ -24,6 +24,11 @@ const { minify } = require("terser");
     process.exit(1);
   }
   fs.mkdirSync(path.join(root, "docs"), { recursive: true });
+  // Stamp this version, so the app can tell when a newer one is out.
+  const build = require("crypto").createHash("sha256").update(html).digest("hex").slice(0, 12);
+  if (html.split('var APP_BUILD="dev"').length !== 2) throw new Error("APP_BUILD not found once");
+  html = html.replace('var APP_BUILD="dev"', 'var APP_BUILD="' + build + '"');
+  fs.writeFileSync(path.join(root, "docs/version.json"), JSON.stringify({ build }) + "\n");
   fs.writeFileSync(path.join(root, "docs/index.html"), html);
   fs.writeFileSync(path.join(root, "docs/.nojekyll"), "");
   console.log("built docs/index.html", (html.length / 1024).toFixed(0) + " KB");

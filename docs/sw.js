@@ -1,12 +1,18 @@
 // Opens the newest app when online, the saved copy when offline.
-const CACHE = "responding-shell-v1";
+const CACHE = "responding-shell-v2";
 const SHELL = ["./", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
 self.addEventListener("install", e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL.map(u => new Request(u, {cache: "reload"})))).then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== SHARE_CACHE).map(k => caches.delete(k))))
-    .then(() => self.clients.claim()));
+  e.waitUntil((async () => {
+    const old = (await caches.keys()).filter(k => k !== CACHE && k !== SHARE_CACHE);
+    await Promise.all(old.map(k => caches.delete(k)));
+    await self.clients.claim();
+    // A phone coming from an older copy: open the newest app right away,
+    // since the page on its screen may be the old one.
+    if (old.length) for (const c of await self.clients.matchAll({type: "window"})) c.navigate(c.url).catch(() => {});
+  })());
 });
 // Photos shared to the app from the phone's gallery (Share -> Responding):
 // keep them until the app opens, then the app moves them into Add photos.
@@ -29,7 +35,11 @@ self.addEventListener("fetch", e => {
     return;
   }
   if (req.method !== "GET" || new URL(req.url).origin !== location.origin) return;
-  e.respondWith(fetch(req).then(res => {
+  // The version check must come from the server, never from a saved copy.
+  if (new URL(req.url).pathname.endsWith("/version.json")) return;
+  // The app page itself: always ask the server, never the phone's 10-minute copy.
+  const page = req.mode === "navigate";
+  e.respondWith((page ? fetch(req.url, {cache: "no-cache"}) : fetch(req)).then(res => {
     if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
     return res;
   }).catch(() => caches.match(req).then(r => r || caches.match("./"))));
