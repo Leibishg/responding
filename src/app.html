@@ -1983,7 +1983,24 @@ window.addEventListener("load", function(){
   html.night .profile-head .profile-quick .profile-call svg,html.night .profile-head .profile-quick .profile-wa svg,html.night .fav-act svg{color:#58c184}
   .profile-head .profile-star.on .star-ic{color:var(--brass-bright)}
   #view-home .home-top .search-btn{min-height:54px; border-color:transparent; box-shadow:0 1px 3px rgba(40,34,20,.07),0 6px 18px rgba(40,34,20,.05)}
-  .same-box{margin-bottom:0}
+  .same-box{margin:0 0 14px; border-radius:14px; background:var(--card); box-shadow:0 1px 3px rgba(40,34,20,.07); overflow:hidden}
+  .same-fold{display:flex; align-items:center; gap:10px; width:100%; min-height:52px; padding:8px 14px; border:0; background:none; color:var(--ink); font:inherit; font-size:15.5px; text-align:left}
+  .same-fold b{flex:1}
+  .same-fold .step-chev{transition:transform .2s ease}
+  .same-fold[aria-expanded=true] .step-chev{transform:rotate(90deg)}
+  .same-inside{padding:0 8px 4px}
+  .info-card .step-menu{margin-top:16px}
+  .info-card .step-menu,.org-card .step-menu{margin-bottom:14px}
+  .org-card .card-title{margin-top:20px}
+  .info-act{background:none}
+  .info-line + .info-line,.info-line + .info-more,.org-line + .org-line,.step-row + .step-row{border-top-color:transparent; box-shadow:inset 14px 0 0 var(--card),inset 0 1px 0 var(--line-soft)}
+  .info-main b{font-size:16px}
+  .org-add b,.info-more b{font-weight:600; color:var(--brass)}
+  .org-add .org-plus,.info-more .org-plus{background:none; color:var(--brass); font-size:23px; font-weight:400}
+  .org-add .step-chev{display:none}
+  .quiet-menu .step-row{min-height:52px; padding:7px 14px}
+  .quiet-menu .step-text b{font-size:15.5px; font-weight:600}
+  .quiet-menu .step-text span:empty{display:none}
 </style>
 </head>
 <body>
@@ -3981,6 +3998,7 @@ function renderState(state, opts){
   headerAdd.classList.toggle("hidden", state.view !== "home");
   headerSearchRow.classList.toggle("with-add", state.view === "home");
   closeUndoBar();
+  viewEdit.style.minHeight = "";
   viewHome.classList.toggle("hidden", state.view !== "home");
   viewBox.classList.toggle("hidden", state.view !== "box");
   viewArea.classList.toggle("hidden",
@@ -6578,19 +6596,27 @@ function sameDesk(after){
     return x.box;
   }
 }
+var sameOpenFor = "";
 function buildSamePerson(entry){
   var gone = archivedSame();
   var list = sameMatches(entry).slice(0, 3).filter(function(x){ return gone.indexOf(sameId(entry.key, x.entry.key)) === -1; });
   if (!list.length) return null;
-  var box = el("section", "same-box");
-  var h = el("h3", null, "Same person?");
-  var many = el("span", "same-count"), left = list.length, whole = foldBox(box);
-  function say(){
-    many.textContent = countText(left, "option", "options");
-    many.classList.toggle("hidden", left < 2);
+  /* one line that says how many; a tap opens them under it */
+  var box = el("section", "same-box"), h = el("button", "same-fold"), inside = el("div", "same-inside");
+  h.type = "button";
+  h.appendChild(el("b", null, "Same person?"));
+  var many = el("span", "home-notice-num"), left = list.length, whole = foldBox(box);
+  function say(){ many.textContent = countText(left, "option", "options"); }
+  function open(on){
+    sameOpenFor = on ? entry.key : "";
+    inside.classList.toggle("hidden", !on);
+    h.setAttribute("aria-expanded", on ? "true" : "false");
   }
   say(); h.appendChild(many);
-  box.appendChild(h);
+  var chev = el("span", "step-chev", "\u203a"); chev.setAttribute("aria-hidden", "true"); h.appendChild(chev);
+  h.addEventListener("click", function(){ open(inside.classList.contains("hidden")); });
+  open(sameOpenFor === entry.key);
+  box.appendChild(h); box.appendChild(inside);
   var make = sameDesk(function(n){
     left += n;
     if (left) say();
@@ -6598,11 +6624,14 @@ function buildSamePerson(entry){
     /* his organizations, above, may have one more now: keep the place */
     var old = viewEdit.querySelector(".org-card"), now = findEntry(entry.key);
     if (!old || !now) return;
+    viewEdit.style.minHeight = "";
     var y = box.getBoundingClientRect().top;
     old.replaceWith(profileOrgs(now));
+    /* near the end of the page: it may not get shorter under his finger */
+    viewEdit.style.minHeight = viewEdit.offsetHeight + parseFloat(getComputedStyle(viewEdit.lastElementChild).marginBottom) + "px";
     window.scrollBy(0, box.getBoundingClientRect().top - y);
   });
-  list.forEach(function(x){ box.appendChild(make({a:entry, b:x.entry, phone:x.phone}, [x.entry])); });
+  list.forEach(function(x){ inside.appendChild(make({a:entry, b:x.entry, phone:x.phone}, [x.entry])); });
   return whole;
 }
 /* ----- Look-alikes: every open question on one page ----- */
@@ -11594,7 +11623,7 @@ function sortDetails(text, entry, now){
 }
 function buildInfoCard(entry, lines){
   var box = el("section", "info-card");
-  box.appendChild(el("h3", "card-title", "Info"));
+  box.setAttribute("aria-label", "Info");
   var card = el("div", "step-menu info-list"); box.appendChild(card);
   var fields = [
     {k:"phoneCell", label:"Cellphone", add:"Cellphone", type:"tel", shared:true},
@@ -11797,14 +11826,14 @@ function profileOrgs(entry){
 }
 /* His photos: one line, with the first few small at the side. */
 function photosRow(entry){
-  var row = stepRow("Photos", "Add a photo", {section:"photos"}), side = el("span", "row-thumbs");
+  var row = stepRow("Photos", "", {section:"photos"}), side = el("span", "row-thumbs");
   row.insertBefore(side, row.querySelector(".step-chev"));
   var urls = [];
   function clear(){ urls.forEach(function(u){ URL.revokeObjectURL(u); }); urls = []; }
   function load(){
     listPhotosForKeys(photoKeysForEntry(entry)).then(function(list){
       clear(); side.innerHTML = "";
-      row.querySelector(".step-text span").textContent = list.length ? countText(list.length, "photo", "photos") : "Add a photo";
+      row.querySelector(".step-text span").textContent = list.length ? countText(list.length, "photo", "photos") : "";
       list.slice(0, 3).forEach(function(photo){
         var img = el("img"), url = URL.createObjectURL(photo.blob);
         urls.push(url); img.src = url; img.alt = ""; side.appendChild(img);
@@ -11821,19 +11850,18 @@ function photosRow(entry){
 function renderProfileHome(state, entry, agencyLabel){
   viewEdit.appendChild(buildProfileHeader(entry, agencyLabel));
   var lines = entry.vacant ? [entry] : (personOf(entry.key) || {entries:[entry]}).entries;
-  if (entry.member && !entry.vacant && !isApparatusEntry(entry)) viewEdit.appendChild(profileOrgs(entry));
   viewEdit.appendChild(buildInfoCard(entry, lines));
-  var menu = el("div", "step-menu");
+  if (entry.member && !entry.vacant && !isApparatusEntry(entry)) viewEdit.appendChild(profileOrgs(entry));
+  var same = buildSamePerson(entry);
+  if (same) viewEdit.appendChild(same);
+  var menu = el("div", "step-menu quiet-menu");
   menu.appendChild(stepRow(STEP_TITLES.units,
-    joinShort([otherChips(entry).map(function(c){ return c.text; }).join(", "),
-      entry.prevUnit && "Previous " + entry.prevUnit, entry.prevHeldBy && "Held before by " + entry.prevHeldBy], "Previous number, who had it before"),
+    joinShort([entry.prevUnit && "Previous " + entry.prevUnit, entry.prevHeldBy && "Held before by " + entry.prevHeldBy], ""),
     {section:"units"}));
   menu.appendChild(photosRow(entry));
   menu.appendChild(stepRow(state.member ? "Edit member" : "Edit entry",
-    state.member ? "Name, unit, roles, or delete" : "Change the details, or delete", {section:"edit"}));
+    "", {section:"edit"}));
   viewEdit.appendChild(menu);
-  var same = buildSamePerson(entry);
-  if (same) viewEdit.insertBefore(same, viewEdit.querySelector(".info-card"));
 }
 function renderProfileStep(section, entry){
   if (section === "info") viewEdit.appendChild(buildContactLines([entry], true));
