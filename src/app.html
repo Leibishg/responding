@@ -7324,12 +7324,13 @@ function blobToBuffer(blob){
     reader.readAsArrayBuffer(blob);
   });
 }
-function addPhoto(entryKey, file, order){
+/* mark: how its id starts; "plate-" is a picture of his plate, never his face. */
+function addPhoto(entryKey, file, order, mark){
   return preparePhotoBlob(file).then(function(blob){
     return blobToBuffer(blob).then(function(buffer){
       return photoTx("readwrite", function(store){
         return store.put({
-          id: Date.now().toString(36) + order.toString(36) +
+          id: (mark || "") + Date.now().toString(36) + order.toString(36) +
             Math.random().toString(36).slice(2, 10),
           entryKey: entryKey,
           buffer: buffer,
@@ -7666,7 +7667,7 @@ function openCamera(entry, onSaved, opts){
           return (opts.crop ? saveProfileWithFull(entry, chosen)
               : addPhoto(entry.key, chosen, 0)).then(function(id){
             closeCamera();
-            if (onSaved) onSaved(id);
+            if (onSaved) onSaved(id, chosen);
           });
         }).catch(function(){
           save.disabled = false;
@@ -7781,7 +7782,7 @@ function pickProfilePhoto(entry, photos){
       if (photos[i].id === choice.id) return photos[i];
     return null;
   }
-  return photos[0];
+  return photos.filter(function(p){ return !/^plate-/.test(p.id); })[0] || null;
 }
 var AVATAR_PLACEHOLDER_SVG =
   '<svg class="avatar-placeholder" viewBox="0 0 24 24" fill="none" ' +
@@ -8524,7 +8525,8 @@ function buildPhotosSection(entry){
   take.appendChild(camIcon);
   take.appendChild(el("span", null, "Take photo"));
   take.addEventListener("click", function(){
-    openCamera(entry, function(){
+    openCamera(entry, function(id, file){
+      if (entry.member && file) platesFromPhotos(entry, [file], [id]);
       status.textContent = "Photo added.";
       load();
       notifyPhotosChanged({skipPhotos:true});
@@ -8617,9 +8619,11 @@ function buildPhotosSection(entry){
     if (!files.length) return;
     status.textContent = files.length === 1
       ? "Adding photo\u2026" : "Adding photos\u2026";
+    var ids = [];
     files.reduce(function(chain, file, i){
-      return chain.then(function(){ return addPhoto(entry.key, file, i); });
+      return chain.then(function(){ return addPhoto(entry.key, file, i); }).then(function(id){ ids.push(id); });
     }, Promise.resolve()).then(function(){
+      if (entry.member) platesFromPhotos(entry, files, ids);
       status.textContent = "";
       load();
       notifyPhotosChanged({skipPhotos:true});
@@ -9262,6 +9266,50 @@ function savePlateFor(entry, plate){
   buildData();
   return true;
 }
+/* The first reading that has the shape of a real plate: that one is sure
+   enough to be saved without asking. */
+function surePlate(list){
+  return (list || []).filter(function(s){
+    return /^(?:[A-Z]{3}\d{3,4}|\d{3,4}[A-Z]{3}|[A-Z]\d{2}[A-Z]{3}|[A-Z]{3}\d{2}[A-Z]|[A-Z]{2}\d{5}|\d{5}[A-Z]{2}|T\d{6}C)$/.test(s.replace(/[^A-Z0-9]/g, ""));
+  })[0] || "";
+}
+/* The plates on file for him, wherever he is listed. */
+function platesOf(entry){
+  var out = [];
+  (personOf(entry.key) || {entries:[entry]}).entries.concat(entry).forEach(function(e){
+    if ((e.plate || "").trim() && !out.some(function(x){ return x.key === e.key; })) out.push({key:e.key, text:e.plate.trim()});
+  });
+  return out;
+}
+/* Put a plate with his info. One he has stays, the new one goes next to it.
+   Gives back {plate, had, undo}, or null when it could not be saved. */
+function keepPlate(entry, plate){
+  plate = plate.trim().toUpperCase();
+  var norm = plate.replace(/[^A-Z0-9]/g, ""), has = platesOf(entry);
+  if (has.some(function(x){
+    return x.text.toUpperCase().split(/[,;\/\n]/).some(function(s){ return s.replace(/[^A-Z0-9]/g, "") === norm; });
+  })) return {plate:plate, had:true};
+  var key = has.length ? has[0].key : entry.key, was = has.length ? has[0].text : "", e = findEntry(key);
+  if (!e || !savePlateFor(e, was ? was + ", " + plate : plate)) return null;
+  return {plate:plate, had:false, undo:function(){ var x = findEntry(key); return !!x && savePlateFor(x, was); }};
+}
+/* Photos put straight on someone's page: a plate in one goes to his info. */
+function platesFromPhotos(entry, files, ids){
+  files.reduce(function(chain, file, i){
+    return chain.then(function(){ return photoFaceBoxes(file); }).then(function(faces){
+      return faces.length ? [] : readPlate(file);
+    }).then(function(list){
+      var plate = surePlate(list), e = plate && findEntry(entry.key);
+      if (!e) return;
+      return addPhoto(entry.key, file, i, "plate-").then(function(){ return deletePhoto(ids[i]); }).then(function(){
+        notifyPhotosChanged();
+        var kept = keepPlate(findEntry(entry.key), plate);
+        if (!kept || kept.had) return;
+        showUndoBar("Plate " + kept.plate + " saved", function(){ kept.undo(); refreshMsg("Put back"); });
+      });
+    }).catch(function(){});
+  }, Promise.resolve());
+}
 var photoInbox = [];
 function inboxCandidates(q){
   if (!q.trim()) return [];
@@ -9276,7 +9324,7 @@ function renderPhotoInbox(){
   viewEdit.appendChild(backButton("Back"));
   viewEdit.appendChild(el("h2", "box-title", "Photos"));
   viewEdit.appendChild(el("p", "box-sub",
-    "Take or pick photos, then tap who is in each one. A plate photo: the plate number is read for you."));
+    "Take or pick photos, then tap who is in each one. A plate goes in his info by itself."));
   var galBtn = el("button", "photos-add inbox-gallery-btn", "Gallery \u2014 all photos, by person");
   galBtn.type = "button";
   galBtn.addEventListener("click", function(){ navigate({view:"gallery"}); });
@@ -9309,7 +9357,7 @@ function renderPhotoInbox(){
   viewEdit.appendChild(list);
   if (!photoInbox.length)
     list.appendChild(el("p", "inbox-empty", "No photos yet."));
-  photoInbox.forEach(function(item){ list.appendChild(inboxCard(item)); });
+  photoInbox.forEach(function(item){ list.appendChild(item.card = inboxCard(item)); });
 }
 /* ----- Who's this? A face quiz from the photos in the app: learn
    who is who before you meet them on a call. Wrong answers come
@@ -9545,6 +9593,45 @@ function addToInbox(files){
   });
   if (navState.view === "photo-inbox") renderPhotoInbox();
 }
+/* Only this one: he may be typing a name on the next. */
+function redrawInboxCard(item){
+  if (!item.card || !document.contains(item.card)) return;
+  var fresh = inboxCard(item);
+  item.card.replaceWith(fresh); item.card = fresh;
+}
+function readInboxPlate(item){
+  if (!item.platePending) item.platePending = readPlate(item.file).then(
+    function(list){ item.plateRead = list; if (!item.plateTyped) item.plate = surePlate(list) || list[0] || ""; },
+    function(){ item.plateRead = null; });
+  return item.platePending;
+}
+function settleInboxPlate(item){
+  if (item.plateSettled) return;
+  item.plateSettled = true;
+  var typed = item.plateTyped && (item.plate || "").trim();
+  if (typed) return keepInboxPlate(item);
+  item.plateWait = true;
+  (item.facePending || Promise.resolve()).then(function(){
+    if (item.faces && item.faces.faces) return;
+    return readInboxPlate(item);
+  }).then(function(){
+    item.plateWait = false;
+    if (surePlate(item.plateRead)) keepInboxPlate(item);
+    redrawInboxCard(item);
+  });
+}
+function keepInboxPlate(item){
+  var kept = keepPlate(findEntry(item.done.key) || item.done, item.plate);
+  if (!kept) return false;
+  item.plateSaved = kept.plate; item.plateKept = kept;
+  /* a picture of a car is not his face */
+  if (item.savedId){
+    var old = item.savedId; item.savedId = null;
+    addPhoto(item.done.key, item.savedFile || item.file, 0, "plate-").then(function(){ return deletePhoto(old); })
+      .then(function(){ notifyPhotosChanged({}); }).catch(function(){});
+  }
+  return true;
+}
 function inboxCard(item){
   var card = el("div", "inbox-card" + (item.done ? " done" : ""));
   var img = el("img", "inbox-thumb");
@@ -9593,7 +9680,8 @@ function inboxCard(item){
     clear.type = "button";
     clear.addEventListener("click", removeItem);
     acts.appendChild(prof); acts.appendChild(clear);
-    if (item.plate && !item.plateSaved){
+    if (item.plateWait) body.appendChild(el("p", "inbox-face-note", "Reading plate\u2026"));
+    else if (item.plate && !item.plateSaved){
       var pbox = el("div", "inbox-plate");
       pbox.appendChild(el("p", "inbox-face-note",
         "Save plate to " + (personUnitLabel(e) || e.unit) + "?"));
@@ -9603,17 +9691,16 @@ function inboxCard(item){
       pin.setAttribute("aria-label", "License plate");
       pin.addEventListener("input", function(){ item.plate = pin.value; });
       pbox.appendChild(pin);
-      if (e.plate && e.plate.trim() &&
-          e.plate.replace(/[^A-Z0-9]/gi, "").toUpperCase() !==
-          item.plate.replace(/[^A-Z0-9]/gi, "").toUpperCase())
-        pbox.appendChild(el("p", "inbox-face-note", "Now: " + e.plate + " (will be replaced)"));
+      var has = platesOf(findEntry(e.key) || e).map(function(x){ return x.text; }).join(", ");
+      if (has) pbox.appendChild(el("p", "inbox-face-note", "He also has " + has + ". That one stays."));
       var prow = el("div", "inbox-acts");
       var psave = el("button", "inbox-btn", "Save plate");
       psave.type = "button";
       psave.addEventListener("click", function(){
         var v = pin.value.trim().toUpperCase();
         if (!v){ pin.focus(); return; }
-        if (savePlateFor(e, v)){ item.plateSaved = v; renderPhotoInbox(); }
+        item.plate = v;
+        if (keepInboxPlate(item)) redrawInboxCard(item);
         else pbox.appendChild(el("p", "inbox-msg", "Could not save. Try again."));
       });
       var pno = el("button", "inbox-btn inbox-light", "No");
@@ -9623,7 +9710,20 @@ function inboxCard(item){
       pbox.appendChild(prow);
       body.appendChild(pbox);
     } else if (item.plateSaved){
-      body.appendChild(el("p", "inbox-done", "\u2713 Plate " + item.plateSaved + " saved"));
+      body.appendChild(el("p", "inbox-done", "\u2713 Plate " + item.plateSaved + (item.plateKept.had ? " is already in his info" : " saved in his info")));
+      if (!item.plateKept.had){
+        var fix = el("div", "inbox-acts");
+        [["Change", false], ["Undo", true]].forEach(function(x){
+          var b = el("button", "inbox-btn inbox-light", x[0]); b.type = "button";
+          b.addEventListener("click", function(){
+            if (!item.plateKept.undo()) return;
+            item.plateSaved = ""; if (x[1]) item.plate = "";
+            redrawInboxCard(item);
+          });
+          fix.appendChild(b);
+        });
+        body.appendChild(fix);
+      }
     }
     body.appendChild(acts);
     return card;
@@ -9642,7 +9742,8 @@ function inboxCard(item){
     pick.then(function(file){
       if (!file){ msgEl.textContent = ""; return null; }
       item.savedFile = file;
-      return addPhoto(e.key, file, 0).then(function(){
+      return addPhoto(e.key, file, 0).then(function(id){
+        item.savedId = id;
         /* it came from "Not sorted yet" in the Gallery: move it */
         if (item.storedId){ var sid = item.storedId; item.storedId = null; return deletePhoto(sid).then(function(){ return true; }, function(){ return true; }); }
         return true;
@@ -9650,6 +9751,7 @@ function inboxCard(item){
     }).then(function(ok){
       if (!ok) return;
       item.done = e;
+      settleInboxPlate(item);
       notifyPhotosChanged({});
       renderPhotoInbox();
     }).catch(function(){
@@ -9659,9 +9761,7 @@ function inboxCard(item){
   function showSuggestions(r){
     sugg.innerHTML = "";
     if (!r){ sugg.appendChild(el("p", "inbox-face-note", "Looking for faces\u2026")); return; }
-    if (r.error){ sugg.appendChild(el("p", "inbox-face-note",
-      "Face check not available right now \u2014 type who it is.")); return; }
-    if (!r.faces){ showPlate(); return; }
+    if (r.error || !r.faces){ showPlate(); return; }
     if (!r.matches.length){ sugg.appendChild(el("p", "inbox-face-note",
       r.known ? "Not recognized \u2014 type who it is."
         : "No one has a photo yet to compare \u2014 type who it is.")); return; }
@@ -9687,9 +9787,7 @@ function inboxCard(item){
     sugg.innerHTML = "";
     if (item.plateRead === undefined){
       sugg.appendChild(el("p", "inbox-face-note", "Reading plate\u2026"));
-      item.platePending = item.platePending || readPlate(item.file).then(
-        function(list){ item.plateRead = list; item.plate = list[0] || ""; },
-        function(){ item.plateRead = null; });
+      readInboxPlate(item);
       item.platePending.then(function(){ if (document.contains(sugg)) showPlate(); });
       return;
     }
@@ -9697,12 +9795,12 @@ function inboxCard(item){
       sugg.appendChild(el("p", "inbox-face-note",
         "No face or plate found \u2014 type who it is.")); return;
     }
-    sugg.appendChild(el("p", "inbox-face-note", "Plate found \u2014 now type whose car:"));
+    sugg.appendChild(el("p", "inbox-face-note", "Plate found. Pick whose car it is, and it goes in his info:"));
     var pin = el("input", "inbox-plate-input");
     pin.value = item.plate;
     pin.autocapitalize = "characters";
     pin.setAttribute("aria-label", "License plate");
-    pin.addEventListener("input", function(){ item.plate = pin.value; });
+    pin.addEventListener("input", function(){ item.plate = pin.value; item.plateTyped = true; });
     sugg.appendChild(pin);
   }
   showSuggestions(item.faces);
@@ -13149,8 +13247,8 @@ saveOverlay = function(){
 
 /* ---------- shared photos ---------- */
 var addPhotoLocal = addPhoto;
-addPhoto = function(entryKey, file, order){
-  return addPhotoLocal(entryKey, file, order).then(function(r){ syncSoon(); return r; });
+addPhoto = function(entryKey, file, order, mark){
+  return addPhotoLocal(entryKey, file, order, mark).then(function(r){ syncSoon(); return r; });
 };
 var deletePhotoLocal = deletePhoto;
 deletePhoto = function(id){
