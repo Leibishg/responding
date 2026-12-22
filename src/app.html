@@ -1362,6 +1362,19 @@ window.addEventListener("load", function(){
   .own-initials{display:flex; align-items:center; justify-content:center; width:100%; height:100%; border-radius:inherit;
     background:#12365f; color:#fff; font-weight:750; font-size:15px; letter-spacing:.4px}
   .box-head-logo .own-initials{font-size:17px}
+  /* ===== Same person? ===== */
+  .same-box{margin:4px 0 14px}
+  .same-box h3{margin:0 2px 7px; font-size:15px; font-weight:750}
+  .same-card{border:1px solid var(--line); border-radius:14px; background:var(--card); padding:8px 12px 12px}
+  .same-card + .same-card{margin-top:8px}
+  .same-who{display:flex; align-items:center; gap:10px; width:100%; min-height:52px; padding:4px 0; border:0; background:none; color:var(--ink); text-align:start}
+  .same-text{flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; overflow-wrap:anywhere}
+  .same-text b{font-size:15.5px}
+  .same-text span{color:var(--muted); font-size:13.5px}
+  .same-answers{display:flex; gap:9px; margin-top:4px}
+  .same-answers button{flex:1; min-height:46px; border-radius:8px; font-weight:700; font-size:15px}
+  .same-no{border:1px solid var(--line); background:var(--card); color:var(--ink)}
+  .same-yes{border:0; background:var(--navy-fill); color:#fff}
   /* ===== Paste a whole list ===== */
   .add-whole{margin:8px 0 12px}
   .list-paste textarea::placeholder,.edit-card input::placeholder{color:var(--muted); opacity:.55}
@@ -1370,8 +1383,6 @@ window.addEventListener("load", function(){
   .org-actions:has(.paste-btn)>*{flex:1 1 40%}
   .org-actions:has(.paste-btn)>:first-child{flex-basis:100%}
   .org-actions .add-btn,.org-actions .search-btn{white-space:nowrap; padding:4px 9px}
-  .own-edit{border:0; background:none; color:var(--navy); font-weight:650; font-size:13.5px; text-decoration:underline;
-    text-underline-offset:3px; padding:0 2px; min-height:40px}
   .import-done{display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:8px; padding:4px 6px 4px 12px;
     border-radius:10px; background:var(--brass-soft); font-weight:650; font-size:14px}
   .import-done button{border:0; background:none; color:var(--navy); font-weight:750; font-size:14.5px; min-height:44px; padding:0 10px;
@@ -2313,6 +2324,7 @@ function buildData(){
 
   finalizeHistory();
   placeByRole(findSection("KJ FD", "KJ FD"));
+  departments.forEach(function(d){ if (d !== "KJ FD") placeByNumber(findSection(d, d)); });
 
   /* A box with no name and nothing in it (only explanatory lines
      were in it) is not a town; it does not show. */
@@ -2386,6 +2398,36 @@ function placeByRole(sec){
     kept.splice(i, 0, m.e);
   });
   sec.entries = kept;
+}
+/* Every other member list: an added member goes next to the numbers
+   around his own (same letters in front), not at the very end. */
+function placeByNumber(sec){
+  if (!sec) return;
+  function parts(e){
+    var m = /^([A-Z]*)[\s-]*(\d+)[A-Z]?\*?$/i.exec((e.unit || "").trim());
+    return m ? {letters:m[1].toUpperCase(), n:+m[2]} : null;
+  }
+  var groups = {}, own = [];
+  sec.entries.forEach(function(e, i){
+    if (e.source !== "added"){ own.push({e:e, p:parts(e), i:i}); return; }
+    var p = parts(e), k = p ? p.letters : "~";
+    (groups[k] = groups[k] || []).push({e:e, p:p, i:i});
+  });
+  Object.keys(groups).forEach(function(k){
+    var add = groups[k];
+    if (k === "~"){ own = own.concat(add); return; }
+    add.sort(function(a, b){ return a.p.n - b.p.n || a.i - b.i; });
+    var out = [], at = 0, last = -1;
+    own.forEach(function(x, i){ if (x.p && x.p.letters === k) last = i; });
+    own.forEach(function(x, i){
+      if (x.p && x.p.letters === k)
+        while (at < add.length && add[at].p.n < x.p.n) out.push(add[at++]);
+      out.push(x);
+      if (i === last) while (at < add.length) out.push(add[at++]);
+    });
+    own = out.concat(add.slice(at));
+  });
+  sec.entries = own.map(function(x){ return x.e; });
 }
 buildData();
 function countEntries(sec){
@@ -4422,14 +4464,15 @@ function renderHome(){
   viewHome.innerHTML = "";
   /* Quick dial on top, then every agency, then your people. */
   viewHome.appendChild(quickDial());
-  var LABEL = {"Catskills Hatzalah":"Catskills", "Williamsburg Shomrim":"Shomrim",
-    "Washington Heights Hatzalah":"Wash. Heights"};
-  var local = [], city = [], own = [];
+  var LABEL = {"Catskills Hatzalah":"Catskills", "Washington Heights Hatzalah":"Wash. Heights",
+    "Midtown/Manhattan Hatzalah":"Manhattan", "Queens/Great Neck Hatzalah":"Queens", "Rockaway Lawrence Hatzalah":"Rockaway",
+    "Rockaway Nassau Shomrim":"Rockaway", "Orange County Chaveirim":"Orange County"};
+  var local = [], hatzalah = [], shomrim = [], chaveirim = [], own = [];
   departments.forEach(function(d){
-    if (ownBox(d)){ own.push(homeTile(deptEmblem(d), d, d.replace(/^Orange County (?=\S)/i, "OC "), {kind:"dept", name:d})); return; }
-    var inCity = /Williamsburg/.test(d) || !!nycAgency(d);
-    var label = LABEL[d] || (inCity ? d.replace(/ Hatzalah$/, "") : d);
-    (inCity ? city : local).push(homeTile(deptEmblem(d), d, label, {kind:"dept", name:d}));
+    var to = /^(?:KJ |Catskills Hatzalah$)/.test(d) ? local : / Hatzalah$/.test(d) ? hatzalah
+      : / Shomrim$/.test(d) ? shomrim : / Chaveirim$/.test(d) ? chaveirim : own;
+    var label = LABEL[d] || (to === local || to === own ? d : d.replace(/ \S+$/, "").replace(/ County$/, ""));
+    to.push(homeTile(deptEmblem(d), d, label, {kind:"dept", name:d}));
   });
   [["PD","OC Police"], ["EMS","OC EMS"], ["FD","OC FD"]].forEach(function(p){
     local.push(homeTile(catEmblem(p[0]), catDisplay(p[0]), p[1], {kind:"oc", cat:p[0]}));
@@ -4437,7 +4480,9 @@ function renderHome(){
   var first = homeSection("KJ, Catskills & Orange County", local);
   first.firstChild.appendChild(el("span", "home-date", homeDate()));
   viewHome.appendChild(first);
-  viewHome.appendChild(homeSection("New York City", city));
+  [["Chaveirim", chaveirim], ["Hatzalah", hatzalah], ["Shomrim", shomrim]].forEach(function(s){
+    if (s[1].length) viewHome.appendChild(homeSection(s[0], s[1]));
+  });
   own.push(newBoxTile());
   viewHome.appendChild(homeSection("More categories", own));
   /* Favorites, then Recent: who you opened lately, one tap away. */
@@ -4767,14 +4812,6 @@ function renderBox(box){
     paste.addEventListener("click", function(){ startList(box.name); });
     actions.appendChild(paste);
     panel.appendChild(actions);
-    if (ownBox(box.name)){
-      var editBox = el("button", "own-edit", "Edit name, phone and logo");
-      editBox.type = "button";
-      editBox.addEventListener("click", function(){
-        navigate({view:"edit-box", boxId:ownBox(box.name).id});
-      });
-      panel.appendChild(editBox);
-    }
     var notice = importNotice(box.name);
     if (notice) panel.appendChild(notice);
     var sec = findSection(box.name, box.name);
@@ -5840,6 +5877,17 @@ function buildChipsCache(){
     addDerived(pair[0], pair[1]);
     addDerived(pair[1], pair[0]);
   });
+  /* Someone said these two are the same person. */
+  sameRecords().forEach(function(a){
+    if (!a.yes) return;
+    var x = findEntry(a.same[0]), y = findEntry(a.same[1]);
+    if (!x || !y) return;
+    [[x, y], [y, x]].forEach(function(p){
+      if (hasChipTo(p[0], p[1])) return;
+      var text = sameUnitText(p[1]);
+      chipsCache[p[0].key].push({text:text, rowText:text, target:p[1], derived:true, linked:true});
+    });
+  });
   return chipsCache;
 }
 function otherChips(entry){
@@ -5906,6 +5954,235 @@ function buildOtherRow(entry, always){
   return row;
 }
 
+/* ----- Same person? -----
+   When a name here looks like a name in another agency's list (English
+   or Yiddish), his profile asks. Only a person's answer links the two:
+   it is kept as one shared record in the added list,
+   {id, same:[key, key], yes:true/false}; an app that was not updated
+   skips it. A "no" is remembered too, so it is never asked again. */
+var SAME_GIVEN = [
+  "yoel yoely yoeli yoily joel =ywal =ywaly", "moshe mosha moishe moishy moses moshy =mSh =mwSy =mwySy",
+  "yitzchok yitzchak yitzchock yitzchuk yitschock yitchok yitz yitzi isaac izhak itzik itzy itchy =ycHq =aycyq",
+  "yaakov yakov yankov jacob yanky yankee yankel jake jack =yeqb =yenqy", "yosef yossi yossy yossie joseph josef =ywsP =ywsy",
+  "yisroel yisrael israel isreal sruli sruly =ySral", "avrohom avraham avrahm avrum avrumi avrumy avromi abraham abe avi =abrhM =abrM =abrmy =abrwmy",
+  "dovid duvid david dudi duvy =dwd =dwdy", "shlomo shloma shlome shloime shloimy shlomie shlomy solomon =Slmh =Slwmy",
+  "shmuel shmiel shmeil shmiely shmuly shmulie shmully samuel sam =Smwal =Smwaly", "yehuda yehudah yida yuda yeeda yidel judah juda =ywda =yhwdh =ywdl",
+  "shimon simon shimmy =SmewN =Symy", "mordechai mordchai mordche mordcha mordcha motty motti mutty =mrdky =maty", "menachem mendel mendy =mnHM =mendl =mendy",
+  "yeshaya yeshea shaya shea shia shie shiah yehoshua joshua yoshua =ySey =ySeyh =ywSe =yhwSe", "aron aharon ahron aaron ari =ahrN =ahrwN =ary",
+  "hershel hersh hershy hershi heshy herschel =herS =herSy =herSl =cby tzvi zvi", "eliezer lazer laizer luzer lazar =alyezr =lyyzer =alezr =lazer elazar eluzer",
+  "elye elya eli eliyahu eliau =alyhw =aly", "meir mayer meyer =mayr", "leib leibish leiby leibel leible =lyyb =lyybyS", "zev wolf volvy volf volvie =zab =wwalP =wwalwy",
+  "dov berish ber berl bery =ber =beryS =berl =bery =dwb", "chaim =HyyM", "binyomin binyumin biyamin benjamin benny binyamin =bnymyN", "nachman nachmen =nHmN",
+  "pinchas pinchus pinches pinny =pnHs =pyny", "elimelech elimeilech meilech meilach meilich mailech =alymlK =myylK", "naftali naftuli =npTly", "boruch baruch =brwK",
+  "yechiel =yHyal", "cheskel yecheskel chaskel chezky =yHzqal =Hzql", "yona yonah =ywnh", "asher usher ushi ushy =aSr", "levi levy =lwy", "shabsi =SbTy", "nachum nuchem nochum =nHwM",
+  "fishel fishy fisher =pySl =pySy", "zalmen zalman =Snyawr =zlmN", "kalmen kalman =qlmN", "gedalia gedalya =gdlyh =gdly", "ezriel ezreal =ezryal", "lipa =lypa", "alter =alter",
+  "yehoshia ushia =awSey", "shulem sholom shalom =SlwM", "simcha =SmHh", "efraim ephraim efroim =apryM", "shraga shragi shragie =Srga", "tovia tuvia =twby =twbyh", "yoily"
+];
+var sameGiven = Object.create(null);
+SAME_GIVEN.forEach(function(line, i){
+  line.split(" ").forEach(function(w){ if (!sameGiven[w]) sameGiven[w] = "#" + i; });
+});
+/* Yiddish letters are written here as Latin codes, "=" in front, so the
+   published app holds no Yiddish names. */
+var SAME_LETTERS = "abgdhwzHtyKklMmNnsePpCcqrST";
+function sameCode(w){
+  return /[\u05D0-\u05EA]/.test(w) ? "=" + w.replace(/[\u0591-\u05C7]/g, "").replace(/[\u05D0-\u05EA]/g, function(c){
+    return SAME_LETTERS.charAt(c.charCodeAt(0) - 0x5D0);
+  }) : w.toLowerCase();
+}
+/* The consonants of a name, written one way for both alphabets, so
+   Itzkowitz and its Yiddish spelling come out the same. */
+function sameSound(w){
+  w = sameCode(w);
+  if (w.charAt(0) === "="){
+    w = w.slice(1).replace(/tS|[Cc]/g, "1").replace(/S(?=[tpP])/g, "s").replace(/S/g, "2").replace(/ww/g, "b").replace(/w/g, "")
+      .replace(/[HkKq]/g, "k").replace(/[zs]/g, "s").replace(/T/g, "t").replace(/M/g, "m").replace(/N/g, "n").replace(/P/g, "p");
+  } else {
+    w = w.replace(/tsch|tch|tz|ts|cz/g, "1").replace(/sch|sh/g, "2").replace(/ch|ck|[cq]/g, "k").replace(/ph|f/g, "p")
+      .replace(/th/g, "t").replace(/x/g, "ks").replace(/z/g, "s").replace(/[vw]/g, "b");
+  }
+  return w.replace(/[aeiouyhj]/g, "").replace(/[^a-z12]/g, "").replace(/[tsd]1/g, "1").replace(/(.)\1+/g, "$1");
+}
+function sameWords(name){
+  return String(name || "").replace(/\u05E2["\u05F4']{1,2}\u05D4/g, " ").replace(/\[[^\]]*\]|\([^)]*\)/g, " ")
+    .replace(/["'\u05F3\u05F4.`]/g, "").split(/[^A-Za-z\u0590-\u05FF]+/).filter(function(w){
+      return w && !/^(?:dr|rabbi|mrs|mr|jr|captain|\u05D3\u05E8|unit)$/i.test(w);
+    });
+}
+function sameNames(e){
+  return [cleanMemberName(e), e.nameYiddish].map(sameWords).filter(function(w){ return w.length > 1; }).map(function(w){
+    return {last:sameSound(w[w.length - 1]), given:w.slice(0, -1).map(function(g){
+      g = sameCode(g);
+      return sameGiven[g] || (g.length === 1 ? "." : "") + sameSound(g);
+    })};
+  });
+}
+function sameLast(a, b){
+  if (a.length < 2 || b.length < 2) return 0;
+  if (a === b) return 1;
+  /* one sound apart in a longer name: Polatchek / Polatseck, Farkas / Farkash */
+  if (Math.min(a.length, b.length) < 3) return 0;
+  var i = 0, x = a.length, y = b.length;
+  while (i < x && i < y && a.charAt(i) === b.charAt(i)) i++;
+  while (x > i && y > i && a.charAt(x - 1) === b.charAt(y - 1)){ x--; y--; }
+  if (x - i > 1 || y - i > 1) return 0;
+  var one = a.slice(i, x), two = b.slice(i, y);
+  return /^[s12]?$/.test(one) && /^[s12]?$/.test(two) ? .8 : 0;
+}
+function sameScore(a, b){
+  var best = 0;
+  a.forEach(function(p){
+    b.forEach(function(q){
+      var last = sameLast(p.last, q.last);
+      if (!last) return;
+      var few = p.given.length <= q.given.length ? p.given : q.given, many = few === p.given ? q.given : p.given, whole = 0;
+      var ok = few.every(function(g){
+        if (g.charAt(0) === ".") return true; /* an initial says little either way */
+        var hit = many.indexOf(g) !== -1;
+        if (hit) whole++;
+        return hit;
+      });
+      if (!ok || !whole) return;
+      var s = last + whole - (many.length - few.length) * .3;
+      if (s > best) best = s;
+    });
+  });
+  return best;
+}
+function sameId(a, b){
+  var s = [a, b].sort().join("\n"), h = 5381, g = 52711;
+  for (var i = 0; i < s.length; i++){
+    h = (h * 33 ^ s.charCodeAt(i)) >>> 0;
+    g = (g * 31 + s.charCodeAt(i)) >>> 0;
+  }
+  return "same-" + h.toString(36) + g.toString(36);
+}
+function sameRecords(){
+  return overlay.added.filter(function(a){ return a && Array.isArray(a.same) && a.same.length === 2; });
+}
+/* Pairs already confirmed to be two different people. */
+var SAME_NOT = {"KY122 W131":1, "KY332 C110":1, "B214 C103":1, "KY39 C194":1, "KY71 KY72":1, "C152 C407":1, "KYSVC WSV9":1};
+var sameCache = null, sameCacheFor = null;
+function sameIndex(){
+  if (sameCache && sameCacheFor === allEntries) return sameCache;
+  sameCache = {}; sameCacheFor = allEntries;
+  allEntries.forEach(function(e){
+    if (!e.member || e.fmt.crossAll || e.vacant || isApparatusEntry(e)) return;
+    var names = sameNames(e);
+    names.forEach(function(n){
+      var k = n.last.charAt(0);
+      if (!k) return;
+      var list = sameCache[k] = sameCache[k] || [];
+      if (!list.length || list[list.length - 1].e !== e) list.push({e:e, names:names});
+    });
+  });
+  return sameCache;
+}
+function sameSuggestions(entry){
+  if (!entry || !entry.member || entry.fmt.crossAll || entry.vacant || isApparatusEntry(entry)) return [];
+  var mine = sameNames(entry), index = sameIndex(), seen = {}, out = [];
+  if (!mine.length) return [];
+  var tied = {};
+  buildPersons().some(function(p){
+    if (!p.entries.some(function(e){ return e.key === entry.key; })) return false;
+    p.entries.forEach(function(e){ tied[e.key] = 1; });
+    return true;
+  });
+  otherChips(entry).forEach(function(c){ if (c.target) tied[c.target.key] = 1; });
+  sameRecords().forEach(function(a){
+    if (a.same[0] === entry.key) tied[a.same[1]] = 1;
+    else if (a.same[1] === entry.key) tied[a.same[0]] = 1;
+  });
+  /* he has a unit in that list already, so this is someone else there */
+  var takenCats = {};
+  Object.keys(tied).forEach(function(k){ var e = findEntry(k); if (e && (otherChips(entry).some(function(c){ return c.target === e; }))) takenCats[e.cat] = 1; });
+  var phones = [entry.phoneCell, entry.phoneHome].map(listPhone).filter(Boolean);
+  mine.forEach(function(n){
+    (index[n.last.charAt(0)] || []).forEach(function(x){
+      var e = x.e;
+      if (e.cat === entry.cat || seen[e.key] || tied[e.key] || takenCats[e.cat]) return;
+      seen[e.key] = 1;
+      var u = unitNorm(entry.unit), v = unitNorm(e.unit);
+      if (SAME_NOT[u + " " + v] || SAME_NOT[v + " " + u]) return;
+      var s = sameScore(mine, x.names);
+      if (!s) return;
+      if (phones.length && [e.phoneCell, e.phoneHome].map(listPhone).some(function(p){ return p && phones.indexOf(p) !== -1; })) s += 5;
+      if (sameArea(e.cat) === sameArea(entry.cat)) s += 1;
+      out.push({entry:e, score:s});
+    });
+  });
+  return out.sort(function(a, b){ return b.score - a.score; }).slice(0, 3).map(function(x){ return x.entry; });
+}
+function sameArea(cat){
+  return /^(?:KJ|Orange County|Catskills|Bloomingburg)/.test(cat) ? "oc" : /^(?:Rockland|New Square)/.test(cat) ? "rockland"
+    : /Lakewood|Linden|Union|Middlesex|Bergen/.test(cat) ? "nj" : "city";
+}
+function sameUnitText(e){
+  var u = personUnitLabel(e);
+  return e.cat === "KJ FD" ? u.replace(/^KJFD /, "KJFD-") : u || e.cat;
+}
+function answerSame(a, b, yes){
+  var id = sameId(a.key, b.key);
+  var ok = commitOverlay(function(){
+    overlay.added = overlay.added.filter(function(x){ return x.id !== id; });
+    if (yes !== null) overlay.added.push({id:id, same:[a.key, b.key].sort(), yes:yes});
+  });
+  if (!ok){ refreshMsg("Could not save on this device. Try again."); return; }
+  if (yes) refreshMsg("Linked");
+  renderState(navState);
+}
+function sameLine(e){
+  var open = el("button", "same-who");
+  open.type = "button";
+  open.appendChild(rowAvatar(e));
+  var t = el("span", "same-text");
+  var nm = el("b", null, cleanMemberName(e)); nm.setAttribute("dir", "auto");
+  t.appendChild(nm);
+  t.appendChild(el("span", null, [personUnitLabel(e), orgLabel(e)].filter(Boolean).join(" \u00b7 ")));
+  open.appendChild(t);
+  open.addEventListener("click", function(){ openEdit(e); });
+  return open;
+}
+function buildSamePerson(entry){
+  var list = sameSuggestions(entry);
+  if (!list.length) return null;
+  var box = el("section", "same-box");
+  box.appendChild(el("h3", null, "Same person?"));
+  list.forEach(function(e){
+    var card = el("div", "same-card");
+    card.appendChild(sameLine(e));
+    var row = el("div", "same-answers");
+    var no = el("button", "same-no", "No"), yes = el("button", "same-yes", "Yes, same");
+    no.type = yes.type = "button";
+    no.setAttribute("aria-label", "No, " + cleanMemberName(e) + " is someone else");
+    yes.setAttribute("aria-label", "Yes, same person as " + cleanMemberName(e) + " in " + orgLabel(e));
+    no.addEventListener("click", function(){ answerSame(entry, e, false); });
+    yes.addEventListener("click", function(){ answerSame(entry, e, true); });
+    row.appendChild(no); row.appendChild(yes);
+    card.appendChild(row);
+    box.appendChild(card);
+  });
+  return box;
+}
+/* The links someone confirmed, on the Units page, each with a way back. */
+function buildSameLinks(entry){
+  var links = sameRecords().filter(function(a){ return a.yes && a.same.indexOf(entry.key) !== -1; })
+    .map(function(a){ return findEntry(a.same[a.same[0] === entry.key ? 1 : 0]); }).filter(Boolean);
+  if (!links.length) return null;
+  var box = el("section", "same-box");
+  box.appendChild(el("h3", null, "Linked as the same person"));
+  links.forEach(function(e){
+    var card = el("div", "same-card");
+    card.appendChild(sameLine(e));
+    var row = el("div", "same-answers");
+    var off = el("button", "same-no", "Not the same, unlink");
+    off.type = "button";
+    off.addEventListener("click", function(){ answerSame(entry, e, false); });
+    row.appendChild(off);
+    card.appendChild(row);
+    box.appendChild(card);
+  });
+  return box;
+}
 /* ----- Names: the same people by name, not by organization -----
    A person is every line the data itself ties together: his own
    other-unit references and the derived chips above (the other
@@ -5976,7 +6253,7 @@ function buildPersons(){
          claim one other unit and that unit names only one of
          them (KY-35 and KY-122 both claim C-72; C-72 is
          KY-122's). The chip itself still jumps as before. */
-      var identifiesOther = otherChips(chip.target).some(function(c){
+      var identifiesOther = !chip.linked && otherChips(chip.target).some(function(c){
         return c.target && c.target.cat === e.cat &&
           c.target.key !== e.key &&
           unitNorm(c.target.unit) !== unitNorm(e.unit);
@@ -9527,6 +9804,16 @@ function renderListPaste(){
       openListBox(d.name, 1);
     });
   }
+  var mine = Object.keys(ownBoxes).sort();
+  if (d.isNew && mine.length){
+    var chg = el("div", "form-field"), cl = el("label", null, "Or change a category you have"), cs = el("select", "list-select");
+    cs.id = "change-box"; cl.htmlFor = cs.id;
+    cs.appendChild(el("option", null, "Name, phone or logo\u2026"));
+    mine.forEach(function(n){ var o = el("option", null, n); o.value = ownBoxes[n].id; cs.appendChild(o); });
+    cs.options[0].value = "";
+    cs.addEventListener("change", function(){ if (cs.value) navigate({view:"edit-box", boxId:cs.value}); });
+    chg.appendChild(cl); chg.appendChild(cs); form.appendChild(chg);
+  }
   form.addEventListener("submit", function(ev){
     ev.preventDefault();
     keep();
@@ -10349,6 +10636,8 @@ function renderProfileHome(state, entry, agencyLabel){
   if (buildAddToAgency(entry))
     menu.appendChild(stepRow(STEP_TITLES.agency, "Put this member in another list too", {section:"agency"}));
   viewEdit.appendChild(menu);
+  var same = buildSamePerson(entry);
+  if (same) viewEdit.insertBefore(same, menu);
 }
 function renderProfileStep(section, entry){
   if (section === "info") viewEdit.appendChild(buildContactLines([entry], true));
@@ -10363,6 +10652,8 @@ function renderProfileStep(section, entry){
     unitsBox.appendChild(buildOtherRow(entry, true));
     unitsBox.appendChild(buildPreviousUnitRow(entry));
     viewEdit.appendChild(unitsBox);
+    var links = buildSameLinks(entry);
+    if (links) viewEdit.appendChild(links);
     var heldBox = el("div", "profile-box");
     heldBox.appendChild(buildPrevHeldRow(entry));
     viewEdit.appendChild(heldBox);
