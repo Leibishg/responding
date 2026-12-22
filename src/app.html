@@ -1402,7 +1402,7 @@ window.addEventListener("load", function(){
   .pair-yes{border:0; background:var(--navy-fill); color:#fff}
   .same-tabs{margin:10px 0 8px}
   .same-find{margin:0 0 12px}
-  .same-more{display:block; width:100%; min-height:46px; border-radius:8px; font-weight:700; font-size:15px}
+  .same-end{height:1px}
   .group-slide{position:relative; margin:0 0 10px; border-radius:15px; overflow:hidden; background:var(--brass-soft)}
   .group-slide>.pair-under{align-items:flex-start; padding-top:16px}
   .group-slide.sliding .pair-group{transition:none}
@@ -6555,7 +6555,8 @@ function renderSameList(){
   find.setAttribute("aria-label", "Search a name or organization");
   viewArea.appendChild(find);
   var list = el("div", "same-list"); viewArea.appendChild(list);
-  var more = el("button", "same-no same-more", "Show more"); more.type = "button";
+  /* the end of the list: getting near it brings the next ones */
+  var more = el("div", "same-end");
   viewArea.appendChild(more);
   var left = myPairs(samePageArchive), count = left.length, other = myPairs(!samePageArchive).length,
       all = [], shown = 0;
@@ -6614,6 +6615,10 @@ function renderSameList(){
     addMore(samePageMax);
     tabText();
   }
+  var near = new IntersectionObserver(function(seen){
+    if (!more.isConnected) near.disconnect();
+    else if (seen.some(function(s){ return s.isIntersecting; })) addMore(30);
+  }, {rootMargin:"1500px 0px"});
   function addMore(n){
     all.slice(shown, shown + n).forEach(function(g){
       if (g.pairs.length === 1){ list.appendChild(make(g.pairs[0], [g.pairs[0].a, g.pairs[0].b], samePageArchive)); return; }
@@ -6645,10 +6650,12 @@ function renderSameList(){
       list.appendChild(g.box);
     });
     shown = Math.min(all.length, shown + n);
-    more.classList.toggle("hidden", shown >= all.length);
+    /* Back from a profile lands where he was, as far down as he got */
+    samePageMax = Math.max(30, shown);
+    near.unobserve(more);
+    if (shown < all.length) near.observe(more);
   }
   find.addEventListener("input", function(){ samePageQuery = find.value.trim(); samePageMax = 30; left = myPairs(samePageArchive); count = left.length; draw(); });
-  more.addEventListener("click", function(){ addMore(30); });
   draw();
 }
 /* On the home screen, when there is something to check. Counted after the
