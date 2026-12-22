@@ -735,6 +735,14 @@ window.addEventListener("load", function(){
   .role-filter.selected{background:var(--navy-fill); border-color:var(--navy-fill); color:#fff;
     box-shadow:inset 0 0 0 1px rgba(201,168,92,.45)}
   .role-filter.selected .role-count{color:rgba(255,255,255,.75)}
+  .choose-line{display:flex; align-items:center; gap:8px; width:100%; min-height:44px; margin:0 0 10px; padding:5px 14px; border:0; border-radius:12px;
+    background:var(--card); color:var(--brass); font-size:15px; text-align:left; box-shadow:0 1px 3px rgba(40,34,20,.07)}
+  .choose-line .org-plus{width:auto; height:auto; margin:0; background:none; color:inherit; font-size:20px}
+  .choose-line b{font-weight:600}
+  .pick-say{margin:-6px 0 10px; font-size:14px; color:var(--muted)}
+  .pick-tick{flex:none; display:grid; place-items:center; width:24px; height:24px; border:1.5px solid var(--line); border-radius:50%; color:transparent}
+  .pick-tick svg{width:15px; height:15px}
+  .pick-row[aria-pressed="true"] .pick-tick{border-color:#1f8a4c; background:#1f8a4c; color:#fff}
   .row-chev{font-family:var(--serif); font-size:17px; line-height:1; color:#b3a681; flex:none;
     padding:8px 4px 8px 12px; margin:-8px -4px -8px 0; cursor:pointer}
   .details-pop-back{position:fixed; inset:0; z-index:180; background:rgba(12,39,69,.32);
@@ -2489,7 +2497,7 @@ function buildData(){
            roles; roles picked in his profile, None included,
            are saved in the overlay and win over them. */
         roleKeys: Array.isArray(ov.roles) ? ov.roles
-          : (Array.isArray(m.roles) ? m.roles.slice() : null),
+          : (Array.isArray(m.roles) && m.roles.length ? m.roles.slice() : null),
         prevUnit: ov.prevUnit != null ? ov.prevUnit : null,
         prevHeldBy: ov.prevHeldBy != null ? ov.prevHeldBy : null
       });
@@ -3452,21 +3460,29 @@ var DEPT_FILTERS = {
   "Williamsburg Shomrim": [
     {key:"all", label:"All"},
     {key:"coordinator", label:"Coordinators", letter:"C"},
-    {key:"sarCoordinator", label:"SAR Coord"}
+    {key:"sarCoordinator", label:"SAR Coord"},
+    {key:"service", label:"Service members", letter:"S"},
+    {key:"dispatchers", label:"Dispatchers", letter:"D"}
   ]
 };
-NYC_HATZALAH.forEach(function(a){
-  DEPT_FILTERS[a.name] = [
-    {key:"all", label:"All"},
-    {key:"coordinator", label:"Coordinators", letter:"C"},
-    {key:"paramedic", label:"Paramedics (ALS)", letter:"M"},
-    {key:"observer", label:"Observers", letter:"O"},
-    {key:"service", label:"Service members", letter:"S"},
-    {key:"dispatchers", label:"Dispatchers", letter:"D"},
-    {key:"chief", label:"Chiefs", letter:"Ch", cls:"role-chief-nyc"},
-    {key:"apparatus", label:"Apparatus"}
-  ];
-});
+/* The buttons of every other organization: what belongs to its kind,
+   and any role somebody there has. */
+var ROLE_FILTERS = [
+  {key:"coordinator", label:"Coordinators", letter:"C"},
+  {key:"paramedic", label:"Paramedics", letter:"M", only:"Hatzalah"},
+  {key:"observer", label:"Observers", letter:"O", only:"Hatzalah"},
+  {key:"service", label:"Service members", letter:"S"},
+  {key:"dispatchers", label:"Dispatchers", letter:"D"},
+  {key:"chief", label:"Chiefs", letter:"Ch", cls:"role-chief-nyc", only:"some"},
+  {key:"apparatus", label:"Apparatus", only:"some"}
+];
+function deptFilters(cat, entries){
+  if (DEPT_FILTERS[cat]) return DEPT_FILTERS[cat];
+  if (!nycAgency(cat) && !ownBox(cat)) return null;
+  return [{key:"all", label:"All"}].concat(ROLE_FILTERS.filter(function(f){
+    return !f.only || f.only === deptGroup(cat) || entries.some(function(e){ return hasRole(e, f.key); });
+  }));
+}
 function isAmbulanceUnit(unit){
   /* Longer word + hyphen + number only (Napanoch-1). */
   return /^[A-Za-z]{3,}(?: [A-Za-z]+)*-[0-9]+$/.test((unit || "").trim());
@@ -3475,6 +3491,12 @@ function isShortLetterUnit(unit){
   /* One or two letters straight into the number, no hyphen
      (B209, ES27): a regular unit, not equipment. */
   return /^[A-Za-z]{1,2}[0-9]+$/.test((unit || "").trim());
+}
+/* D-13 and Base-6 are dispatchers, Svc-01 and BSV-2 service, Obs-4 an
+   observer: the number says it, until roles are picked for him. */
+function unitRoles(unit){
+  return /^(?:[A-Z]{1,3}-)?D-?\d+\*?$|^(?:base|dispatch)/i.test(unit) ? ["dispatcher"]
+    : /service|^svc|^[A-Z]{1,2}-?sv-?\d/i.test(unit) ? ["service"] : /^obs/i.test(unit) ? ["observer"] : [];
 }
 function memberRoles(e){
   if (!e || e.divider) return [];
@@ -3486,7 +3508,7 @@ function memberRoles(e){
   var fmt = e.fmt || parseNoteFmt(e.note);
   var unit = (e.unit || "").trim();
   if (nycAgency(e.cat) || ownBox(e.cat)){
-    var nycKeys = Array.isArray(e.roleKeys) ? e.roleKeys : [];
+    var nycKeys = Array.isArray(e.roleKeys) ? e.roleKeys : unitRoles(unit);
     return ["chief", "coordinator", "paramedic", "observer", "service",
         "dispatcher", "apparatus"]
       .filter(function(k){ return nycKeys.indexOf(k) !== -1; })
@@ -3583,7 +3605,7 @@ function memberRoles(e){
        a SAR coordinator. Roles picked in his profile (None
        included) win over the list, for this agency only. */
     if (Array.isArray(e.roleKeys))
-      return ["coordinator", "sarCoordinator"]
+      return ["coordinator", "sarCoordinator", "service", "dispatcher"]
         .filter(function(k){ return e.roleKeys.indexOf(k) !== -1; })
         .map(function(k){ return ROLE_DEFS[k]; });
     if (/\bSAR\s+Coord(?:inator)?\b/i.test(e.displayNote || ""))
@@ -3665,7 +3687,7 @@ function roleToggleKeysFor(cat, entry){
     return ["chief", "service", "dispatcher",
       "paramedic", "observer"];
   if (cat === "Williamsburg Shomrim")
-    return ["coordinator", "sarCoordinator"];
+    return ["coordinator", "sarCoordinator", "service", "dispatcher"];
   if (cat === "KJ FD")
     return ["chief", "pastChief", "service", "dispatcher",
       "paramedic", "observer", "dutyCrew", "apparatus"];
@@ -4943,13 +4965,12 @@ function orgPhoneLink(name, number){
   return link;
 }
 /* Role filter per department, kept while the box is open. */
-var deptRoleFilter = {"KJ Hatzalah":"all", "Catskills Hatzalah":"all",
-  "KJ FD":"all", "Williamsburg Hatzalah":"all",
-  "Williamsburg Shomrim":"all"};
-NYC_HATZALAH.forEach(function(a){ deptRoleFilter[a.name] = "all"; });
+var deptRoleFilter = {};
 function renderBox(box){
   if (box.kind === "names"){ renderNames(); return; }
   if (box.kind === "group"){ renderDeptGroup(box.name); return; }
+  if (box.kind === "roles" && canEdit() && isDepartment(box.name)){ renderRolePick(box); return; }
+  if (box.kind === "roles") box = {kind:"dept", name:box.name};
   viewBox.innerHTML = "";
   viewBox.appendChild(backButton(deptGroup(box.name || "") ? "Back" : "All boxes"));
   if (box.kind === "dept" && !isDepartment(box.name)){
@@ -4979,8 +5000,9 @@ function renderBox(box){
       var entries = sec.entries;
       if (box.name === "Catskills Hatzalah")
         entries = equipmentLast(entries);
-      var deptFilters = DEPT_FILTERS[box.name];
-      if (deptFilters){
+      var roleFilters = deptFilters(box.name, entries), on = deptRoleFilter[box.name] || "all", choose = null;
+      if (roleFilters && !roleFilters.some(function(f){ return f.key === on; })) on = "all";
+      if (roleFilters){
         /* All / Paramedics / Coordinators or Chiefs / Service
            members (Apparatus in KJ Hatzalah and KJ FD,
            Equipment in Catskills), with the badge letter and
@@ -4988,12 +5010,12 @@ function renderBox(box){
         var filters = el("div", "role-filters");
         filters.setAttribute("role", "group");
         filters.setAttribute("aria-label", "Filter members by role");
-        deptFilters.forEach(function(f){
+        roleFilters.forEach(function(f){
           var count = f.key === "all" ? countEntries(sec)
             : entries.filter(function(e){
                 return hasRole(e, f.key);
               }).length;
-          var selected = deptRoleFilter[box.name] === f.key;
+          var selected = on === f.key;
           var btn = el("button", "role-filter" +
             (selected ? " selected" : ""));
           btn.type = "button";
@@ -5020,18 +5042,66 @@ function renderBox(box){
           filters.appendChild(btn);
         });
         panel.appendChild(filters);
-        if (deptRoleFilter[box.name] !== "all")
-          entries = entries.filter(function(e){
-            return hasRole(e, deptRoleFilter[box.name]);
-          });
+        if (on !== "all"){
+          entries = entries.filter(function(e){ return !e.divider && hasRole(e, on); });
+          var role = on === "dispatchers" ? "dispatcher" : on, said = roleFilters.filter(function(f){ return f.key === on; })[0].label;
+          if (canEdit() && (roleToggleKeysFor(box.name) || []).indexOf(role) !== -1){
+            choose = el("button", "choose-line"); choose.type = "button";
+            choose.appendChild(el("span", "org-plus", "+"));
+            choose.appendChild(el("b", null, "Choose " + said.toLowerCase().replace("sar", "SAR")));
+            choose.addEventListener("click", function(){ navigate({view:"box", box:{kind:"roles", name:box.name, role:role, label:said}}); });
+            viewBox.appendChild(choose);
+          }
+        }
       }
       if (entries.length) viewBox.appendChild(memberList(entries));
-      else viewBox.appendChild(el("div", "empty", "No members here"));
+      else if (!choose) viewBox.appendChild(el("div", "empty", "Nobody is marked yet"));
     }
     else viewBox.appendChild(el("div", "empty", "No members yet"));
     return;
   }
   renderTownPicker(box.cat);
+}
+
+/* Everyone in the organization, to tap who the coordinators are (or the
+   dispatchers, and so on). Each tap is saved. */
+function renderRolePick(box){
+  viewBox.innerHTML = "";
+  var top = el("div", "edit-top"), done = el("button", "edit-go on", "Done"); done.type = "button";
+  top.appendChild(el("h2", "box-title", box.label)); top.appendChild(done);
+  done.addEventListener("click", goBack);
+  var wrap = el("div", "search-wrap"), input = el("input"), rows = el("div", "rows");
+  wrap.innerHTML = SEARCH_SVG;
+  input.type = "text"; input.setAttribute("inputmode", "search"); input.setAttribute("aria-label", "Search " + box.name);
+  input.autocomplete = "off"; input.setAttribute("autocapitalize", "off"); input.spellcheck = false;
+  wrap.appendChild(input);
+  viewBox.appendChild(top); viewBox.appendChild(el("p", "pick-say", "Tap who they are. " + box.name)); viewBox.appendChild(wrap); viewBox.appendChild(rows);
+  var sec = findSection(box.name, box.name);
+  (sec ? sec.entries : []).forEach(function(e){
+    if (e.divider || e.fmt.crossAll || !(roleToggleKeysFor(e.cat, e) || []).length || isApparatusEntry(e)) return;
+    var b = el("button", "row pick-row"), tick = el("span", "pick-tick"), name = el("span", "row-name", cleanMemberName(e));
+    b.type = "button"; b._hay = [personUnitLabel(e), e.unit, e.name, e.nameYiddish]; tick.innerHTML = CHECK_SVG; name.setAttribute("dir", "auto");
+    var main = el("span", "row-main"); main.appendChild(el("span", "row-unit", personUnitLabel(e) || e.unit)); main.appendChild(name);
+    b.appendChild(rowAvatar(e)); b.appendChild(main); b.appendChild(tick);
+    function paint(){ b.setAttribute("aria-pressed", hasRole(findEntry(e.key) || e, box.role) ? "true" : "false"); }
+    b.addEventListener("click", function(){
+      var now = findEntry(e.key); if (!now) return;
+      if (!setRole(now, box.role, !hasRole(now, box.role))) refreshMsg("Could not save on this device. Try again.");
+      paint();
+    });
+    paint(); rows.appendChild(b);
+  });
+  input.addEventListener("input", function(){
+    var q = input.value.trim();
+    [].forEach.call(rows.children, function(b){ b.classList.toggle("hidden", !!q && !matches(b._hay, q)); });
+  });
+}
+/* One role on or off; his other roles stay as they are. */
+function setRole(e, role, on){
+  var can = roleToggleKeysFor(e.cat, e) || [], f = entryOverlayFields(e);
+  f.roles = memberRoles(e).map(function(r){ return r.key === "dispatch" ? "dispatcher" : r.key; })
+    .filter(function(k){ return k !== role && can.indexOf(k) !== -1; }).concat(on ? [role] : []);
+  return commitOverlay(function(){ writeEntryOverlay(e, f); });
 }
 
 /* Police Departments / Orange County EMS / Orange County FD open to
@@ -8467,7 +8537,7 @@ function callButtons(entry){
 function buildProfileHeader(entry, agencyLabel){
   var head = el("div", "profile-head");
   var main = el("div", "profile-main");
-  var name = cleanMemberName(entry);
+  var name = hisName(entry);
   var unit = personUnitLabel(entry) || (entry.unit || "").trim();
   var title = el("h2", "profile-name", name || unit || "Member");
   title.setAttribute("dir", "auto");
@@ -8642,7 +8712,7 @@ function openDetailsPopup(entry){
   var box = el("div", "details-pop");
   box.setAttribute("role", "dialog");
   box.setAttribute("aria-modal", "true");
-  var name = cleanMemberName(entry);
+  var name = hisName(entry);
   var unit = personUnitLabel(entry) || (entry.unit || "").trim();
   var title = el("h3", "details-pop-name", name || unit || "Details");
   title.setAttribute("dir", "auto");
@@ -8752,7 +8822,7 @@ var CALL_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strok
 var WA_SVG = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5a9.4 9.4 0 0 0-8.1 14.2L2.6 21.5l4.9-1.3A9.4 9.4 0 1 0 12 2.5Zm0 17.1a7.7 7.7 0 0 1-3.9-1.1l-.3-.2-2.9.8.8-2.8-.2-.3A7.7 7.7 0 1 1 12 19.6Zm4.2-5.8c-.2-.1-1.4-.7-1.6-.8-.2-.1-.4-.1-.5.1l-.7.9c-.1.2-.3.2-.5.1a6.3 6.3 0 0 1-3.1-2.7c-.2-.4.2-.4.7-1.2.1-.2 0-.3 0-.4l-.7-1.7c-.2-.4-.4-.4-.5-.4h-.5a.9.9 0 0 0-.6.3 2.7 2.7 0 0 0-.9 2 4.7 4.7 0 0 0 1 2.5 10.8 10.8 0 0 0 4.1 3.6c1.5.7 2.1.7 2.9.6.5-.1 1.4-.6 1.6-1.1.2-.6.2-1 .1-1.1l-.5-.3Z"/></svg>';
 /* Save a member to the phone's contacts (a contact card, .vcf). */
 function saveVCard(entry, agency){
-  var name = cleanMemberName(entry) || "";
+  var name = hisName(entry);
   var unit = personUnitLabel(entry) || entry.unit || "";
   var ph = personPhone(entry);
   function esc(v){ return String(v || "").replace(/\\/g, "\\\\").replace(/\n/g, "\\n").replace(/([,;])/g, "\\$1"); }
@@ -11337,18 +11407,19 @@ function removeLines(lines, stay){
 }
 /* "This is someone else": nothing ties this line to his others any more. */
 function untie(e, others){
+  /* takes the numbers of the others off one line, all in one go */
   function drop(from, to){
-    otherChips(from).forEach(function(c){
-      if (!c.own || !c.target || c.target.key !== to.key) return;
-      var now = findEntry(from.key), f = entryOverlayFields(now), left = otherTokens(now.otherUnit).filter(function(t){ return t !== c.text; });
-      if (left.length === otherTokens(now.otherUnit).length) f.note = String(f.note || "").replace("(" + c.text + ")", "").trim();
-      else f.otherUnit = left.join("; ");
-      writeEntryOverlay(now, f);
-    });
+    var gone = otherChips(from).filter(function(c){ return c.own && c.target && to.some(function(x){ return x.key === c.target.key; }); });
+    if (!gone.length) return;
+    var f = entryOverlayFields(from), all = otherTokens(from.otherUnit), left = all.filter(function(t){ return !gone.some(function(c){ return c.text === t; }); });
+    if (left.length !== all.length) f.otherUnit = left.join("; ");
+    gone.forEach(function(c){ if (all.indexOf(c.text) === -1) f.note = String(f.note || "").replace("(" + c.text + ")", "").trim(); });
+    writeEntryOverlay(from, f);
   }
   var snapshot = JSON.stringify(overlay);
   if (!commitOverlay(function(){
-    others.forEach(function(o){ drop(o, e); drop(e, o); setSame(o.key, e.key, false); });
+    drop(e, others);
+    others.forEach(function(o){ drop(o, [e]); setSame(o.key, e.key, false); });
   })){ refreshMsg("Could not save on this device. Try again."); return null; }
   function back(){ overlay = JSON.parse(snapshot); saveOverlay(); buildData(); }
   var p = personOf(others[0].key);
@@ -11832,7 +11903,14 @@ function buildInfoCard(entry, lines, editing){
     editing && entry.member ? {k:"prevHeldBy", label:"Had " + (personUnitLabel(entry) || "this number") + " before him", add:"Who had it before",
       many:/\s*[,;]\s*|\s+\/\s+/} : null
   ].filter(Boolean);
-  function valueOf(e, f){ return String((f.k === "note" ? e.displayNote : e[f.k]) || "").trim(); }
+  function valueOf(e, f){
+    var v = String((f.k === "note" ? e.displayNote : e[f.k]) || "").trim();
+    /* "(KY-M7)" is already his line in that organization */
+    if (f.k === "note" && !editing && !e.member) otherChips(e).forEach(function(c){
+      if (c.target || lines.some(function(x){ return unitNorm(personUnitLabel(x) || x.unit) === unitNorm(c.text); })) v = v.replace("(" + c.text + ")", "").trim();
+    });
+    return v;
+  }
   function pieces(e, f){ var v = valueOf(e, f); return f.many ? v.split(f.many).filter(Boolean) : v ? [v] : []; }
   function norm(f, t){ return f.same ? f.same(t) || t : t; }
   /* What he has of one kind: [{f, text, at:[his lines that have it]}]. The
@@ -12033,7 +12111,16 @@ function profileOrgs(entry, editing){
   var lines = (personOf(entry.key) || {entries:[entry]}).entries;
   return buildOrgCard(lines.slice().sort(function(a, b){ return (b.key === entry.key) - (a.key === entry.key); }), entry, editing);
 }
-function hasOrgs(entry){ return entry.member && !entry.vacant && !isApparatusEntry(entry); }
+function hasOrgs(entry){
+  return !entry.vacant && !isApparatusEntry(entry) && (entry.member || (personOf(entry.key) || {entries:[]}).entries.length > 1);
+}
+/* His name, also on a line that has only a number (KJ 147M is KY Medic-7) */
+function hisName(entry){
+  var name = cleanMemberName(entry);
+  if (name || entry.vacant || entry.member) return name;
+  ((personOf(entry.key) || {entries:[]}).entries).some(function(e){ return name = cleanMemberName(e); });
+  return name || "";
+}
 /* To look at: who he is, how to reach him, where else he is, his numbers
    from before, his pictures. Everything to change is behind Edit. */
 function renderProfileHome(state, entry, agencyLabel){
@@ -12058,7 +12145,7 @@ function renderProfileHome(state, entry, agencyLabel){
   viewEdit.appendChild(buildPhotosSection(entry));
   var same = buildSamePerson(entry);
   if (same) viewEdit.appendChild(same);
-  if (!entry.vacant && (entry.member || calls)){
+  if (!entry.vacant && (hasOrgs(entry) || calls)){
     var end = el("div", "end-links");
     [["Share", function(){ shareProfile(entry, lines); }], ["Save to my contacts", function(){ saveVCard(entry, agencyLabel); }]].forEach(function(o){
       var b = el("button", "quiet-link", o[0]); b.type = "button"; b.addEventListener("click", o[1]); end.appendChild(b);
@@ -12069,7 +12156,7 @@ function renderProfileHome(state, entry, agencyLabel){
 /* What is sent: his name, his numbers, his phones and address. Not his
    plate, ID, note or pictures. */
 function profileText(entry, lines){
-  var name = cleanMemberName(entry), out = [name], had = {};
+  var name = hisName(entry), out = [name], had = {};
   if (entry.nameYiddish && entry.nameYiddish !== name) out.push(entry.nameYiddish);
   [entry].concat(lines.filter(function(e){ return e.key !== entry.key; })).forEach(function(e){
     out.push(joinShort([personUnitLabel(e) || e.unit, orgLabel(e)], ""));
