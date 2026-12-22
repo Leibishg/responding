@@ -9572,8 +9572,22 @@ function readListTable(rows){
   });
   return {rows:out, skipped:skipped, title:title};
 }
+/* A sentence or a greeting around the list ("We are excited to
+   announce...", "Thank you"), not a person. */
+function listProse(l){
+  if (listPhone(l) || (l.match(LIST_PHONE) || []).length) return false;
+  if (/^\W*(?:thank(?:s| you)(?: (?:so|very) much| all| everyone| again)?|mazel tov|good luck|hatzlacha(?: rab+a)?|sincerely|best regards|regards|dear (?:all|members|friends|chaverim))\W*$/i.test(l)) return true;
+  if (/^\W*(?:[A-Za-z]{1,8}[-\s]?)?\d+[A-Za-z]?\b/.test(l)) return false;
+  var words = l.toLowerCase().match(/[a-z']+/g) || [], seen = {};
+  words.forEach(function(w){
+    if (/^(?:we|are|is|to|the|of|as|they|each|this|that|these|with|for|and|may|you|your|our|us|them|their|have|has|will|be|in|on|at|from|all|who|please)$/.test(w)) seen[w] = 1;
+  });
+  return words.length >= 6 && Object.keys(seen).length >= 3;
+}
 function readListText(lines){
-  var title = "", skipped = [], full = lines.filter(Boolean);
+  var title = "", prose = [];
+  lines = lines.filter(function(l){ if (l && listProse(l)){ prose.push(l); return false; } return true; });
+  var skipped = prose.slice(), full = lines.filter(Boolean);
   var blanks = lines.length - full.length;
   /* every line followed by a blank one: the blanks say nothing */
   if (blanks >= full.length - 1) lines = full;
@@ -9582,7 +9596,7 @@ function readListText(lines){
     var r = readListLine(l);
     r.raw = l;
     r.only = r.unit && !r.name && !r.phoneCell && !r.note ? "unit" : r.name && !r.unit && !r.count && !r.phoneCell && !r.address ? "name" : "";
-    r.head = r.only === "name" && /[:：]\s*$/.test(l) || (!r.name && !r.unit && r.roles.length && !r.phoneCell) ? l.replace(/[:\s*_]+$/, "").replace(/^[\s*_]+/, "") : "";
+    r.head = r.only === "name" && (/[:：]\s*$/.test(l) || /\s(?:district|division)\W*$/i.test(l)) || (!r.name && !r.unit && r.roles.length && !r.phoneCell) ? l.replace(/[:\s*_]+$/, "").replace(/^[\s*_]+/, "") : "";
     return r;
   });
   var real = recs.filter(Boolean);
@@ -9666,8 +9680,25 @@ function readList(text){
   res.rows.forEach(function(r){
     if (/^\d/.test(r.note) && r.note === r.count) r.note = "";
     r.name = r.name.replace(/\s+/g, " ").trim();
+    var own = /^obs(?:erver)?[-\s]?\d/i.test(r.unit) ? "observer" : /^(?:svc|service)[-\s]?\d/i.test(r.unit) ? "service" : "";
+    if (own && r.roles.indexOf(own) === -1) r.roles.push(own);
   });
   return res;
+}
+/* "RH Hatzalah" is Rockland Hatzalah: the letters are the ones in front
+   of that category's unit numbers. */
+function boxByLetters(name){
+  var m = String(name || "").trim().match(/^([A-Za-z]{1,5})\s+(.+)$/);
+  if (!m) return "";
+  function kind(s){ return /hat[zs]/i.test(s) ? "h" : /shomrim/i.test(s) ? "s" : /cha[vw]/i.test(s) ? "c" : ""; }
+  var k = kind(m[2]), pre = m[1].toUpperCase();
+  if (!k || !/^\S+$/.test(m[2])) return "";
+  return departments.filter(function(d){
+    if (kind(d) !== k) return false;
+    var units = allEntries.filter(function(e){ return e.cat === d && e.member && e.unit; });
+    var hits = units.filter(function(e){ var u = e.unit.match(/^([A-Za-z]+)-?\d/); return u && u[1].toUpperCase() === pre; });
+    return hits.length > 4 && hits.length > units.length / 2;
+  })[0] || "";
 }
 
 /* ---- the screens ---- */
@@ -9788,6 +9819,8 @@ function renderListPaste(){
     if (!d.text.trim()){ error.textContent = "Paste the list first."; fText.input.focus(); return; }
     var found = readList(d.text);
     if (d.isNew && !d.name && found.title && !boxNameProblem(found.title)) d.name = found.title;
+    var known = d.isNew ? boxByLetters(d.name) : "";
+    if (known){ d.isNew = false; d.cat = known; }
     var bad = d.isNew ? boxNameProblem(d.name) : "";
     if (bad){ error.textContent = bad; fName.input.focus(); return; }
     if (!found.rows.length){
