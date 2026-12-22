@@ -744,7 +744,6 @@ window.addEventListener("load", function(){
   .details-pop-yiddish{margin:2px 0 0; font-size:15px; color:var(--navy); font-weight:700}
   .details-pop-sub{margin:2px 0 10px; font-size:12.5px; color:var(--muted); font-weight:600}
   /* his other organizations: plain lines, like the phone under them */
-  .details-pop .card-title,.details-pop .org-text span,.details-pop .role-badge{display:none}
   .details-pop section.org-card,.details-pop .org-card .step-menu{margin:0; background:none; border:0; border-radius:0; box-shadow:none}
   .details-pop .x-line{border-top:1px solid var(--line-soft)}
   .details-pop .org-line{min-height:44px; padding:0; gap:8px}
@@ -1952,7 +1951,7 @@ window.addEventListener("load", function(){
   #view-home .home-section,#view-home .favs,#view-home .recent{margin:0 0 24px}
   #view-home .home-tile{border-color:transparent; box-shadow:0 1px 3px rgba(40,34,20,.07)}
   #view-home .home-tile-new{border-color:transparent; box-shadow:none}
-  #view-home .fav-list,.org-card .step-menu,.info-card .step-menu,#view-edit>.step-menu{border-color:transparent; box-shadow:0 1px 3px rgba(40,34,20,.07)}
+  #view-home .fav-list,.org-card .step-menu,.info-card .step-menu,.history-card .step-menu,.pics-card .step-menu,#view-edit>.step-menu{border-color:transparent; box-shadow:0 1px 3px rgba(40,34,20,.07)}
   .fav-act.fav-call,.fav-act.fav-wa{background:var(--chip); color:var(--navy)}
   #view-home .home-notice{min-height:50px; margin:0 0 24px; border-color:transparent; box-shadow:0 1px 3px rgba(40,34,20,.07)}
   .home-notice-num{flex:none; font-size:14px; color:var(--muted); font-variant-numeric:tabular-nums}
@@ -2008,6 +2007,65 @@ window.addEventListener("load", function(){
   .past-go svg{width:19px; height:19px; flex:none; color:var(--muted)}
   .past-go span{overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
   .past-x{width:46px; height:46px; border:0; background:none; color:var(--muted); font-size:20px}
+  /* ===== A person's page: small, one short line for each thing ===== */
+  .person-page .edit-top{margin:0 0 4px}
+  .person-page .edit-top .box-title{font-size:21px; margin:0}
+  .person-page .edit-go{min-height:34px; padding:0 15px; font-size:14px}
+  .person-page .profile-head{gap:10px; margin:0 0 10px}
+  .person-page .profile-name{font-size:22px}
+  .person-page .profile-name-2{font-size:15.5px; margin:0}
+  .profile-where{margin:2px 0 0; font-size:14px; line-height:1.4; color:var(--muted)}
+  .person-page .profile-unit{font-size:15.5px; margin:0}
+  .person-page .profile-agency{font-size:14px}
+  .person-page .profile-main .role-line{margin:4px 0 0; font-size:13.5px}
+  .person-page .profile-avatar{width:60px; height:60px; min-height:60px}
+  .person-page .profile-avatar .avatar-placeholder{width:40px; height:40px}
+  .person-page .profile-avatar .avatar-camera{width:23px; height:23px}
+  .person-page .profile-avatar .avatar-camera svg{width:12px; height:12px}
+  .person-page .profile-quick{grid-template-columns:none; grid-auto-flow:column; grid-auto-columns:1fr; gap:0; margin:0; border-radius:12px; background:var(--card); box-shadow:0 1px 3px rgba(40,34,20,.07); overflow:hidden}
+  .person-page .profile-quick>*,.person-page .profile-head .profile-star{min-height:48px; padding:6px 2px 5px; gap:2px; border-radius:0; background:none; box-shadow:none; font-size:11.5px}
+  .person-page .profile-quick svg{width:18px; height:18px}
+  .person-page .profile-head .profile-star .star-ic{font-size:18px; line-height:18px}
+  .person-page .step-menu,.person-page .same-box{margin:0 0 10px; border-radius:12px}
+  .person-page .card-title{margin:16px 2px 6px; font-size:13px}
+  .person-page .org-line{min-height:42px; padding:4px 13px; gap:8px}
+  .person-page .org-text b{font-size:14.5px; font-weight:600}
+  .person-page .num-pill{padding:1px 8px; border-width:1px; font-size:13.5px}
+  .person-page .org-card .num-pill{padding:0; border:0; font-size:15px; font-weight:750}
+  .person-page .step-chev{width:14px; font-size:19px; text-align:right}
+  .person-page .num-say{flex:none; max-width:60%; font-size:13.5px; color:var(--muted)}
+  .person-page .num-who{flex:1; min-width:0; text-align:right; font-size:14.5px; color:var(--muted); overflow-wrap:anywhere}
+  .person-page .num-who b{font-weight:650; color:var(--ink)}
+  .person-page .info-line{gap:0; padding:0 6px 0 0}
+  .person-page .info-main{display:flex; align-items:baseline; justify-content:space-between; gap:12px; min-height:42px; padding:10px 0 10px 13px}
+  .person-page .info-main span,.person-page .who-menu .org-text span{flex:none; font-size:13.5px; line-height:1.4}
+  .person-page .info-main b{min-width:0; font-size:15px; line-height:1.4; text-align:right}
+  .person-page .info-main:last-child{padding-right:29px}
+  .person-page .info-main.long{display:block}
+  .person-page .info-main.long b{text-align:left; font-weight:500}
+  .person-page .info-act{width:36px; height:42px; margin-left:-7px}
+  .person-page .info-more{min-height:42px; padding:4px 13px; gap:8px; font-size:14.5px}
+  .person-page .info-more .org-plus{width:auto; height:auto; margin:0; font-size:20px}
+  .person-page .info-act svg{width:18px; height:18px}
+  .person-page .x-btn{width:40px; height:42px; margin:0}
+  .person-page .x-btn svg{width:22px; height:22px; padding:5px}
+  .person-page .pic .x-btn{width:36px; height:36px}
+  .person-page .x-line>.org-line{padding-right:4px}
+  .person-page .org-card .x-line>.org-line:last-child{padding-right:13px}
+  .person-page .x-line .x-btn{margin-right:6px}
+  .person-page .who-menu .org-text{display:flex; align-items:center; justify-content:space-between; gap:12px}
+  .person-page .who-menu .org-text b{min-width:0; text-align:right}
+  .person-page .who-menu .row-avatar{width:30px; height:30px}
+  .person-page .org-add .org-plus{width:auto; height:auto; font-size:20px}
+  .person-page .info-chips{gap:6px; padding:9px 11px}
+  .person-page .info-chip{min-height:34px; padding:0 11px; font-size:13px}
+  .person-page .quiet-link{min-height:38px; margin-top:0; font-size:13px}
+  .person-page .same-fold{min-height:42px; padding:4px 13px; font-size:14.5px}
+  .person-page .same-fold b{font-weight:600}
+  .person-page .pics-in{padding:9px}
+  .person-page .pics-in .photos-grid{grid-template-columns:repeat(auto-fill,minmax(68px,1fr)); gap:8px}
+  .person-page .pic-btn{min-height:42px; font-size:14px}
+  .person-page .delete-btn{min-height:42px; margin-top:16px; font-size:14px}
 </style>
 </head>
 <body>
@@ -4012,6 +4070,7 @@ function renderState(state, opts){
     state = him ? Object.assign(editState(him), {depth:state.depth}) : {view:"box", box:{kind:"names"}, depth:state.depth};
   }
   document.documentElement.classList.toggle("viewonly", !canEdit());
+  viewEdit.classList.remove("person-page");
   navState = state;
   typedInForm = false;
   currentFocusKey = state.focusKey || null;
@@ -8354,11 +8413,13 @@ function buildProfileHeader(entry, agencyLabel){
     var second = el("p", "profile-name-2", entry.nameYiddish); second.setAttribute("dir", "auto");
     main.appendChild(second);
   }
-  if (name && unit) main.appendChild(el("div", "profile-unit", unit));
+  var where = el("p", "profile-where");
+  if (name && unit) where.appendChild(el("b", "profile-unit", unit));
   var agency = agencyLabel || "";
   if (entry.vacant)
     agency = agency ? agency + " \u00b7 Vacant" : "Vacant";
-  if (agency) main.appendChild(el("div", "profile-agency", agency));
+  if (agency) where.appendChild(el("span", "profile-agency", (where.firstChild ? " \u00b7 " : "") + agency));
+  main.appendChild(where);
   if (!entry.vacant){
     var acts = el("div", "profile-quick");
     var star = el("button", "profile-star");
@@ -8471,7 +8532,7 @@ function pictureButtons(take, picked, many){
    he has any. */
 function buildPhotosSection(entry, editing){
   var host = el("section", "pics-card" + (editing ? "" : " hidden"));
-  host.appendChild(el("h3", "card-title", "Pictures"));
+  if (editing) host.appendChild(el("h3", "card-title", "Pictures"));
   var card = el("div", "step-menu pics-in"), grid = el("div", "photos-grid hidden"), status = el("p", "photos-status");
   status.setAttribute("role", "alert");
   card.appendChild(grid); card.appendChild(status); host.appendChild(card);
@@ -11281,11 +11342,14 @@ function untie(e, others){
 /* The numbers from before, each on its own line with the number in a circle:
    KY-20 he had, and who has it now; and who had his number before him, and
    the number that one has now. A tap opens that person. */
-function numberLine(num, small, big, go){
-  var row = el(go ? "button" : "div", "org-line num-line");
-  row.appendChild(el("span", "num-pill", num));
-  var t = el("span", "org-text"); t.appendChild(el("span", null, small));
-  var b = el("b", null, big); b.setAttribute("dir", "auto"); t.appendChild(b); row.appendChild(t);
+function numberLine(say, num, after, who, whoNum, go){
+  var row = el(go ? "button" : "div", "org-line num-line"), t = el("span", "num-say", say + " ");
+  if (num) t.appendChild(el("span", "num-pill", num));
+  if (after) t.appendChild(document.createTextNode(" " + after));
+  row.appendChild(t);
+  var w = el("span", "num-who"), b = el(who ? "b" : "span", null, who || "nobody now"); b.setAttribute("dir", "auto"); w.appendChild(b);
+  if (whoNum){ w.appendChild(document.createTextNode(" ")); w.appendChild(el("span", "num-pill", whoNum)); }
+  row.appendChild(w);
   if (go){
     row.type = "button"; row.addEventListener("click", go);
     var chev = el("span", "step-chev", "\u203a"); chev.setAttribute("aria-hidden", "true"); row.appendChild(chev);
@@ -11303,20 +11367,19 @@ function buildHistoryCard(entry, lines){
       if (seen[id]) return;
       seen[id] = 1;
       var num = e.cat === "KJ FD" ? kjfdUnitDisplay(token) : token, now = findPrevUnitTarget(token, e), name = now && cleanMemberName(now);
-      list.appendChild(numberLine(num, "He was " + num + (e.key === entry.key ? "" : " in " + orgLabel(e)),
-        name ? "Now it is " + name : "Nobody has it now", now ? function(){ openEdit(now); } : null));
+      list.appendChild(numberLine("He was", num, e.key === entry.key ? "" : "in " + orgLabel(e),
+        name ? "now " + name : "", "", now ? function(){ openEdit(now); } : null));
     });
   });
-  var mine = personUnitLabel(entry) || entry.unit;
   heldNames(entry.prevHeldBy).forEach(function(name){
     var now = findPrevHolderCurrent(name, entry);
-    list.appendChild(numberLine(mine, now ? "Before him, now " + (personUnitLabel(now) || now.unit) : entry.vacant ? "Had it last" : "Before him", name,
+    list.appendChild(numberLine(entry.vacant ? "Had it last" : "Before him", "", "", name, now ? personUnitLabel(now) || now.unit : "",
       now ? function(){ openEdit(now); } : null));
   });
   var former = buildFormerRow(entry);
   if (!list.firstChild && !former) return null;
   var box = el("section", "history-card");
-  box.appendChild(el("h3", "card-title", "Numbers from before"));
+  box.setAttribute("aria-label", "Numbers from before");
   if (list.firstChild) box.appendChild(list);
   if (former) box.appendChild(former);
   return box;
@@ -11549,14 +11612,12 @@ function buildAddToAgency(entry, pick){
    the Names page). */
 function buildOrgCard(entries, entry, editing){
   var box = el("section", "org-card"), list = el("div", "step-menu"), seen = {};
-  box.appendChild(el("h3", "card-title", editing ? "Organizations" : "Also in"));
-  function line(mark, title, sub, num, roles, go, off){
+  if (editing) box.appendChild(el("h3", "card-title", "Organizations"));
+  else box.setAttribute("aria-label", "Also in");
+  function line(mark, title, num, go, off){
     var wrap = el("div", "x-line"), row = el(go ? "button" : "div", "org-line");
     if (mark) row.appendChild(mark);
-    var tx = el("span", "org-text"), b = el("b", null, title); tx.appendChild(b);
-    if (sub){ var small = el("span", null, sub); small.setAttribute("dir", "auto"); tx.appendChild(small); }
-    row.appendChild(tx);
-    (roles || []).forEach(function(x){ if (x.letter) row.appendChild(roleBadge(x)); });
+    var tx = el("span", "org-text"); tx.appendChild(el("b", null, title)); row.appendChild(tx);
     if (num) row.appendChild(el("span", "num-pill", num));
     if (go){
       row.type = "button"; row.addEventListener("click", go);
@@ -11568,10 +11629,9 @@ function buildOrgCard(entries, entry, editing){
     return row;
   }
   entries.forEach(function(e){
-    var here = e.key === entry.key, name = cleanMemberName(e);
+    var here = e.key === entry.key;
     if (here && !editing) return;
-    line(null, orgLabel(e),
-      name && name !== cleanMemberName(entry) ? name : "", personUnitLabel(e), memberRoles(e),
+    line(null, orgLabel(e), personUnitLabel(e),
       !editing ? function(){ openEdit(e); } : here ? function(){ navigate(Object.assign(editState(e, "edit"), {part:"unit"})); } : function(){ openEdit(e, "edit"); },
       editing ? function(wrap){ askOff(e, wrap); } : null);
   });
@@ -11583,8 +11643,8 @@ function buildOrgCard(entries, entry, editing){
       /* written at one of his lines, and he has a line there already */
       if (!editing && entries.some(function(x){ return unitNorm(personUnitLabel(x) || x.unit) === norm && (!c.jump || c.jump.cat === x.cat); })) return;
       seen[norm] = 1;
-      line(null, c.jump ? c.jump.cat : otherAgencyLabel(c.text) || "Other unit", "",
-        otherUnitDisplay(c.text, null).replace(/^\(|\)$/g, ""), null,
+      line(null, c.jump ? c.jump.cat : otherAgencyLabel(c.text) || "Other unit",
+        otherUnitDisplay(c.text, null).replace(/^\(|\)$/g, ""),
         c.jump && !editing ? function(){ if (c.jump.entry) openEdit(c.jump.entry); else openNumber(c.jump, c.text); } : null,
         !editing ? null : function(){
           var was = entryOverlayFields(e), f = entryOverlayFields(e), left = otherTokens(e.otherUnit).filter(function(t){ return t !== c.text; });
@@ -11599,7 +11659,7 @@ function buildOrgCard(entries, entry, editing){
   if (editing && buildAddToAgency(entry)){
     var linked = {};
     entries.forEach(function(e){ linked[e.cat] = e; });
-    var add = line(el("span", "org-plus", "+"), "Add to " + (entries.length ? "another" : "an") + " organization", "", "", null, function(){
+    var add = line(el("span", "org-plus", "+"), "Add to " + (entries.length ? "another" : "an") + " organization", "", function(){
       pickAgency("Which organization?", "", function(a){ navigate(Object.assign(editState(entry, "agency"), {pick:a.cat})); },
         function(cat){ return linked[cat] ? "He is there: " + (personUnitLabel(linked[cat]) || "no number") : ""; });
     });
@@ -11857,10 +11917,11 @@ function buildInfoCard(entry, lines, editing){
     now[f.k] = {f:f, src:parts.length ? parts[0].at[0] : entry, text:parts.length ? f.many ? valueOf(parts[0].at[0], f) : parts[0].text : ""};
     if (editing && (!parts.length || f.many)) chip("+ " + f.add, function(b){ edit(f, null, b); });
     parts.forEach(function(part){
-      var text = part.text, from = part.at.indexOf(entry) === -1 ? " \u00b7 from " + orgLabel(part.at[0]) : "", shown = f.type ? phoneDisplay(text) : f.show ? f.show(text) : text;
+      var text = part.text, shown = f.type ? phoneDisplay(text) : f.show ? f.show(text) : text;
       var row = el("div", "info-line"), main = el(editing ? "button" : "div", "info-main");
       if (editing){ main.type = "button"; main.setAttribute("aria-label", "Change " + f.label.toLowerCase() + ", " + shown); }
-      main.appendChild(el("span", null, f.label + from));
+      if (f.area) main.classList.add("long");
+      main.appendChild(el("span", null, f.label));
       var b = el("b", null, shown); b.setAttribute("dir", "auto"); main.appendChild(b);
       row.focus = function(o){ main.focus(o); };
       row.appendChild(main);
@@ -11972,6 +12033,7 @@ function hasOrgs(entry){ return entry.member && !entry.vacant && !isApparatusEnt
 /* To look at: who he is, how to reach him, where else he is, his numbers
    from before, his pictures. Everything to change is behind Edit. */
 function renderProfileHome(state, entry, agencyLabel){
+  viewEdit.classList.add("person-page");
   if (canEdit()){
     var top = el("div", "edit-top"), go = el("button", "edit-go", "Edit"); go.type = "button";
     top.appendChild(viewEdit.querySelector(".back-btn")); top.appendChild(go); viewEdit.appendChild(top);
@@ -11991,7 +12053,7 @@ function renderProfileHome(state, entry, agencyLabel){
    + adds. The same for everyone in every organization. */
 function renderEditHome(state, entry){
   var top = el("div", "edit-top"), done = el("button", "edit-go on", "Done"); done.type = "button";
-  viewEdit.innerHTML = "";
+  viewEdit.innerHTML = ""; viewEdit.classList.add("person-page");
   top.appendChild(el("h2", "box-title", "Edit")); top.appendChild(done); viewEdit.appendChild(top);
   done.addEventListener("click", function(){ if (state.direct) replaceWith(editState(entry)); else goBack(); });
   var lines = entry.vacant ? [entry] : (personOf(entry.key) || {entries:[entry]}).entries;
