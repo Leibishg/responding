@@ -1356,6 +1356,67 @@ window.addEventListener("load", function(){
     transition:transform .12s ease, background .15s ease}
   .home-tile:active{transform:scale(.97); background:var(--chip)}
   .home-tile .box-emblem{width:40px; height:40px; border-radius:50%}
+  .home-tile-new{border-style:dashed; background:transparent; color:var(--muted)}
+  .home-plus{width:40px; height:40px; display:flex; align-items:center; justify-content:center; border-radius:50%;
+    background:var(--chip); color:var(--navy); font-size:26px; font-weight:500; line-height:1}
+  .own-initials{display:flex; align-items:center; justify-content:center; width:100%; height:100%; border-radius:inherit;
+    background:#12365f; color:#fff; font-weight:750; font-size:15px; letter-spacing:.4px}
+  .box-head-logo .own-initials{font-size:17px}
+  /* ===== Paste a whole list ===== */
+  .add-whole{margin:8px 0 12px}
+  .list-paste textarea::placeholder,.edit-card input::placeholder{color:var(--muted); opacity:.55}
+  .org-actions .paste-btn{background:var(--card); color:var(--navy); border:1px solid var(--line); box-shadow:none}
+  .org-actions:has(.paste-btn)>*{flex:1 1 auto}
+  .org-actions .add-btn,.org-actions .search-btn{white-space:nowrap; padding:4px 9px}
+  .own-edit{border:0; background:none; color:var(--navy); font-weight:650; font-size:13.5px; text-decoration:underline;
+    text-underline-offset:3px; padding:0 2px; min-height:40px}
+  .import-done{display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:8px; padding:4px 6px 4px 12px;
+    border-radius:10px; background:var(--brass-soft); font-weight:650; font-size:14px}
+  .import-done button{border:0; background:none; color:var(--navy); font-weight:750; font-size:14.5px; min-height:44px; padding:0 10px;
+    text-decoration:underline; text-underline-offset:3px}
+  .list-step{margin:14px 0 7px; font-weight:700; font-size:15px}
+  .seg{display:flex; gap:4px; padding:3px; border-radius:10px; background:var(--chip)}
+  .seg-btn{flex:1; min-height:42px; border:0; border-radius:8px; background:none; color:var(--ink); font-weight:650; font-size:14px}
+  .seg-btn.on{background:var(--navy-fill); color:#fff}
+  .list-select{width:100%; min-height:44px; padding:9px 12px; font-size:16px; font-family:inherit; border:1px solid var(--line);
+    border-radius:8px; background:var(--card); color:var(--ink)}
+  .list-paste label{display:none}
+  .list-paste textarea{min-height:210px !important}
+  .list-help{margin:6px 0 0; font-size:13px; color:var(--muted); line-height:1.4}
+  .list-ask{border:1px solid var(--line); border-radius:12px; background:var(--card); padding:10px 12px 12px; margin-bottom:10px}
+  .list-ask p{margin:0 0 8px; font-weight:650; font-size:14px}
+  .list-prefix{margin-bottom:6px}
+  .list-prefix input{max-width:130px}
+  .list-part{margin:16px 0 0}
+  .list-part h3{margin:0 2px 7px; font-size:15px; font-weight:750}
+  .list-part .list-help{margin:-3px 2px 8px}
+  .list-check h3{color:var(--err)}
+  .list-rows{border:1px solid var(--line); border-radius:12px; background:var(--card); overflow:hidden}
+  .list-row{border-bottom:1px solid var(--line-soft)}
+  .list-row:last-child{border-bottom:0}
+  .list-line{display:flex; align-items:baseline; gap:10px; width:100%; min-height:48px; padding:9px 12px; border:0; background:none;
+    color:var(--ink); text-align:start}
+  .list-unit{flex:0 0 auto; min-width:58px; color:var(--navy); font-size:14.5px; font-variant-numeric:tabular-nums}
+  .list-text{flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; overflow-wrap:anywhere}
+  .list-name{font-weight:650; font-size:15px}
+  .list-text small{color:var(--muted); font-size:13px}
+  .list-text em{color:var(--err); font-style:normal; font-size:13px; font-weight:600}
+  .list-any,.list-ok{min-height:44px; border-radius:8px; border:1px solid var(--line); background:var(--card); color:var(--navy);
+    font-weight:700; font-size:14px; padding:0 14px}
+  .list-any{margin:0 12px 10px 80px}
+  .list-ok{border:0; background:var(--navy-fill) !important; color:#fff !important}
+  .list-edit{padding:0 12px 12px}
+  .list-same,.list-skip{margin:12px 2px 0; font-size:13.5px; color:var(--muted)}
+  .list-skip{margin-top:4px; overflow-wrap:anywhere}
+  .list-save{position:sticky; bottom:calc(66px + env(safe-area-inset-bottom,0px)); padding:8px 0; margin-top:12px; z-index:5}
+  .list-review:has(.editing) ~ .list-save{position:static}
+  .list-save .save-btn{margin:0; min-height:50px; box-shadow:0 6px 18px rgba(8,16,26,.28)}
+  .list-save .save-btn:disabled{opacity:.55}
+  .box-logo-pick{display:inline-flex; width:56px; height:56px; border-radius:50%; overflow:hidden; vertical-align:middle; margin:12px 10px 0 0}
+  .box-logo-pick img{width:100%; height:100%; object-fit:contain}
+  .form-field label.inbox-btn{display:inline-flex; align-items:center; min-height:44px; margin:12px 0 0; cursor:pointer}
+  .visually-hidden{position:absolute !important; width:1px !important; height:1px !important; min-height:0 !important; overflow:hidden;
+    clip:rect(0 0 0 0); padding:0 !important; border:0 !important; margin:-1px}
   .home-tile-name{font-size:12.5px; font-weight:650; line-height:1.2; max-width:100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
   @media (max-width:374px){ .home-tile-name{font-size:11.5px} }
   @media (min-width:720px){
@@ -2005,7 +2066,24 @@ function deptSearch(cat, group){
   var n = fdDept(cat, group);
   return n ? "Dept " + n + " Department " + n : "";
 }
+/* The built-in boxes, then the categories people added in the app
+   (see "Your own categories" below); buildData keeps it up to date. */
+var BUILT_IN_BOXES = MEM.departments.slice();
 var departments = MEM.departments;
+var ownBoxes = Object.create(null);
+function ownBox(cat){ return ownBoxes[cat] || null; }
+function readOwnBoxes(){
+  departments.length = 0;
+  BUILT_IN_BOXES.forEach(function(d){ departments.push(d); });
+  ownBoxes = Object.create(null);
+  overlay.added.forEach(function(a){
+    if (!a || !a.id || typeof a.box !== "string" || !a.box.trim()) return;
+    if (ownBoxes[a.box] || departments.indexOf(a.box) !== -1 || CAT_ORDER.indexOf(a.box) !== -1) return;
+    ownBoxes[a.box] = a;
+    departments.push(a.box);
+  });
+}
+var OWN_BOX_ROLES = ["chief", "coordinator", "dispatcher", "service", "paramedic", "observer"];
 function isDepartment(cat){ return departments.indexOf(cat) !== -1; }
 
 /* Edits overlay: everything the user adds, changes, or deletes is kept
@@ -2113,6 +2191,7 @@ function findSection(cat, group){
 function buildData(){
   effectiveSections = [];
   sectionsByCat = {};
+  readOwnBoxes();
   CAT_ORDER.forEach(function(c){ sectionsByCat[c] = []; });
   departments.forEach(function(d){ sectionsByCat[d] = []; });
 
@@ -2205,7 +2284,7 @@ function buildData(){
   });
 
   overlay.added.forEach(function(a){
-    if (!a || !a.id || !a.cat || !a.group) return;
+    if (!a || !a.id || !a.cat || !a.group || a.box) return;
     var sec = findSection(a.cat, a.group);
     if (!sec){
       sec = {cat:a.cat, group:a.group, entries:[]};
@@ -3103,7 +3182,7 @@ function memberRoles(e){
      None) in one agency's profile saves on that entry only. */
   var fmt = e.fmt || parseNoteFmt(e.note);
   var unit = (e.unit || "").trim();
-  if (nycAgency(e.cat)){
+  if (nycAgency(e.cat) || ownBox(e.cat)){
     var nycKeys = Array.isArray(e.roleKeys) ? e.roleKeys : [];
     return ["chief", "coordinator", "paramedic", "observer", "service",
         "dispatcher", "apparatus"]
@@ -3270,6 +3349,7 @@ function equipmentLast(entries){
 function roleToggleKeysFor(cat, entry){
   if (nycAgency(cat)) return ["chief", "coordinator", "service",
     "dispatcher", "paramedic", "observer", "apparatus"];
+  if (ownBox(cat)) return OWN_BOX_ROLES;
   if (cat === "KJ Hatzalah")
     return ["coordinator", "service", "dispatcher",
       "paramedic", "observer"];
@@ -3331,7 +3411,7 @@ function buildRoleToggles(keys, entry, cat){
   buttons.none = noneBtn;
   toggles.appendChild(noneBtn);
   keys.forEach(function(key){
-    var def = key === "chief" && nycAgency(cat) ? ROLE_DEFS.nycChief : ROLE_DEFS[key];
+    var def = key === "chief" && (nycAgency(cat) || ownBox(cat)) ? ROLE_DEFS.nycChief : ROLE_DEFS[key];
     var btn = el("button", "role-toggle");
     btn.type = "button";
     btn.setAttribute("aria-label", def.label);
@@ -3678,6 +3758,7 @@ function renderState(state, opts){
   headerSearchRow.classList.toggle("hidden",
     state.view === "search" || state.view === "edit" ||
     state.view === "add-multi" || state.view === "photo-inbox" ||
+    state.view === "add-list" || state.view === "edit-box" ||
     state.view === "gallery" || state.view === "quiz" || state.view === "stats");
   /* Add lives next to the search button on the main screen only,
      where the search button shrinks to make room for it. */
@@ -3690,6 +3771,7 @@ function renderState(state, opts){
   viewSearch.classList.toggle("hidden", state.view !== "search");
   viewEdit.classList.toggle("hidden",
     state.view !== "edit" && state.view !== "add-multi" &&
+    state.view !== "add-list" && state.view !== "edit-box" &&
     state.view !== "photo-inbox" && state.view !== "gallery" &&
     state.view !== "quiz" && state.view !== "stats");
   if (state.view === "home") renderHome();
@@ -3699,6 +3781,8 @@ function renderState(state, opts){
   else if (state.view === "search") renderSearch(state, !!opts.focusSearch);
   else if (state.view === "edit") renderEdit(state, !!opts.focusFirst);
   else if (state.view === "add-multi") renderAddMulti(!!opts.focusFirst);
+  else if (state.view === "add-list") renderAddList(state);
+  else if (state.view === "edit-box") renderEditBox(state);
   else if (state.view === "photo-inbox") renderPhotoInbox();
   else if (state.view === "gallery") renderGallery();
   else if (state.view === "quiz") renderQuiz();
@@ -3879,6 +3963,7 @@ var BOX_LOGOS = {
 function deptEmblem(name){
   var nyc = nycAgency(name);
   if (nyc) return BOX_LOGOS[nyc.key] ? nyc.key : "nyc";
+  if (ownBox(name)) return "own-" + String(ownBox(name).id).replace(/[^A-Za-z0-9]/g, "");
   return /shomrim/i.test(name) ? "shomrim"
     : /williamsburg/i.test(name) ? "williamsburg"
     : /catskills/i.test(name) ? "catskills"
@@ -4005,7 +4090,23 @@ function areaLogoImg(cat, group){
   });
   return img;
 }
+/* A category someone added: its own logo if one was chosen, else the
+   first letters of its name. */
+function boxInitials(name, logo){
+  if (/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(logo || "")){
+    var img = el("img");
+    img.src = logo;
+    img.alt = name + " logo";
+    return img;
+  }
+  var words = String(name).split(/[\s\-]+/).filter(Boolean);
+  return el("span", "own-initials", (words.length > 1 ? words[0].charAt(0) + words[1].charAt(0) : String(name).slice(0, 2)).toUpperCase());
+}
 function logoImg(emblem){
+  if (/^own-/.test(emblem)){
+    var name = Object.keys(ownBoxes).filter(function(n){ return deptEmblem(n) === emblem; })[0];
+    return boxInitials(name || "?", name && ownBoxes[name].logo);
+  }
   if (!BOX_LOGOS[emblem]){
     var drawn = el("span", "emblem-svg");
     drawn.innerHTML = EMBLEMS[emblem];
@@ -4117,8 +4218,8 @@ function quickDialList(tab){
     var SHORT = {"Williamsburg Hatzalah":"W'burg", "Williamsburg Shomrim":"Shomrim", "Catskills Hatzalah":"Catskills",
       "KJ Hatzalah":"KJ Hatzalah"};
     NYC_HATZALAH.forEach(function(a){ if (a.short) SHORT[a.name] = a.short.replace(/ Hatzalah$/, ""); });
-    return departments.filter(function(d){ return ORG_PHONES[d]; }).map(function(d){
-      return {name: SHORT[d] || d.replace(/ Hatzalah$/, ""), full: d, kind: "", phone: ORG_PHONES[d], emblem: deptEmblem(d),
+    return departments.filter(boxPhone).map(function(d){
+      return {name: SHORT[d] || d.replace(/ Hatzalah$/, ""), full: d, kind: "", phone: boxPhone(d), emblem: deptEmblem(d),
         words: QUICK_WORDS[d] || ""};
     });
   }
@@ -4238,6 +4339,17 @@ function homeTile(emblem, name, label, box){
   b.addEventListener("click", function(){ navigate({view:"box", box:box}); });
   return b;
 }
+function newBoxTile(){
+  var b = el("button", "home-tile home-tile-new");
+  b.type = "button";
+  b.setAttribute("aria-label", "Add a category or a whole list");
+  var plus = el("span", "home-plus", "+");
+  plus.setAttribute("aria-hidden", "true");
+  b.appendChild(plus);
+  b.appendChild(el("span", "home-tile-name", "Add category"));
+  b.addEventListener("click", function(){ startList(null); });
+  return b;
+}
 function homeSection(title, tiles){
   var wrap = el("section", "home-section");
   wrap.appendChild(el("h3", null, title));
@@ -4252,8 +4364,9 @@ function renderHome(){
   viewHome.appendChild(quickDial());
   var LABEL = {"Catskills Hatzalah":"Catskills", "Williamsburg Shomrim":"Shomrim",
     "Washington Heights Hatzalah":"Wash. Heights"};
-  var local = [], city = [];
+  var local = [], city = [], own = [];
   departments.forEach(function(d){
+    if (ownBox(d)){ own.push(homeTile(deptEmblem(d), d, d, {kind:"dept", name:d})); return; }
     var inCity = /Williamsburg/.test(d) || !!nycAgency(d);
     var label = LABEL[d] || (inCity ? d.replace(/ Hatzalah$/, "") : d);
     (inCity ? city : local).push(homeTile(deptEmblem(d), d, label, {kind:"dept", name:d}));
@@ -4265,6 +4378,8 @@ function renderHome(){
   first.firstChild.appendChild(el("span", "home-date", homeDate()));
   viewHome.appendChild(first);
   viewHome.appendChild(homeSection("New York City", city));
+  own.push(newBoxTile());
+  viewHome.appendChild(homeSection("More categories", own));
   /* Favorites, then Recent: who you opened lately, one tap away. */
   var byKey = {};
   allEntries.forEach(function(e){ if (!e.divider && !e.vacant) byKey[e.key] = e; });
@@ -4544,8 +4659,11 @@ var AREA_PHONES = {
     "Woodbury":"845-928-0158"
   }
 };
+function boxPhone(name){
+  return ownBox(name) ? ownBox(name).phone || "" : ORG_PHONES[name];
+}
 function areaPhone(cat, group){
-  if (isDepartment(cat)) return ORG_PHONES[cat];
+  if (isDepartment(cat)) return boxPhone(cat);
   return (AREA_PHONES[cat] || {})[group];
 }
 var PHONE_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg>';
@@ -4569,18 +4687,36 @@ function renderBox(box){
   if (box.kind === "names"){ renderNames(); return; }
   viewBox.innerHTML = "";
   viewBox.appendChild(backButton("All boxes"));
+  if (box.kind === "dept" && !isDepartment(box.name)){
+    viewBox.appendChild(el("div", "empty", "This category is gone."));
+    return;
+  }
   if (box.kind === "dept"){
     var n = catCount(box.name);
     var panel = el("div", "org-panel");
     viewBox.appendChild(panel);
     panel.appendChild(boxHead(deptEmblem(box.name), null, box.name,
       n ? countText(n, "member", "members") : "No members yet",
-      ORG_PHONES[box.name]));
+      boxPhone(box.name)));
     var actions = el("div", "org-actions");
     actions.appendChild(searchButton("Search in " + box.name,
       {kind:"box", box:box}, "Search"));
     actions.appendChild(addButton("Add member", box.name, box.name, true));
+    var paste = el("button", "add-btn paste-btn", "Paste list");
+    paste.type = "button";
+    paste.addEventListener("click", function(){ startList(box.name); });
+    actions.appendChild(paste);
     panel.appendChild(actions);
+    if (ownBox(box.name)){
+      var editBox = el("button", "own-edit", "Edit name, phone and logo");
+      editBox.type = "button";
+      editBox.addEventListener("click", function(){
+        navigate({view:"edit-box", boxId:ownBox(box.name).id});
+      });
+      panel.appendChild(editBox);
+    }
+    var notice = importNotice(box.name);
+    if (notice) panel.appendChild(notice);
     var sec = findSection(box.name, box.name);
     if (sec && countEntries(sec)){
       var entries = sec.entries;
@@ -5343,7 +5479,9 @@ function buildUnitIndexes(){
   reverseIndex = {};
   indexFor = allEntries;
   allEntries.forEach(function(e){
-    if (nycAgency(e.cat)) return;
+    /* An added category is never matched to anyone by a number: its
+       R-12 and Riverdale's R-12 are two people. */
+    if (nycAgency(e.cat) || ownBox(e.cat)) return;
     unitAliasNorms(unitNorm(e.unit)).forEach(function(a){
       if (!a) return;
       (unitIndex[a] = unitIndex[a] || []).push(e);
@@ -5608,6 +5746,7 @@ function buildChipsCache(){
      with no entry for that unit itself: same member. */
   var byToken = {};
   allEntries.forEach(function(e){
+    if (ownBox(e.cat)) return;
     chipsCache[e.key].forEach(function(chip){
       if (!chip.own || chip.target) return;
       var norm = unitNorm(chip.text);
@@ -5630,7 +5769,7 @@ function buildChipsCache(){
      there. */
   var byUnit = {};
   allEntries.forEach(function(e){
-    if (!e.member || !e.unit || e.fmt.crossAll) return;
+    if (!e.member || !e.unit || e.fmt.crossAll || ownBox(e.cat)) return;
     var norm = unitNorm(e.unit);
     if (!/[A-Z]/.test(norm) || !/\d/.test(norm)) return;
     (byUnit[norm] = byUnit[norm] || []).push(e);
@@ -8714,6 +8853,19 @@ function renderAddMulti(focusFirst){
   viewEdit.innerHTML = "";
   viewEdit.appendChild(backButton("Back"));
   viewEdit.appendChild(el("h2", "box-title", "Add member"));
+  var whole = el("button", "step-row");
+  whole.type = "button";
+  var wt = el("span", "step-text");
+  wt.appendChild(el("b", null, "Paste a whole list"));
+  wt.appendChild(el("span", null, "Or add a new category"));
+  whole.appendChild(wt);
+  whole.appendChild(el("span", "step-chev", "\u203a"));
+  whole.addEventListener("click", function(){ startList(null); });
+  if (!newPersonPhoto){
+    var wholeBox = el("div", "step-menu add-whole");
+    wholeBox.appendChild(whole);
+    viewEdit.appendChild(wholeBox);
+  }
   viewEdit.appendChild(el("p", "box-sub",
     "Check every agency this person belongs to."));
   var photoFor = newPersonPhoto && photoInbox.indexOf(newPersonPhoto) !== -1 ? newPersonPhoto : null;
@@ -8907,6 +9059,785 @@ function renderAddMulti(focusFirst){
   viewEdit.appendChild(form);
   if (focusFirst) setTimeout(function(){ parts[0].checkbox.focus(); }, 60);
 }
+/* ----- Your own categories, and pasting a whole list -----
+   A category anyone adds ("Rockland Chaverim") is one shared record
+   in the added list, {id, box:name, prefix, phone, logo}; its members
+   are ordinary added members whose cat is that name. It needs nothing
+   new on the server, and an app that was not updated yet skips it.
+   Pasting reads the text right here on the phone, shows what it
+   found, and saves only after the person looked it over. */
+var LIST_ROLES = [[/^(?:co-?ordinators?|coord)$/i, "coordinator"], [/^dispatch(?:er|ers)?$/i, "dispatcher"],
+  [/^chiefs?$/i, "chief"], [/^(?:paramedics?|medics?|als)$/i, "paramedic"], [/^observers?$/i, "observer"]];
+function listRole(s){
+  s = String(s || "").trim();
+  for (var i = 0; i < LIST_ROLES.length; i++) if (LIST_ROLES[i][0].test(s)) return LIST_ROLES[i][1];
+  return null;
+}
+/* a 1 in front counts as the country code only when written like one,
+   so "RC-1 845-555-0100" keeps its unit */
+var LIST_PHONE = /(^|\D)((?:\+1[\s.\-]{0,2}|1[.\-]|1(?=\(?\d{3}\)?\d{7}))?\(?\d{3}\)?[\s.\-\u2010-\u2015\/]{0,3}\d{3}[\s.\-\u2010-\u2015]{0,3}\d{4})(?!\d)/g;
+var LIST_STREET = /(?:^|[\s,(\-])(\d+[A-Za-z]?(?:-\d+)?\s+(?:[^\d\s,]+\s+){1,3}(?:st|street|ave|avenue|rd|road|ln|lane|dr|drive|ct|court|pl|place|blvd|boulevard|way|ter|terrace|cir|circle|hwy|pkwy|parkway|tpke|turnpike)\b\.?(?:\s*,?\s*(?:apt|suite|unit|#)\.?\s*#?\w+)?(?:\s*,\s*[A-Za-z.]+(?:\s[A-Za-z.]+)*(?:,\s*(?:NY|NJ))?(?:\s+\d{5})?)?)/i;
+var LIST_UNIT = /^(?:[A-Za-z]{1,8}-?\d{1,4}[A-Za-z]?|[A-Za-z]{1,4}-[A-Za-z]{1,3}-?\d{1,4})$/;
+var LIST_UNIT_WORD = /(?:^|[\s,;:(\-])((?:unit|car|medic|base|dispatch|dispatcher|engine|truck|rescue|badge)\s*#?\s*\d{1,4}[A-Za-z]?|[A-Z]{1,3}\s\d{1,4}|#\s?\d{1,4}[A-Za-z]?)(?=$|[\s,;:)\-])/i;
+function listPhone(s){
+  var d = String(s || "").replace(/\D/g, "");
+  if (d.length === 11 && d.charAt(0) === "1") d = d.slice(1);
+  return d.length === 10 ? d.slice(0, 3) + "-" + d.slice(3, 6) + "-" + d.slice(6) : "";
+}
+function listUnit(s){
+  return String(s || "").trim().replace(/^(?:unit|badge)\s*#?\s*(?=\d)/i, "").replace(/^#\s*/, "")
+    .replace(/^([A-Za-z]+)\s+(\d)/, "$1-$2");
+}
+function hasLetters(s){ return /[A-Za-z\u00C0-\u024F\u0590-\u05FF]/.test(s || ""); }
+function listTrim(s){
+  return String(s || "").replace(/\s+/g, " ").replace(/^[\s,;:|\/\-\u2010-\u2015.*\u2022=>]+|[\s,;:|\/\-\u2010-\u2015*\u2022=<]+$/g, "").trim();
+}
+function addNote(rec, s){
+  s = listTrim(s);
+  if (!s) return;
+  var role = listRole(s);
+  if (role){ if (rec.roles.indexOf(role) === -1) rec.roles.push(role); return; }
+  rec.note = rec.note ? rec.note + "; " + s : s;
+}
+function newListRec(){
+  return {unit:"", name:"", phoneCell:"", phoneHome:"", address:"", ids:"", plate:"", note:"", roles:[], count:""};
+}
+function addPhone(rec, num, home){
+  if (!num || num === rec.phoneCell || num === rec.phoneHome) return;
+  if (home && !rec.phoneHome) rec.phoneHome = num;
+  else if (!rec.phoneCell) rec.phoneCell = num;
+  else if (!rec.phoneHome) rec.phoneHome = num;
+  else addNote(rec, num);
+}
+/* One line of plain text: phones, address, ID and unit are taken out
+   of it, and what is left is the name (then a note). */
+function readListLine(line){
+  var rec = newListRec(), s = " " + line + " ", m;
+  s = s.replace(/[^\s,;<>()]+@[^\s,;<>()]+\.[A-Za-z]{2,}/g, function(e){ addNote(rec, e); return " | "; });
+  var labelFirst = null; /* "cell 845..." or "845... cell": as the first phone has it */
+  s = s.replace(LIST_PHONE, function(p, lead, digits, at, all){
+    var num = listPhone(digits);
+    if (!num) return p;
+    var before = all.slice(0, at) + lead, after = all.slice(at + p.length);
+    if (labelFirst === null)
+      labelFirst = /(?:^|[^A-Za-z])(?:h|home|house|c|cell|m|mobile|phone|tel)\s*[:.\-#)]*\s*$/i.test(before);
+    addPhone(rec, num, labelFirst ? /(?:\bh|\bhome|\bhouse)\s*[:.\-#)]*\s*$/i.test(before) : /^\s*[(\-]?\s*(?:h|home|house)\b/i.test(after));
+    return lead + " \u0001 ";
+  });
+  s = s.replace(/[(]?\b(?:home|house|cell|mobile|phone|tel|office|ph|h|c|m|t|p)\b\s*[:.#)\-]*\s*(?=\u0001)/gi, " ")
+    .replace(/\u0001\s*[(\-]?\s*(?:home|house|cell|mobile|h|c|m)\b\)?/gi, "\u0001").replace(/\u0001/g, " | ");
+  if ((m = s.match(LIST_STREET))){ rec.address = listTrim(m[1]); s = s.replace(m[1], " | "); }
+  s = s.replace(/\b(?:radio\s*)?id\s*[#:\-]?\s*(\d{2,8})\b/i, function(a, d){ rec.ids = d; return " | "; });
+  s = s.replace(/\b(?:license\s*)?plate\s*[#:\-]?\s*([A-Za-z0-9]{4,8})\b/i, function(a, d){ rec.plate = d.toUpperCase(); return " | "; });
+  /* "12. Moshe" may only be counting; decided for the whole list. */
+  if ((m = s.match(/^\s*(\d{1,4})\s*[.)]\s+(?=\S)/))){ rec.count = m[1]; s = s.slice(m[0].length); }
+  var words = s.split(/[\s,;:|()]+/);
+  for (var i = 0; i < words.length && !rec.unit; i++)
+    if (LIST_UNIT.test(words[i]) && !/^(?:apt|po|zip)\d/i.test(words[i])){
+      rec.unit = words[i]; s = s.replace(words[i], i < 2 ? " " : " | ");
+    }
+  if (!rec.unit && (m = s.match(LIST_UNIT_WORD)) && !/^(?:apt|no)\b/i.test(m[1])){
+    rec.unit = listUnit(m[1]); s = s.replace(m[1], " | ");
+  }
+  if (!rec.unit && (m = s.match(/^[\s|(\-]*#?(\d{1,4}[A-Za-z]?)(?=$|[\s|):,\-\u2010-\u2015=.])/))){
+    rec.unit = m[1]; s = s.slice(m[0].length);
+  }
+  if (!rec.unit && !rec.count && (m = s.match(/[\s(|:\-](\d{1,4}[A-Za-z]?)[\s)|]*$/))){
+    rec.unit = m[1]; s = s.slice(0, m.index);
+  }
+  s = s.replace(/[\s,|]+(\d{5,7})(?=[\s,|]|$)/, function(a, d){ if (rec.ids) return a; rec.ids = d; return " | "; });
+  s = s.replace(/\(([^)]*)\)/g, function(a, inner){ addNote(rec, inner); return " | "; });
+  /* "Weiss, Moshe" is a last name first */
+  s = s.replace(/^([\s|:\-]*)([^\s,|]+)\s*,\s*([^\s,|]+(?:\s[^\s,|.]+)?)([\s|]*)$/, function(a, x, last, first, z){
+    return hasLetters(last) && hasLetters(first) && !listRole(first) && !/\d/.test(last + first) ? x + first + " " + last + z : a;
+  });
+  s.split(/\||,|;|\t|:|\s[\-\u2010-\u2015\/=]+\s|\s{3,}/).map(listTrim).filter(Boolean).forEach(function(part){
+    if (!rec.name && hasLetters(part) && !listRole(part)) rec.name = part;
+    else addNote(rec, part);
+  });
+  return rec;
+}
+function listCells(text, sep){
+  var rows = [], row = [], cell = "", q = false;
+  for (var i = 0; i < text.length; i++){
+    var ch = text.charAt(i);
+    if (q){
+      if (ch === '"'){ if (text.charAt(i + 1) === '"'){ cell += '"'; i++; } else q = false; }
+      else cell += ch === "\n" ? " " : ch;
+    } else if (ch === '"' && !cell.trim() && /"\s*(?:$|\n)|"\s*[\t,;|]/.test(text.slice(i + 1, i + 400))) { q = true; cell = ""; }
+    else if (ch === sep){ row.push(cell.trim()); cell = ""; }
+    else if (ch === "\n"){ row.push(cell.trim()); rows.push(row); row = []; cell = ""; }
+    else cell += ch;
+  }
+  row.push(cell.trim()); rows.push(row);
+  return rows.filter(function(r){ return r.some(Boolean); });
+}
+var LIST_HEADS = [["first", /^first(?:\s*name)?$/i], ["last", /^(?:last(?:\s*name)?|surname|family(?:\s*name)?)$/i],
+  ["yiddish", /yiddish|hebrew/i], ["name", /^(?:full\s*)?names?$|^members?(?:\s*names?)?$|^contact(?:\s*name)?$/i],
+  ["home", /home|house\s*(?:phone|#|tel)/i], ["cell", /cell|mobile|phone|^tel|contact\s*(?:#|number|no)/i],
+  ["address", /address|street|^addr/i], ["ids", /^(?:radio\s*)?ids?\b|radio/i], ["plate", /plate/i],
+  ["unit", /unit|call\s*sign|badge|^car\s*#?$|^#$|^no\.?$|^number$|^num$|member\s*(?:#|no|number)/i],
+  ["note", /note|comment|remark|e-?mail|city|town|area|neighbou?rhood|title|role|position|rank|status|zip|state/i]];
+function listHead(cell){
+  for (var i = 0; i < LIST_HEADS.length; i++) if (LIST_HEADS[i][1].test(cell)) return LIST_HEADS[i][0];
+  return null;
+}
+function countsUp(list){
+  return list.length > 2 && list.every(function(v, i){ return /^\d+$/.test(v) && +v === i + 1; });
+}
+function readListTable(rows){
+  var heads = null, title = "", at, w = Math.max.apply(null, rows.map(function(r){ return r.length; }));
+  for (at = 0; at < Math.min(5, rows.length); at++){
+    var full = rows[at].filter(Boolean), known = full.map(listHead).filter(Boolean);
+    if (known.length && known.length >= full.length / 2 && !full.some(function(c){ return listPhone(c); }) &&
+        (known.length > 1 || full.length === 1 && w === 1)){ heads = rows[at].map(listHead); break; }
+  }
+  if (heads){
+    if (at && rows[at - 1].filter(Boolean).length === 1) title = rows[at - 1].filter(Boolean)[0];
+    rows = rows.slice(at + 1);
+  } else {
+    if (rows.length > 2 && rows[0].filter(Boolean).length === 1 && !/\d/.test(rows[0].join(""))){
+      title = rows[0].join(""); rows = rows.slice(1);
+    }
+    heads = [];
+  }
+  var kinds = [], used = {}, c;
+  heads.forEach(function(h){ if (h) used[h] = 1; });
+  for (c = 0; c < w; c++){
+    var vals = rows.map(function(r){ return r[c] || ""; }).filter(Boolean), n = vals.length || 1;
+    var share = function(fn){ return vals.filter(fn).length / n; };
+    if (heads[c]){
+      kinds[c] = heads[c]; continue;
+    }
+    if (!vals.length){ kinds[c] = null; continue; }
+    if (share(function(v){ return !!listPhone(v); }) > .5) kinds[c] = "cell";
+    else if (share(function(v){ return LIST_STREET.test(v); }) > .5) kinds[c] = "address";
+    else if (share(function(v){ return /^\d{5,8}$/.test(v); }) > .6) kinds[c] = "ids";
+    else if (share(function(v){ return LIST_UNIT.test(v.replace(/\s+/g, "")) || /^#?\d{1,4}[A-Za-z]?$/.test(v); }) > .5)
+      kinds[c] = countsUp(vals) ? "count" : "unit";
+    else if (share(function(v){ return hasLetters(v) && !/\d/.test(v); }) > .6 && !used.name && !used.first &&
+        share(function(v){ return !!listRole(v); }) < .5) kinds[c] = "word";
+    else kinds[c] = "note";
+  }
+  var units = [];
+  kinds.forEach(function(k, i){ if (k === "unit") units.push(i); });
+  if (units.length > 1){
+    /* two number columns: the one that only counts 1, 2, 3 is not the unit */
+    units.forEach(function(i){
+      if (units.length > 1 && countsUp(rows.map(function(r){ return r[i] || ""; }).filter(Boolean))){
+        kinds[i] = "count"; units.splice(units.indexOf(i), 1);
+      }
+    });
+    units.slice(1).forEach(function(i){ kinds[i] = "ids"; });
+  }
+  /* the first words are the name; one word each in two columns is first and last */
+  var wordsAt = [];
+  kinds.forEach(function(k, i){ if (k === "word") wordsAt.push(i); });
+  if (wordsAt.length){
+    var one = function(i){
+      var v = rows.map(function(r){ return r[i] || ""; }).filter(Boolean);
+      return v.filter(function(x){ return !/\s/.test(x); }).length > v.length * .7;
+    };
+    wordsAt.forEach(function(i, k){ kinds[i] = k === 0 ? "name" : "note"; });
+    if (wordsAt.length > 1 && one(wordsAt[0]) && one(wordsAt[1])) kinds[wordsAt[1]] = "name";
+  }
+  var out = [], skipped = [], unitCol = kinds.indexOf("unit") !== -1;
+  rows.forEach(function(r){
+    var rec = newListRec(), first = "", last = "", sole = r.filter(Boolean);
+    r.forEach(function(v, i){
+      if (!v) return;
+      var k = kinds[i], p;
+      if (k === "unit") rec.unit = rec.unit || listUnit(v);
+      else if (k === "count") rec.count = unitCol ? "" : v;
+      else if (k === "name") rec.name = rec.name ? rec.name + " " + v : v;
+      else if (k === "first") first = v;
+      else if (k === "last") last = v;
+      else if (k === "yiddish") rec.nameYiddish = v;
+      else if (k === "address") rec.address = v;
+      else if (k === "ids") rec.ids = v;
+      else if (k === "plate") rec.plate = v;
+      else if (k === "cell" || k === "home"){
+        p = v.match(LIST_PHONE);
+        if (p) p.forEach(function(x){ addPhone(rec, listPhone(x), k === "home"); }); else addNote(rec, v);
+      } else if (k) addNote(rec, v);
+    });
+    if (!rec.name) rec.name = [first, last].filter(Boolean).join(" ");
+    var lf = rec.name.match(/^([^\s,]+)\s*,\s*([^,]+)$/);
+    if (lf) rec.name = lf[2].trim() + " " + lf[1];
+    if (rec.name || rec.unit) out.push(rec); else if (sole.length) skipped.push(sole.join("  "));
+  });
+  return {rows:out, skipped:skipped, title:title};
+}
+function readListText(lines){
+  var title = "", skipped = [], full = lines.filter(Boolean);
+  var blanks = lines.length - full.length;
+  /* every line followed by a blank one: the blanks say nothing */
+  if (blanks >= full.length - 1) lines = full;
+  var recs = lines.map(function(l){
+    if (!l) return null;
+    var r = readListLine(l);
+    r.raw = l;
+    r.only = r.unit && !r.name && !r.phoneCell && !r.note ? "unit" : r.name && !r.unit && !r.count && !r.phoneCell && !r.address ? "name" : "";
+    r.head = r.only === "name" && /[:：]\s*$/.test(l) || (!r.name && !r.unit && r.roles.length && !r.phoneCell) ? l.replace(/[:\s*_]+$/, "").replace(/^[\s*_]+/, "") : "";
+    return r;
+  });
+  var real = recs.filter(Boolean);
+  var unitLed = real.filter(function(r){ return r.only === "unit"; }).length > real.length * .15;
+  var withMore = real.filter(function(r){ return r.unit || r.count || r.phoneCell; }).length;
+  var f = real[0];
+  var titled = /\blist\b|\broster\b|\bdirectory\b/i;
+  if (f && real.length > 1 && titled.test(f.raw) && !f.phoneCell && !/[A-Za-z]-?\d/.test(f.raw)){
+    title = f.raw; recs[recs.indexOf(f)] = null;
+  } else if (f && real.length > 2 && f.only === "name" && !f.head &&
+      (/\blist\b|chaver|chaveir|hatz|shomrim|member|units?\b|roster|updated|phone|directory|squad|dept|department/i.test(f.raw) ||
+       real[1].name && withMore >= (real.length - 1) * .8)){
+    title = f.raw; recs[recs.indexOf(f)] = null;
+  } else if (f && f.head && /\blist\b|chaver|chaveir|hatz|shomrim|member|roster/i.test(f.head)){
+    title = f.head; recs[recs.indexOf(f)] = null;
+  }
+  var out = [], cur = null, section = "";
+  function flush(){
+    if (!cur) return;
+    if (cur.name || cur.unit || cur.count){
+      if (section) addNote(cur, section);
+      out.push(cur);
+    } else skipped.push(cur.raw);
+    cur = null;
+  }
+  recs.forEach(function(r){
+    if (!r){ if (cur && (cur.name && (cur.unit || cur.phoneCell) || !unitLed)) flush(); return; }
+    if (r.head){ flush(); section = r.head; return; }
+    if (!cur){ cur = r; return; }
+    var clash = r.unit && cur.unit || r.count && cur.count || r.count && cur.name || r.name && cur.name || r.address && cur.address ||
+      r.phoneCell && cur.phoneCell && (r.name || r.unit || cur.phoneHome);
+    if (clash && unitLed && !r.unit && !r.count && r.only === "name" && cur.unit){ addNote(cur, r.name); addNote(cur, r.note); return; }
+    /* a line that is whole by itself never takes the next one's name */
+    if (clash || r.unit && cur.name && r.phoneCell){ flush(); cur = r; return; }
+    cur.unit = cur.unit || r.unit; cur.count = cur.count || r.count; cur.name = cur.name || r.name;
+    addPhone(cur, r.phoneCell); addPhone(cur, r.phoneHome, true);
+    cur.address = cur.address || r.address; cur.ids = cur.ids || r.ids; cur.plate = cur.plate || r.plate;
+    if (r.note) addNote(cur, r.note);
+    r.roles.forEach(function(x){ if (cur.roles.indexOf(x) === -1) cur.roles.push(x); });
+    cur.raw += "\n" + r.raw;
+  });
+  flush();
+  return {rows:out, skipped:skipped, title:title};
+}
+function readList(text){
+  text = String(text || "").replace(/\r\n?/g, "\n").replace(/[\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]/g, "")
+    .replace(/\u00A0/g, " ")
+    /* copied out of WhatsApp: the time and who sent it */
+    .replace(/^\[?\d{1,2}[\/.]\d{1,2}[\/.]\d{2,4},? \d{1,2}:\d{2}(?::\d{2})?\s?(?:[AP]M)?\]?\s*(?:-\s*)?[^:\n]{1,40}: /gim, "");
+  var lines = text.split("\n").map(function(l){ return l.replace(/^\s*[\u2022\u25AA\u25CF\u25E6\u2023*]\s*/, "").replace(/ +$/, ""); })
+    /* a line drawn across, or under a table's headings */
+    .map(function(l){ return /[A-Za-z0-9\u00C0-\u05FF]/.test(l) ? l : ""; });
+  var full = lines.filter(function(l){ return l.trim(); }), res = null;
+  if (!full.length) return {rows:[], skipped:[], title:"", prefix:"", counted:false};
+  ["\t", "|", ";", ","].forEach(function(sep){
+    if (res) return;
+    var ns = full.map(function(l){ return l.split(sep).length - 1; }), most = {}, best = 0;
+    ns.forEach(function(n){ if (n) most[n] = (most[n] || 0) + 1; });
+    Object.keys(most).forEach(function(n){ if (!best || most[n] > most[best]) best = +n; });
+    var headRow = full.slice(0, 3).some(function(l){
+      var c = l.split(sep); return c.length > 1 && c.filter(function(x){ return listHead(x.trim()); }).length > c.length / 2;
+    });
+    var some = ns.filter(Boolean).length / full.length;
+    if (sep === "\t" ? some > .5 : best && (headRow ? some > .5 : best > 1 && most[best] / full.length > .7 && full.length > 1))
+      res = readListTable(listCells(lines.join("\n").replace(/^\n+|\n+$/g, ""), sep));
+  });
+  if (!res) res = readListText(lines.map(function(l){ return l.trim(); }));
+  /* "1. 2. 3." in front of everyone is counting, unless they say it is the unit */
+  var counts = res.rows.map(function(r){ return r.count; }).filter(Boolean);
+  var anyUnit = res.rows.some(function(r){ return r.unit; });
+  res.counted = !anyUnit && counts.length > 0;
+  res.countIsUnit = res.counted && !countsUp(counts);
+  /* the letters in front of most unit numbers */
+  var pre = {}, top = "";
+  res.rows.forEach(function(r){
+    var m = r.unit.match(/^([A-Za-z]{1,8})-?\d/);
+    if (m){ var k = m[1].toUpperCase(); pre[k] = (pre[k] || 0) + 1; if (!top || pre[k] > pre[top]) top = k; }
+  });
+  res.prefix = top && pre[top] >= res.rows.length * .4 ? top : "";
+  res.title = listTrim((res.title || "").replace(/\b(?:members?|phone|full|updated)?\s*(?:list|roster|directory)\b.*$/i, "").replace(/\s*\(?\d.*$/, ""));
+  res.rows.forEach(function(r){
+    if (/^\d/.test(r.note) && r.note === r.count) r.note = "";
+    r.name = r.name.replace(/\s+/g, " ").trim();
+  });
+  return res;
+}
+
+/* ---- the screens ---- */
+var listDraft = null, lastImport = null;
+function startList(cat){
+  listDraft = {isNew: !cat, cat: cat || departments[0], name:"", text:"", found:null, countIsUnit:false};
+  navigate({view:"add-list", step:1});
+}
+function boxNameProblem(name, exceptName){
+  if (!name) return "Type a name for the new category.";
+  if (name.length > 40) return "That name is too long.";
+  var n = alnum(name);
+  if (!n && !/[\u0590-\u05FF]/.test(name)) return "Type a name with letters.";
+  var taken = departments.concat(CAT_ORDER, CAT_ORDER.map(catDisplay)).filter(function(d){
+    return d !== exceptName && (d.toLowerCase() === name.toLowerCase());
+  })[0];
+  return taken ? "There is already a category called " + taken + "." : "";
+}
+function newAddedId(i){
+  return Date.now().toString(36) + (i || 0).toString(36) + Math.random().toString(36).slice(2, 8);
+}
+/* Save, or put everything back as it was. */
+function commitOverlay(mutate){
+  var snapshot = JSON.stringify(overlay);
+  mutate();
+  if (saveOverlay()){ buildData(); return true; }
+  overlay = JSON.parse(snapshot);
+  buildData();
+  return false;
+}
+function pickButtons(options, value, onPick, label){
+  var g = el("div", "seg");
+  g.setAttribute("role", "group");
+  g.setAttribute("aria-label", label);
+  options.forEach(function(o){
+    var b = el("button", "seg-btn" + (o[0] === value ? " on" : ""), o[1]);
+    b.type = "button";
+    b.setAttribute("aria-pressed", o[0] === value ? "true" : "false");
+    b.addEventListener("click", function(){ onPick(o[0]); });
+    g.appendChild(b);
+  });
+  return g;
+}
+function renderAddList(state, focus){
+  viewEdit.innerHTML = "";
+  if (!listDraft) listDraft = {isNew:true, cat:departments[0], name:"", text:"", found:null, countIsUnit:false};
+  if (!listDraft.isNew && !isDepartment(listDraft.cat)) listDraft.cat = departments[0];
+  viewEdit.appendChild(backButton("Back"));
+  if (state.step === 2 && listDraft.found) renderListCheck();
+  else renderListPaste(focus);
+}
+function renderListPaste(){
+  var d = listDraft;
+  viewEdit.appendChild(el("h2", "box-title", "Add a list"));
+  viewEdit.appendChild(el("p", "box-sub", "Paste the whole list. The app sorts out units, names and phones."));
+  var form = el("form", "edit-card");
+  form.appendChild(el("p", "list-step", "1. Where does it go?"));
+  form.appendChild(pickButtons([[true, "New category"], [false, "Already in the app"]], d.isNew, function(v){
+    keep(); d.isNew = v; renderAddList({step:1});
+  }, "Where the list goes"));
+  var fName = null, sel = null;
+  if (d.isNew){
+    fName = formField("Category name", d.name, {dirAuto:true, placeholder:"Rockland Chaverim", idPrefix:"list"});
+    form.appendChild(fName.wrap);
+  } else {
+    var w = el("div", "form-field"), lab = el("label", null, "Category");
+    lab.htmlFor = "list-cat";
+    sel = el("select", "list-select");
+    sel.id = "list-cat";
+    departments.forEach(function(n){
+      var o = el("option", null, n); o.value = n; o.selected = n === d.cat; sel.appendChild(o);
+    });
+    w.appendChild(lab); w.appendChild(sel); form.appendChild(w);
+  }
+  form.appendChild(el("p", "list-step", "2. Paste the list"));
+  var fText = formField("The list", d.text, {textarea:true, dirAuto:true, idPrefix:"list",
+    placeholder:"RC-1  Moshe Weiss  845-555-0100\nRC-2  Yossi Levi  845-555-0101"});
+  fText.wrap.classList.add("list-paste");
+  form.appendChild(fText.wrap);
+  form.appendChild(el("p", "list-help", "From WhatsApp, Excel, Word, email or a website. One person on a line works best."));
+  var error = el("p", "form-error"); error.setAttribute("role", "alert");
+  form.appendChild(error);
+  var go = el("button", "save-btn", "Read the list"); go.type = "submit";
+  form.appendChild(go);
+  function keep(){
+    d.text = fText.input.value;
+    if (fName) d.name = fName.input.value.trim().replace(/\s+/g, " ");
+    if (sel) d.cat = sel.value;
+  }
+  form.addEventListener("input", keep);
+  if (d.isNew){
+    var empty = el("button", "cancel-btn", "Make the category without a list"); empty.type = "button";
+    form.appendChild(empty);
+    empty.addEventListener("click", function(){
+      keep();
+      var bad = boxNameProblem(d.name);
+      if (bad){ error.textContent = bad; fName.input.focus(); return; }
+      if (!commitOverlay(function(){ overlay.added.push({id:newAddedId(), box:d.name, prefix:"", phone:"", logo:""}); })){
+        error.textContent = "Could not save on this device. Try again."; return;
+      }
+      openListBox(d.name, 1);
+    });
+  }
+  form.addEventListener("submit", function(ev){
+    ev.preventDefault();
+    keep();
+    error.textContent = "";
+    if (!d.text.trim()){ error.textContent = "Paste the list first."; fText.input.focus(); return; }
+    var found = readList(d.text);
+    if (d.isNew && !d.name && found.title && !boxNameProblem(found.title)) d.name = found.title;
+    var bad = d.isNew ? boxNameProblem(d.name) : "";
+    if (bad){ error.textContent = bad; fName.input.focus(); return; }
+    if (!found.rows.length){
+      error.textContent = "I could not find any names or unit numbers in that."; fText.input.focus(); return;
+    }
+    d.found = found;
+    d.countIsUnit = found.countIsUnit;
+    d.prefix = found.prefix;
+    found.rows.forEach(function(r){ r.anyway = false; r.out = false; });
+    navigate({view:"add-list", step:2});
+  });
+  viewEdit.appendChild(form);
+}
+/* After saving: the category, with Back going home and not into the form. */
+function openListBox(name, back){
+  listDraft = null;
+  typedInForm = false;
+  var target = {view:"box", box:{kind:"dept", name:name}};
+  if ((navState.depth || 0) >= back){
+    var done = false;
+    var open = function(){
+      if (done) return;
+      done = true;
+      window.removeEventListener("popstate", later);
+      /* pasted from inside this category: Back already landed on it */
+      if (navState.view === "box" && navState.box && navState.box.name === name) renderState(navState);
+      else navigate(target);
+    };
+    var later = function(){ setTimeout(open, 0); };
+    window.addEventListener("popstate", later);
+    history.go(-back);
+    setTimeout(open, 700);
+  } else navigate(target);
+}
+function listRowUnit(r){
+  var d = listDraft, u = r.unit || (d.countIsUnit ? r.count : "");
+  if (!u) return "";
+  if (!d.isNew) return normalizeAgencyUnit(d.cat, u);
+  return prefixUnit(d.prefix, u);
+}
+function sameName(a, b){
+  function n(s){ return String(s || "").toLowerCase().replace(/[^a-z0-9\u0590-\u05FF]/g, ""); }
+  return !!n(a) && n(a) === n(b);
+}
+/* What will happen to each line: add, fill (he is here already, and the
+   list has something missing on his line), same, or check. */
+function planList(){
+  var d = listDraft, here = d.isNew ? [] : allEntries.filter(function(e){
+    return e.cat === d.cat && e.member && !e.vacant && !e.fmt.crossAll;
+  });
+  var plan = {add:[], fill:[], same:[], check:[]}, byUnit = {}, byName = [];
+  var hereUnits = here.map(function(e){ return unitAliasNorms(unitNorm(e.unit)); });
+  d.found.rows.forEach(function(r){
+    r.shown = listRowUnit(r);
+    r.why = ""; r.target = null;
+    if (r.out || !r.shown && !r.name) return;
+    var norm = unitNorm(r.shown), al = norm ? unitAliasNorms(norm) : [], hit = null;
+    if (norm) here.some(function(e, i){
+      return e.unit && aliasIntersects(al, hereUnits[i]) && (hit = e);
+    });
+    if (hit){
+      var held = cleanMemberName(hit);
+      if (!held || !r.name || sameName(held, r.name) || sameName(hit.nameYiddish, r.name)){
+        r.target = hit;
+        r.fill = {};
+        if (!held && r.name) r.fill.name = r.name;
+        ["phoneCell", "phoneHome", "address", "ids", "plate"].forEach(function(k){
+          if (r[k] && !hit[k] && !(k.indexOf("phone") === 0 && (r[k] === listPhone(hit.phoneCell) || r[k] === listPhone(hit.phoneHome)))) r.fill[k] = r[k];
+        });
+        (Object.keys(r.fill).length ? plan.fill : plan.same).push(r);
+        return;
+      }
+      r.why = r.shown + " is " + held + " in the app already.";
+    } else if (norm && byUnit[norm]){
+      if (sameName(byUnit[norm].name, r.name)){ plan.same.push(r); return; }
+      r.why = r.shown + " is twice in this list, also for " + (byUnit[norm].name || "no name") + ".";
+    } else {
+      var twin = here.filter(function(e){ return sameName(cleanMemberName(e), r.name); })[0];
+      if (twin) r.why = "Someone called " + cleanMemberName(twin) + (twin.unit ? " (" + twin.unit + ")" : "") + " is here already. Same person?";
+      else if (!norm && byName.some(function(n){ return sameName(n, r.name); })) r.why = "This name is twice in the list.";
+    }
+    if (norm && !byUnit[norm]) byUnit[norm] = r;
+    if (r.name) byName.push(r.name);
+    (r.why && !r.anyway ? plan.check : plan.add).push(r);
+  });
+  return plan;
+}
+function renderListCheck(){
+  var d = listDraft, where = d.isNew ? d.name : d.cat, plan = planList();
+  viewEdit.appendChild(el("h2", "box-title", "Check the list"));
+  var sub = el("p", "box-sub", "For " + where + ". Nothing is saved yet. Tap a line to fix it.");
+  sub.setAttribute("dir", "auto");
+  viewEdit.appendChild(sub);
+  var body = el("div", "list-review");
+  viewEdit.appendChild(body);
+  var error = el("p", "form-error"); error.setAttribute("role", "alert");
+  function redraw(){
+    var y = window.scrollY;
+    viewEdit.innerHTML = "";
+    viewEdit.appendChild(backButton("Back"));
+    renderListCheck();
+    window.scrollTo(0, y);
+  }
+  if (d.found.counted){
+    var cq = el("div", "list-ask");
+    cq.appendChild(el("p", null, "The numbers in front of the names are:"));
+    cq.appendChild(pickButtons([[true, "Unit numbers"], [false, "Just counting"]], d.countIsUnit, function(v){
+      d.countIsUnit = v; redraw();
+    }, "What the numbers are"));
+    body.appendChild(cq);
+  }
+  if (d.isNew && d.found.rows.some(function(r){ return r.unit || d.countIsUnit && r.count; })){
+    var fp = formField("Letters before the unit number (optional)", d.prefix,
+      {idPrefix:"list", placeholder:"RC", autocapitalize:"characters"});
+    fp.wrap.classList.add("list-prefix");
+    fp.input.addEventListener("change", function(){
+      var v = fp.input.value.trim().replace(/[^A-Za-z]/g, "").slice(0, 6).toUpperCase();
+      if (v !== d.prefix){ d.prefix = v; redraw(); }
+    });
+    body.appendChild(fp.wrap);
+  }
+  function section(title, help, rows, kind){
+    if (!rows.length) return;
+    var box = el("section", "list-part list-" + kind);
+    box.appendChild(el("h3", null, title));
+    if (help) box.appendChild(el("p", "list-help", help));
+    var ul = el("div", "list-rows");
+    rows.forEach(function(r){ ul.appendChild(listRow(r, kind, redraw)); });
+    box.appendChild(ul);
+    body.appendChild(box);
+  }
+  section("Please check " + plan.check.length, "These are left out unless you tap Add anyway.", plan.check, "check");
+  section(countText(plan.add.length, "new member", "new members"), "", plan.add, "add");
+  section(plan.fill.length + " already here, missing details added", "", plan.fill, "fill");
+  if (plan.same.length) body.appendChild(el("p", "list-same", plan.same.length + " already here or repeated, nothing to change."));
+  if (d.found.skipped.length){
+    var sk = el("section", "list-part");
+    sk.appendChild(el("h3", null, "Could not read " + countText(d.found.skipped.length, "line", "lines")));
+    d.found.skipped.forEach(function(l){ var p = el("p", "list-skip", l); p.setAttribute("dir", "auto"); sk.appendChild(p); });
+    sk.appendChild(el("p", "list-help", "No name or unit in them. Tap Back to fix the text, or leave them out."));
+    body.appendChild(sk);
+  }
+  viewEdit.appendChild(error);
+  var bar = el("div", "list-save");
+  var label = [];
+  if (plan.add.length) label.push("Add " + countText(plan.add.length, "member", "members"));
+  if (plan.fill.length) label.push((plan.add.length ? "update " : "Update ") + plan.fill.length);
+  var save = el("button", "save-btn", label.join(", ") || "Nothing to add");
+  save.type = "button";
+  save.disabled = !label.length;
+  bar.appendChild(save);
+  viewEdit.appendChild(bar);
+  save.addEventListener("click", function(){
+    /* the list may have changed from another phone meanwhile */
+    var fresh = planList();
+    if (fresh.add.length !== plan.add.length || fresh.fill.length !== plan.fill.length ||
+        fresh.fill.some(function(r){ return !findEntry(r.target.key); })){ redraw(); return; }
+    var bad = d.isNew ? boxNameProblem(d.name) : "";
+    if (bad){ error.textContent = bad; return; }
+    var ids = [], before = [];
+    var ok = commitOverlay(function(){
+      if (d.isNew) overlay.added.push({id:newAddedId(), box:where, prefix:d.prefix || "", phone:"", logo:""});
+      fresh.add.forEach(function(r, i){
+        var id = newAddedId(i);
+        ids.push(id);
+        var fields = {unit:r.shown, name:r.name, nameYiddish:r.nameYiddish || "", otherUnit:"", plate:r.plate,
+          phoneHome:r.phoneHome, phoneCell:r.phoneCell, address:r.address, prevUnit:"", prevHeldBy:"", ids:cleanIdText(r.ids)};
+        var area = where === "Catskills Hatzalah" ? "" : null;
+        overlay.added.push({id:id, cat:where, group:where, member:true, unit:fields.unit, name:fields.name,
+          nameYiddish:fields.nameYiddish, otherUnit:"", plate:fields.plate, phoneHome:fields.phoneHome,
+          phoneCell:fields.phoneCell, address:fields.address, prevUnit:"", prevHeldBy:"", ids:fields.ids, area:area,
+          roles:listRolesFor(where, r.roles), note:noteForSave(null, listNoteFor(where, r), fields)});
+      });
+      fresh.fill.forEach(function(r){
+        var f = entryOverlayFields(r.target), old = {};
+        Object.keys(r.fill).forEach(function(k){ old[k] = f[k] || ""; f[k] = r.fill[k]; });
+        before.push({key:r.target.key, old:old, set:r.fill});
+        writeEntryOverlay(r.target, f);
+      });
+    });
+    if (!ok){ error.textContent = "Could not save on this device. Try again."; return; }
+    lastImport = {cat:where, ids:ids, before:before, at:Date.now()};
+    openListBox(where, 2);
+  });
+}
+/* Roles only where that list has them; otherwise the word stays as a note. */
+function listRolesFor(cat, roles){
+  var can = roleToggleKeysFor(cat, null) || (listDraft && listDraft.isNew ? OWN_BOX_ROLES : []);
+  var out = roles.filter(function(k){ return can.indexOf(k) !== -1; });
+  return out.length ? out : null;
+}
+function listNoteFor(cat, r){
+  var kept = listRolesFor(cat, r.roles) || [];
+  var rest = r.roles.filter(function(k){ return kept.indexOf(k) === -1; })
+    .map(function(k){ return k.charAt(0).toUpperCase() + k.slice(1); });
+  return rest.concat(r.note ? [r.note] : []).join("; ");
+}
+function listRow(r, kind, redraw){
+  var wrap = el("div", "list-row");
+  var b = el("button", "list-line"); b.type = "button";
+  b.appendChild(el("b", "list-unit", r.shown || "\u2014"));
+  var t = el("span", "list-text");
+  var nm = el("span", "list-name", r.name || "No name"); nm.setAttribute("dir", "auto");
+  t.appendChild(nm);
+  var more = [r.phoneCell, r.phoneHome, r.address, r.ids && "ID " + r.ids, r.plate,
+    r.roles.map(function(k){ return k.charAt(0).toUpperCase() + k.slice(1); }).join(", "), r.note].filter(Boolean).join(" \u00b7 ");
+  if (kind === "fill") more = "Adds: " + Object.keys(r.fill).map(function(k){ return r.fill[k]; }).join(" \u00b7 ");
+  if (more){ var sm = el("small", null, more); sm.setAttribute("dir", "auto"); t.appendChild(sm); }
+  if (r.why && !r.anyway) t.appendChild(el("em", null, r.why));
+  b.appendChild(t);
+  wrap.appendChild(b);
+  if (kind === "check"){
+    var any = el("button", "list-any", "Add anyway"); any.type = "button";
+    any.addEventListener("click", function(){ r.anyway = true; redraw(); });
+    wrap.appendChild(any);
+  }
+  b.addEventListener("click", function(){
+    if (wrap.classList.contains("editing")) return;
+    wrap.classList.add("editing");
+    var box = el("div", "list-edit"), fs = {};
+    [["unit", "Unit"], ["name", "Name"], ["phoneCell", "Cellphone"], ["phoneHome", "Home phone"], ["address", "Address"], ["note", "Note"]].forEach(function(p){
+      fs[p[0]] = formField(p[1], p[0] === "unit" ? r.shown : r[p[0]], {idPrefix:"line", dirAuto:p[0] === "name" || p[0] === "note",
+        inputMode:/^phone/.test(p[0]) ? "tel" : ""});
+      box.appendChild(fs[p[0]].wrap);
+    });
+    var acts = el("div", "confirm-row");
+    var drop = el("button", "confirm-keep", "Leave out"); drop.type = "button";
+    var ok = el("button", "list-ok", "Done"); ok.type = "button";
+    acts.appendChild(drop); acts.appendChild(ok); box.appendChild(acts);
+    wrap.appendChild(box);
+    fs.unit.input.focus();
+    drop.addEventListener("click", function(){ r.out = true; redraw(); });
+    ok.addEventListener("click", function(){
+      var u = fs.unit.input.value.trim();
+      if (u !== r.shown){ r.unit = u; if (!u) r.count = ""; }
+      ["name", "phoneCell", "phoneHome", "address", "note"].forEach(function(k){ r[k] = fs[k].input.value.trim(); });
+      r.anyway = false;
+      redraw();
+    });
+  });
+  return wrap;
+}
+/* On top of the category right after a list went in: how many, and Undo. */
+function importNotice(name){
+  if (!lastImport || lastImport.cat !== name || Date.now() - lastImport.at > 600000) return null;
+  var it = lastImport, bar = el("div", "import-done");
+  bar.setAttribute("role", "status");
+  bar.appendChild(el("span", null, "Saved: " + [it.ids.length ? it.ids.length + " added" : "", it.before.length ? it.before.length + " updated" : ""]
+    .filter(Boolean).join(", ")));
+  var undo = el("button", null, "Undo"); undo.type = "button";
+  undo.addEventListener("click", function(){
+    var gone = {};
+    it.ids.forEach(function(id){ gone[id] = 1; });
+    var ok = commitOverlay(function(){
+      overlay.added = overlay.added.filter(function(a){ return !gone[a.id]; });
+      it.before.forEach(function(x){
+        var e = findEntry(x.key);
+        if (!e) return;
+        var f = entryOverlayFields(e);
+        Object.keys(x.old).forEach(function(k){ if (f[k] === x.set[k]) f[k] = x.old[k]; });
+        writeEntryOverlay(e, f);
+      });
+    });
+    if (!ok) return;
+    lastImport = null;
+    renderState(navState);
+    refreshMsg("The list was taken out again");
+  });
+  bar.appendChild(undo);
+  return bar;
+}
+
+/* ---- a category's own name, phone, letters and logo ---- */
+function boxLogoFromFile(file){
+  return preparePhotoBlob(file).then(function(blob){
+    return new Promise(function(done, fail){
+      var url = URL.createObjectURL(blob), im = new Image();
+      im.onload = function(){
+        var S = 192, k = Math.min(S / im.width, S / im.height), c = document.createElement("canvas");
+        c.width = c.height = S;
+        var g = c.getContext("2d");
+        g.fillStyle = "#fff"; g.fillRect(0, 0, S, S);
+        g.imageSmoothingQuality = "high";
+        g.drawImage(im, (S - im.width * k) / 2, (S - im.height * k) / 2, im.width * k, im.height * k);
+        URL.revokeObjectURL(url);
+        done(c.toDataURL("image/jpeg", .86));
+      };
+      im.onerror = function(){ URL.revokeObjectURL(url); fail(new Error("image")); };
+      im.src = url;
+    });
+  });
+}
+function renderEditBox(state){
+  viewEdit.innerHTML = "";
+  viewEdit.appendChild(backButton("Back"));
+  var rec = overlay.added.filter(function(a){ return a.id === state.boxId && a.box; })[0];
+  if (!rec){ viewEdit.appendChild(el("div", "empty", "This category is gone.")); return; }
+  viewEdit.appendChild(el("h2", "box-title", "Edit category"));
+  var form = el("form", "edit-card"), logo = rec.logo || "";
+  var fName = formField("Category name", rec.box, {dirAuto:true, idPrefix:"box"});
+  var fPhone = formField("Phone number (optional)", rec.phone, {type:"tel", inputMode:"tel", idPrefix:"box"});
+  var fPre = formField("Letters before the unit number (optional)", rec.prefix, {idPrefix:"box", autocapitalize:"characters", placeholder:"RC"});
+  form.appendChild(fName.wrap); form.appendChild(fPhone.wrap); form.appendChild(fPre.wrap);
+  var lw = el("div", "form-field"), show = el("span", "box-emblem box-logo-pick");
+  var pick = el("label", "inbox-btn inbox-light", "Choose a logo"), file = el("input");
+  file.type = "file"; file.accept = "image/*"; file.id = "box-logo-file"; file.className = "visually-hidden";
+  pick.htmlFor = file.id;
+  function draw(){ show.innerHTML = ""; show.appendChild(boxInitials(fName.input.value || rec.box, logo)); }
+  draw();
+  lw.appendChild(show); lw.appendChild(pick); lw.appendChild(file);
+  form.appendChild(lw);
+  var error = el("p", "form-error"); error.setAttribute("role", "alert"); form.appendChild(error);
+  file.addEventListener("change", function(){
+    if (!file.files[0]) return;
+    boxLogoFromFile(file.files[0]).then(function(u){ logo = u; typedInForm = true; draw(); })
+      .catch(function(){ error.textContent = "Could not open that picture."; });
+  });
+  var save = el("button", "save-btn", "Save"); save.type = "submit"; form.appendChild(save);
+  form.addEventListener("submit", function(ev){
+    ev.preventDefault();
+    var name = fName.input.value.trim().replace(/\s+/g, " "), old = rec.box, bad = boxNameProblem(name, old);
+    if (bad){ error.textContent = bad; return; }
+    var id = rec.id;
+    if (!commitOverlay(function(){
+      overlay.added.forEach(function(a){
+        if (a.id === id){
+          a.box = name; a.phone = fPhone.input.value.trim(); a.logo = logo;
+          a.prefix = fPre.input.value.replace(/[^A-Za-z]/g, "").slice(0, 6).toUpperCase();
+        } else if (a.cat === old && !a.box){ a.cat = name; a.group = name; }
+      });
+    })){ error.textContent = "Could not save on this device. Try again."; return; }
+    if (lastImport && lastImport.cat === old) lastImport.cat = name;
+    openListBox(name, 2);
+  });
+  /* Taking away a whole category with people in it is for admins. */
+  var n = catCount(rec.box);
+  if (!n || isAdmin()){
+    var del = el("button", "delete-btn", "Delete category"); del.type = "button"; form.appendChild(del);
+    del.addEventListener("click", function(){
+      del.classList.add("hidden");
+      var box = el("div", "confirm-box");
+      box.appendChild(el("p", null, n ? "Delete " + rec.box + " and its " + countText(n, "member", "members") + ", for everyone?"
+        : "Delete " + rec.box + "?"));
+      var row = el("div", "confirm-row"), yes = el("button", "confirm-delete", "Delete"), no = el("button", "confirm-keep", "Keep");
+      yes.type = no.type = "button";
+      row.appendChild(yes); row.appendChild(no); box.appendChild(row); form.appendChild(box);
+      no.addEventListener("click", function(){ box.remove(); del.classList.remove("hidden"); });
+      yes.addEventListener("click", function(){
+        var name = rec.box, id = rec.id, keys = [];
+        if (!commitOverlay(function(){
+          overlay.added = overlay.added.filter(function(a){
+            if (a.id === id) return false;
+            if (a.cat === name && !a.box){ keys.push("a|" + a.id); return false; }
+            return true;
+          });
+        })){ error.textContent = "Could not save on this device. Try again."; return; }
+        keys.forEach(function(k){ deletePhotosForKey(k).catch(function(){}); });
+        typedInForm = false;
+        navResetHome();
+      });
+    });
+  }
+  viewEdit.appendChild(form);
+}
 /* The Other unit field holds current other-agency units only:
    a crossed-out former unit and a same-agency previous unit
    number live on the history/former lines, not here. */
@@ -8984,7 +9915,14 @@ function unitHeldMessage(cat, unit, holder){
     ". Check the unit number.";
 }
 function unitNumberPlaceholder(cat){
+  if (ownBox(cat) && !ownBox(cat).prefix) return "";
   return isDepartment(cat) ? "Just the number" : "";
+}
+/* RC12, "RC 12" and 12 are all RC-12 in a category whose letters are RC. */
+function prefixUnit(prefix, unit){
+  if (!prefix) return unit;
+  var m = unit.match(/^([A-Za-z]*)[\s-]*(\d+[A-Za-z]?)$/);
+  return m && (!m[1] || m[1].toUpperCase() === prefix) ? prefix + "-" + m[2] : unit;
 }
 function normalizeAgencyUnit(cat, raw){
   var u = (raw || "").trim().replace(/\s+/g, " ")
@@ -8994,6 +9932,7 @@ function normalizeAgencyUnit(cat, raw){
   var star = /\*$/.test(u) ? "*" : "";
   if (star) u = u.replace(/\*+$/, "").trim();
   function done(v){ return v + star; }
+  if (ownBox(cat)) return done(prefixUnit(ownBox(cat).prefix, u));
   var nyc = nycAgency(cat);
   if (nyc){
     /* a known prefix typed is kept (F-12, BSV-3, CHS-2, SI-S1);
@@ -10049,6 +10988,7 @@ function takeSharedPhotos(){
   }
 }
 function lock(){
+  listDraft = null; lastImport = null;
   document.getElementById("update-bar").classList.add("hidden");
   var rec = storedAccount();
   var keep = fpSupported && !!fpRecord(); /* a fingerprint opens it again */
@@ -10124,6 +11064,8 @@ document.getElementById("lock-btn").addEventListener("click", lock);
       function(){ navigate({view:"box", box:{kind:"names"}}); });
     item("Photos", "Gallery, take photo, select from gallery",
       function(){ navigate({view:"photo-inbox"}); });
+    item("Add a list or category", "Paste a whole list, the app sorts it",
+      function(){ startList(null); });
     item("Who\u2019s this?", "Face quiz: learn the members",
       function(){ navigate({view:"quiz"}); });
     item("Dashboard", "Numbers, roles and photos, by agency",
@@ -10382,7 +11324,7 @@ function updateTabbar(state){
   var on = state.view === "home" ? "home"
     : state.view === "search" && state.scope && state.scope.kind === "all" ? "search"
     : state.view === "photo-inbox" || state.view === "gallery" ? "photos"
-    : state.view === "add-multi" ? "add" : "";
+    : state.view === "add-multi" || state.view === "add-list" ? "add" : "";
   Array.prototype.forEach.call(bar.querySelectorAll("button"), function(b){
     b.classList.toggle("on", b.getAttribute("data-tab") === on);
   });
@@ -10736,7 +11678,8 @@ function refreshMsg(text){
 }
 /* Something typed or a new photo that is not saved yet. */
 function unsavedWork(){
-  return (navState.view === "edit" || navState.view === "add-multi") && typedInForm ||
+  return (navState.view === "edit" || navState.view === "add-multi" || navState.view === "edit-box") && typedInForm ||
+    navState.view === "add-list" && !!listDraft && !!listDraft.text.trim() ||
     photoInbox.some(function(p){ return !p.done; });
 }
 function refreshApp(){
@@ -10772,7 +11715,8 @@ function refreshAfterSync(){
   buildData();
   /* never redraw under someone who is typing in a form */
   if (appEl.classList.contains("hidden")) return;
-  if (navState.view === "edit" || navState.view === "add-multi") return;
+  if (navState.view === "edit" || navState.view === "add-multi" ||
+      navState.view === "add-list" || navState.view === "edit-box") return;
   if (navState.view === "home" && quickDialQ !== null) return;
   if (document.querySelector(".profile-sheet-overlay, .crop-overlay, " +
       ".camera-overlay, .details-pop-back, #photo-viewer:not(.hidden)")) return;
