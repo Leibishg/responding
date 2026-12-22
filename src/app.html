@@ -338,6 +338,10 @@ window.addEventListener("load", function(){
   .emblem-names{background:#f3ecdc; color:var(--navy)}
   .emblem-photos{background:#e7eef6; color:var(--navy)}
   .emblem-save{background:#e2f2ee; color:#157337}
+  /* whole patch, never cropped */
+  .box-emblem img.area-logo, .box-head-logo img.area-logo{object-fit:contain}
+  .town-logo{display:block; width:40px; height:40px; margin:0 0 4px}
+  .town-logo img{width:100%; height:100%; object-fit:contain; display:block}
   .box-emblem .emblem-svg{display:grid; place-items:center}
   .box-head-logo .emblem-svg{display:grid; place-items:center; width:100%; height:100%; background:#e8eef7; color:#31517d}
   .box-head-logo svg{width:38px; height:38px; display:block}
@@ -3883,6 +3887,38 @@ function deptEmblem(name){
 function catEmblem(cat){
   return cat === "PD" ? "police" : cat === "EMS" ? "ems" : "ocfd";
 }
+/* Each town's or department's own logo, by list and group name: the
+   file name in docs/logos. One with no logo here, or whose picture
+   does not load, shows its list's shared logo. */
+var AREA_LOGOS = {
+  PD:{
+    "NYSP":"pd-nysp.png", "Bloomingrove":"pd-blooming-grove.png",
+    "Cornwall town":"pd-cornwall.png", "Crawford":"pd-crawford.png",
+    "Goshen village":"pd-goshen-village.png", "Monroe village":"pd-monroe.png",
+    "Montgomery village":"pd-montgomery-village.png",
+    "New Windsor town":"pd-new-windsor.png", "Warwick town":"pd-warwick.png"
+  },
+  FD:{
+    "Highland Falls":"fd-highland-falls.png", "Kiryas Joel":"box:kjfd",
+    "Monroe":"fd-monroe.png", "Walden":"fd-walden.png"
+  },
+  EMS:{
+    "Goshen":"ems-goshen.png", "Monroe EMS":"ems-monroe.png"
+  }
+};
+function areaLogoImg(cat, group){
+  var file = (AREA_LOGOS[cat] || {})[group];
+  if (!file) return logoImg(catEmblem(cat));
+  if (file.indexOf("box:") === 0) return logoImg(file.slice(4)); /* already in BOX_LOGOS */
+  var img = el("img", "area-logo");
+  img.src = "logos/" + file;
+  img.alt = groupDisplay(cat, group) + " logo";
+  img.loading = "lazy";
+  img.addEventListener("error", function(){
+    if (img.parentNode) img.parentNode.replaceChild(logoImg(catEmblem(cat)), img);
+  });
+  return img;
+}
 function logoImg(emblem){
   if (!BOX_LOGOS[emblem]){
     var drawn = el("span", "emblem-svg");
@@ -3899,10 +3935,10 @@ function logoImg(emblem){
   return img;
 }
 /* Top of an opened box: logo beside the name and count. */
-function boxHead(emblem, eyebrow, title, sub, phoneNumber){
+function boxHead(emblem, eyebrow, title, sub, phoneNumber, logoNode){
   var head = el("div", "box-head");
   var logo = el("span", "box-head-logo");
-  logo.appendChild(logoImg(emblem));
+  logo.appendChild(logoNode || logoImg(emblem));
   head.appendChild(logo);
   var text = el("div", "box-head-text");
   if (eyebrow) text.appendChild(el("p", "box-eyebrow", eyebrow));
@@ -4003,7 +4039,7 @@ function quickDialList(tab){
   var kind = {PD:"Police", FD:"Fire", EMS:"EMS"}[tab];
   return Object.keys(AREA_PHONES[tab]).map(function(g){
     var name = tab === "EMS" && g === "EMS" ? "County EMS" : QUICK_NAMES[g] || groupDisplay(tab, g);
-    return {name: name, full: name.replace(/\u00ad/g, "") + (/EMS$/.test(name) ? "" : " " + kind), kind: kind, phone: AREA_PHONES[tab][g], emblem: catEmblem(tab),
+    return {name: name, full: name.replace(/\u00ad/g, "") + (/EMS$/.test(name) ? "" : " " + kind), kind: kind, phone: AREA_PHONES[tab][g], emblem: catEmblem(tab), cat: tab, group: g,
       words: g + " " + deptLabel(tab, g) + " " + (QUICK_WORDS[g] || "")};
   }).sort(function(a, b){ return a.name.localeCompare(b.name); });
 }
@@ -4012,7 +4048,7 @@ function quickDialItem(d, showKind){
   a.href = telLink(d.phone);
   a.setAttribute("aria-label", "Call " + d.full + " " + d.phone);
   var em = el("span", "qd-logo box-emblem emblem-" + d.emblem);
-  em.appendChild(logoImg(d.emblem));
+  em.appendChild(d.cat ? areaLogoImg(d.cat, d.group) : logoImg(d.emblem));
   var face = el("span", "qd-face");
   face.appendChild(em);
   var ring = el("span", "qd-phone"); ring.innerHTML = CALL_SVG;
@@ -4591,6 +4627,9 @@ function renderTownPicker(cat){
       var b = el("button", "town-box");
       b.type = "button";
       b.setAttribute("aria-label", "Open " + groupTitle(sec.cat, sec.group));
+      var lg = el("span", "town-logo");
+      lg.appendChild(areaLogoImg(sec.cat, sec.group));
+      b.appendChild(lg);
       b.appendChild(el("span", "town-name", groupDisplay(sec.cat, sec.group)));
       var dept = deptLabel(sec.cat, sec.group);
       if (dept) b.appendChild(el("span", "town-dept", dept));
@@ -4620,7 +4659,7 @@ function renderArea(cat, group){
     member ? null : catDisplay(cat), groupDisplay(cat, group), member
     ? (n ? countText(n, "member", "members") : "No members yet")
     : (dept ? dept + " · " : "") + countText(n, "entry", "entries"),
-    areaPhone(cat, group)));
+    areaPhone(cat, group), member ? null : areaLogoImg(cat, group)));
   var actions = el("div", "org-actions");
   actions.appendChild(searchButton("Search in " + groupDisplay(cat, group),
     {kind:"area", cat:cat, group:group}, "Search"));
