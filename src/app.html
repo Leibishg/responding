@@ -862,6 +862,8 @@ window.addEventListener("load", function(){
   .confirm-row{display:flex; gap:9px}
   .confirm-row button{flex:1; min-height:46px; border-radius:8px; font-weight:700; font-size:15px}
   .confirm-delete{border:0; background:var(--err); color:#fff}
+  .old-yes{border:0; background:var(--navy-fill); color:#fff}
+  .old-number-box{border-color:var(--line); background:var(--card)}
   .confirm-keep{border:1px solid var(--line); background:var(--card); color:var(--ink)}
   /* Add from the main screen: check every agency the person belongs
      to, then fill in that agency's own unit number and info. */
@@ -10757,6 +10759,7 @@ function renderEdit(state, focusFirst){
   form.addEventListener("submit", function(ev){
     ev.preventDefault();
     error.textContent = "";
+    if (closeOldNumber) closeOldNumber();
     var rawUnit = fUnit.input.value.trim();
     var unit = state.mode === "edit" && entry &&
         rawUnit === entry.unit
@@ -10796,10 +10799,6 @@ function renderEdit(state, focusFirst){
     else if (state.mode === "edit" && entry &&
         Array.isArray(entry.roleKeys))
       roles = entry.roleKeys.slice();
-    var note = noteForSave(entry, fNote.input.value.trim(),
-      {unit:unit, name:name, otherUnit:otherUnit, ids:ids,
-       plate:plate,
-       prevUnit:prevUnit, prevHeldBy:prevHeldBy});
     if (member && !unit && !name){
       error.textContent = "Enter a unit or a name.";
       fUnit.input.focus();
@@ -10823,6 +10822,28 @@ function renderEdit(state, focusFirst){
         return;
       }
     }
+    /* A new number: the one he had goes into Previous Unit #, after
+       one question, because it can also be a typing mistake. */
+    var prevs = prevUnit.split(/,\s*/).filter(Boolean);
+    var oldUnit = state.mode === "edit" && !entry.vacant
+      ? (entry.unit || "").replace(/\*+$/, "").trim() : "";
+    if (oldUnit && unit && prevUnitKey(unit) !== prevUnitKey(oldUnit) &&
+        !prevs.some(function(u){ return prevUnitKey(u) === prevUnitKey(oldUnit); })){
+      askOldNumber(oldUnit, function(keep){
+        if (keep)
+          prevUnit = [oldUnit].concat(prevs.filter(function(u){
+            return prevUnitKey(u) !== prevUnitKey(unit);
+          })).join(", ");
+        store();
+      });
+      return;
+    }
+    store();
+    function store(){
+    var note = noteForSave(entry, fNote.input.value.trim(),
+      {unit:unit, name:name, otherUnit:otherUnit, ids:ids,
+       plate:plate,
+       prevUnit:prevUnit, prevHeldBy:prevHeldBy});
     commit(function(){
       if (state.mode === "add"){
         overlay.added.push({
@@ -10856,7 +10877,35 @@ function renderEdit(state, focusFirst){
           area:area, roles:roles};
       }
     });
+    }
   });
+  /* "Save KJFD 326 as the old number?", in place of the Save button. */
+  var closeOldNumber = null;
+  function askOldNumber(oldUnit, done){
+    var box = el("div", "confirm-box old-number-box"), row = el("div", "confirm-row");
+    var shown = state.cat === "KJ FD" ? kjfdUnitDisplay(oldUnit) : oldUnit;
+    box.appendChild(el("p", null, "Save " + shown + " as the old number?"));
+    [["Yes", true, "old-yes"], ["No", false, "confirm-keep"]].forEach(function(o){
+      var b = el("button", o[2], o[0]);
+      b.type = "button";
+      b.addEventListener("click", function(){ close(); done(o[1]); });
+      row.appendChild(b);
+    });
+    box.appendChild(row);
+    closeOldNumber = close;
+    function close(){
+      closeOldNumber = null;
+      form.removeEventListener("input", close);
+      if (box.parentNode) box.parentNode.removeChild(box);
+      save.classList.remove("hidden");
+    }
+    /* Changing the form again asks again, with what is typed then. */
+    form.addEventListener("input", close);
+    save.classList.add("hidden");
+    form.insertBefore(box, save);
+    row.firstChild.focus();
+    box.scrollIntoView({block:"nearest"});
+  }
 
   if (state.mode === "edit"){
     var del = el("button", "delete-btn", "Delete " + noun);
