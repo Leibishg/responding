@@ -1419,6 +1419,11 @@ window.addEventListener("load", function(){
   .pair-yes{border:0; background:var(--navy-fill); color:#fff}
   .same-tabs{margin:10px 0 8px}
   .same-find{margin:0 0 12px}
+  .same-orgs{display:flex; gap:8px; margin:10px 0}
+  .same-orgs label{flex:1; min-width:0}
+  .same-orgs span{display:block; margin:0 2px 4px; font-size:12.5px; font-weight:650; color:var(--muted)}
+  .same-orgs select{width:100%; min-height:44px; padding:0 10px; border:1px solid var(--line); border-radius:11px; background:var(--card);
+    color:var(--ink); font:inherit; font-size:16px; text-overflow:ellipsis}
   .same-end{height:1px}
   .group-slide{position:relative; margin:0 0 10px; border-radius:15px; overflow:hidden; background:var(--brass-soft)}
   .group-slide>.pair-under{align-items:flex-start; padding-top:16px}
@@ -6665,6 +6670,36 @@ function buildSamePerson(entry){
 }
 /* ----- Look-alikes: every open question on one page ----- */
 var samePageQuery = "", samePageMax = 30, samePageArchive = false;
+/* Which organizations to check: one, and with which other ("" is any). A
+   value is a category, or "*Hatzalah" for all of one kind. */
+var samePageOrg = "", samePageWith = "";
+function inOrg(e, v){
+  return !v || (v.charAt(0) === "*" ? new RegExp(" " + v.slice(1) + "$").test(e.cat) : v === e.cat);
+}
+function pairsBetween(pairs, one, two){
+  if (!one) return pairs;
+  return pairs.filter(function(p){ return inOrg(p.a, one) && inOrg(p.b, two) || inOrg(p.b, one) && inOrg(p.a, two); });
+}
+/* Fills a picker: "any" first, then every organization that has something
+   to check, with how many. count(v) says how many for one choice. */
+function fillOrgPick(pick, now, any, count){
+  pick.innerHTML = "";
+  function add(host, v, label){
+    var n = v ? count(v) : 0;
+    if (v && !n && v !== now) return;
+    var o = el("option", null, v ? label + " (" + n + ")" : label);
+    o.value = v; host.appendChild(o);
+  }
+  add(pick, "", any);
+  ["Hatzalah", "Shomrim", "Chaveirim", "Other"].forEach(function(g){
+    var re = / (Hatzalah|Shomrim|Chaveirim)$/, host = el("optgroup"); host.label = g;
+    var cats = departments.concat(CAT_ORDER).filter(function(d){ var m = re.exec(d); return (m ? m[1] : "Other") === g; });
+    if (g !== "Other") add(host, "*" + g, "All " + g);
+    cats.forEach(function(d){ add(host, d, isDepartment(d) ? d : catDisplay(d)); });
+    if (host.firstChild) pick.appendChild(host);
+  });
+  pick.value = now;
+}
 /* The open questions, without the ones he archived (or only those). */
 function myPairs(archived){
   var gone = {};
@@ -6693,14 +6728,35 @@ function renderSameList(){
   find.placeholder = "Search a name or organization"; find.value = samePageQuery;
   find.setAttribute("aria-label", "Search a name or organization");
   viewArea.appendChild(find);
+  var orgs = el("div", "same-orgs"), pickOne = el("select"), pickTwo = el("select");
+  [[pickOne, "Organization"], [pickTwo, "Together with"]].forEach(function(x){
+    var l = el("label"); l.appendChild(el("span", null, x[1])); l.appendChild(x[0]); orgs.appendChild(l);
+  });
+  viewArea.insertBefore(orgs, find);
   var list = el("div", "same-list"); viewArea.appendChild(list);
   /* the end of the list: getting near it brings the next ones */
   var more = el("div", "same-end");
   viewArea.appendChild(more);
-  var left = myPairs(samePageArchive), count = left.length, other = myPairs(!samePageArchive).length,
-      all = [], shown = 0;
+  var left, count, other, all = [], shown = 0;
+  function load(){
+    left = pairsBetween(myPairs(samePageArchive), samePageOrg, samePageWith); count = left.length;
+    other = pairsBetween(myPairs(!samePageArchive), samePageOrg, samePageWith).length;
+  }
+  function fillPicks(){
+    var mine = myPairs(samePageArchive);
+    fillOrgPick(pickOne, samePageOrg, "All organizations", function(v){ return pairsBetween(mine, v, "").length; });
+    fillOrgPick(pickTwo, samePageWith, "Any organization", function(v){ return pairsBetween(mine, samePageOrg, v).length; });
+    pickTwo.parentNode.classList.toggle("hidden", !samePageOrg);
+  }
+  function picked(){
+    samePageOrg = pickOne.value; samePageWith = samePageOrg ? pickTwo.value : "";
+    samePageMax = 30; load(); fillPicks(); draw();
+  }
+  load(); fillPicks();
+  pickOne.addEventListener("change", function(){ pickTwo.value = ""; picked(); });
+  pickTwo.addEventListener("change", picked);
   var make = sameDesk(function(n, moved, xs, shut){
-    count += n; other += moved; tabText();
+    count += n; other += moved; tabText(); fillPicks();
     xs.forEach(function(x){
       var g = x.p.group;
       if (!g) return;
@@ -6748,8 +6804,8 @@ function renderSameList(){
     var now = fits();
     all = groups(now); shown = 0;
     sub.textContent = samePageQuery ? countText(now.length, "match", "matches")
-      : samePageArchive ? (left.length ? "Only you archived these. The others still see them. Slide one to put it back." : "Nothing archived.")
-      : left.length ? "Not sure? Slide it away, or slide the name to take his whole box. It is archived only for you." : "All done. Nothing left to check.";
+      : samePageArchive ? (left.length ? "Only you archived these. The others still see them. Slide one to put it back." : samePageOrg ? "Nothing archived here." : "Nothing archived.")
+      : left.length ? "Not sure? Slide it away, or slide the name to take his whole box. It is archived only for you." : samePageOrg ? "Nothing left to check here." : "All done. Nothing left to check.";
     list.innerHTML = "";
     addMore(samePageMax);
     tabText();
@@ -6794,7 +6850,7 @@ function renderSameList(){
     near.unobserve(more);
     if (shown < all.length) near.observe(more);
   }
-  find.addEventListener("input", function(){ samePageQuery = find.value.trim(); samePageMax = 30; left = myPairs(samePageArchive); count = left.length; draw(); });
+  find.addEventListener("input", function(){ samePageQuery = find.value.trim(); samePageMax = 30; load(); draw(); });
   draw();
 }
 /* On the home screen, when there is something to check. Counted after the
