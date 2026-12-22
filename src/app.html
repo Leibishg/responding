@@ -6686,7 +6686,7 @@ function inOrg(e, v){
   return !v || (v.charAt(0) === "*" ? new RegExp(" " + v.slice(1) + "$").test(e.cat) : v === e.cat);
 }
 function pairsBetween(pairs, one, two){
-  if (!one) return pairs;
+  if (!one && !two) return pairs;
   return pairs.filter(function(p){ return inOrg(p.a, one) && inOrg(p.b, two) || inOrg(p.b, one) && inOrg(p.a, two); });
 }
 function orgPickLogo(v){
@@ -6800,6 +6800,7 @@ function renderSameList(){
   var more = el("div", "same-end");
   viewArea.appendChild(more);
   var left, count, other, all = [], shown = 0;
+  function chosen(){ return !!(samePageOrg || samePageWith); }
   function load(){
     left = pairsBetween(myPairs(samePageArchive), samePageOrg, samePageWith); count = left.length;
     other = pairsBetween(myPairs(!samePageArchive), samePageOrg, samePageWith).length;
@@ -6820,8 +6821,8 @@ function renderSameList(){
   function showPicks(){
     orgs.innerHTML = "";
     pickRow("Organization on top", "All organizations", samePageOrg,
-      function(v){ return pairsBetween(myPairs(samePageArchive), v, "").length; }, function(v){ picked(v, ""); });
-    if (samePageOrg) pickRow("Check against", "Any organization", samePageWith,
+      function(v){ return pairsBetween(myPairs(samePageArchive), v, samePageWith).length; }, function(v){ picked(v, samePageWith); });
+    pickRow("Organization on the bottom", "All organizations", samePageWith,
       function(v){ return pairsBetween(myPairs(samePageArchive), samePageOrg, v).length; }, function(v){ picked(samePageOrg, v); });
   }
   load(); showPicks();
@@ -6876,8 +6877,8 @@ function renderSameList(){
     var now = fits();
     all = groups(now); shown = 0;
     sub.textContent = samePageQuery ? countText(now.length, "match", "matches")
-      : samePageArchive ? (left.length ? "Only you archived these. The others still see them. Slide one to put it back." : samePageOrg ? "Nothing archived here." : "Nothing archived.")
-      : samePageOrg && left.length ? "" : left.length ? "Not sure? Slide it away, or slide the name to take his whole box. It is archived only for you." : samePageOrg ? "Nothing left to check here." : "All done. Nothing left to check.";
+      : samePageArchive ? (left.length ? "Only you archived these. The others still see them. Slide one to put it back." : chosen() ? "Nothing archived here." : "Nothing archived.")
+      : chosen() && left.length ? "" : left.length ? "Not sure? Slide it away, or slide the name to take his whole box. It is archived only for you." : chosen() ? "Nothing left to check here." : "All done. Nothing left to check.";
     sub.classList.toggle("hidden", !sub.textContent);
     list.innerHTML = "";
     addMore(samePageMax);
@@ -6889,7 +6890,7 @@ function renderSameList(){
   }, {rootMargin:"1500px 0px"});
   function addMore(n){
     all.slice(shown, shown + n).forEach(function(g){
-      if (g.pairs.length === 1 && !samePageOrg){ list.appendChild(make(g.pairs[0], [g.pairs[0].a, g.pairs[0].b], samePageArchive)); return; }
+      if (g.pairs.length === 1 && !chosen()){ list.appendChild(make(g.pairs[0], [g.pairs[0].a, g.pairs[0].b], samePageArchive)); return; }
       var box = el("section", "pair-group"), head = el("button", "pair-head"), nm = el("b");
       head.type = "button";
       nm.appendChild(el("bdi", null, cleanMemberName(g.who) || personUnitLabel(g.who)));
