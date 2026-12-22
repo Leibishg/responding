@@ -1068,6 +1068,8 @@ window.addEventListener("load", function(){
   .info-line + .info-chips,.info-form + .info-chips{border-top:1px solid var(--line-soft)}
   .info-chip{min-height:40px; padding:0 13px; border:1px dashed var(--brass); border-radius:20px; background:none; color:var(--ink); font:inherit; font-size:14px; font-weight:650}
   .info-form{padding:6px 14px 13px}
+  .plate-seen{display:block; width:100%; max-height:220px; object-fit:cover; border-radius:11px; margin-top:10px}
+  .plate-seen.whole{object-fit:contain; background:var(--chip); max-height:170px}
   .plate-say{margin:9px 0 0; font-size:13.5px; font-weight:600; color:var(--muted)}
   .info-btns{display:flex; gap:9px; margin-top:9px}
   .info-btns button{flex:1; min-height:46px; border-radius:8px; font-weight:700; font-size:15px}
@@ -9352,26 +9354,164 @@ function loadOcr(){
   ocrLib.catch(function(){ ocrLib = null; });
   return ocrLib;
 }
-/* The photo, scaled and in gray, three ways round: as is, and
-   the plate area cut out bigger when it is in the middle. */
-function ocrCanvas(blob){
+function ocrImage(blob){
   return new Promise(function(resolve){
-    var url = URL.createObjectURL(blob);
-    var img = new Image();
-    img.onload = function(){
-      var sc = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
-      var c = document.createElement("canvas");
-      c.width = Math.round(img.naturalWidth * sc);
-      c.height = Math.round(img.naturalHeight * sc);
-      var ctx = c.getContext("2d");
-      ctx.filter = "grayscale(1) contrast(1.4)";
-      ctx.drawImage(img, 0, 0, c.width, c.height);
-      URL.revokeObjectURL(url);
-      resolve(c);
-    };
+    var url = URL.createObjectURL(blob), img = new Image();
+    img.onload = function(){ resolve(img); setTimeout(function(){ URL.revokeObjectURL(url); }, 60000); };
     img.onerror = function(){ URL.revokeObjectURL(url); resolve(null); };
     img.src = url;
   });
+}
+/* The photo, scaled, its middle straightened by some degrees. */
+function ocrCanvas(img, most, turn){
+  var w = img.naturalWidth, h = img.naturalHeight, sc = Math.min(1, most / Math.max(w, h));
+  var c = document.createElement("canvas");
+  c.width = Math.round(w * sc); c.height = Math.round(h * sc);
+  var ctx = c.getContext("2d");
+  ctx.translate(c.width / 2, c.height / 2);
+  if (turn) ctx.rotate(-turn * Math.PI / 180);
+  ctx.drawImage(img, -c.width / 2, -c.height / 2, c.width, c.height);
+  return grayStretch(c);
+}
+/* Gray, from the darkest to the lightest it has. */
+function grayStretch(c){
+  var ctx = c.getContext("2d"), d = ctx.getImageData(0, 0, c.width, c.height), p = d.data, count = new Uint32Array(256), i, g;
+  for (i = 0; i < p.length; i += 4){ g = (p[i] * 77 + p[i + 1] * 150 + p[i + 2] * 29) >> 8; p[i] = g; count[g]++; }
+  var n = p.length / 4, lo = 0, hi = 255, seen = 0;
+  while (lo < 254 && (seen += count[lo]) < n * .02) lo++;
+  seen = 0;
+  while (hi > lo + 1 && (seen += count[hi]) < n * .05) hi--;
+  for (i = 0; i < p.length; i += 4) p[i] = p[i + 1] = p[i + 2] = Math.max(0, Math.min(255, (p[i] - lo) * 255 / (hi - lo)));
+  ctx.putImageData(d, 0, 0);
+  return c;
+}
+/* Where the plate is: a light patch with four sides, about twice as wide as
+   high, standing in any tilt. Gives back the likely ones cut out, straight and
+   big: [canvas], the best first. */
+function plateCuts(img){
+  var W = img.naturalWidth, H = img.naturalHeight, sc = Math.min(1, 720 / Math.max(W, H));
+  var w = Math.round(W * sc), h = Math.round(H * sc), c = document.createElement("canvas"); c.width = w; c.height = h;
+  var ctx = c.getContext("2d"); ctx.drawImage(img, 0, 0, w, h);
+  var px = ctx.getImageData(0, 0, w, h).data, n = w * h, gray = new Uint8Array(n), i, sorted = new Uint32Array(256);
+  for (i = 0; i < n; i++){ gray[i] = (px[i * 4] * 77 + px[i * 4 + 1] * 150 + px[i * 4 + 2] * 29) >> 8; sorted[gray[i]]++; }
+  var found = [], levels = [];
+  [.97, .93, .88, .8, .7, .6, .48].forEach(function(q){
+    var t = 0, seen = 0;
+    while (t < 255 && (seen += sorted[t]) < n * q) t++;
+    if (levels.indexOf(t) === -1) levels.push(t);
+  });
+  levels.forEach(function(t){
+    var mark = new Uint8Array(n), stack = new Int32Array(n);
+    for (var s0 = 0; s0 < n; s0++){
+      if (mark[s0] || gray[s0] < t) continue;
+      var top = 0, size = 0, left = {}, right = {}, edge = 0; stack[top++] = s0; mark[s0] = 1;
+      while (top){
+        var at = stack[--top], x = at % w, y = (at - x) / w; size++;
+        if (left[y] === undefined || x < left[y]) left[y] = x;
+        if (right[y] === undefined || x > right[y]) right[y] = x;
+        if (!x || !y || x === w - 1 || y === h - 1) edge++;
+        if (x && !mark[at - 1] && gray[at - 1] >= t){ mark[at - 1] = 1; stack[top++] = at - 1; }
+        if (x < w - 1 && !mark[at + 1] && gray[at + 1] >= t){ mark[at + 1] = 1; stack[top++] = at + 1; }
+        if (y && !mark[at - w] && gray[at - w] >= t){ mark[at - w] = 1; stack[top++] = at - w; }
+        if (y < h - 1 && !mark[at + w] && gray[at + w] >= t){ mark[at + w] = 1; stack[top++] = at + w; }
+      }
+      if (size < n * .001 || edge > 40) continue;
+      var pts = [];
+      Object.keys(left).forEach(function(y){ pts.push([left[y], +y], [right[y] + 1, +y], [left[y], +y + 1], [right[y] + 1, +y + 1]); });
+      var box = tightBox(pts);
+      var ratio = box.w / box.h, full = box.area / (box.w * box.h);
+      if (ratio < 1.25 || ratio > 3.4 || full < .78 || size < box.area * .4 || box.w < 34) continue;
+      if (Math.abs(box.turn) > 50) continue;
+      box.score = full - Math.abs(ratio - 2) * .18 + Math.min(.25, box.w / w);
+      if (!found.some(function(f){
+        var same = Math.hypot(f.x - box.x, f.y - box.y) < f.h * .4 && Math.abs(f.w - box.w) < f.w * .25;
+        if (same && box.score > f.score) Object.keys(box).forEach(function(k){ f[k] = box[k]; });
+        return same;
+      })) found.push(box);
+    }
+  });
+  found.sort(function(a, b){ return b.score - a.score; });
+  return found.slice(0, 5).map(function(f){
+    var out = document.createElement("canvas"), big = 900 / (f.w / sc); out.width = 940; out.height = Math.round(f.h / sc * big) + 24;
+    var o = out.getContext("2d");
+    o.imageSmoothingQuality = "high";
+    o.translate(out.width / 2, out.height / 2); o.scale(big, big); o.rotate(-f.turn * Math.PI / 180);
+    o.drawImage(img, -f.x / sc, -f.y / sc);
+    return grayStretch(out);
+  });
+}
+/* The smallest box around these points, in whatever tilt it lies. */
+function tightBox(pts){
+  pts.sort(function(a, b){ return a[0] - b[0] || a[1] - b[1]; });
+  function half(list){
+    var o = [];
+    list.forEach(function(p){
+      while (o.length > 1 && (o[o.length - 1][0] - o[o.length - 2][0]) * (p[1] - o[o.length - 2][1]) -
+        (o[o.length - 1][1] - o[o.length - 2][1]) * (p[0] - o[o.length - 2][0]) <= 0) o.pop();
+      o.push(p);
+    });
+    o.pop();
+    return o;
+  }
+  var hull = half(pts).concat(half(pts.slice().reverse())), area = 0, best = null;
+  hull.forEach(function(p, i){ var q = hull[(i + 1) % hull.length]; area += p[0] * q[1] - q[0] * p[1]; });
+  for (var d = -45; d < 45; d += 1.5){
+    var r = d * Math.PI / 180, cos = Math.cos(r), sin = Math.sin(r), x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+    hull.forEach(function(p){
+      var u = p[0] * cos + p[1] * sin, v = -p[0] * sin + p[1] * cos;
+      x0 = Math.min(x0, u); x1 = Math.max(x1, u); y0 = Math.min(y0, v); y1 = Math.max(y1, v);
+    });
+    var bw = x1 - x0, bh = y1 - y0;
+    if (best && bw * bh >= best.w * best.h) continue;
+    var mu = (x0 + x1) / 2, mv = (y0 + y1) / 2;
+    best = {w:bw, h:bh, turn:d, x:mu * cos - mv * sin, y:mu * sin + mv * cos};
+  }
+  if (best.h > best.w){ var t = best.w; best.w = best.h; best.h = t; best.turn += best.turn > 0 ? -90 : 90; }
+  best.area = Math.abs(area) / 2;
+  return best;
+}
+/* The big letters and digits on a straight plate, left to right, without the
+   small print, the screws and the little map: [{x, y, w, h}]. */
+function plateMarks(c){
+  var w = c.width, h = c.height, p = c.getContext("2d").getImageData(0, 0, w, h).data, best = [];
+  [.5, .42, .6, .34].forEach(function(cut){
+    var t = cut * 255, seen = new Uint8Array(w * h), stack = new Int32Array(w * h), all = [];
+    for (var y0 = Math.round(h * .3); y0 < h * .72; y0 += 3) for (var x0 = 0; x0 < w; x0++){
+      var s0 = y0 * w + x0;
+      if (seen[s0] || p[s0 * 4] >= t) continue;
+      var top = 0, l = w, r = 0, u = h, d = 0; stack[top++] = s0; seen[s0] = 1;
+      while (top){
+        var at = stack[--top], x = at % w, y = (at - x) / w;
+        if (x < l) l = x; if (x > r) r = x; if (y < u) u = y; if (y > d) d = y;
+        [x && at - 1, x < w - 1 && at + 1, y && at - w, y < h - 1 && at + w].forEach(function(q){
+          if (q && !seen[q] && p[q * 4] < t){ seen[q] = 1; stack[top++] = q; }
+        });
+      }
+      var m = {x:l, y:u, w:r - l + 1, h:d - u + 1};
+      if (m.h > h * .27 && m.h < h * .68 && m.w < m.h * 1.3 && m.w > m.h * .08 && l > 3 && r < w - 4) all.push(m);
+    }
+    if (all.length < 4) return;
+    var hs = all.map(function(m){ return m.h; }).sort(function(a, b){ return a - b; }), mid = hs[Math.floor(hs.length / 2)];
+    var ys = all.map(function(m){ return m.y + m.h / 2; }).sort(function(a, b){ return a - b; }), my = ys[Math.floor(ys.length / 2)];
+    all = all.filter(function(m){ return Math.abs(m.h - mid) < mid * .2 && Math.abs(m.y + m.h / 2 - my) < mid * .3; })
+      .sort(function(a, b){ return a.x - b.x; });
+    if (all.length <= 8 && all.length > best.length) best = all;
+  });
+  if (best.length < 5) return [];
+  /* a plate number stands in the middle: more room on one side means one was missed */
+  var end = best[best.length - 1];
+  return Math.abs(best[0].x - (w - end.x - end.w)) < w * .085 ? best : [];
+}
+/* Those letters again, in a row on white, wider than on the plate, the way
+   the reader likes them. */
+function plateRow(c, marks, wide, tall){
+  var gap = tall * .3, pad = tall * .5, x = pad, spots = marks.map(function(m){
+    var s = {x:x, w:m.w * tall / m.h * wide}; x += s.w + gap; return s;
+  });
+  var out = document.createElement("canvas"); out.width = Math.ceil(x - gap + pad); out.height = Math.ceil(tall + pad * 2);
+  var o = out.getContext("2d"); o.fillStyle = "#fff"; o.fillRect(0, 0, out.width, out.height); o.imageSmoothingQuality = "high";
+  marks.forEach(function(m, i){ o.drawImage(c, m.x - 1, m.y - 1, m.w + 2, m.h + 2, spots[i].x, pad, spots[i].w, tall); });
+  return out;
 }
 /* Plate-looking pieces of the text: 5 to 8 letters and digits,
    both kinds, as on a plate (ABC-1234, 12345-PA, ...). A NY style
@@ -9399,19 +9539,61 @@ function platesInText(text){
   return out;
 }
 function readPlate(blob){
-  return Promise.all([loadOcr(), ocrCanvas(blob)]).then(function(res){
-    if (!res[1]) return [];
-    /* Two passes, as a block of text and as loose words: each finds
-       plates the other misses. Plate-like readings of both, best first. */
-    var w = res[0], text = "";
-    function pass(mode){
+  return Promise.all([loadOcr(), ocrImage(blob)]).then(function(res){
+    var w = res[0], img = res[1], until = Date.now() + 20000, list = [];
+    if (!img) return [];
+    function read(c, mode){
       return w.setParameters({tessedit_pageseg_mode: mode}).then(function(){
-        return w.recognize(res[1]);
-      }).then(function(r){ text += "\n" + (r && r.data ? r.data.text : ""); });
+        return w.recognize(c);
+      }).then(function(r){ return r && r.data ? r.data.text : ""; });
     }
-    return pass("6").then(function(){ return pass("11"); }).then(function(){
-      return platesInText(text);
+    var votes = {}, cut = null, ABC = "ABCDEFGHJKLMNPQRSTUVWXYZ", NUM = "0123456789", ALL = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-";
+    function vote(list){ list.forEach(function(x){ votes[x] = (votes[x] || 0) + 1; }); }
+    function only(chars){ return w.setParameters({tessedit_char_whitelist: chars}); }
+    function best(){ return Object.keys(votes).sort(function(a, b){ return votes[b] - votes[a]; }); }
+    /* The same number read the same way at least twice, and more often than any other. */
+    function sure(){
+      var all = best();
+      return all.length && votes[all[0]] > 1 && votes[all[0]] > (votes[all[1]] || 0) && plateShape(all[0]) ? all[0] : "";
+    }
+    var steps = plateCuts(img).map(function(c){
+      return function(){
+        var marks = plateMarks(c);
+        if (!marks.length) return Promise.resolve();
+        /* 3 and 4 with a wide space between (New York): letters, then digits */
+        var ny = marks.length === 7 && [0, 1, 3, 4, 5].every(function(i){
+          function space(k){ return marks[k + 1].x - marks[k].x - marks[k].w; }
+          return space(2) > space(i) * 1.5 && space(2) > marks[0].h * .2;
+        });
+        return [[1.35, 44], [1.6, 56], [1.15, 38], [1.45, 34], [1.25, 52], [1.75, 40], [1.4, 64]].reduce(function(chain, k){
+          return chain.then(function(){
+            if (!ny) return only(ALL).then(function(){ return read(plateRow(c, marks, k[0], k[1]), "7"); }).then(function(t){
+              t = t.toUpperCase().replace(/[^A-Z0-9]/g, "");
+              if (t.length === marks.length) vote(platesInText(t));
+            });
+            return only(ABC).then(function(){ return read(plateRow(c, marks.slice(0, 3), k[0], k[1]), "7"); }).then(function(a){
+              return only(NUM).then(function(){ return read(plateRow(c, marks.slice(3), k[0], k[1]), "7"); }).then(function(b){
+                a = a.replace(/[^A-Z]/g, ""); b = b.replace(/\D/g, "");
+                if (a.length === 3 && b.length === 4) vote([a + "-" + b]);
+              });
+            });
+          });
+        }, Promise.resolve()).then(function(){ if (!cut && best().length) cut = c; return only(ALL); });
+      };
     });
+    /* The whole picture, as a block of text and as loose words: each finds
+       plates the other misses. Then the same a little turned. */
+    [[0, 1600], [18, 1400], [-18, 1400]].forEach(function(t){
+      steps.push(function(){
+        var c = ocrCanvas(img, t[1], t[0]);
+        return read(c, "6").then(function(a){ vote(platesInText(a)); return read(c, "11"); }).then(function(b){ vote(platesInText(b)); });
+      });
+    });
+    return steps.reduce(function(chain, step){
+      return chain.then(function(){
+        if (!sure() && Date.now() < until) return step();
+      });
+    }, Promise.resolve()).then(function(){ list = best(); list.sure = sure(); list.cut = list.sure && cut; return list; });
   });
 }
 /* Save a plate on one entry (built-in, edited or added). */
@@ -9430,13 +9612,12 @@ function savePlateFor(entry, plate){
   buildData();
   return true;
 }
-/* The first reading that has the shape of a real plate: that one is sure
-   enough to be saved without asking. */
-function surePlate(list){
-  return (list || []).filter(function(s){
-    return /^(?:[A-Z]{3}\d{3,4}|\d{3,4}[A-Z]{3}|[A-Z]\d{2}[A-Z]{3}|[A-Z]{3}\d{2}[A-Z]|[A-Z]{2}\d{5}|\d{5}[A-Z]{2}|T\d{6}C)$/.test(s.replace(/[^A-Z0-9]/g, ""));
-  })[0] || "";
+/* The reading that is sure enough to be saved without asking: the shape of a
+   real plate, and read the same way more than once. */
+function plateShape(x){
+  return /^(?:[A-Z]{3}\d{3,4}|\d{3,4}[A-Z]{3}|[A-Z]\d{2}[A-Z]{3}|[A-Z]{3}\d{2}[A-Z]|[A-Z]{2}\d{5}|\d{5}[A-Z]{2}|T\d{6}C)$/.test(x.replace(/[^A-Z0-9]/g, ""));
 }
+function surePlate(list){ return list && list.sure || ""; }
 /* The plates on file for him, wherever he is listed. */
 function platesOf(entry){
   var out = [];
@@ -9765,7 +9946,7 @@ function redrawInboxCard(item){
 }
 function readInboxPlate(item){
   if (!item.platePending) item.platePending = readPlate(item.file).then(
-    function(list){ item.plateRead = list; if (!item.plateTyped) item.plate = surePlate(list) || list[0] || ""; },
+    function(list){ item.plateRead = list; if (!item.plateTyped) item.plate = surePlate(list) || list.filter(plateShape)[0] || ""; },
     function(){ item.plateRead = null; });
   return item.platePending;
 }
@@ -11886,16 +12067,22 @@ function sortDetails(text, entry, now){
 /* Take a picture of the plate, or pick one: the number is read into the box,
    to look over before Save. {node, file} */
 function platePicture(input, was){
-  var out = {node:el("div", "plate-pic"), file:null}, row = el("div", "info-btns"), say = el("p", "plate-say hidden"), turn = 0;
+  var out = {node:el("div", "plate-pic"), file:null}, row = el("div", "info-btns"), say = el("p", "plate-say hidden"), seen = el("img", "plate-seen hidden"), turn = 0;
+  seen.alt = "The picture of the plate";
   say.setAttribute("role", "status");
   function use(file){
     if (!file) return;
     var mine = ++turn, before = input.value;
     out.file = file; typedInForm = true;
+    if (seen.src) URL.revokeObjectURL(seen.src);
+    seen.src = URL.createObjectURL(file); seen.classList.remove("hidden", "whole");
     say.textContent = "Reading the plate\u2026"; say.classList.remove("hidden");
-    readPlate(file).then(function(list){ return surePlate(list) || list[0] || ""; }, function(){ return ""; }).then(function(plate){
+    readPlate(file).then(function(list){
+      /* the plate itself, cut out and straight, to look it over */
+      if (mine === turn && list.cut){ URL.revokeObjectURL(seen.src); seen.src = list.cut.toDataURL("image/jpeg", .85); seen.classList.add("whole"); }
+      return surePlate(list) || list.filter(plateShape)[0] || ""; }, function(){ return ""; }).then(function(plate){
       if (mine !== turn) return;
-      if (!plate){ say.textContent = "Could not read it. Type the number, the picture is kept."; return; }
+      if (!plate){ say.textContent = "I can\u2019t read this one. Type the number, or Save just the picture."; return; }
       if (input.value !== before){ say.textContent = "It reads " + plate + "."; return; } /* he typed meanwhile: his stays */
       var has = was.toUpperCase().replace(/[^A-Z0-9]/g, "").indexOf(plate.replace(/[^A-Z0-9]/g, "")) !== -1;
       input.value = !was ? plate : has ? was : was + ", " + plate;
@@ -11909,7 +12096,7 @@ function platePicture(input, was){
   pick.addEventListener("click", function(){ file.click(); });
   file.addEventListener("change", function(){ var x = file.files && file.files[0]; file.value = ""; use(x); });
   row.appendChild(take); row.appendChild(pick);
-  out.node.appendChild(row); out.node.appendChild(file); out.node.appendChild(say);
+  out.node.appendChild(row); out.node.appendChild(file); out.node.appendChild(seen); out.node.appendChild(say);
   return out;
 }
 function buildInfoCard(entry, lines){
@@ -11969,7 +12156,10 @@ function buildInfoCard(entry, lines){
       ev.preventDefault();
       var text = input.input.value.trim();
       /* the picture goes with his photos */
-      if (shot && shot.file && text) addPhoto(src.key, shot.file, 0, "plate-").then(function(){ notifyPhotosChanged(); }).catch(function(){
+      if (shot && shot.file) addPhoto(src.key, shot.file, 0, "plate-").then(function(){
+        notifyPhotosChanged();
+        if (text === was) refreshMsg("Picture saved with his photos");
+      }).catch(function(){
         refreshMsg("Could not save the picture on this device.");
       });
       if (text === was) form.cancel(); else save([{f:f, src:src, text:text}]);
