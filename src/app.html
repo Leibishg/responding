@@ -1419,11 +1419,19 @@ window.addEventListener("load", function(){
   .pair-yes{border:0; background:var(--navy-fill); color:#fff}
   .same-tabs{margin:10px 0 8px}
   .same-find{margin:0 0 12px}
-  .same-orgs{display:flex; gap:8px; margin:10px 0}
-  .same-orgs label{flex:1; min-width:0}
-  .same-orgs span{display:block; margin:0 2px 4px; font-size:12.5px; font-weight:650; color:var(--muted)}
-  .same-orgs select{width:100%; min-height:44px; padding:0 10px; border:1px solid var(--line); border-radius:11px; background:var(--card);
-    color:var(--ink); font:inherit; font-size:16px; text-overflow:ellipsis}
+  .same-orgs{margin:12px 0; border-color:transparent; box-shadow:0 1px 3px rgba(40,34,20,.07)}
+  .same-orgs .org-text span{font-size:12.5px}
+  .same-orgs-chev{flex:none; width:9px; height:9px; margin:-4px 5px 0 0; border:solid var(--muted); border-width:0 2px 2px 0; transform:rotate(45deg)}
+  .org-any{width:26px; height:26px; color:var(--muted)}
+  .org-sheet{display:flex; flex-direction:column; height:86vh; height:86dvh; padding-bottom:0; background:var(--bg)}
+  .org-sheet-head{display:flex; align-items:center; justify-content:space-between; padding:0 4px 10px}
+  .org-sheet-head h3{margin:0; font-family:var(--serif); font-size:20px; color:var(--navy)}
+  .org-sheet-find{flex:none; margin:0 0 12px}
+  .org-sheet-body{flex:1; overflow:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; padding-bottom:calc(18px + env(safe-area-inset-bottom,0px))}
+  .org-sheet-body h4{margin:4px 4px 8px; font-size:14px; font-weight:700; color:var(--muted)}
+  .org-sheet-body .step-menu{border-color:transparent; box-shadow:0 1px 3px rgba(40,34,20,.07)}
+  .org-sheet-body .org-line.picked{background:var(--chip)}
+  .org-sheet-body .org-line.picked .org-text b::after{content:"\2713"; margin-left:8px; color:var(--navy)}
   .same-end{height:1px}
   .group-slide{position:relative; margin:0 0 10px; border-radius:15px; overflow:hidden; background:var(--brass-soft)}
   .group-slide>.pair-under{align-items:flex-start; padding-top:16px}
@@ -4138,6 +4146,7 @@ window.addEventListener("popstate", function(ev){
     sheetInHistory = false;
     removeSaveSheet();
     hideAdmin();
+    hideOrgSheet();
     return;
   }
   var app = document.getElementById("app");
@@ -6680,25 +6689,82 @@ function pairsBetween(pairs, one, two){
   if (!one) return pairs;
   return pairs.filter(function(p){ return inOrg(p.a, one) && inOrg(p.b, two) || inOrg(p.b, one) && inOrg(p.a, two); });
 }
-/* Fills a picker: "any" first, then every organization that has something
-   to check, with how many. count(v) says how many for one choice. */
-function fillOrgPick(pick, now, any, count){
-  pick.innerHTML = "";
-  function add(host, v, label){
-    var n = v ? count(v) : 0;
-    if (v && !n && v !== now) return;
-    var o = el("option", null, v ? label + " (" + n + ")" : label);
-    o.value = v; host.appendChild(o);
+function orgPickLogo(v){
+  var box = el("span", "org-logo"), kind = DEPT_GROUPS.filter(function(g){ return "*" + g.name === v; })[0];
+  if (v) box.appendChild(logoImg(kind ? groupEmblem(kind) : isDepartment(v) ? deptEmblem(v) : catEmblem(v)));
+  else box.innerHTML = '<svg class="org-any" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8.5" r="3.2"/><path d="M3 19c.6-3.4 3-5 6-5s5.4 1.6 6 5M15.5 5.6a3.2 3.2 0 0 1 0 5.8M17.5 14.4c2 .7 3.2 2.2 3.5 4.6"/></svg>';
+  return box;
+}
+function orgPickName(v, any){
+  return !v ? any : v.charAt(0) === "*" ? "All " + v.slice(1) : isDepartment(v) ? v : catDisplay(v);
+}
+/* The organizations to pick from, in a sheet from the bottom: only the
+   ones with something to check. count(v) says how many. */
+var orgSheetEl = null;
+function hideOrgSheet(){ if (orgSheetEl){ orgSheetEl.remove(); orgSheetEl = null; } }
+function openOrgSheet(title, any, now, count, done){
+  hideOrgSheet();
+  var back = orgSheetEl = el("div", "quick-back"), sheet = el("div", "quick-sheet org-sheet");
+  sheet.setAttribute("role", "dialog"); sheet.setAttribute("aria-label", title);
+  var head = el("div", "org-sheet-head"), x = el("button", "profile-sheet-close", "\u00d7");
+  head.appendChild(el("h3", null, title));
+  x.type = "button"; x.setAttribute("aria-label", "Close"); head.appendChild(x); sheet.appendChild(head);
+  var find = el("input", "agency-find org-sheet-find"); find.type = "text"; find.autocomplete = "off"; find.spellcheck = false;
+  find.placeholder = "Search an organization"; find.setAttribute("aria-label", "Search an organization");
+  sheet.appendChild(find);
+  var body = el("div", "org-sheet-body"); sheet.appendChild(body);
+  function close(){ hideOrgSheet(); popSheet(); }
+  function row(v, name){
+    var n = count(v);
+    if (v && !n && v !== now) return null;
+    var b = el("button", "org-line" + (v === now ? " picked" : "")); b.type = "button";
+    b.setAttribute("aria-label", orgPickName(v, any) + ", " + n + " to check");
+    if (v === now) b.setAttribute("aria-current", "true");
+    b.appendChild(orgPickLogo(v));
+    var t = el("span", "org-text"); t.appendChild(el("b", null, name)); b.appendChild(t);
+    b.appendChild(el("span", "home-notice-num", String(n)));
+    b.addEventListener("click", function(){ close(); done(v); });
+    return b;
   }
-  add(pick, "", any);
-  ["Hatzalah", "Shomrim", "Chaveirim", "Other"].forEach(function(g){
-    var re = / (Hatzalah|Shomrim|Chaveirim)$/, host = el("optgroup"); host.label = g;
-    var cats = departments.concat(CAT_ORDER).filter(function(d){ var m = re.exec(d); return (m ? m[1] : "Other") === g; });
-    if (g !== "Other") add(host, "*" + g, "All " + g);
-    cats.forEach(function(d){ add(host, d, isDepartment(d) ? d : catDisplay(d)); });
-    if (host.firstChild) pick.appendChild(host);
+  function part(name, rows){
+    rows = rows.filter(Boolean);
+    if (!rows.length) return;
+    if (name) body.appendChild(el("h4", null, name));
+    var m = el("div", "step-menu"); rows.forEach(function(b){ m.appendChild(b); }); body.appendChild(m);
+  }
+  /* Typing: the ones that fit by name, or by the letters of their units
+     (RH), without the headings. */
+  function found(){
+    var q = find.value.trim(), words = q.toLowerCase().split(/\s+/);
+    var other = ["*Hatzalah", "*Shomrim", "*Chaveirim"].concat(CAT_ORDER).filter(function(v){
+      return words.every(function(w){ return orgPickName(v).toLowerCase().indexOf(w) !== -1; });
+    });
+    part("", departmentsMatching(q, letters).concat(other).map(function(v){ return row(v, orgPickName(v)); }));
+    if (!body.firstChild) body.appendChild(el("p", "admin-msg", "Nothing to check there"));
+  }
+  var letters = mainLettersByBox();
+  find.addEventListener("input", function(){
+    body.innerHTML = ""; body.scrollTop = 0;
+    if (find.value.trim()) found(); else everything();
   });
-  pick.value = now;
+  function everything(){
+    part("", [row("", any)]);
+    var kinds = / (Hatzalah|Shomrim|Chaveirim)$/;
+    ["Hatzalah", "Shomrim", "Chaveirim"].forEach(function(g){
+      var list = departments.filter(function(d){ var m = kinds.exec(d); return m && m[1] === g; }).sort(function(a, b){
+        return /^KJ /.test(b) - /^KJ /.test(a) || a.localeCompare(b);
+      }).map(function(d){ return row(d, d.replace(kinds, "")); }).filter(Boolean);
+      part(g, list.length > 1 ? [row("*" + g, "All " + g)].concat(list) : list);
+    });
+    part("Others", departments.filter(function(d){ return !kinds.test(d); }).concat(CAT_ORDER).map(function(d){ return row(d, orgPickName(d)); }));
+  }
+  everything();
+  x.addEventListener("click", close);
+  back.addEventListener("click", function(ev){ if (ev.target === back) close(); });
+  back.appendChild(sheet); document.body.appendChild(back);
+  pushSheet();
+  var at = body.querySelector(".picked");
+  if (at && now) at.scrollIntoView({block:"center"});
 }
 /* The open questions, without the ones he archived (or only those). */
 function myPairs(archived){
@@ -6728,11 +6794,7 @@ function renderSameList(){
   find.placeholder = "Search a name or organization"; find.value = samePageQuery;
   find.setAttribute("aria-label", "Search a name or organization");
   viewArea.appendChild(find);
-  var orgs = el("div", "same-orgs"), pickOne = el("select"), pickTwo = el("select");
-  [[pickOne, "Organization on top"], [pickTwo, "Check against"]].forEach(function(x){
-    var l = el("label"); l.appendChild(el("span", null, x[1])); l.appendChild(x[0]); orgs.appendChild(l);
-  });
-  viewArea.insertBefore(orgs, find);
+  var orgs = el("div", "step-menu same-orgs"); viewArea.insertBefore(orgs, find);
   var list = el("div", "same-list"); viewArea.appendChild(list);
   /* the end of the list: getting near it brings the next ones */
   var more = el("div", "same-end");
@@ -6742,21 +6804,29 @@ function renderSameList(){
     left = pairsBetween(myPairs(samePageArchive), samePageOrg, samePageWith); count = left.length;
     other = pairsBetween(myPairs(!samePageArchive), samePageOrg, samePageWith).length;
   }
-  function fillPicks(){
-    var mine = myPairs(samePageArchive);
-    fillOrgPick(pickOne, samePageOrg, "All organizations", function(v){ return pairsBetween(mine, v, "").length; });
-    fillOrgPick(pickTwo, samePageWith, "Any organization", function(v){ return pairsBetween(mine, samePageOrg, v).length; });
-    pickTwo.parentNode.classList.toggle("hidden", !samePageOrg);
+  function pickRow(label, any, now, count, done){
+    var b = el("button", "org-line"), t = el("span", "org-text"), chev = el("span", "same-orgs-chev"); b.type = "button";
+    b.appendChild(orgPickLogo(now));
+    t.appendChild(el("span", null, label)); t.appendChild(el("b", null, orgPickName(now, any))); b.appendChild(t);
+    chev.setAttribute("aria-hidden", "true"); b.appendChild(chev);
+    b.setAttribute("aria-haspopup", "dialog");
+    b.addEventListener("click", function(){ openOrgSheet(label, any, now, count, done); });
+    orgs.appendChild(b);
   }
-  function picked(){
-    samePageOrg = pickOne.value; samePageWith = samePageOrg ? pickTwo.value : "";
-    samePageMax = 30; load(); fillPicks(); draw();
+  function picked(one, two){
+    samePageOrg = one; samePageWith = two; samePageMax = 30;
+    load(); showPicks(); draw();
   }
-  load(); fillPicks();
-  pickOne.addEventListener("change", function(){ pickTwo.value = ""; picked(); });
-  pickTwo.addEventListener("change", picked);
+  function showPicks(){
+    orgs.innerHTML = "";
+    pickRow("Organization on top", "All organizations", samePageOrg,
+      function(v){ return pairsBetween(myPairs(samePageArchive), v, "").length; }, function(v){ picked(v, ""); });
+    if (samePageOrg) pickRow("Check against", "Any organization", samePageWith,
+      function(v){ return pairsBetween(myPairs(samePageArchive), samePageOrg, v).length; }, function(v){ picked(samePageOrg, v); });
+  }
+  load(); showPicks();
   var make = sameDesk(function(n, moved, xs, shut){
-    count += n; other += moved; tabText(); fillPicks();
+    count += n; other += moved; tabText();
     xs.forEach(function(x){
       var g = x.p.group;
       if (!g) return;
@@ -6807,7 +6877,8 @@ function renderSameList(){
     all = groups(now); shown = 0;
     sub.textContent = samePageQuery ? countText(now.length, "match", "matches")
       : samePageArchive ? (left.length ? "Only you archived these. The others still see them. Slide one to put it back." : samePageOrg ? "Nothing archived here." : "Nothing archived.")
-      : left.length ? "Not sure? Slide it away, or slide the name to take his whole box. It is archived only for you." : samePageOrg ? "Nothing left to check here." : "All done. Nothing left to check.";
+      : samePageOrg && left.length ? "" : left.length ? "Not sure? Slide it away, or slide the name to take his whole box. It is archived only for you." : samePageOrg ? "Nothing left to check here." : "All done. Nothing left to check.";
+    sub.classList.toggle("hidden", !sub.textContent);
     list.innerHTML = "";
     addMore(samePageMax);
     tabText();
