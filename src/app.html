@@ -1430,6 +1430,7 @@ window.addEventListener("load", function(){
   .org-sheet-body{flex:1; overflow:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; padding-bottom:calc(18px + env(safe-area-inset-bottom,0px))}
   .org-sheet-body h4{margin:4px 4px 8px; font-size:14px; font-weight:700; color:var(--muted)}
   .org-sheet-body .step-menu{border-color:transparent; box-shadow:0 1px 3px rgba(40,34,20,.07)}
+  .org-sheet-body .org-line.none>*{opacity:.45}
   .org-sheet-body .org-line.picked{background:var(--chip)}
   .org-sheet-body .org-line.picked .org-text b::after{content:"\2713"; margin-left:8px; color:var(--navy)}
   .same-end{height:1px}
@@ -6371,7 +6372,7 @@ function samePairs(){
   if (pairsCache && pairsCacheFor === allEntries) return pairsCache;
   var out = [], had = {};
   allEntries.forEach(function(e){
-    sameMatches(e).slice(0, 3).forEach(function(x){
+    sameMatches(e).forEach(function(x){
       var id = [e.key, x.entry.key].sort().join("\n");
       if (had[id]) return;
       had[id] = 1;
@@ -6642,7 +6643,7 @@ var sameOpenFor = "";
 function buildSamePerson(entry){
   if (!canEdit()) return null;
   var gone = archivedSame();
-  var list = sameMatches(entry).slice(0, 3).filter(function(x){ return gone.indexOf(sameId(entry.key, x.entry.key)) === -1; });
+  var list = sameMatches(entry).filter(function(x){ return gone.indexOf(sameId(entry.key, x.entry.key)) === -1; });
   if (!list.length) return null;
   /* one line that says how many; a tap opens them under it */
   var box = el("section", "same-box"), h = el("button", "same-fold"), inside = el("div", "same-inside");
@@ -6698,11 +6699,12 @@ function orgPickLogo(v){
 function orgPickName(v, any){
   return !v ? any : v.charAt(0) === "*" ? "All " + v.slice(1) : isDepartment(v) ? v : catDisplay(v);
 }
-/* The organizations to pick from, in a sheet from the bottom: only the
-   ones with something to check. count(v) says how many. */
+/* The organizations to pick from, in a sheet from the bottom, each with
+   how many there are to check: count(v). One with nothing left is there
+   too, pale, so nobody looks for it. skip: the one picked on the other side. */
 var orgSheetEl = null;
 function hideOrgSheet(){ if (orgSheetEl){ orgSheetEl.remove(); orgSheetEl = null; } }
-function openOrgSheet(title, any, now, count, done){
+function openOrgSheet(title, any, now, skip, count, done){
   hideOrgSheet();
   var back = orgSheetEl = el("div", "quick-back"), sheet = el("div", "quick-sheet org-sheet");
   sheet.setAttribute("role", "dialog"); sheet.setAttribute("aria-label", title);
@@ -6714,10 +6716,11 @@ function openOrgSheet(title, any, now, count, done){
   sheet.appendChild(find);
   var body = el("div", "org-sheet-body"); sheet.appendChild(body);
   function close(){ hideOrgSheet(); popSheet(); }
+  function hasMembers(v){ return allEntries.some(function(e){ return e.member && !e.vacant && inOrg(e, v); }); }
   function row(v, name){
     var n = count(v);
-    if (v && !n && v !== now) return null;
-    var b = el("button", "org-line" + (v === now ? " picked" : "")); b.type = "button";
+    if (v && !n && v !== now && (v === skip || !hasMembers(v))) return null;
+    var b = el("button", "org-line" + (v === now ? " picked" : "") + (n ? "" : " none")); b.type = "button";
     b.setAttribute("aria-label", orgPickName(v, any) + ", " + n + " to check");
     if (v === now) b.setAttribute("aria-current", "true");
     b.appendChild(orgPickLogo(v));
@@ -6740,7 +6743,7 @@ function openOrgSheet(title, any, now, count, done){
       return words.every(function(w){ return orgPickName(v).toLowerCase().indexOf(w) !== -1; });
     });
     part("", departmentsMatching(q, letters).concat(other).map(function(v){ return row(v, orgPickName(v)); }));
-    if (!body.firstChild) body.appendChild(el("p", "admin-msg", "Nothing to check there"));
+    if (!body.firstChild) body.appendChild(el("p", "admin-msg", "No organization like that"));
   }
   var letters = mainLettersByBox();
   find.addEventListener("input", function(){
@@ -6805,13 +6808,13 @@ function renderSameList(){
     left = pairsBetween(myPairs(samePageArchive), samePageOrg, samePageWith); count = left.length;
     other = pairsBetween(myPairs(!samePageArchive), samePageOrg, samePageWith).length;
   }
-  function pickRow(label, any, now, count, done){
+  function pickRow(label, any, now, skip, count, done){
     var b = el("button", "org-line"), t = el("span", "org-text"), chev = el("span", "same-orgs-chev"); b.type = "button";
     b.appendChild(orgPickLogo(now));
     t.appendChild(el("span", null, label)); t.appendChild(el("b", null, orgPickName(now, any))); b.appendChild(t);
     chev.setAttribute("aria-hidden", "true"); b.appendChild(chev);
     b.setAttribute("aria-haspopup", "dialog");
-    b.addEventListener("click", function(){ openOrgSheet(label, any, now, count, done); });
+    b.addEventListener("click", function(){ openOrgSheet(label, any, now, skip, count, done); });
     orgs.appendChild(b);
   }
   function picked(one, two){
@@ -6820,9 +6823,9 @@ function renderSameList(){
   }
   function showPicks(){
     orgs.innerHTML = "";
-    pickRow("Organization on top", "All organizations", samePageOrg,
+    pickRow("Organization on top", "All organizations", samePageOrg, samePageWith,
       function(v){ return pairsBetween(myPairs(samePageArchive), v, samePageWith).length; }, function(v){ picked(v, samePageWith); });
-    pickRow("Organization on the bottom", "All organizations", samePageWith,
+    pickRow("Organization on the bottom", "All organizations", samePageWith, samePageOrg,
       function(v){ return pairsBetween(myPairs(samePageArchive), samePageOrg, v).length; }, function(v){ picked(samePageOrg, v); });
   }
   load(); showPicks();
