@@ -1025,13 +1025,8 @@ window.addEventListener("load", function(){
     .profile-avatar{width:74px; height:74px; min-height:74px}
     .profile-avatar .avatar-placeholder{width:50px; height:50px}
   }
-  .id-card{flex:1 1 100%; min-width:0; padding:16px 15px 13px; border-radius:20px; color:#fff; position:relative; overflow:hidden;
-    background:radial-gradient(120% 130% at 100% 0,#2b5f97 0,#163f6d 42%,#0c2745 100%); border:1px solid #c0a05a; box-shadow:0 8px 22px rgba(12,39,69,.24)}
-  .id-top{display:flex; align-items:flex-start; gap:14px}
-  .id-card .profile-name,.id-card .profile-name-yiddish{color:#fff}
-  .id-card .profile-unit{color:#f0cf7e}
-  .id-card .profile-agency,.id-card .role-line{color:#d5e0ec}
-  .id-card .avatar-camera{border-color:#163f6d; background:#c0a05a; color:#0c2745}
+  .id-card{flex:1 1 100%; min-width:0}
+  .id-top{display:flex; align-items:center; gap:14px}
   .info-line + .info-all,.info-form + .info-all,.info-all + .info-chips{border-top:1px solid var(--line-soft)}
   .info-all-open{display:flex; align-items:center; gap:11px; width:100%; min-height:58px; padding:8px 14px; border:0; background:var(--brass-soft); color:var(--ink); font:inherit; text-align:left}
   .info-all-open svg{flex:none; width:26px; height:26px; color:var(--brass)}
@@ -1380,9 +1375,9 @@ window.addEventListener("load", function(){
   .box-pick-list button.at small,.box-pick-list button:hover small{color:#fff}
   .box-pick-list .list-help{margin:0; padding:12px}
   .search-chip-more{color:var(--navy); border-style:dashed; font-weight:700}
-  .home-top{margin:2px 0 14px; padding:20px 16px 16px}
-  .home-hello{margin:0 1px; font-family:var(--serif); font-size:26px; font-weight:700; line-height:1.2; color:#fff; overflow-wrap:anywhere}
-  .home-date{margin:4px 1px 16px; font-size:14px; color:#d5e0ec}
+  .home-top{margin:10px 0 14px}
+  .home-hello{margin:0 1px; font-family:var(--serif); font-size:26px; font-weight:700; line-height:1.2; color:var(--navy); overflow-wrap:anywhere}
+  .home-date{margin:4px 1px 16px; font-size:14px; color:var(--muted)}
   .face-initials{font-size:15px; font-weight:750; letter-spacing:.3px; line-height:1; color:#6d5522}
   .home-top .search-btn{display:flex; align-items:center; justify-content:flex-start; gap:10px; width:100%; min-height:52px; margin:0; padding:0 16px;
     border:1px solid var(--line); border-radius:14px; background:var(--card); color:var(--muted); font-size:16px; font-weight:500; box-shadow:var(--shadow)}
@@ -1969,7 +1964,6 @@ window.addEventListener("load", function(){
   .town-logo-round img{border-radius:50%; object-fit:cover}
   .town-logo .own-initials{border-radius:12px}
   /* ===== One calm look: home and member page ===== */
-  .id-card{border-color:transparent; box-shadow:0 6px 18px rgba(12,39,69,.16)}
   .home-section h3,.recent-head h3,.card-title{margin:0 2px 9px; font-size:14px; font-weight:700; letter-spacing:0; text-transform:none; color:var(--muted)}
   .card-title{margin-top:22px}
   .same-box h3{color:var(--muted)}
@@ -1988,6 +1982,7 @@ window.addEventListener("load", function(){
   .profile-head .profile-quick .profile-call svg,.profile-head .profile-quick .profile-wa svg,.fav-act.fav-call svg,.fav-act.fav-wa svg{color:#1f8a4c}
   html.night .profile-head .profile-quick .profile-call svg,html.night .profile-head .profile-quick .profile-wa svg,html.night .fav-act svg{color:#58c184}
   .profile-head .profile-star.on .star-ic{color:var(--brass-bright)}
+  #view-home .home-top .search-btn{min-height:54px; border-color:transparent; box-shadow:0 1px 3px rgba(40,34,20,.07),0 6px 18px rgba(40,34,20,.05)}
   .same-box{margin-bottom:0}
 </style>
 </head>
@@ -4442,7 +4437,7 @@ function homeDate(){
 /* The top of the home screen: hello, the date, and one search over
    every organization. */
 function homeTop(){
-  var top = el("section", "home-top id-card"), now = new Date(), hour = now.getHours(), day = now.getDay(), rec = storedAccount();
+  var top = el("section", "home-top"), now = new Date(), hour = now.getHours(), day = now.getDay(), rec = storedAccount();
   var first = ((rec && rec.name) || "").trim().split(/\s+/)[0];
   var words = day === 5 && hour >= 12 || day === 6 && hour < 18 ? "Good Shabbos"
     : day === 6 && hour >= 21 ? "Good week"
