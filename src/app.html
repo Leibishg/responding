@@ -2492,7 +2492,7 @@ function buildData(){
       var ov = overlay.edited[key] || {};
       var entry = finishEntry({
         key:key, source:"builtin", cat:d, group:d, member:true,
-        renumbered: ov.unit != null && ov.unit !== m.unit,
+        renumbered: ov.unit != null && unitNorm(ov.unit) !== unitNorm(m.unit),
         divider: !m.unit && !m.name && /^section:/.test(m.note || ""),
         unit: ov.unit != null ? ov.unit : m.unit,
         name: capName(ov.name != null ? ov.name : m.name),
@@ -3201,6 +3201,7 @@ function finishEntry(e){
     e.area = extractArea(e.otherUnit);
   e.area = cleanFieldText(e.area || "");
   e.unit = cleanFieldText(e.unit);
+  if (e.member && e.cat !== "KJ FD") e.unit = e.unit.replace(/^([A-Z]{1,2})(\d+\*?)$/, "$1-$2"); /* RH90 is RH-90 */
   e.name = cleanFieldText(e.name);
   e.otherUnit = cleanFieldText(e.otherUnit);
   e.plate = cleanFieldText(e.plate || "");
@@ -6918,6 +6919,21 @@ function buildChipsCache(){
     if (pair.length !== 2 || pair[0].cat === pair[1].cat) return;
     addDerived(pair[0], pair[1]);
     addDerived(pair[1], pair[0]);
+  });
+  /* A guest is written with his number from home: RH-90 on the KJ list is
+     Rockland's RH-90. When both lines have a name, the names have to fit. */
+  var atHome = {};
+  allEntries.forEach(function(e){
+    if (e.member && e.unit && e.cat !== "KJ FD" && !e.fmt.crossAll && !e.vacant && ownNumber(e)) (atHome[unitNorm(e.unit)] = atHome[unitNorm(e.unit)] || []).push(e);
+  });
+  allEntries.forEach(function(e){
+    if (!e.member || !e.unit || e.cat === "KJ FD" || e.fmt.crossAll || e.vacant || e.divider || ownNumber(e)) return;
+    var names = sameNames(e), home = (atHome[unitNorm(e.unit)] || []).filter(function(x){
+      return x.cat !== e.cat && cleanMemberName(x) && (!cleanMemberName(e) || sameScore(names, sameNames(x)) > 0);
+    });
+    if (home.length !== 1) return;
+    addDerived(e, home[0]);
+    addDerived(home[0], e);
   });
   /* Someone said these two are the same person. */
   sameRecords().forEach(function(a){
