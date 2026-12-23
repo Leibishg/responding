@@ -1,0 +1,130 @@
+/* Finds the faces in a picture and describes each one, so that two pictures of
+   the same man can be told. It runs on the phone, no picture leaves it.
+   YuNet finds the faces, SFace describes them, ONNX Runtime runs both. */
+importScripts("ort.wasm.min.js");
+ort.env.logLevel = "error";
+ort.env.wasm.numThreads = 1;
+ort.env.wasm.wasmPaths = new URL("./", self.location.href).href;
+var OPTS = {executionProviders:["wasm"], graphOptimizationLevel:"all", logSeverityLevel:3, extra:{session:{disable_quant_qdq:"1"}}};
+var ready = null;
+function load(){
+  if (!ready) ready = ort.InferenceSession.create("find.onnx", OPTS).then(function(find){
+    return ort.InferenceSession.create("know.onnx", OPTS).then(function(know){ return {find:find, know:know}; });
+  });
+  return ready;
+}
+function sheet(w, h){
+  var c = new OffscreenCanvas(w, h), x = c.getContext("2d", {willReadFrequently:true});
+  x.imageSmoothingEnabled = true; x.imageSmoothingQuality = "high";
+  return x;
+}
+/* The faces, with the picture no bigger than most: [{x, y, w, h, s, dots}] in
+   pixels of the picture. dots: right eye, left eye, nose, corners of the mouth. */
+function look(find, pic, most){
+  var sc = Math.min(1, most / Math.max(pic.width, pic.height)), w = Math.max(1, Math.round(pic.width * sc)), h = Math.max(1, Math.round(pic.height * sc));
+  var W = Math.ceil(w / 32) * 32, H = Math.ceil(h / 32) * 32, x = sheet(W, H), n = W * H;
+  x.fillStyle = "#000"; x.fillRect(0, 0, W, H); x.drawImage(pic, 0, 0, w, h);
+  var px = x.getImageData(0, 0, W, H).data, inp = new Float32Array(n * 3), i, feeds = {};
+  for (i = 0; i < n; i++){ inp[i] = px[i * 4 + 2]; inp[n + i] = px[i * 4 + 1]; inp[n * 2 + i] = px[i * 4]; }
+  feeds[find.inputNames[0]] = new ort.Tensor("float32", inp, [1, 3, H, W]);
+  return find.run(feeds).then(function(r){
+    var out = [];
+    [8, 16, 32].forEach(function(step){
+      var cls = r["cls_" + step].data, obj = r["obj_" + step].data, box = r["bbox_" + step].data, kps = r["kps_" + step].data, cols = W / step;
+      for (var k = 0; k < cls.length; k++){
+        var s = Math.sqrt(Math.max(0, Math.min(1, cls[k])) * Math.max(0, Math.min(1, obj[k])));
+        if (s < .6) continue;
+        var c = k % cols, row = (k - c) / cols, fw = Math.exp(box[k * 4 + 2]) * step, fh = Math.exp(box[k * 4 + 3]) * step, dots = [];
+        for (var d = 0; d < 5; d++) dots.push([(kps[k * 10 + d * 2] + c) * step / sc, (kps[k * 10 + d * 2 + 1] + row) * step / sc]);
+        out.push({x:((c + box[k * 4]) * step - fw / 2) / sc, y:((row + box[k * 4 + 1]) * step - fh / 2) / sc, w:fw / sc, h:fh / sc, s:s, dots:dots});
+      }
+    });
+    return out;
+  });
+}
+/* The same face found more than once is one face. */
+function once(list){
+  var out = [];
+  list.sort(function(a, b){ return b.s - a.s; }).forEach(function(f){
+    if (!out.some(function(g){
+      var w = Math.min(f.x + f.w, g.x + g.w) - Math.max(f.x, g.x), h = Math.min(f.y + f.h, g.y + g.h) - Math.max(f.y, g.y);
+      return w > 0 && h > 0 && w * h > .3 * (f.w * f.h + g.w * g.h - w * h);
+    })) out.push(f);
+  });
+  return out;
+}
+/* His face turned upright, eyes and mouth always in the same place. */
+var PLACE = [[38.2946, 51.6963], [73.5318, 51.5014], [56.0252, 71.7366], [41.5493, 92.3655], [70.7299, 92.2041]];
+function upright(pic, dots, size){
+  var k = size / 112, mx = 0, my = 0, ux = 0, uy = 0, re = 0, im = 0, sum = 0;
+  dots.forEach(function(p, i){ mx += p[0] / 5; my += p[1] / 5; ux += PLACE[i][0] * k / 5; uy += PLACE[i][1] * k / 5; });
+  dots.forEach(function(p, i){
+    var a = p[0] - mx, b = p[1] - my, c = PLACE[i][0] * k - ux, d = PLACE[i][1] * k - uy;
+    re += a * c + b * d; im += a * d - b * c; sum += a * a + b * b;
+  });
+  re /= sum || 1; im /= sum || 1;
+  var x = sheet(size, size);
+  x.fillStyle = "#000"; x.fillRect(0, 0, size, size);
+  x.setTransform(re, im, -im, re, ux - re * mx + im * my, uy - im * mx - re * my);
+  x.drawImage(pic, 0, 0);
+  return x.getImageData(0, 0, size, size).data;
+}
+/* How good a picture of him it is, 0 to 100: sharp and big, straight at the
+   camera, in good light and all of the face in it. */
+function good(pic, f){
+  var N = 224, px = upright(pic, f.dots, N), g = new Float32Array(N * N), i, x, y, n = 0, sum = 0, sq = 0, edge = 0;
+  for (i = 0; i < N * N; i++) g[i] = px[i * 4] * .299 + px[i * 4 + 1] * .587 + px[i * 4 + 2] * .114;
+  for (y = 40; y < N - 16; y++) for (x = 36; x < N - 36; x++){
+    i = y * N + x;
+    var l = 4 * g[i] - g[i - 1] - g[i + 1] - g[i - N] - g[i + N];
+    n++; sum += g[i]; sq += g[i] * g[i]; edge += l * l;
+  }
+  var mean = sum / n, dev = Math.sqrt(Math.max(1, sq / n - mean * mean)), sharp = Math.sqrt(edge / n) / dev;
+  var e = f.dots, far = Math.hypot(e[1][0] - e[0][0], e[1][1] - e[0][1]) || 1, cx = (e[0][0] + e[1][0]) / 2, cy = (e[0][1] + e[1][1]) / 2;
+  var side = Math.abs((e[2][0] - cx) * (e[1][0] - e[0][0]) + (e[2][1] - cy) * (e[1][1] - e[0][1])) / far / far;
+  var cut = f.x < 0 || f.y < 0 || f.x + f.w > pic.width || f.y + f.h > pic.height;
+  return Math.round(100 * Math.min(1, sharp / .3) * (1 - Math.min(.5, Math.max(0, side - .15))) * (mean > 70 && mean < 200 && dev > 22 ? 1 : .75) * (cut ? .6 : 1));
+}
+/* What he looks like, in 128 numbers. */
+function know(net, pic, f){
+  var px = upright(pic, f.dots, 112), n = 112 * 112, inp = new Float32Array(n * 3), i, feeds = {};
+  for (i = 0; i < n; i++){ inp[i] = px[i * 4]; inp[n + i] = px[i * 4 + 1]; inp[n * 2 + i] = px[i * 4 + 2]; }
+  feeds[net.inputNames[0]] = new ort.Tensor("float32", inp, [1, 3, 112, 112]);
+  return net.run(feeds).then(function(r){
+    var v = r[net.outputNames[0]].data, len = 0, out = new Int8Array(v.length);
+    for (i = 0; i < v.length; i++) len += v[i] * v[i];
+    len = Math.sqrt(len) || 1;
+    for (i = 0; i < v.length; i++) out[i] = Math.max(-127, Math.min(127, Math.round(v[i] / len * 300)));
+    return out;
+  });
+}
+function faces(net, pic){
+  return look(net.find, pic, 640).then(function(near){
+    return Math.max(pic.width, pic.height) > 640 ? look(net.find, pic, 1600).then(function(more){ return near.concat(more); }) : near;
+  }).then(function(list){
+    list = once(list).sort(function(a, b){ return b.w * b.h - a.w * a.h; }).slice(0, 40);
+    return list.reduce(function(chain, f){
+      return chain.then(function(out){
+        return know(net.know, pic, f).then(function(v){
+          out.push({x:f.x / pic.width, y:f.y / pic.height, w:f.w / pic.width, h:f.h / pic.height, px:f.w, q:good(pic, f), v:v});
+          return out;
+        });
+      });
+    }, Promise.resolve([]));
+  });
+}
+/* One picture after the other: {id, blob} in, {id, w, h, faces} out, the
+   biggest face first; no faces when it is not a picture. broken: this phone
+   can't do it, or could not load what it needs. */
+var line = Promise.resolve();
+self.onmessage = function(ev){
+  var id = ev.data.id;
+  line = line.then(load).then(function(net){
+    return createImageBitmap(ev.data.blob).then(function(pic){
+      return faces(net, pic).then(function(list){
+        self.postMessage({id:id, w:pic.width, h:pic.height, faces:list});
+        pic.close();
+      });
+    }, function(){ self.postMessage({id:id, w:0, h:0, faces:[]}); });
+  }).catch(function(e){ self.postMessage({id:id, broken:String(e && e.message || e)}); });
+};

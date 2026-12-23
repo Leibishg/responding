@@ -8,6 +8,9 @@ self.addEventListener("activate", e => {
   e.waitUntil((async () => {
     const old = (await caches.keys()).filter(k => k !== CACHE && k !== SHARE_CACHE);
     await Promise.all(old.map(k => caches.delete(k)));
+    // The first face reader is not used any more.
+    const shell = await caches.open(CACHE);
+    for (const r of await shell.keys()) if (/\/face\/(face-api|model)/.test(r.url)) await shell.delete(r);
     await self.clients.claim();
     // A phone coming from an older copy: open the newest app right away,
     // since the page on its screen may be the old one.
@@ -39,8 +42,10 @@ self.addEventListener("fetch", e => {
   if (new URL(req.url).pathname.endsWith("/version.json")) return;
   // The app page itself: always ask the server, never the phone's 10-minute copy.
   const page = req.mode === "navigate";
-  e.respondWith((page ? fetch(req.url, {cache: "no-cache"}) : fetch(req)).then(res => {
+  const fresh = () => (page ? fetch(req.url, {cache: "no-cache"}) : fetch(req)).then(res => {
     if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
     return res;
-  }).catch(() => caches.match(req).then(r => r || caches.match("./"))));
+  }).catch(() => caches.match(req).then(r => r || caches.match("./")));
+  // The face reader is big and never changes under the same number: fetched once.
+  e.respondWith(/\/face\/\d+\//.test(req.url) ? caches.match(req).then(r => r || fresh()) : fresh());
 });
