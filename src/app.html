@@ -1894,7 +1894,7 @@ window.addEventListener("load", function(){
   /* In-page camera: live preview, snap, retake or save. */
   .camera-overlay{
     position:fixed; inset:0; z-index:190; background:rgba(9,22,38,.97);
-    display:flex; flex-direction:column;
+    display:flex; flex-direction:column; touch-action:none;
     padding:calc(10px + env(safe-area-inset-top,0px)) 14px
       calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
   }
@@ -1902,8 +1902,10 @@ window.addEventListener("load", function(){
   .camera-title{flex:1; font-family:var(--serif); font-size:19px; font-weight:700}
   .camera-stage{
     flex:1; min-height:0; display:flex; align-items:center;
-    justify-content:center; padding:12px 0;
+    justify-content:center; padding:12px 0; position:relative;
   }
+  .camera-near{position:absolute; left:50%; bottom:24px; transform:translateX(-50%); min-width:58px; border:0; border-radius:22px;
+    background:rgba(9,22,38,.62); color:#fff; font:inherit; font-size:15px; font-weight:700; font-variant-numeric:tabular-nums}
   .camera-video,.camera-shot{
     max-width:100%; max-height:100%; border-radius:10px;
     background:#000; object-fit:contain;
@@ -4354,9 +4356,18 @@ document.addEventListener("click", function(ev){
     ev.preventDefault(); ev.stopImmediatePropagation();
   } else lastSaid = says;
 }, true);
+/* A page he made bigger with two fingers goes back to its size: what opens over it
+   has to be on the screen with all its buttons. */
+function pageToSize(){
+  var m = document.querySelector("meta[name=viewport]"), was = m && m.content;
+  if (!was || !window.visualViewport || window.visualViewport.scale < 1.02 || /maximum/.test(was)) return;
+  m.content = was + ", maximum-scale=1";
+  setTimeout(function(){ m.content = was; }, 400);
+}
 function layerOpen(close){
   if (layers.indexOf(close) !== -1) return;
   layers.push(close);
+  pageToSize();
   pageShown = performance.now();
   whenSettled(function(){
     if (layers.indexOf(close) === -1 || extraSteps >= layers.length) return;
@@ -8951,6 +8962,26 @@ function openCamera(entry, onSaved, opts){
   var shot = el("img", "camera-shot hidden");
   shot.alt = "Picture just taken";
   stage.appendChild(shot);
+  /* two fingers: closer. The page itself stays as it is, so the button is always there. */
+  var near = 1, far = 0, closer = el("button", "camera-near hidden");
+  closer.type = "button";
+  closer.addEventListener("click", function(){ zoom(1); });
+  stage.appendChild(closer);
+  function zoom(s){
+    near = Math.max(1, Math.min(6, s));
+    if (near < 1.05) near = 1;
+    video.style.transform = near > 1 ? "scale(" + near + ")" : "";
+    video.style.clipPath = near > 1 ? "inset(" + (1 - 1 / near) * 50 + "% round " + 10 / near + "px)" : "";
+    closer.textContent = near.toFixed(1).replace(/\.0$/, "") + "\u00d7";
+    closer.setAttribute("aria-label", "Zoom " + closer.textContent + ", tap for none");
+    closer.classList.toggle("hidden", near === 1 || video.classList.contains("hidden"));
+  }
+  function apart(ev){ var a = ev.touches[0], b = ev.touches[1]; return Math.max(1, Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY)); }
+  overlay.addEventListener("touchstart", function(ev){ far = ev.touches.length === 2 ? apart(ev) / near : 0; }, {passive:true});
+  overlay.addEventListener("touchmove", function(ev){
+    if (ev.cancelable) ev.preventDefault();
+    if (far && ev.touches.length === 2 && !video.classList.contains("hidden")) zoom(apart(ev) / far);
+  }, {passive:false});
   overlay.appendChild(stage);
   var status = el("p", "camera-status", "Opening camera\u2026");
   status.setAttribute("role", "alert");
@@ -8964,24 +8995,32 @@ function openCamera(entry, onSaved, opts){
     var snap = el("button", "camera-btn", "Snap picture");
     snap.type = "button";
     snap.disabled = !cameraStream;
-    snap.addEventListener("click", takeShot);
+    snap.addEventListener("click", function(){ snap.disabled = true; takeShot(); });
     foot.appendChild(snap);
   }
   function takeShot(){
     if (!video.videoWidth || !video.videoHeight){
       status.textContent = "Camera is still starting \u2014 try again in a moment.";
+      showSnap();
       return;
     }
-    var scale = Math.min(1, 2400 /
-      Math.max(video.videoWidth, video.videoHeight));
-    var canvas = document.createElement("canvas");
-    canvas.width = Math.max(1, Math.round(video.videoWidth * scale));
-    canvas.height = Math.max(1, Math.round(video.videoHeight * scale));
-    canvas.getContext("2d").drawImage(video, 0, 0,
-      canvas.width, canvas.height);
+    /* What is on the screen: the middle of the picture, as close as he zoomed */
+    function seen(from, w, h){
+      var side = video.videoWidth / video.videoHeight, canvas = document.createElement("canvas");
+      if ((w > h) !== (side > 1)) side = 1 / side;
+      var cw = Math.min(w, h * side) / near, ch = cw / side, scale = Math.min(1, 2400 / Math.max(cw, ch));
+      canvas.width = Math.max(1, Math.round(cw * scale));
+      canvas.height = Math.max(1, Math.round(ch * scale));
+      canvas.getContext("2d").drawImage(from, (w - cw) / 2, (h - ch) / 2, cw, ch, 0, 0, canvas.width, canvas.height);
+      return canvas;
+    }
+    var canvas = seen(video, video.videoWidth, video.videoHeight), done = false;
     function got(blob){
+      if (done || cameraEl !== overlay) return;
+      done = true;
       if (!blob){
         status.textContent = "Could not take the picture. Try again.";
+        showSnap();
         return;
       }
       shotBlob = blob;
@@ -8990,6 +9029,7 @@ function openCamera(entry, onSaved, opts){
       shot.src = shotUrl;
       shot.classList.remove("hidden");
       video.classList.add("hidden");
+      zoom(near);
       status.textContent = "";
       foot.innerHTML = "";
       var retake = el("button", "camera-btn camera-btn-outline", "Retake");
@@ -8998,6 +9038,7 @@ function openCamera(entry, onSaved, opts){
         shotBlob = null;
         shot.classList.add("hidden");
         video.classList.remove("hidden");
+        zoom(near);
         showSnap();
       });
       var save = el("button", "camera-btn", "Save picture");
@@ -9041,17 +9082,21 @@ function openCamera(entry, onSaved, opts){
       save.focus();
     }
     function fromVideo(){
-      if (canvas.toBlob) canvas.toBlob(got, "image/jpeg", 0.92);
-      else status.textContent = "Could not take the picture. Try again.";
+      if (!done) canvas.toBlob(got, "image/jpeg", 0.92);
     }
     /* Where the phone allows it (Android), a real still photo at the
-       camera's full sharpness; otherwise the frame from the video. */
+       camera's full sharpness; otherwise, or when that takes too long,
+       the frame from the video. */
     var track = cameraStream && cameraStream.getVideoTracks()[0];
     if (window.ImageCapture && track){
+      setTimeout(fromVideo, 4000);
       try {
         new window.ImageCapture(track).takePhoto().then(function(b){
-          if (b && b.size) got(b); else fromVideo();
-        }, fromVideo);
+          if (near === 1 || !b || !b.size) return b;
+          return createImageBitmap(b).then(function(pic){
+            return new Promise(function(yes){ seen(pic, pic.width, pic.height).toBlob(yes, "image/jpeg", 0.92); });
+          });
+        }).then(function(b){ if (b && b.size) got(b); else fromVideo(); }, fromVideo);
       } catch (e) { fromVideo(); }
     } else fromVideo();
   }
