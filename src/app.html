@@ -6186,22 +6186,26 @@ function renderSearch(state, focus, listen){
     }
 
     /* typed search: every matching entry, grouped by area */
-    var total = 0, groups = [], q2 = orgSpelling(q), named = /\d/.test(q) ? [] : sameWords(q);
+    var total = 0, groups = [], elsewhere = false, q2 = orgSpelling(q), named = /\d/.test(q) ? [] : sameWords(q);
     var alike = named.length > 1 && alnum(q).length > 4 && !TALK_ASK.test(q) ? soundAlike(named, null).sure : null;
     if (alike && !alike.length) alike = null;
-    secs.forEach(function(sec){
-      var hits = sec.entries.filter(function(e){
-        return !e.divider && (matches(entryHay(e), q) || (q2 && matches(entryHay(e), q2)));
+    function find(secs){
+      total = 0; groups = [];
+      secs.forEach(function(sec){
+        var hits = sec.entries.filter(function(e){
+          return !e.divider && (matches(entryHay(e), q) || (q2 && matches(entryHay(e), q2)));
+        });
+        if (hits.length || alike){ groups.push({sec:sec, hits:hits}); total += hits.length; }
       });
-      if (hits.length || alike){ groups.push({sec:sec, hits:hits}); total += hits.length; }
-    });
-    /* a whole name finds him in any spelling: Joel Weiss, Yoel Weisz */
-    if (alike){
-      if (total) groups.forEach(function(g){
-        g.sec.entries.forEach(function(e){ if (alike.indexOf(e) !== -1 && g.hits.indexOf(e) === -1){ g.hits.push(e); total++; } });
-      });
-      groups = groups.filter(function(g){ return g.hits.length; });
+      /* a whole name finds him in any spelling: Joel Weiss, Yoel Weisz */
+      if (alike){
+        if (total) groups.forEach(function(g){
+          g.sec.entries.forEach(function(e){ if (alike.indexOf(e) !== -1 && g.hits.indexOf(e) === -1){ g.hits.push(e); total++; } });
+        });
+        groups = groups.filter(function(g){ return g.hits.length; });
+      }
     }
+    find(secs);
     /* first the organization he typed, or the one whose number it is */
     if (q){
       var typedUnit = unitNorm(q), isIt = function(e){ return unitNorm(personUnitLabel(e) || e.unit) === typedUnit ? 1 : 0; };
@@ -6231,7 +6235,10 @@ function renderSearch(state, focus, listen){
       total = groups.reduce(function(n, g){ return n + g.hits.length; }, 0);
       if (!total) return;
     }
-    if (total && (q || !canPickArea)){
+    if (!total && q && scope.kind !== "all" && !bx.length && !townHits){
+      find(orderedSections()); elsewhere = total > 0;
+      if (elsewhere) host.appendChild(el("p", "results-count", "Not in " + (picks.length ? "the " + tnoun + " you picked" : scopeTitle(scope).split(" \u00b7 ")[0]) + ", but here:"));
+    } else if (total && (q || !canPickArea)){
       var count = el("p", "results-count");
       count.appendChild(el("strong", null, String(total)));
       count.appendChild(document.createTextNode(
@@ -6246,12 +6253,12 @@ function renderSearch(state, focus, listen){
       if (!q || !bx.length && !townHits) host.appendChild(el("div", "empty", q ? "No results" : "Nothing here yet"));
       return;
     }
-    var list = scope.kind === "all" || scope.kind === "box" && scope.box.kind === "group" ? "-" : "", at = 0, card = null;
+    var list = elsewhere || scope.kind === "all" || scope.kind === "box" && scope.box.kind === "group" ? "-" : "", at = 0, card = null;
     longList(host, function(){
       for (var n = 0; n < 60 && groups.length; ){
         var hits = groups[0].hits;
         if (!at){
-          if (scope.kind !== "area") host.appendChild(groupHead(groups[0].sec, scope.kind === "all"));
+          if (elsewhere || scope.kind !== "area") host.appendChild(groupHead(groups[0].sec, elsewhere || scope.kind === "all"));
           host.appendChild(card = el("div", "rows"));
         }
         for (; at < hits.length && n < 60; at++, n++) card.appendChild(entryRow(hits[at], q, list));
