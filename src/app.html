@@ -111,18 +111,11 @@ window.addEventListener("load", function(){
     background:
       radial-gradient(120% 70% at 50% -10%, #f3ead3 0%, rgba(243,234,211,0) 60%),
       linear-gradient(172deg,#fdfcf9,#f8f6f1 52%,#f3efe4);
-    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    display:flex; flex-direction:column; align-items:center;
     padding:40px 26px calc(40px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
   }
-  /* fine double brass frame, like an engraved plaque */
-  #login::before{
-    content:""; position:fixed; inset:13px; pointer-events:none;
-    border:1px solid rgba(156,122,51,.45);
-  }
-  #login::after{
-    content:""; position:fixed; inset:17px; pointer-events:none;
-    border:1px solid rgba(156,122,51,.22);
-  }
+  /* in the middle; on a small phone the top can still be reached */
+  #login::before,#login::after{content:""; flex:1 0 0}
   .logo-mark{
     display:inline-grid; place-items:center; flex:none;
     background:#fffdf8; border:1px solid rgba(156,122,51,.55);
@@ -1211,7 +1204,7 @@ window.addEventListener("load", function(){
     box-shadow:0 6px 22px rgba(8,16,26,.35)}
   #update-bar{display:flex; align-items:center; justify-content:space-between; gap:12px; padding:8px 8px 8px 16px}
   #update-btn{flex:none; min-height:44px; padding:0 18px; border:0; border-radius:10px; background:#fff; color:#12365e; font-size:15px; font-weight:750}
-  #refresh-msg{z-index:81; padding:14px 16px; text-align:center}
+  #refresh-msg{z-index:81; padding:14px 16px; text-align:center; pointer-events:none} /* a button under it still works */
   /* the old ⋮ menu opens as a panel from the bottom ("More") */
   #app-menu{position:fixed !important; left:0 !important; right:0 !important; top:auto !important; bottom:calc(60px + env(safe-area-inset-bottom,0px)) !important;
     min-width:0 !important; z-index:150 !important; border-radius:20px 20px 0 0 !important; border:0 !important;
@@ -1229,7 +1222,7 @@ window.addEventListener("load", function(){
   .tab-add-circle{width:44px; height:44px; margin-top:-20px; border-radius:50%; display:grid; place-items:center; color:#fff;
     background:linear-gradient(135deg,#2a5a8f,#12365e); box-shadow:0 6px 16px rgba(18,54,94,.35); border:3px solid var(--bg)}
   .tab-add-circle svg{width:22px !important; height:22px !important}
-  #tabbar .tab-add.on::after{display:none}
+  #tabbar .tab-add.on::after{background:none}
   /* ===== Polish ===== */
   .view-in{animation:viewin .22s cubic-bezier(.2,.7,.2,1)}
   @keyframes viewin{from{opacity:0; transform:translateY(8px)} to{opacity:1; transform:none}}
@@ -1502,7 +1495,8 @@ window.addEventListener("load", function(){
   #tabbar button svg{width:23px; height:23px}
   #tabbar button.on{color:var(--navy)}
   #tabbar button.on svg{transform:translateY(-1px)}
-  #tabbar button.on::after{content:""; width:18px; height:3px; border-radius:3px; background:var(--brass-bright); margin-top:1px}
+  #tabbar button::after{content:""; width:18px; height:3px; border-radius:3px; margin-top:1px} /* always there, so the bar stays one height */
+  #tabbar button.on::after{background:var(--brass-bright)}
   body.has-tabbar main{padding-bottom:78px}
   @media (max-width:820px){ body.typing #tabbar{display:none} }
   .gallery-list{margin-top:12px}
@@ -3051,14 +3045,16 @@ function finalizeHistory(){
   effectiveSections.forEach(function(sec){
     sec.entries.forEach(function(e){ if (!e.divider) entries.push(e); });
   });
+  var held = null, heldFor = null;
   function currentHolder(cat, unit){
-    var norm = prevUnitKey(unit), found = null;
-    entries.forEach(function(e){
-      if (!found && e.member && !e.fmt.crossAll && e.cat === cat &&
-          prevUnitKey(e.unit) === norm)
-        found = e;
-    });
-    return found;
+    if (heldFor !== entries){
+      heldFor = entries; held = Object.create(null);
+      entries.forEach(function(e){
+        var k = e.cat + "|" + prevUnitKey(e.unit);
+        if (e.member && !e.fmt.crossAll && !held[k]) held[k] = e;
+      });
+    }
+    return held[cat + "|" + prevUnitKey(unit)] || null;
   }
   /* Whole crossed-out member lines, grouped by number. */
   var crossedGroups = {}, crossedRecords = [];
@@ -3131,12 +3127,16 @@ function finalizeHistory(){
     if (e.prevHeldBy && e.unit)
       sources.push({cat:e.cat, unit:e.unit, name:e.prevHeldBy});
   });
+  var called = Object.create(null);
+  entries.forEach(function(e){
+    if (!e.member || e.vacant || e.fmt.crossAll) return;
+    var k = e.cat + "|" + cleanPrevName(stripCrossedText(e.name, e.fmt));
+    (called[k] = called[k] || []).push(e);
+  });
   sources.forEach(function(src){
     if (!src.name || src.name.indexOf("/") !== -1) return;
-    var candidates = entries.filter(function(e){
-      return e.member && !e.vacant && !e.fmt.crossAll &&
-        e.cat === src.cat && unitNorm(e.unit) !== unitNorm(src.unit) &&
-        cleanPrevName(stripCrossedText(e.name, e.fmt)) === src.name;
+    var candidates = (called[src.cat + "|" + src.name] || []).filter(function(e){
+      return unitNorm(e.unit) !== unitNorm(src.unit);
     });
     if (candidates.length !== 1) return;
     var cand = candidates[0];
@@ -4073,6 +4073,23 @@ function memberList(entries){
   return host;
 }
 function countText(n, one, many){ return n + " " + (n === 1 ? one : many); }
+/* Thousands of lines (a search for one letter, everybody's names) go on the
+   screen a part at a time and the rest as he gets near them: all at once
+   made typing and opening slow. more() draws the next part and says whether
+   there is still something left. */
+var restOfList = null, landingAt = 0;
+function longList(host, more){
+  restOfList = more ? {host:host, more:more} : null;
+  fillLongList();
+}
+function fillLongList(){
+  var l = restOfList;
+  if (!l || !l.host.isConnected || !l.host.offsetParent) return;
+  while (l === restOfList && l.host.getBoundingClientRect().bottom + window.scrollY < Math.max(landingAt, window.scrollY) + window.innerHeight * 4)
+    if (!l.more()) restOfList = null;
+}
+window.addEventListener("scroll", fillLongList, {passive:true});
+window.addEventListener("resize", fillLongList);
 
 /* ---------------- views & navigation ----------------
    Every screen change pushes a history state, so the phone's back
@@ -4133,6 +4150,8 @@ function renderState(state, opts){
     state.view !== "add-list" && state.view !== "edit-box" &&
     state.view !== "photo-inbox" && state.view !== "gallery" &&
     state.view !== "quiz" && state.view !== "stats");
+  longList(null);
+  landingAt = opts.scroll || 0; /* Back: a long list is drawn down to where he was */
   if (state.view === "home") renderHome();
   else if (state.view === "box") renderBox(state.box);
   else if (state.view === "area") renderArea(state.cat, state.group);
@@ -4179,6 +4198,8 @@ function renderState(state, opts){
         focusRow.scrollIntoView({block:"center"});
     });
   } else window.scrollTo(0, opts.scroll || 0);
+  landingAt = 0;
+  if (!opts.noAnim) pageShown = performance.now();
   if (afterNav){ var then = afterNav; afterNav = null; then(); }
 }
 /* ----- the phone's Back -----
@@ -4213,9 +4234,20 @@ function settled(st){
   if (then) then(st);
   while (onSettled.length && !settling) onSettled.shift()();
 }
+/* Two quick taps, or one more because nothing seemed to happen: a tap made
+   before he could see the new page is not for what is there now. */
+var pageShown = 0, lastSaid = "";
+document.addEventListener("click", function(ev){
+  if (!ev.isTrusted || !ev.target.closest) return;
+  var b = ev.target.closest("button, a, label, input, .row"), says = b ? b.textContent : "";
+  if (ev.timeStamp < pageShown + 250 && says !== lastSaid && !ev.target.closest("#tabbar, header")){
+    ev.preventDefault(); ev.stopImmediatePropagation();
+  } else lastSaid = says;
+}, true);
 function layerOpen(close){
   if (layers.indexOf(close) !== -1) return;
   layers.push(close);
+  pageShown = performance.now();
   whenSettled(function(){
     if (layers.indexOf(close) === -1 || extraSteps >= layers.length) return;
     if (!extraSteps){ navState.scroll = window.scrollY || 0; putState(navState); }
@@ -4227,6 +4259,7 @@ function layerGone(close){
   var i = layers.indexOf(close);
   if (i === -1) return;
   layers.splice(i, 1);
+  pageShown = performance.now();
   setTimeout(tidySteps, 50);
 }
 function tidySteps(){
@@ -6012,6 +6045,7 @@ function renderSearch(state, focus, listen){
   }
   function update(){
     var q = input.value.trim(), townHits = null;
+    longList(null);
     state.q = input.value;
     putState(state);
     clear.classList.toggle("hidden", !input.value);
@@ -6138,9 +6172,18 @@ function renderSearch(state, focus, listen){
       if (!q || !bx.length && !townHits) host.appendChild(el("div", "empty", q ? "No results" : "Nothing here yet"));
       return;
     }
-    groups.forEach(function(g){
-      if (scope.kind !== "area") host.appendChild(groupHead(g.sec, scope.kind === "all"));
-      host.appendChild(rowsCard(g.hits, q, scope.kind === "all" || scope.kind === "box" && scope.box.kind === "group" ? "-" : ""));
+    var list = scope.kind === "all" || scope.kind === "box" && scope.box.kind === "group" ? "-" : "", at = 0, card = null;
+    longList(host, function(){
+      for (var n = 0; n < 60 && groups.length; ){
+        var hits = groups[0].hits;
+        if (!at){
+          if (scope.kind !== "area") host.appendChild(groupHead(groups[0].sec, scope.kind === "all"));
+          host.appendChild(card = el("div", "rows"));
+        }
+        for (; at < hits.length && n < 60; at++, n++) card.appendChild(entryRow(hits[at], q, list));
+        if (at >= hits.length){ groups.shift(); at = 0; }
+      }
+      return groups.length;
     });
   }
   input.addEventListener("input", update);
@@ -6884,8 +6927,10 @@ function sameWords(name){
       return w && !/^(?:dr|rabbi|mrs|mr|jr|captain|\u05D3\u05E8|unit)$/i.test(w);
     });
 }
+var heardNames = Object.create(null); /* how a name sounds never changes */
 function sameNames(e){
-  return [cleanMemberName(e), e.nameYiddish].map(sameWords).filter(function(w){ return w.length > 1; }).map(function(w){
+  var is = cleanMemberName(e), k = is + "\n" + (e.nameYiddish || "");
+  return heardNames[k] = heardNames[k] || [is, e.nameYiddish].map(sameWords).filter(function(w){ return w.length > 1; }).map(function(w){
     return {last:sameSound(w[w.length - 1]), given:w.slice(0, -1).map(function(g){
       g = sameCode(g);
       return sameGiven[g] || (g.length === 1 ? "." : "") + sameSound(g);
@@ -7046,18 +7091,28 @@ function sameAnswers(){
 var pairsCache = null, pairsCacheFor = null;
 function samePairs(){
   if (pairsCache && pairsCacheFor === allEntries) return pairsCache;
-  var out = [], had = {};
-  allEntries.forEach(function(e){
-    sameMatches(e).forEach(function(x){
-      var id = [e.key, x.entry.key].sort().join("\n");
-      if (had[id]) return;
-      had[id] = 1;
-      out.push({id:id, a:e, b:x.entry, score:x.score, phone:x.phone});
-    });
-  });
-  out.sort(function(x, y){ return y.score - x.score; });
-  pairsCacheFor = allEntries;
-  return pairsCache = out;
+  var look = lookForPairs();
+  while (!look(1e9));
+  return pairsCache;
+}
+/* Looks for them for so many ms each time it is called; true once done. */
+function lookForPairs(){
+  var all = allEntries, at = 0, out = [], had = {};
+  return function(ms){
+    var end = performance.now() + ms;
+    for (; at < all.length; at++){
+      if (performance.now() > end) return false;
+      sameMatches(all[at]).forEach(function(x){
+        var id = [all[at].key, x.entry.key].sort().join("\n");
+        if (had[id]) return;
+        had[id] = 1;
+        out.push({id:id, a:all[at], b:x.entry, score:x.score, phone:x.phone});
+      });
+    }
+    out.sort(function(x, y){ return y.score - x.score; });
+    pairsCacheFor = all; pairsCache = out;
+    return true;
+  };
 }
 function sameArea(cat){
   return /^(?:KJ|Orange County|Catskills|Bloomingburg)/.test(cat) ? "oc" : /^(?:Rockland|New Square)/.test(cat) ? "rockland"
@@ -7636,16 +7691,31 @@ function sameNotice(){
   var num = el("span", "home-notice-num"); b.appendChild(num);
   var chev = el("span", "step-chev", "\u203a"); chev.setAttribute("aria-hidden", "true"); b.appendChild(chev);
   b.addEventListener("click", function(){ samePageQuery = ""; samePageMax = 30; samePageArchive = false; navigate({view:"same-list"}); });
-  function show(){
-    var n = myPairs(false).length;
+  function show(n){
     head.textContent = "Same person?";
     num.textContent = n;
     b.classList.toggle("hidden", !n);
   }
-  if (pairsCache && pairsCacheFor === allEntries) show();
-  else setTimeout(function(){ if (b.isConnected) show(); }, 400);
+  function count(){
+    var n = myPairs(false).length;
+    show(n);
+    try { localStorage.setItem(PAIRS_KEY, n); } catch (e) {}
+  }
+  if (pairsCache && pairsCacheFor === allEntries){ count(); return b; }
+  /* last time's number till it is counted again, a little at a time: the
+     page does not move under his finger and the app stays quick */
+  var was = 0, look = null, of = allEntries;
+  try { was = +localStorage.getItem(PAIRS_KEY) || 0; } catch (e) {}
+  if (was) show(was);
+  setTimeout(function part(){
+    if (!b.isConnected || of !== allEntries) return;
+    if (!look){ look = lookForPairs(); personOf(""); }
+    else if (look(10)) return count();
+    setTimeout(part, 16);
+  }, 400);
   return b;
 }
+var PAIRS_KEY = "responding-same-count-v1";
 /* ----- Names: the same people by name, not by organization -----
    A person is every line the data itself ties together: his own
    other-unit references and the derived chips above (the other
@@ -7752,8 +7822,7 @@ function buildPersons(){
     entries.sort(function(a, b){
       if (orgRank(a.cat) !== orgRank(b.cat))
         return orgRank(a.cat) - orgRank(b.cat);
-      return personUnitLabel(a).localeCompare(personUnitLabel(b),
-        ["he", "en"], {numeric:true});
+      return numberOrder(personUnitLabel(a), personUnitLabel(b));
     });
     /* His name as most of his lists write it; ties go to the
        earlier organization, then the fuller spelling. Other
@@ -7811,14 +7880,6 @@ function buildPersons(){
       orgCount: Object.keys(cats).length + plain.length
     });
   });
-  persons.sort(function(a, b){
-    var c = fromLetter(a.name).localeCompare(fromLetter(b.name), ["he", "en"]);
-    if (c) return c;
-    /* Same name, different people: order by their units so the
-       two stay in a steady place next to each other. */
-    return personUnitsLine(a).localeCompare(personUnitsLine(b),
-      ["he", "en"], {numeric:true});
-  });
   personsCache = persons;
   return persons;
 }
@@ -7842,6 +7903,22 @@ function personHay(p){
   return hay;
 }
 var namesQuery = "";
+var abcOrder = new Intl.Collator(["he", "en"]).compare, numberOrder = new Intl.Collator(["he", "en"], {numeric:true}).compare;
+/* Everyone from A to Z by the name that nameOf gives, Yiddish first. The
+   phone's own alphabet is slow, so it is asked only about two names that
+   plain letters do not settle. Two people with the same name go by their
+   units, so they stay in a steady place next to each other. */
+function peopleInOrder(list, nameOf){
+  return list.map(function(p){
+    var n = fromLetter(nameOf(p)), k = n.toLowerCase();
+    k = /^[a-z\u05D0-\u05EA ]+$/.test(k) ? k.replace(/[\u05DA\u05DD\u05DF\u05E3\u05E5]/g, function(c){ return String.fromCharCode(c.charCodeAt(0) + 1); })
+      .replace(/[\u05D0-\u05EA]/g, function(c){ return String.fromCharCode(c.charCodeAt(0) - 0x5A0); }) : "";
+    return {k:k, n:n, p:p};
+  }).sort(function(a, b){
+    if (a.k && b.k && a.k !== b.k) return a.k < b.k ? -1 : 1;
+    return abcOrder(a.n, b.n) || numberOrder(personUnitsLine(a.p), personUnitsLine(b.p));
+  }).map(function(x){ return x.p; });
+}
 /* [Martin] is under M */
 function fromLetter(name){ return name.replace(/^[^A-Za-z\u00C0-\u024F\u05D0-\u05EA0-9]+/, ""); }
 /* his name in the letters chosen on top of Names */
@@ -7882,10 +7959,10 @@ function renderNames(){
     sort(); update();
     if (!noMotion()) [].slice.call(host.querySelectorAll(".person-name"), 0, 14).forEach(function(n, i){ n.animate(TURN_IN, {duration:190, delay:i * 26, easing:"ease-out", fill:"backwards"}); });
   })));
-  var persons = buildPersons();
+  var persons;
   function sort(){
-    persons = buildPersons().map(function(p){ return Object.assign({}, p, {said:personSaid(p)}); });
-    if (lettersOf.Names) persons.sort(function(a, b){ return fromLetter(a.said).localeCompare(fromLetter(b.said), ["he", "en"]); });
+    persons = peopleInOrder(buildPersons().map(function(p){ return Object.assign({}, p, {said:personSaid(p)}); }),
+      function(p){ return lettersOf.Names ? p.said : p.name; });
   }
   sort();
   var panel = el("div", "org-panel");
@@ -7918,6 +7995,7 @@ function renderNames(){
     var hits = persons.filter(function(p){
       return matches(personHay(p), q);
     });
+    longList(null);
     host.innerHTML = "";
     var bx = q ? boxesForSearch(q, {kind:"names"}, !hits.length && alnum(q).length > 6) : [];
     if (bx.length) host.appendChild(boxLines(bx));
@@ -7936,17 +8014,20 @@ function renderNames(){
       return;
     }
     var letter = null, rows = null;
-    hits.forEach(function(p){
-      var first = fromLetter(p.said).charAt(0).toUpperCase();
-      if (first !== letter){
-        letter = first;
-        var head = el("h3", "list-head", letter);
-        head.setAttribute("dir", "auto");
-        host.appendChild(head);
-        rows = el("div", "rows");
-        host.appendChild(rows);
-      }
-      rows.appendChild(personRow(p, q));
+    longList(host, function(){
+      hits.splice(0, 60).forEach(function(p){
+        var first = fromLetter(p.said).charAt(0).toUpperCase();
+        if (first !== letter){
+          letter = first;
+          var head = el("h3", "list-head", letter);
+          head.setAttribute("dir", "auto");
+          host.appendChild(head);
+          rows = el("div", "rows");
+          host.appendChild(rows);
+        }
+        rows.appendChild(personRow(p, q));
+      });
+      return hits.length;
     });
   }
   input.addEventListener("input", update);
@@ -8095,16 +8176,9 @@ function addPhoto(entryKey, file, order, mark){
 function photoKeysForEntry(entry){
   var keys = [entry.key];
   try {
-    var persons = buildPersons();
-    for (var i = 0; i < persons.length; i++){
-      var entries = persons[i].entries;
-      var mine = entries.some(function(e){ return e.key === entry.key; });
-      if (!mine) continue;
-      entries.forEach(function(e){
-        if (keys.indexOf(e.key) === -1) keys.push(e.key);
-      });
-      break;
-    }
+    (personOf(entry.key) || {entries:[]}).entries.forEach(function(e){
+      if (keys.indexOf(e.key) === -1) keys.push(e.key);
+    });
   } catch (e) { /* fall back to this entry's own photos */ }
   return keys;
 }
@@ -10768,9 +10842,15 @@ function listRole(s){
 /* a 1 in front counts as the country code only when written like one,
    so "RC-1 845-555-0100" keeps its unit */
 var LIST_PHONE = /(^|\D)((?:\+1[\s.\-]{0,2}|1[.\-]|1(?=\(?\d{3}\)?\d{7}))?\(?\d{3}\)?[\s.\-\u2010-\u2015\/]{0,3}\d{3}[\s.\-\u2010-\u2015]{0,3}\d{4})(?!\d)/g;
-var LIST_STREET = /(?:^|[\s,(\-])(\d+[A-Za-z]?(?:-\d+)?\s+(?:[^\d\s,]+\s+){1,3}(?:st|street|ave|avenue|rd|road|ln|lane|dr|drive|ct|court|pl|place|blvd|boulevard|way|ter|terrace|cir|circle|hwy|pkwy|parkway|tpke|turnpike)\b\.?(?:\s*,?\s*(?:apt|suite|unit|#)\.?\s*#?\w+)?(?:\s*,\s*[A-Za-z.]+(?:\s[A-Za-z.]+)*(?:,\s*(?:NY|NJ))?(?:\s+\d{5})?)?)/i;
+var LIST_STATE = "(?:N\\.?Y\\.?|N\\.?J\\.?|New York|New Jersey|CT|PA|IL|FL|MD|CA|MI|OH|MA)(?=$|[\\s,|.)])";
+var LIST_STREET = new RegExp("(?:^|[\\s,(\\-])(\\d+[A-Za-z]?(?:-\\d+)?\\s+(?:(?:(?:[ewns]\\.?|east|west|north|south)\\s+)?\\d{1,3}(?:st|nd|rd|th)?\\s+|(?:[^\\d\\s,]+\\s+){1,3})" +
+  "(?:st|street|ave|avenue|rd|road|ln|lane|dr|drive|ct|court|pl|place|blvd|boulevard|way|ter|terrace|cir|circle|hwy|pkwy|parkway|tpke|turnpike)\\b\\.?(?:\\s*,?\\s*(?:apt|suite|unit|#)\\.?\\s*#?\\w+)?" +
+  "(?:(?:\\s*,\\s*|\\s+)[A-Za-z.]+(?:\\s[A-Za-z.]+){0,2},?\\s+" + LIST_STATE + "\\.?(?:,?\\s+\\d{5}(?:-\\d{4})?)?|\\s*,\\s*[A-Za-z.]+(?:\\s[A-Za-z.]+)*(?:\\s+\\d{5})?)?)", "i");
 var LIST_UNIT = /^(?:[A-Za-z]{1,8}-?\d{1,4}[A-Za-z]?|[A-Za-z]{1,4}-[A-Za-z]{1,3}-?\d{1,4})$/;
 var LIST_UNIT_WORD = /(?:^|[\s,;:(\-])((?:unit|car|medic|base|dispatch|dispatcher|engine|truck|rescue|badge)\s*#?\s*\d{1,4}[A-Za-z]?|[A-Z]{1,3}\s\d{1,4}|#\s?\d{1,4}[A-Za-z]?)(?=$|[\s,;:)\-])/i;
+/* a town alone: "Monroe NY 10950" */
+var LIST_TOWN = new RegExp("[\\s,|](((?:(?:New|Spring|Great|Kiryas|Union|Highland|West|East|North|South|Staten|Far|Central|Palm|Pearl|Saint|St\\.|Mount|Mt\\.)\\s)?[A-Za-z.]{3,}),?\\s+" + LIST_STATE + "\\.?,?\\s+\\d{5}(?:-\\d{4})?)(?=[\\s,|])", "i");
+var LIST_ZIP = new RegExp("[\\s,|]" + LIST_STATE.replace(/\(\?=.*/, "") + "\\.?$", "i");
 function listPhone(s){
   var d = String(s || "").replace(/\D/g, "");
   if (d.length === 11 && d.charAt(0) === "1") d = d.slice(1);
@@ -10807,6 +10887,9 @@ function readListLine(line){
   var rec = newListRec(), s = " " + line + " ", m;
   s = s.replace(/[^\s,;<>()]+@[^\s,;<>()]+\.[A-Za-z]{2,}/g, function(e){ addNote(rec, e); return " | "; });
   var labelFirst = null; /* "cell 845..." or "845... cell": as the first phone has it */
+  var says = "(?:h|home|house|c|cell|m|mobile)", nums = s.match(LIST_PHONE) || [];
+  if (nums.length === 2 && new RegExp("\\d[\\s,|/]+" + says + "[\\s:.#\\-]+\\(?\\d").test(s) &&
+      !new RegExp("\\d[\\s,(\\-]*" + says + "\\b[^\\d]*$", "i").test(s)) labelFirst = true;
   s = s.replace(LIST_PHONE, function(p, lead, digits, at, all){
     var num = listPhone(digits);
     if (!num) return p;
@@ -10816,18 +10899,25 @@ function readListLine(line){
     addPhone(rec, num, labelFirst ? /(?:\bh|\bhome|\bhouse)\s*[:.\-#)]*\s*$/i.test(before) : /^\s*[(\-]?\s*(?:h|home|house)\b/i.test(after));
     return lead + " \u0001 ";
   });
+  s = s.replace(/\+(?!1\b)\d{1,3}[\s.\-]?\(?\d[\d\s().\-]{5,12}\d(?!\d)/, function(n){ addPhone(rec, n.replace(/\s+/g, " ")); return " \u0001 "; });
   s = s.replace(/[(]?\b(?:home|house|cell|mobile|phone|tel|office|ph|h|c|m|t|p)\b\s*[:.#)\-]*\s*(?=\u0001)/gi, " ")
     .replace(/\u0001\s*[(\-]?\s*(?:home|house|cell|mobile|h|c|m)\b\)?/gi, "\u0001").replace(/\u0001/g, " | ");
-  if ((m = s.match(LIST_STREET))){ rec.address = listTrim(m[1]); s = s.replace(m[1], " | "); }
+  if ((m = s.match(LIST_STREET) || s.match(LIST_TOWN))){ rec.address = listTrim(m[1]); s = s.replace(m[1], " | "); }
   s = s.replace(/\b(?:radio\s*)?id\s*[#:\-]?\s*(\d{2,8})\b/i, function(a, d){ rec.ids = d; return " | "; });
-  s = s.replace(/\b(?:license\s*)?plate\s*[#:\-]?\s*([A-Za-z0-9]{4,8})\b/i, function(a, d){ rec.plate = d.toUpperCase(); return " | "; });
+  s = s.replace(/\b(?:license\s*)?plate\s*(?:#|no\.?|number)?\s*[:\-]?\s*([A-Za-z0-9]{1,4}-[A-Za-z0-9]{2,5}|[A-Za-z0-9]{4,8})\b/i, function(a, d){ rec.plate = d.toUpperCase(); return " | "; });
   /* "12. Moshe" may only be counting; decided for the whole list. */
   if ((m = s.match(/^\s*(\d{1,4})\s*[.)]\s+(?=\S)/))){ rec.count = m[1]; s = s.slice(m[0].length); }
+  s = s.replace(/^([\s|]*[A-Z]{1,3})\s(?=\d{1,4}[A-Za-z]?[\s,:|\-])/, "$1-"); /* "B 702" */
+  s = s.replace(/(?:\s*\(|\s)((?:was|formerly|previously|prev\.?)\s*[:#\-]?\s*[A-Za-z]{0,5}-?\d{1,4}\b[^|,;)]*)\)?/i, function(a, d){ addNote(rec, d); return " | "; });
   var words = s.split(/[\s,;:|()]+/);
   for (var i = 0; i < words.length && !rec.unit; i++)
     if (LIST_UNIT.test(words[i]) && !/^(?:apt|po|zip)\d/i.test(words[i])){
       rec.unit = words[i]; s = s.replace(words[i], i < 2 ? " " : " | ");
     }
+  /* "ABC1234" next to a unit is a plate */
+  if (rec.unit && !rec.plate && (m = s.match(/[\s,|]([A-Z]{3}-?\d{4})(?=[\s,|])/)) && !/^(?:OBS|SVC)/.test(m[1])){
+    rec.plate = m[1]; s = s.replace(m[1], " | ");
+  }
   if (!rec.unit && (m = s.match(LIST_UNIT_WORD)) && !/^(?:apt|no)\b/i.test(m[1])){
     rec.unit = listUnit(m[1]); s = s.replace(m[1], " | ");
   }
@@ -10837,7 +10927,10 @@ function readListLine(line){
   if (!rec.unit && !rec.count && (m = s.match(/[\s(|:\-](\d{1,4}[A-Za-z]?)[\s)|]*$/))){
     rec.unit = m[1]; s = s.slice(0, m.index);
   }
-  s = s.replace(/[\s,|]+(\d{5,7})(?=[\s,|]|$)/, function(a, d){ if (rec.ids) return a; rec.ids = d; return " | "; });
+  s = s.replace(/[\s,|]+(\d{5,7})(?=[\s,|]|$)/, function(a, d, at, all){
+    if (rec.ids || d.length === 5 && LIST_ZIP.test(all.slice(0, at))) return a; /* a zip */
+    rec.ids = d; return " | ";
+  });
   s = s.replace(/\(([^)]*)\)/g, function(a, inner){ addNote(rec, inner); return " | "; });
   /* "Weiss, Moshe" is a last name first */
   s = s.replace(/^([\s|:\-]*)([^\s,|]+)\s*,\s*([^\s,|]+(?:\s[^\s,|.]+)?)([\s|]*)$/, function(a, x, last, first, z){
@@ -10972,8 +11065,30 @@ function listProse(l){
   });
   return words.length >= 6 && Object.keys(seen).length >= 3;
 }
+/* Two columns copied out of a PDF: two people on one line, each with a
+   number that starts with the same letters. */
+function listColumns(lines){
+  var led = 0, cut = 0;
+  var parts = lines.map(function(l){
+    var m = l.match(/^\W*([A-Za-z]{1,6})-?\d{1,4}[A-Za-z]?(?=[\s:,\-])/);
+    if (!m) return [l];
+    led++;
+    var got = [], from = 0, re = new RegExp("\\s" + m[1] + "-?\\d{1,4}[A-Za-z]?[\\s:,\\-]+(?=[A-Za-z\\u0590-\\u05FF]{2})", "gi"), x;
+    re.lastIndex = m[0].length;
+    while ((x = re.exec(l))){
+      var before = l.slice(from, x.index);
+      if (!/[A-Za-z\u0590-\u05FF]{2,}[^A-Za-z\u0590-\u05FF]+[A-Za-z\u0590-\u05FF]{2,}/.test(before.replace(/^\W*\S+/, "")) ||
+          /(?:\b(?:was|prev|previous(?:ly)?|old|former(?:ly)?|ex|and|also|or|now|then|see)|[&\/(,=+])[\s:.]*$/i.test(before)) continue;
+      got.push(before); from = x.index;
+    }
+    if (got.length){ cut++; got.push(l.slice(from)); return got; }
+    return [l];
+  });
+  return cut && cut >= led * .3 ? [].concat.apply([], parts).map(function(l){ return l.trim(); }) : lines;
+}
 function readListText(lines){
   var title = "", prose = [];
+  lines = listColumns(lines);
   lines = lines.filter(function(l){ if (l && listProse(l)){ prose.push(l); return false; } return true; });
   var skipped = prose.slice(), full = lines.filter(Boolean);
   var blanks = lines.length - full.length;
@@ -11032,6 +11147,7 @@ function readListText(lines){
 function readList(text){
   text = String(text || "").replace(/\r\n?/g, "\n").replace(/[\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]/g, "")
     .replace(/\u00A0/g, " ")
+    .replace(/[\u2190-\u21FF\u2300-\u23FF\u2600-\u27BF\u2B00-\u2BFF\uFE00-\uFE0F\u200D\u20E3]|[\uD83C-\uD83E][\uDC00-\uDFFF]/g, " ")
     /* copied out of WhatsApp: the time and who sent it */
     .replace(/^\[?\d{1,2}[\/.]\d{1,2}[\/.]\d{2,4},? \d{1,2}:\d{2}(?::\d{2})?\s?(?:[AP]M)?\]?\s*(?:-\s*)?[^:\n]{1,40}: /gim, "");
   var lines = text.split("\n").map(function(l){ return l.replace(/^\s*[\u2022\u25AA\u25CF\u25E6\u2023*]\s*/, "").replace(/ +$/, ""); })
@@ -14556,6 +14672,8 @@ function refreshAfterSync(){
       navState.view === "add-list" || navState.view === "edit-box") return;
   if (document.querySelector(".profile-sheet-overlay, .crop-overlay, " +
       ".camera-overlay, .details-pop-back, #photo-viewer:not(.hidden)")) return;
+  /* nor while he types a search: the keyboard would close */
+  if (document.activeElement && document.activeElement.matches("input, textarea") && document.activeElement.offsetParent) return;
   if (navState.view === "photo-inbox" || navState.view === "gallery" ||
       navState.view === "quiz" || navState.view === "stats" || navState.view === "same-list") return;
   renderState(navState, {noAnim: true, scroll: window.scrollY || 0});
