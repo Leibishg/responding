@@ -10098,13 +10098,14 @@ function saveVCard(entry, agency){
   var file = null;
   try { file = new File([text], fname, {type:"text/vcard"}); } catch (e) {}
   if (file && navigator.canShare && navigator.canShare({files:[file]})){
-    navigator.share({files:[file], title:name || unit}).catch(function(){});
+    navigator.share({files:[file], title:name || unit}).then(function(){ sharedOut(entry, "card"); }, function(){});
     return;
   }
   var a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([text], {type:"text/vcard"}));
   a.download = fname;
   document.body.appendChild(a); a.click(); a.remove();
+  sharedOut(entry, "card");
 }
 /* Recent: the last people opened on this phone, for the home screen. */
 function openEdit(entry, section){
@@ -15091,20 +15092,90 @@ function profileCard(entry, lines){
    tap: a phone lets an app share only then. */
 function shareProfile(entry, lines){
   var text = profileText(entry, lines), send = null;
+  function done(){ sharedOut(entry, "share"); }
   if (navigator.share && navigator.canShare) try {
     var raw = atob(profileCard(entry, lines).toDataURL("image/png").split(",")[1]), bytes = new Uint8Array(raw.length);
     for (var i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
     send = {files:[new File([bytes], (alnum(personUnitLabel(entry) || entry.unit) || "card") + ".png", {type:"image/png"})], text:text};
   } catch (e) {}
-  if (!send || !navigator.canShare(send)){ shareOut(text, refreshMsg); return; }
-  navigator.share(send).catch(function(e){ if (e && e.name !== "AbortError") shareOut(text, refreshMsg); });
+  if (!send || !navigator.canShare(send)){ shareOut(text, refreshMsg, done); return; }
+  navigator.share(send).then(done, function(e){ if (e && e.name !== "AbortError") shareOut(text, refreshMsg, done); });
 }
 /* The phone's own share screen, or a copy to paste; say(text) tells how it went. */
-function shareOut(text, say){
-  if (navigator.share){ navigator.share({text:text}).catch(function(){}); return; }
+function shareOut(text, say, done){
+  if (navigator.share){ navigator.share({text:text}).then(done || function(){}, function(){}); return; }
   (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(
-    function(){ say("Copied, paste it anywhere"); }, function(){ say("Could not share on this device"); });
+    function(){ say("Copied, paste it anywhere"); if (done) done(); }, function(){ say("Could not share on this device"); });
 }
+/* ---------- Told when a contact is shared ----------
+   Each phone says what was shared on it; with no internet that waits for the next
+   sync. One person hears about it (the server knows who): as a notification on his
+   phone, and under Access. */
+var SHARES_KEY = "responding-shares", TELL_PUBLIC = "BGjd1XJSIn5HZ__ja370NalUQ6tV3OawE6Y_ci5YvyKA1YfhETqC-ndRBfR_N-m_38LmhD8QhaCzNcTRhelLeXk";
+var told = null; /* {on: this phone gets the notifications, news: how many he has not seen} */
+function sharesWaiting(){ try { return JSON.parse(localStorage.getItem(SHARES_KEY)) || []; } catch (e) { return []; } }
+function sharesKeep(list){ try { if (list.length) localStorage.setItem(SHARES_KEY, JSON.stringify(list.slice(-50))); else localStorage.removeItem(SHARES_KEY); } catch (e) {} }
+function sharedOut(entry, how){
+  var words = [personUnitLabel(entry) || entry.unit, hisName(entry)].filter(Boolean).join(" \u00b7 ");
+  sharesKeep(sharesWaiting().concat([{id:Date.now().toString(36) + Math.random().toString(36).slice(2, 10), k:entry.key, t:words, how:how, at:Date.now()}]));
+  sendShares();
+}
+function sendShares(){
+  var list = sharesWaiting();
+  if (!list.length || !storedAccount()) return;
+  authed("r_shared", {p_rows:list}).then(function(){
+    sharesKeep(sharesWaiting().filter(function(x){ return !list.some(function(y){ return y.id === x.id; }); }));
+  }, function(){});
+}
+/* Can this phone get them, and are they not on yet? */
+function tellCan(){
+  return !!told && !told.on && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window && Notification.permission !== "denied";
+}
+function tellKey(){
+  var raw = atob(TELL_PUBLIC.replace(/-/g, "+").replace(/_/g, "/")), out = new Uint8Array(raw.length);
+  for (var i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+  return out;
+}
+function tellSub(make){
+  return navigator.serviceWorker.ready.then(function(reg){
+    return reg.pushManager.getSubscription().then(function(s){
+      return s || !make ? s : reg.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:tellKey()});
+    });
+  });
+}
+function tellSave(sub){
+  return authed("r_phone", {p_sub:sub ? JSON.parse(JSON.stringify(sub)) : null}).then(function(){
+    try { if (sub) localStorage.setItem("responding-tell", sub.endpoint); else localStorage.removeItem("responding-tell"); } catch (e) {}
+    if (told) told.on = !!sub;
+    drawBar();
+  });
+}
+/* Right in the tap: the phone asks him then. */
+function tellOn(){
+  return Notification.requestPermission().then(function(may){
+    if (may !== "granted"){ drawBar(); refreshMsg("Not allowed. Turn on Notifications for this app in your phone\u2019s settings."); return; }
+    return tellSub(true).then(tellSave);
+  }).catch(function(){ refreshMsg("Could not turn it on. Try again."); });
+}
+function tellOff(){
+  return tellSub().then(function(s){ return s && s.unsubscribe(); }).catch(function(){}).then(function(){ return tellSave(null); });
+}
+/* He may have turned them off in the phone's settings. Or the phone changed its address
+   for notifications by itself: the server gets the new one. */
+function tellCheck(){
+  var was = null;
+  if (!told || !told.on || !("PushManager" in window)) return;
+  if (Notification.permission !== "granted"){ told.on = false; tellSave(null).catch(function(){}); return; }
+  try { was = localStorage.getItem("responding-tell"); } catch (e) {}
+  tellSub(true).then(function(s){ if (s && s.endpoint !== was) return tellSave(s); }).catch(function(){});
+}
+/* A notification was pressed. When it opened the app, that waits for the server to say who he is. */
+var noticeAt = "";
+function openNotice(what){
+  noticeAt = "";
+  if (isAdmin() && !appEl.classList.contains("hidden") && (what === "logins" || what === "shares" && told)) openAdmin(what);
+}
+if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", function(ev){ if (ev.data && ev.data.open) openNotice(ev.data.open); });
 /* Everything about him on one page. Tap a line to change it, x takes it off,
    + adds. The same for everyone in every organization. */
 function renderEditHome(state, entry){
@@ -15858,6 +15929,11 @@ function unlock(at){
   takeSharedPhotos();
   updateTabbar(navState);
   if (typeof applyNight === "function") applyNight();
+  var open = /[?&]open=(\w+)/.exec(location.search);
+  if (open){
+    try { history.replaceState(history.state, "", location.pathname); } catch (e) {}
+    noticeAt = open[1];
+  }
 }
 /* Photos shared from the gallery (Share -> Responding) wait in the
    service worker's cache; once logged in, they go to Pictures. */
@@ -16628,10 +16704,14 @@ function syncNow(){
       if (photosChanged) notifyPhotosChanged({});
     });
   }).then(function(){ return fetchBase(); }).then(function(){
-    return authed("r_me", {p_label: deviceLabel()}).then(function(me){
+    sendShares();
+    return authed("r_me", {p_label: deviceLabel() + (navigator.webdriver ? " (automated)" : "")}).then(function(me){
       var rec = storedAccount();
       if (!rec || !me) return;
-      loginNews = me.logins || 0; drawBar();
+      loginNews = me.logins || 0;
+      told = me.told ? {on:!!me.phone, news:me.shares || 0} : null;
+      tellCheck(); drawBar();
+      if (noticeAt) openNotice(noticeAt);
       var scope = me.admin ? null : me.scope || null, edit = me.edit !== false;
       if (rec.admin !== !!me.admin || rec.name !== me.name || (rec.edit !== false) !== edit ||
           scopeKey(rec.scope) !== scopeKey(scope)){
@@ -16672,13 +16752,17 @@ function checkUpdate(){
     return updateReady;
   });
 }
-/* The bar over the bottom: a newer version, or a login a founder should see. */
-var loginNews = 0, loginNewsSeen = 0;
+/* The bar over the bottom: a newer version, a login a founder should see, a contact that
+   was shared (when it does not come as a notification), or notifications to turn on. */
+var loginNews = 0, loginNewsSeen = 0, barGo = null;
 function drawBar(){
-  var bar = document.getElementById("update-bar"), news = !updateReady && isAdmin() && loginNews > loginNewsSeen;
-  bar.firstChild.textContent = !news ? "A new version is ready" : loginNews > 1 ? loginNews + " logins to check" : "A login to check";
-  document.getElementById("update-btn").textContent = news ? "See" : "Refresh";
-  bar.classList.toggle("hidden", !(updateReady || news) || appEl.classList.contains("hidden"));
+  var bar = document.getElementById("update-bar"), now = updateReady ? ["A new version is ready", "Refresh", refreshApp]
+    : isAdmin() && loginNews > loginNewsSeen ? [loginNews > 1 ? loginNews + " logins to check" : "A login to check", "See", openAdmin]
+    : tellCan() ? ["Get a notification when a contact is shared", "Turn on", tellOn]
+    : told && !told.on && told.news ? [told.news > 1 ? told.news + " contacts were shared" : "A contact was shared", "See", function(){ openAdmin("shares"); }] : null;
+  if (now){ bar.firstChild.textContent = now[0]; document.getElementById("update-btn").textContent = now[1]; }
+  barGo = now && now[2];
+  bar.classList.toggle("hidden", !now || appEl.classList.contains("hidden"));
 }
 function checkUpdateQuietly(){
   if (Date.now() - updateChecked > 120000) checkUpdate().catch(function(){});
@@ -16725,7 +16809,7 @@ function refreshApp(){
   });
 }
 refreshBtn.addEventListener("click", refreshApp);
-document.getElementById("update-btn").addEventListener("click", function(){ if (updateReady) refreshApp(); else openAdmin(); });
+document.getElementById("update-btn").addEventListener("click", function(){ if (barGo) barGo(); });
 /* JSON with its keys in one order, as the server may keep them in another. */
 function steadyJson(v){
   return JSON.stringify(v, function(k, x){
@@ -16767,7 +16851,7 @@ function closeAdmin(){
   if (adminEl){ adminEl.classList.add("hidden"); document.body.classList.remove("admin-open"); }
   layerGone(closeAdmin);
 }
-function openAdmin(){
+function openAdmin(at){
   if (!adminEl){
     adminEl = el("div", "admin-sheet hidden");
     adminEl.id = "admin-sheet";
@@ -16776,7 +16860,7 @@ function openAdmin(){
   adminEl.classList.remove("hidden");
   document.body.classList.add("admin-open");
   layerOpen(closeAdmin);
-  accessOpen = ""; loginNewsSeen = loginNews; drawBar();
+  accessOpen = at === "shares" ? at : ""; loginNewsSeen = loginNews; drawBar();
   renderAdmin();
 }
 function shareText(email, code){
@@ -16858,10 +16942,10 @@ function rightsPicker(now){
 /* A program that is not the app, in words */
 function programWord(client){
   var ai = /gpt|openai|claude|anthropic|perplexity|gemini|copilot/i.exec(client);
-  return ai ? "AI (" + ai[0] + ")" : /^Mozilla/.test(client) ? "another web page" : client.split(/[\s\/]/)[0] || "a program";
+  return ai ? "AI (" + ai[0] + ")" : /^automated/.test(client) ? "a browser a program drives" : /^Mozilla/.test(client) ? "another web page" : client.split(/[\s\/]/)[0] || "a program";
 }
 function renderAdmin(note){
-  var users = [], logins = [], me = (storedAccount() || {}).username;
+  var users = [], logins = [], shares = [], me = (storedAccount() || {}).username;
   adminEl.innerHTML = ""; adminEl.scrollTop = 0;
   var page = el("div", "person-page access"), head = el("div", "admin-head"), x = el("button", "admin-close", "Done");
   head.appendChild(el("h2", "", "Access"));
@@ -16871,8 +16955,9 @@ function renderAdmin(note){
   var body = el("div"); body.appendChild(el("p", "admin-msg", "Loading…")); page.appendChild(body);
   load();
   function load(){
-    return Promise.all([authed("r_admin_users"), authed("r_admin_logins")]).then(function(r){
-      users = r[0] || []; logins = r[1] || [];
+    return Promise.all([authed("r_admin_users"), authed("r_admin_logins"), told && authed("r_shares", {p_seen:accessOpen === "shares"})]).then(function(r){
+      users = r[0] || []; logins = r[1] || []; shares = r[2] || [];
+      if (told && accessOpen === "shares") told.news = 0;
       draw();
     }, function(err){ body.innerHTML = ""; body.appendChild(el("p", "admin-msg", errorText(err))); });
   }
@@ -16881,6 +16966,7 @@ function renderAdmin(note){
     loginNews = loginNewsSeen = logins.length;
     body.innerHTML = "";
     if (logins.length) body.appendChild(loginAsk());
+    if (told){ var top = el("div", "step-menu"); top.appendChild(sharedLine()); body.appendChild(top); }
     var list = el("div", "step-menu"); body.appendChild(list);
     users.forEach(function(u){ list.appendChild(person(u)); });
     var add = button("org-line org-add", "", function(){ swap(add, addForm(add)); }), t = el("span", "org-text");
@@ -16899,6 +16985,28 @@ function renderAdmin(note){
     ask.appendChild(button("x-opt red", yes, go));
     ask.appendChild(button("x-opt", "Cancel", function(){ ask.replaceWith(at); }));
     at.replaceWith(ask);
+  }
+  /* Who shared whom, for the one who is told */
+  function sharedLine(){
+    var open = accessOpen === "shares", box = el("div", "acc-one"), news = shares.filter(function(x){ return x["new"]; }).length, m;
+    var b = button("org-line", "", function(){
+      accessOpen = open ? "" : "shares"; draw();
+      if (!open && news) authed("r_shares", {p_seen:true}).then(function(l){ shares = l || []; told.news = 0; }, function(){});
+    }), t = el("span", "org-text");
+    t.appendChild(el("b", null, "Shared contacts")); b.appendChild(t);
+    b.appendChild(el("span", "num-say", news ? news + " new" : shares.length ? agoText(shares[0].at) : "None yet"));
+    var chev = el("span", "step-chev", "\u203a"); chev.setAttribute("aria-hidden", "true"); b.appendChild(chev);
+    b.setAttribute("aria-expanded", open ? "true" : "false"); box.appendChild(b);
+    if (!open) return box;
+    m = el("div", "acc-more");
+    function line(label, value, go){
+      var l = el("div", "info-line"), main = go ? button("info-main", "", go) : el("div", "info-main"), v = el("b", null, value);
+      v.setAttribute("dir", "auto"); main.appendChild(el("span", null, label)); main.appendChild(v); l.appendChild(main); m.appendChild(l);
+    }
+    shares.forEach(function(x){ line((x.me ? "You" : x.who) + " \u00b7 " + agoText(x.at), x.t); });
+    if (told.on || tellCan()) line("Notifications on this phone", told.on ? "On" : "Off, tap to turn on", function(){ (told.on ? tellOff() : tellOn()).then(draw, draw); });
+    box.appendChild(m);
+    return box;
   }
   function person(u){
     var open = accessOpen === u.id, box = el("div", "acc-one" + (u.active ? "" : " off")), on = (u.devices || []).filter(function(d){ return d["in"]; }).length;

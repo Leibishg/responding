@@ -49,3 +49,22 @@ self.addEventListener("fetch", e => {
   // The face reader is big and never changes under the same number: fetched once.
   e.respondWith(/\/face\/\d+\//.test(req.url) ? caches.match(req).then(r => r || fresh()) : fresh());
 });
+// A notification: a contact was shared, or there is a login to check. Pressed,
+// it opens the app right there.
+self.addEventListener("push", e => {
+  let m = {};
+  try { m = e.data.json(); } catch (err) {}
+  e.waitUntil(self.registration.showNotification(m.title || "Responding", {
+    body: m.body || "", tag: m.tag || undefined, icon: "./icon-192.png", badge: "./badge.png", data: {open: m.open || ""}}));
+});
+self.addEventListener("notificationclick", e => {
+  const open = (e.notification.data || {}).open || "";
+  e.notification.close();
+  e.waitUntil((async () => {
+    for (const c of await self.clients.matchAll({type: "window", includeUncontrolled: true})) {
+      if (open) c.postMessage({open});
+      try { return await c.focus(); } catch (err) {}
+    }
+    return self.clients.openWindow("./" + (open ? "?open=" + open : ""));
+  })());
+});
