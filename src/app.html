@@ -1826,6 +1826,9 @@ window.addEventListener("load", function(){
     touch-action:pan-x; scrollbar-width:none; transition:transform .18s ease-out; animation:picup .16s ease-out}
   .photo-strip.close-up{overflow-x:hidden; touch-action:none}
   .photo-strip::-webkit-scrollbar{display:none}
+  .photo-viewer.leaving{pointer-events:none; background:rgba(6,12,20,0); transition:background .19s ease-out}
+  .leaving .photo-viewer-bar,.leaving .photo-viewer-foot,.leaving .photo-nav{opacity:0}
+  .leaving .photo-strip{transition:opacity .12s ease-out}
   @keyframes picup{from{transform:scale(.9)} to{transform:none}}
   .photo-page{flex:0 0 100%; height:100%; box-sizing:border-box; padding:8px 6px; display:flex; align-items:center; justify-content:center;
     scroll-snap-align:center; scroll-snap-stop:always}
@@ -8436,13 +8439,13 @@ function closePhotoViewer(){
   }
   if (photoViewerEl){
     photoViewerEl.gone();
-    photoViewerEl.remove();
     photoViewerEl = null;
     layerGone(closePhotoViewer);
   }
 }
 /* A picture big. Sideways with the finger is the next one, down closes it.
-   say.name(i): who is on it. say.change: what "Change picture" does.
+   say.name(i): who is on it. say.from: the little picture that was tapped, it
+   comes out of it and goes back in. say.change: what "Change picture" does.
    say.removed: pictures may be taken off here, and what comes after. */
 function openPhotoViewer(photos, index, say){
   closePhotoViewer();
@@ -8557,7 +8560,26 @@ function openPhotoViewer(photos, index, say){
   strip.addEventListener("touchend", end); strip.addEventListener("touchcancel", end);
   function turned(){ zoom(1, 0, 0); go(idx); }
   window.addEventListener("resize", turned);
-  overlay.gone = function(){ window.removeEventListener("resize", turned); urls.forEach(function(u){ URL.revokeObjectURL(u); }); };
+  function fly(back){
+    var im = strip.children[index].firstChild, was = strip.style.transform || "none";
+    if (noMotion() || idx !== index || !say.from || !say.from.isConnected) return null;
+    strip.style.transition = strip.style.transform = im.style.transform = im.style.transition = "";
+    var a = say.from.getBoundingClientRect(), b = im.getBoundingClientRect(), d = Math.min(b.width, b.height), round = getComputedStyle(say.from).borderTopLeftRadius;
+    if (!a.width || !d || a.bottom < 0 || a.top > window.innerHeight) return null;
+    var little = {transform:"translate(" + (a.left + a.width / 2 - b.left - b.width / 2) + "px," + (a.top + a.height / 2 - b.top - b.height / 2) + "px) scale(" + a.width / d + ")",
+      clipPath:"inset(" + (b.height - d) / 2 + "px " + (b.width - d) / 2 + "px round " + (/%/.test(round) ? d / 2 : parseFloat(round) * d / a.width) + "px)"};
+    var big = {transform:back ? was : "none", clipPath:"inset(0px 0px round 0px)"};
+    return im.animate(back ? [big, little] : [little, big], {duration:back ? 190 : 230, easing:"cubic-bezier(.25,.75,.25,1)", fill:back ? "forwards" : "none"});
+  }
+  overlay.gone = function(){
+    window.removeEventListener("resize", turned);
+    urls.forEach(function(u){ URL.revokeObjectURL(u); });
+    var into = fly(true);
+    if (noMotion()){ overlay.remove(); return; }
+    overlay.classList.add("leaving");
+    if (!into) strip.style.opacity = 0;
+    setTimeout(function(){ overlay.remove(); }, 190);
+  };
   photoViewerKey = function(ev){
     if (ev.key === "Escape") closePhotoViewer();
     else if (ev.key === "ArrowLeft") go(idx - 1, true);
@@ -8568,15 +8590,19 @@ function openPhotoViewer(photos, index, say){
   document.body.appendChild(overlay);
   layerOpen(closePhotoViewer);
   go(index); show(index);
+  if (say.from && !noMotion()){
+    var first = strip.children[index].firstChild; strip.style.animation = "none"; first.style.opacity = 0;
+    first.decode().catch(function(){}).then(function(){ first.style.opacity = ""; if (photoViewerEl === overlay) fly(); });
+  }
   close.focus({preventScroll:true});
 }
 /* All his pictures big, the profile one first. */
-function openHisPictures(entry, change){
+function openHisPictures(entry, change, from){
   return listPhotosForKeys(photoKeysForEntry(entry)).then(function(all){
     var face = pickProfilePhoto(entry, all);
     if (!face) return false;
     var list = [face].concat(seenPhotos(all).filter(function(p){ return p.id !== face.id; })), name = nameUnit(entry);
-    openPhotoViewer(list, 0, {name:function(){ return name; }, change:change});
+    openPhotoViewer(list, 0, {name:function(){ return name; }, change:change, from:from});
     return true;
   }).catch(function(){ return false; });
 }
@@ -8884,7 +8910,7 @@ function buildProfileAvatar(entry){
   document.addEventListener("responding-photos-changed", onPhotosChanged);
   btn.addEventListener("click", function(){
     var change = canEdit() ? function(){ openProfilePhotoSheet(entry, refresh); } : null;
-    openHisPictures(entry, change).then(function(shown){ if (!shown && change) change(); });
+    openHisPictures(entry, change, btn).then(function(shown){ if (!shown && change) change(); });
   });
   refresh();
   return btn;
@@ -8933,7 +8959,7 @@ document.addEventListener("click", function(ev){
   var row = ev.target.closest(".row"), a = row ? row.querySelector(".row-avatar") : ev.target.closest(".row-avatar"), box = a && a.getBoundingClientRect();
   if (!a || !a.entry || !a.querySelector("img:not(.hidden)") || row && (ev.clientX < box.left - 14 || ev.clientX > box.right + 5)) return;
   ev.preventDefault(); ev.stopPropagation();
-  openHisPictures(a.entry);
+  openHisPictures(a.entry, null, a);
 }, true);
 function rowAvatar(entry){
   var wrap = el("span", "row-avatar");
@@ -9521,7 +9547,7 @@ function buildPhotosSection(entry, editing){
         btn.setAttribute("aria-label", "View picture " + (i + 1) + " of " + photos.length);
         thumb.src = urls[i]; thumb.alt = ""; thumb.loading = "lazy";
         btn.appendChild(thumb);
-        btn.addEventListener("click", function(){ openPhotoViewer(photos, i, {name:function(){ return name; }, removed:function(){}}); });
+        btn.addEventListener("click", function(){ openPhotoViewer(photos, i, {name:function(){ return name; }, removed:function(){}, from:btn}); });
         box.appendChild(btn);
         if (editing) box.appendChild(xButton("picture " + (i + 1), function(){ removePhoto(photo); }));
         grid.appendChild(box);
@@ -10655,7 +10681,7 @@ function renderGallery(into){
           var im = el("img"); im.src = url; im.alt = ""; im.loading = "lazy";
           b.appendChild(im);
           b.addEventListener("click", function(){
-            openPhotoViewer(all, at, {name:function(n){ return names[n]; }, removed:into.again});
+            openPhotoViewer(all, at, {name:function(n){ return names[n]; }, removed:into.again, from:b});
           });
           grid.appendChild(b);
         });
@@ -13547,24 +13573,70 @@ function buildAsk(entry, lines){
   if (q.yes) round("pair-yes", CHECK_SVG, "Yes", function(){ answer(q.yes); });
   return foldBox(box);
 }
-/* What is sent: his name, his numbers, his phones and address. Not his
-   plate, ID, note or pictures. */
-function profileText(entry, lines){
-  var said = nameShown(entry), sure = (otherName(entry) || {}).sure, out = sure ? [said.big, said.small] : [hisName(entry)], had = {};
-  [entry].concat(lines.filter(function(e){ return e.key !== entry.key; })).forEach(function(e){
-    out.push(joinShort([personUnitLabel(e) || e.unit, orgLabel(e)], ""));
-  });
+/* What is sent when he is shared: his names, his number, and a line for each
+   other number, phone and address. Not his plate, ID, note or pictures. */
+function whatIsShared(entry, lines){
+  var said = nameShown(entry), sure = (otherName(entry) || {}).sure, had = {}, all = [entry].concat(lines.filter(function(e){ return e.key !== entry.key; }));
+  var out = {names:(sure ? [said.big, said.small] : [hisName(entry)]).filter(Boolean), unit:personUnitLabel(entry) || entry.unit || "", org:orgLabel(entry), lines:[]};
+  all.slice(1).forEach(function(e){ out.lines.push([orgLabel(e), personUnitLabel(e) || e.unit || ""]); });
+  out.numbers = out.lines.length;
   [["phoneCell", "Cellphone"], ["phoneHome", "Home phone"], ["address", "Address"]].forEach(function(f){
-    [entry].concat(lines).forEach(function(e){
+    all.forEach(function(e){
       var v = String(e[f[0]] || "").trim(), id = f[0] + v.toUpperCase().replace(/[^A-Z0-9]/g, "");
       if (!v || had[id]) return;
-      had[id] = 1; out.push(f[1] + ": " + (f[0] === "address" ? v : phoneDisplay(v)));
+      had[id] = 1; out.lines.push([f[1], f[0] === "address" ? v : phoneDisplay(v)]);
     });
   });
-  return out.filter(Boolean).join("\n");
+  return out;
 }
+function profileText(entry, lines){
+  var s = whatIsShared(entry, lines);
+  return s.names.concat(joinShort([s.unit, s.org], ""), s.lines.map(function(l, i){ return i < s.numbers ? joinShort([l[1], l[0]], "") : l[0] + ": " + l[1]; })).filter(Boolean).join("\n");
+}
+/* The same as a card, to look at in the chat. */
+function profileCard(entry, lines){
+  var s = whatIsShared(entry, lines), c = el("canvas"), g = c.getContext("2d"), W = c.width = 1080, side = 116, y = 0, tall = 0;
+  var SERIF = 'px Yid,"Source Serif 4",Georgia,serif', SANS = 'px Yid,"Public Sans",system-ui,sans-serif';
+  function word(text, x, align, color, weight, size, family, room){
+    do { g.font = weight + " " + size + family; } while (g.measureText(text).width > room && (size -= 2) > 24);
+    g.direction = HEB.test(text) ? "rtl" : "ltr"; g.textAlign = align; g.fillStyle = color; g.fillText(text, x, y);
+  }
+  function line(from, to, color, thick){ g.fillStyle = color; g.fillRect(from, y, to - from, thick); }
+  function draw(){
+    y = 214;
+    if (s.unit){ word(s.unit, W / 2, "center", "#12365e", 700, 128, SERIF, W - 2 * side); y += 66; }
+    word(s.org, W / 2, "center", "#5a6a7c", 600, 42, SANS, W - 2 * side); y += 48;
+    if (s.names.length) line(W / 2 - 52, W / 2 + 52, "#c0a05a", 4);
+    y += 22;
+    s.names.forEach(function(n, i){ y += i ? 80 : 84; word(n, W / 2, "center", i ? "#5a6a7c" : "#1a2b3f", 700, i ? 58 : 74, SERIF, W - 2 * side); });
+    y += 62;
+    s.lines.forEach(function(l){
+      line(side, W - side, "#eeeae0", 2); y += 62;
+      g.font = "500 40" + SANS; var left = g.measureText(l[0]).width;
+      word(l[0], side, "left", "#5a6a7c", 500, 40, SANS, 460);
+      word(l[1], W - side, "right", "#12365e", 700, 42, SANS, W - 2 * side - Math.min(460, left) - 36); y += 34;
+    });
+  }
+  draw(); tall = y + 158; c.height = Math.max(1080, tall);
+  g.fillStyle = "#f3efe4"; g.fillRect(0, 0, W, c.height);
+  g.beginPath(); if (g.roundRect) g.roundRect(48, 48, W - 96, c.height - 96, 44); else g.rect(48, 48, W - 96, c.height - 96);
+  g.fillStyle = "#fff"; g.fill(); g.strokeStyle = "#e4dfd2"; g.lineWidth = 2; g.stroke();
+  y = c.height - 94; word(document.title, W / 2, "center", "#9c7a33", 600, 34, SERIF, 600);
+  g.translate(0, (c.height - tall) / 2);
+  draw();
+  return c;
+}
+/* The card, and the words under it to tap and to copy. All of it right in the
+   tap: a phone lets an app share only then. */
 function shareProfile(entry, lines){
-  shareOut(profileText(entry, lines), refreshMsg);
+  var text = profileText(entry, lines), send = null;
+  if (navigator.share && navigator.canShare) try {
+    var raw = atob(profileCard(entry, lines).toDataURL("image/png").split(",")[1]), bytes = new Uint8Array(raw.length);
+    for (var i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+    send = {files:[new File([bytes], (alnum(personUnitLabel(entry) || entry.unit) || "card") + ".png", {type:"image/png"})], text:text};
+  } catch (e) {}
+  if (!send || !navigator.canShare(send)){ shareOut(text, refreshMsg); return; }
+  navigator.share(send).catch(function(e){ if (e && e.name !== "AbortError") shareOut(text, refreshMsg); });
 }
 /* The phone's own share screen, or a copy to paste; say(text) tells how it went. */
 function shareOut(text, say){
