@@ -88,7 +88,7 @@ window.addEventListener("load", function(){
   }
   *{box-sizing:border-box}
   html{-webkit-text-size-adjust:100%; background:#f8f6f1;
-    overscroll-behavior:none; scroll-padding-top:72px;}
+    overscroll-behavior:none; scroll-padding:72px 0 104px;}
   body{
     margin:0; background:var(--bg); color:var(--ink);
     overscroll-behavior:none; touch-action:pan-y pinch-zoom;
@@ -455,7 +455,7 @@ window.addEventListener("load", function(){
     display:flex; flex-direction:column; gap:1px; align-items:flex-start;
     transition:border-color .12s ease, background .12s ease;
   }
-  .town-box .town-name{font-size:13px; font-weight:650; line-height:1.2; overflow-wrap:break-word}
+  .town-box .town-name{max-width:100%; font-size:13px; font-weight:650; line-height:1.2; overflow-wrap:anywhere; hyphens:auto; hyphenate-limit-chars:12 5 4}
   .town-box .town-dept{color:var(--ocfd); font-size:11.5px; font-weight:750;
     letter-spacing:.2px; font-variant-numeric:tabular-nums}
   .town-box .town-count{color:var(--muted); font-size:11.5px; font-variant-numeric:tabular-nums}
@@ -505,10 +505,10 @@ window.addEventListener("load", function(){
     display:flex; align-items:center; gap:10px; margin:11px 0 5px; padding:2px 2px;
     min-height:32px;
   }
-  .group-head h3{font-family:var(--serif); font-weight:700; font-size:15.5px; margin:0}
-  .group-head .n{color:var(--muted); font-size:12.5px; font-variant-numeric:tabular-nums; white-space:nowrap}
-  .group-head .line{flex:1; height:1px; background:var(--line)}
-  .group-head .chev{font-family:var(--serif); font-size:21px; line-height:1; color:var(--brass)}
+  .group-head h3{min-width:0; font-family:var(--serif); font-weight:700; font-size:15.5px; margin:0; overflow-wrap:anywhere}
+  .group-head .n{min-width:0; color:var(--muted); font-size:12.5px; font-variant-numeric:tabular-nums}
+  .group-head .line{flex:1; min-width:6px; height:1px; background:var(--line)}
+  .group-head .chev{flex:none; font-family:var(--serif); font-size:21px; line-height:1; color:var(--brass)}
   @media (hover:hover){button.group-head:hover h3{color:var(--navy)}}
   .list-head{
     font-family:var(--serif); font-weight:700; font-size:15.5px; margin:11px 2px 5px;
@@ -686,6 +686,7 @@ window.addEventListener("load", function(){
   @media (min-width:900px){
     .role-filters{grid-template-columns:repeat(4,minmax(0,1fr))}
   }
+  @media (max-width:350px){ html.bigtext .role-filters{grid-template-columns:1fr} }
   .role-filter{
     display:flex; align-items:center; gap:4px; min-height:26px;
     width:100%; min-width:0; white-space:nowrap;
@@ -752,16 +753,14 @@ window.addEventListener("load", function(){
   .details-pop-close{background:var(--card); color:var(--ink); border:1px solid var(--line)}
   .details-pop-edit{background:var(--navy-fill); color:#fff; border:1px solid var(--navy)}
   .area-main{
-    flex:1; min-width:0; display:flex; align-items:baseline; gap:6px;
-    white-space:nowrap; overflow:hidden;
+    flex:1; min-width:0; display:flex; flex-wrap:wrap; align-items:baseline; gap:0 6px;
   }
   .area-name{
     font-size:14px; font-weight:600; line-height:1.25;
-    flex:0 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis;
+    flex:0 1 auto; min-width:0; overflow-wrap:anywhere;
   }
   .area-sub{
-    color:var(--muted); font-size:12px; line-height:1.25;
-    flex:0 100 auto; min-width:0; overflow:hidden; text-overflow:ellipsis;
+    color:var(--muted); font-size:12px; line-height:1.25; flex:none;
   }
   .area-count{color:var(--muted); font-size:12px; font-variant-numeric:tabular-nums; white-space:nowrap; flex:none}
   /* Names list: the person first, his units under him, how many
@@ -769,12 +768,10 @@ window.addEventListener("load", function(){
   .person-row{padding:7px 10px}
   .person-main{flex:1; min-width:0; display:flex; flex-direction:column; gap:1px}
   .person-name{
-    font-size:15px; font-weight:650; line-height:1.25; unicode-bidi:plaintext;
-    overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+    font-size:15px; font-weight:650; line-height:1.25; unicode-bidi:plaintext; overflow-wrap:anywhere;
   }
   .person-units{
-    color:var(--muted); font-size:12.5px; line-height:1.3; unicode-bidi:plaintext;
-    overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+    color:var(--muted); font-size:12.5px; line-height:1.3; unicode-bidi:plaintext; overflow-wrap:anywhere;
     font-variant-numeric:tabular-nums;
   }
   .person-count{
@@ -804,6 +801,7 @@ window.addEventListener("load", function(){
     background:var(--card); border:1px solid var(--line); border-radius:12px;
     box-shadow:var(--shadow); padding:4px 16px 16px; margin-top:4px;
   }
+  .box-title+.edit-card{margin-top:10px}
   .form-field label{display:block; font-weight:600; font-size:13.5px; margin:12px 0 5px}
   .form-group{border:1px solid var(--line-soft); border-radius:10px; background:#fdfcf9;
     padding:2px 12px 12px; margin-top:12px}
@@ -1018,7 +1016,7 @@ window.addEventListener("load", function(){
   .edit-top .back-btn{margin:0}
   .edit-go{min-height:40px; padding:0 18px; border:1px solid var(--line); border-radius:20px; background:var(--card); color:var(--navy); font:inherit; font-size:15px; font-weight:700}
   .who-menu .row-avatar{width:46px; height:46px}
-  .add-org{margin:12px 0 4px}
+  .add-person .add-org{margin:14px 0 4px}
   .add-known-say{margin:10px 2px 7px; font-size:13.5px; color:var(--muted)}
   .add-known .step-menu{margin:0 0 6px}
   .quiet-link{display:block; min-height:44px; margin:6px auto 0; padding:0 10px; border:0; background:none; color:var(--muted); font:inherit; font-size:14px; text-decoration:underline; text-underline-offset:3px}
@@ -1040,7 +1038,7 @@ window.addEventListener("load", function(){
   .inbox-card:not(.done) .inbox-body{padding-top:30px}
   .inbox-list:not(:empty){margin-top:14px}
   .gallery-in .search-wrap{margin-top:16px}
-  .org-sheet-find:focus{outline:none; border-color:var(--brass); box-shadow:0 0 0 3px rgba(201,168,92,.28)}
+  .gallery-in>.box-sub{margin-top:14px}
   .org-line:disabled{opacity:.5}
   .info-btns{display:flex; gap:9px; margin-top:9px}
   .info-btns button{flex:1; min-height:46px; border-radius:8px; font-weight:700; font-size:15px}
@@ -1280,7 +1278,7 @@ window.addEventListener("load", function(){
   /* ===== Dashboard ===== */
   .stats-kpis{display:grid; grid-template-columns:repeat(2,1fr); gap:10px; margin:6px 0 14px}
   .stats-kpi{border-radius:16px; padding:13px 14px; color:#fff; background:linear-gradient(135deg,#2a5a8f,#12365e); box-shadow:var(--shadow)}
-  .stats-kpi:nth-child(2){background:linear-gradient(135deg,#c09a4c,#8a6a24)}
+  .stats-kpi:nth-child(2){background:linear-gradient(135deg,#94702a,#6b511a)}
   .stats-kpi:nth-child(3){background:linear-gradient(135deg,#3d8a63,#1f5a3c)}
   .stats-kpi:nth-child(4){background:linear-gradient(135deg,#b4463d,#7a221c)}
   .stats-kpi b{display:block; font-size:26px; line-height:1.1}
@@ -1294,7 +1292,7 @@ window.addEventListener("load", function(){
   .stats-bar-row .box-emblem{width:32px; height:32px}
   .stats-bar-mid{flex:1; min-width:0; display:flex; flex-direction:column; gap:5px}
   .stats-bar-label{display:flex; justify-content:space-between; gap:8px; font-size:13.5px}
-  .stats-bar-label b{white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-weight:650}
+  .stats-bar-label b{min-width:0; overflow-wrap:anywhere; font-weight:650}
   .stats-bar-label span{color:var(--muted); white-space:nowrap; font-variant-numeric:tabular-nums}
   .stats-track{height:8px; border-radius:6px; background:var(--line-soft); overflow:hidden}
   .stats-track i{display:block; height:100%; border-radius:6px; background:#7d9cc4; animation:growx .8s cubic-bezier(.2,.7,.2,1); transform-origin:left}
@@ -1921,6 +1919,7 @@ window.addEventListener("load", function(){
   .admin-act{border:1px solid var(--line); background:var(--bg); border-radius:999px; padding:4px 11px;
     font-size:12.5px; font-weight:600; color:var(--navy)}
   .admin-act.danger{color:#b3261e; border-color:rgba(179,38,30,.35)}
+  html.night .admin-act.danger{color:#ff9b93; border-color:#7c3b39}
   #login-first{margin-top:8px}
   .fp-btn{display:flex; align-items:center; justify-content:center; gap:9px; width:100%; min-height:52px; margin:0 0 10px;
     border:1.5px solid var(--navy); border-radius:12px; background:var(--card); color:var(--navy); font-weight:750; font-size:16.5px}
@@ -1973,7 +1972,7 @@ window.addEventListener("load", function(){
   .rights-title{font-size:13px; font-weight:700; color:var(--muted); margin:6px 0 5px}
   .rights-two{display:flex; gap:4px; padding:4px; margin-bottom:8px; background:var(--chip); border-radius:12px}
   .rights-two button{flex:1; min-height:40px; border:0; border-radius:9px; background:none; color:var(--muted); font:inherit; font-size:14.5px; font-weight:650}
-  .rights-two button.on{background:var(--card); color:var(--navy); box-shadow:var(--shadow)}
+  .rights-two button.on{background:var(--navy-fill); color:#fff}
   .rights-list{border:1px solid var(--line-soft); border-radius:12px; margin-bottom:12px; overflow:hidden}
   .rights-head,.rights-list>.rights-line{border-top:1px solid var(--line-soft)}
   .rights-list>:first-child{border-top:0}
@@ -2003,6 +2002,8 @@ window.addEventListener("load", function(){
   .edit-right{display:flex; align-items:center; gap:4px}
   .person-page,.details-pop{--opens:#1c5fa5}
   html.night .person-page,html.night .details-pop{--opens:#8fbcf0}
+  html.night .details-pop{box-shadow:0 0 0 1px var(--line),0 12px 36px rgba(0,0,0,.5)}
+  html.night .details-pop button .num-pill{color:var(--opens)}
   .person-page .edit-go{min-height:40px; padding:0 4px 0 10px; border:0; background:none; color:var(--opens); font-size:15.5px}
   .star-btn{width:42px; height:40px; padding:0; border:0; background:none; color:var(--muted); font-size:22px; line-height:1}
   .star-btn.on{color:var(--brass-bright)}
@@ -2482,7 +2483,7 @@ function buildData(){
         renumbered: ov.unit != null && ov.unit !== m.unit,
         divider: !m.unit && !m.name && /^section:/.test(m.note || ""),
         unit: ov.unit != null ? ov.unit : m.unit,
-        name: ov.name != null ? ov.name : m.name,
+        name: capName(ov.name != null ? ov.name : m.name),
         /* KJ FD names are in English in the list, with his
            Yiddish name beside it in his profile. An edit saved
            before the Yiddish name existed keeps the built-in
@@ -2533,7 +2534,7 @@ function buildData(){
       phoneHome:a.phoneHome || "", phoneCell:a.phoneCell || "",
       address:a.address || "",
       ids:a.ids || "", note:a.note || "",
-      name:a.name || "", nameYiddish:a.nameYiddish || "",
+      name:capName(a.name || ""), nameYiddish:a.nameYiddish || "",
       otherUnit:a.otherUnit || "",
       area:a.area != null ? a.area : null,
       roleKeys:Array.isArray(a.roles) ? a.roles : null,
@@ -3794,11 +3795,11 @@ function kjfdUnitDisplay(unit){
 function otherAgencyLabel(token){
   var t = (token || "").trim().replace(/^\(+/, "")
     .replace(/\)+$/, "").trim();
-  if (/^RH-?\??\d/i.test(t)) return "Rockland Hatzolah";
+  if (/^RH-?\??\d/i.test(t)) return "Rockland Hatzalah";
   if (/^WSPU-?\d/i.test(t)) return "Williamsburg Shomrim";
-  if (/^L-?\d/i.test(t)) return "Lakewood Hatzolah";
+  if (/^L-?\d/i.test(t)) return "Lakewood Hatzalah";
   if (/^Montreal(?:[\s-]*M)?-\d/i.test(t) || /^M-\d/.test(t))
-    return "Montreal Hatzolah";
+    return "Montreal Hatzalah";
   /* letters he told the name of */
   var said = /^([A-Za-z]{2,5})-?\d/.exec(t);
   said = said && overlay.edited["org:" + said[1].toLowerCase()];
@@ -4741,6 +4742,7 @@ function renderDeptGroup(name){
 }
 /* Someone, one tap from a call: his face, his number and name, his phone.
    As an answer his name goes first. Or a list: its logo and its dispatch. */
+var NOBODY = "Nobody has it now";
 function callLine(e, sec, answer, one){
   var row = el("div", "fav-row" + (one ? " talk-one" : "")), who = el("button", "fav-who"), t = el("span", "fav-text"); who.type = "button";
   var name = sec ? isDepartment(sec.cat) ? sec.cat : groupTitle(sec.cat, sec.group) : nameShown(e, "-").big;
@@ -4750,7 +4752,7 @@ function callLine(e, sec, answer, one){
   } else who.appendChild(faceOf(e));
   if (e && e.vacant) name = answer ? "" : name;
   var two = sec ? [name, ph.any || countText(countEntries(sec), "member", "members")] : !answer ? [unit, name]
-    : [name || unit, joinShort([name ? unit : e.vacant && "Nobody has it now", orgLabel(e)], "")];
+    : [name || unit, joinShort([name ? unit : e.vacant && NOBODY, orgLabel(e)], "")];
   two.forEach(function(x, i){ var line = el(i ? "span" : "b", null, x); line.setAttribute("dir", "auto"); t.appendChild(line); });
   who.appendChild(t);
   who.addEventListener("click", function(){ if (sec) openList(sec); else openEdit(e); });
@@ -6121,7 +6123,7 @@ function renderSearch(state, focus, listen){
       total = groups.reduce(function(n, g){ return n + g.hits.length; }, 0);
       if (!total) return;
     }
-    if (q || !canPickArea){
+    if (total && (q || !canPickArea)){
       var count = el("p", "results-count");
       count.appendChild(el("strong", null, String(total)));
       count.appendChild(document.createTextNode(
@@ -6133,8 +6135,7 @@ function renderSearch(state, focus, listen){
       if (bx.length) host.insertBefore(boxLines(bx), host.firstChild);
     }
     if (!total){
-      if (q && (bx.length || townHits)) count.remove();
-      else host.appendChild(el("div", "empty", q ? "No results" : "Nothing here yet"));
+      if (!q || !bx.length && !townHits) host.appendChild(el("div", "empty", q ? "No results" : "Nothing here yet"));
       return;
     }
     groups.forEach(function(g){
@@ -6273,6 +6274,10 @@ function isSelfToken(token, entry){
   if (norm === own) return true;
   return entry.cat === "KJ FD" &&
     aliasIntersects(unitAliasNorms(norm), unitAliasNorms(own));
+}
+/* "Motty masri" on a pasted list: a name begins with a capital letter */
+function capName(n){
+  return n && n.replace(/(^|[\s(\[-])(?!(?:de|van|der|von|ben|bar|bat|of|and|on|the|jr)\b)([a-z])(?=[a-z'])/g, function(m, before, c){ return before + c.toUpperCase(); });
 }
 function cleanMemberName(e){
   var name = stripCrossedText(e.name || "", e.fmt || parseNoteFmt(e.note));
@@ -7380,6 +7385,13 @@ var orgSheetEl = null;
 function hideOrgSheet(){ if (orgSheetEl){ orgSheetEl.remove(); orgSheetEl = null; layerGone(hideOrgSheet); } }
 /* plain: just pick one, {list: the ones to show, taken(v): what to say on
    one that can't be picked}. */
+/* a field to search in, with the glass that says so */
+function findField(input, label, cls){
+  var wrap = el("div", "search-wrap " + (cls || "")); wrap.innerHTML = SEARCH_SVG;
+  input.type = "text"; input.autocomplete = "off"; input.spellcheck = false; input.setAttribute("aria-label", label);
+  wrap.appendChild(input);
+  return wrap;
+}
 function openOrgSheet(title, any, now, count, done, plain){
   hideOrgSheet();
   var back = orgSheetEl = el("div", "quick-back"), sheet = el("div", "quick-sheet org-sheet");
@@ -7387,9 +7399,8 @@ function openOrgSheet(title, any, now, count, done, plain){
   var head = el("div", "org-sheet-head"), x = el("button", "profile-sheet-close", "\u00d7");
   head.appendChild(el("h3", null, title));
   x.type = "button"; x.setAttribute("aria-label", "Close"); head.appendChild(x); sheet.appendChild(head);
-  var find = el("input", "agency-find org-sheet-find"); find.type = "text"; find.autocomplete = "off"; find.spellcheck = false;
-  find.setAttribute("aria-label", "Search an organization");
-  sheet.appendChild(find);
+  var find = el("input"), findIn = findField(find, "Search an organization", "org-sheet-find");
+  sheet.appendChild(findIn);
   var body = el("div", "org-sheet-body"); sheet.appendChild(body);
   function hasMembers(v){ return allEntries.some(function(e){ return e.member && !e.vacant && inOrg(e, v); }); }
   function row(v, name){
@@ -7480,12 +7491,9 @@ function renderSameList(){
   });
   viewArea.appendChild(tabs);
   var sub = el("p", "box-sub"); viewArea.appendChild(sub);
-  var find = el("input", "agency-find same-find");
-  find.type = "text"; find.autocomplete = "off"; find.spellcheck = false;
+  var find = el("input"), orgs = el("div", "step-menu same-orgs");
   find.value = samePageQuery;
-  find.setAttribute("aria-label", "Search a name or organization");
-  viewArea.appendChild(find);
-  var orgs = el("div", "step-menu same-orgs"); viewArea.insertBefore(orgs, find);
+  viewArea.appendChild(orgs); viewArea.appendChild(findField(find, "Search a name or organization", "same-find"));
   var list = el("div", "same-list"); viewArea.appendChild(list);
   /* the end of the list: getting near it brings the next ones */
   var more = el("div", "same-end");
@@ -7815,17 +7823,9 @@ function buildPersons(){
   return persons;
 }
 function personUnitsLine(p){
-  var parts = p.entries.map(function(e){
-    var unit = personUnitLabel(e);
-    if (!unit) return orgLabel(e);
-    return isDepartment(e.cat) ? unit
-      : unit + " (" + catDisplay(e.cat) + ")";
-  });
-  return parts.concat(p.plain.map(function(text){
-    var agency = otherAgencyLabel(text);
-    return otherUnitDisplay(text, null) +
-      (agency ? " " + agency : "");
-  })).join(" \u00b7 ");
+  return p.entries.map(function(e){ return personUnitLabel(e) || orgLabel(e); })
+    .concat(p.plain.map(function(text){ return otherUnitDisplay(text, null).replace(/^\((.*)\)$/, "$1"); }))
+    .filter(function(x, i, all){ return all.indexOf(x) === i; }).join(" \u00b7 ");
 }
 function personHay(p){
   var hay = [p.name].concat(p.altNames).concat(p.plain)
@@ -7922,7 +7922,7 @@ function renderNames(){
     var bx = q ? boxesForSearch(q, {kind:"names"}, !hits.length && alnum(q).length > 6) : [];
     if (bx.length) host.appendChild(boxLines(bx));
     if (!hits.length && bx.length) return;
-    if (q){
+    if (q && hits.length){
       var count = el("p", "results-count");
       count.appendChild(el("strong", null, String(hits.length)));
       count.appendChild(document.createTextNode(
@@ -8238,24 +8238,24 @@ function openPhotoViewer(photos, index, urls, onChange){
   var idx = index;
   var overlay = el("div", "photo-viewer");
   overlay.setAttribute("role", "dialog");
-  overlay.setAttribute("aria-label", "Photo viewer");
+  overlay.setAttribute("aria-label", "Picture viewer");
   var bar = el("div", "photo-viewer-bar");
   var count = el("span", "photo-viewer-count");
   bar.appendChild(count);
   var close = el("button", "photo-viewer-close", "\u00d7");
   close.type = "button";
-  close.setAttribute("aria-label", "Close photo");
+  close.setAttribute("aria-label", "Close picture");
   close.addEventListener("click", closePhotoViewer);
   bar.appendChild(close);
   overlay.appendChild(bar);
   var stage = el("div", "photo-viewer-stage");
   var prev = el("button", "photo-nav", "\u2039");
   prev.type = "button";
-  prev.setAttribute("aria-label", "Previous photo");
+  prev.setAttribute("aria-label", "Previous picture");
   var img = el("img");
   var next = el("button", "photo-nav", "\u203a");
   next.type = "button";
-  next.setAttribute("aria-label", "Next photo");
+  next.setAttribute("aria-label", "Next picture");
   if (photos.length > 1){
     stage.appendChild(prev);
     stage.appendChild(img);
@@ -8266,7 +8266,7 @@ function openPhotoViewer(photos, index, urls, onChange){
   overlay.appendChild(foot);
   function show(){
     img.src = urls[idx];
-    img.alt = "Photo " + (idx + 1) + " of " + photos.length;
+    img.alt = "Picture " + (idx + 1) + " of " + photos.length;
     count.textContent = (idx + 1) + " of " + photos.length;
     prev.disabled = idx === 0;
     next.disabled = idx === photos.length - 1;
@@ -8328,9 +8328,9 @@ function openCamera(entry, onSaved, opts){
   closePhotoViewer();
   var overlay = el("div", "camera-overlay");
   overlay.setAttribute("role", "dialog");
-  overlay.setAttribute("aria-label", "Take photo");
+  overlay.setAttribute("aria-label", "Take picture");
   var bar = el("div", "camera-bar");
-  bar.appendChild(el("span", "camera-title", "Take photo"));
+  bar.appendChild(el("span", "camera-title", "Take picture"));
   var close = el("button", "photo-viewer-close", "\u00d7");
   close.type = "button";
   close.setAttribute("aria-label", "Close camera");
@@ -8345,7 +8345,7 @@ function openCamera(entry, onSaved, opts){
   video.setAttribute("aria-label", "Camera preview");
   stage.appendChild(video);
   var shot = el("img", "camera-shot hidden");
-  shot.alt = "Photo just taken";
+  shot.alt = "Picture just taken";
   stage.appendChild(shot);
   overlay.appendChild(stage);
   var status = el("p", "camera-status", "Opening camera\u2026");
@@ -8357,7 +8357,7 @@ function openCamera(entry, onSaved, opts){
 
   function showSnap(){
     foot.innerHTML = "";
-    var snap = el("button", "camera-btn", "Snap photo");
+    var snap = el("button", "camera-btn", "Snap picture");
     snap.type = "button";
     snap.disabled = !cameraStream;
     snap.addEventListener("click", takeShot);
@@ -8377,7 +8377,7 @@ function openCamera(entry, onSaved, opts){
       canvas.width, canvas.height);
     function got(blob){
       if (!blob){
-        status.textContent = "Could not take the photo. Try again.";
+        status.textContent = "Could not take the picture. Try again.";
         return;
       }
       shotBlob = blob;
@@ -8396,12 +8396,12 @@ function openCamera(entry, onSaved, opts){
         video.classList.remove("hidden");
         showSnap();
       });
-      var save = el("button", "camera-btn", "Save photo");
+      var save = el("button", "camera-btn", "Save picture");
       save.type = "button";
       save.addEventListener("click", function(){
         save.disabled = true;
         retake.disabled = true;
-        status.textContent = "Saving photo\u2026";
+        status.textContent = "Saving picture\u2026";
         var file = shotBlob;
         try {
           file = new File([shotBlob], "photo.jpg",
@@ -8429,7 +8429,7 @@ function openCamera(entry, onSaved, opts){
           save.disabled = false;
           retake.disabled = false;
           status.textContent =
-            "Could not save the photo on this device. Try again.";
+            "Could not save the picture on this device. Try again.";
         });
       });
       foot.appendChild(retake);
@@ -8438,7 +8438,7 @@ function openCamera(entry, onSaved, opts){
     }
     function fromVideo(){
       if (canvas.toBlob) canvas.toBlob(got, "image/jpeg", 0.92);
-      else status.textContent = "Could not take the photo. Try again.";
+      else status.textContent = "Could not take the picture. Try again.";
     }
     /* Where the phone allows it (Android), a real still photo at the
        camera's full sharpness; otherwise the frame from the video. */
@@ -8559,7 +8559,7 @@ var AVATAR_CAMERA_SVG =
 function buildProfileAvatar(entry){
   var btn = el("button", "profile-avatar");
   btn.type = "button";
-  btn.setAttribute("aria-label", "Add or edit profile photo");
+  btn.setAttribute("aria-label", "Add or edit profile picture");
   var placeholder = el("span");
   placeholder.setAttribute("aria-hidden", "true");
   placeholder.innerHTML = AVATAR_PLACEHOLDER_SVG;
@@ -8581,12 +8581,12 @@ function buildProfileAvatar(entry){
         img.src = url;
         img.classList.remove("hidden");
         placeholder.classList.add("hidden");
-        btn.setAttribute("aria-label", "Edit profile photo");
+        btn.setAttribute("aria-label", "Edit profile picture");
       } else {
         img.removeAttribute("src");
         img.classList.add("hidden");
         placeholder.classList.remove("hidden");
-        btn.setAttribute("aria-label", "Add profile photo");
+        btn.setAttribute("aria-label", "Add profile picture");
       }
     }).catch(function(){ /* placeholder stays */ });
   }
@@ -8723,7 +8723,7 @@ function openCropper(file, focus){
     var img = new Image();
     var overlay = el("div", "crop-overlay");
     overlay.setAttribute("role", "dialog");
-    overlay.setAttribute("aria-label", "Crop photo");
+    overlay.setAttribute("aria-label", "Crop picture");
     var title = el("p", "crop-title", "Move and zoom");
     var hint = el("p", "crop-hint",
       "Drag to move \u00b7 pinch or tap + / \u2212 to zoom");
@@ -8744,12 +8744,12 @@ function openCropper(file, focus){
     var btns = el("div", "crop-btns");
     var cancel = el("button", "crop-cancel", "Cancel");
     cancel.type = "button";
-    var use = el("button", "crop-use", "Use photo");
+    var use = el("button", "crop-use", "Use picture");
     use.type = "button";
     btns.appendChild(cancel); btns.appendChild(use);
     /* What is shown and cropped: the photo, shrunk first when big. */
     var pic = img;
-    var loading = el("p", "crop-loading", "Loading photo\u2026");
+    var loading = el("p", "crop-loading", "Loading picture\u2026");
     frame.appendChild(loading);
     frame.appendChild(ring);
     overlay.appendChild(title);
@@ -8823,8 +8823,8 @@ function openCropper(file, focus){
     img.onerror = function(){
       URL.revokeObjectURL(url);
       overlay.remove();
-      window.alert("This photo can\u2019t be opened for cropping on this " +
-        "phone. Try another photo, or take a screenshot of it and pick that.");
+      window.alert("This picture can\u2019t be opened for cropping on this " +
+        "phone. Try another picture, or take a screenshot of it and pick that.");
       resolve(null);
     };
     img.alt = "";
@@ -8922,11 +8922,11 @@ function openProfilePhotoSheet(entry, onChange){
   closeProfilePhotoSheet();
   var overlayEl = el("div", "profile-sheet-overlay");
   overlayEl.setAttribute("role", "dialog");
-  overlayEl.setAttribute("aria-label", "Profile photo");
+  overlayEl.setAttribute("aria-label", "Profile picture");
   var sheet = el("div", "profile-sheet");
   overlayEl.appendChild(sheet);
   var head = el("div", "profile-sheet-head");
-  head.appendChild(el("h3", null, "Profile photo"));
+  head.appendChild(el("h3", null, "Profile picture"));
   var close = el("button", "profile-sheet-close", "\u00d7");
   close.type = "button";
   close.setAttribute("aria-label", "Close");
@@ -8947,18 +8947,18 @@ function openProfilePhotoSheet(entry, onChange){
   function cropAndUse(photo){
     cropOnePerson(photo.blob).then(function(cropped){
       if (!cropped) return;
-      status.textContent = "Saving photo\u2026";
+      status.textContent = "Saving picture\u2026";
       return saveProfileWithFull(entry, cropped, photo).then(done);
     }).catch(function(){
       status.textContent =
-        "Could not save the photo on this device. Try again.";
+        "Could not save the picture on this device. Try again.";
     });
   }
   /* Take photo: the same in-page camera as Photos below. */
   var takeWrap = el("div", "photos-add-wrap");
   var take = el("button", "photos-add");
   take.type = "button";
-  take.setAttribute("aria-label", "Take photo");
+  take.setAttribute("aria-label", "Take picture");
   var camIcon = el("span");
   camIcon.setAttribute("aria-hidden", "true");
   camIcon.innerHTML =
@@ -8969,7 +8969,7 @@ function openProfilePhotoSheet(entry, onChange){
     '<circle cx="12" cy="13.5" r="3.4" stroke="currentColor" ' +
     'stroke-width="1.8"/></svg>';
   take.appendChild(camIcon);
-  take.appendChild(el("span", null, "Take photo"));
+  take.appendChild(el("span", null, "Take picture"));
   take.addEventListener("click", function(){
     closeProfilePhotoSheet();
     openCamera(entry, function(id){ if (id) done(id); }, {crop:true});
@@ -8981,7 +8981,7 @@ function openProfilePhotoSheet(entry, onChange){
   var addWrap = el("div", "photos-add-wrap photos-gallery-wrap");
   var add = el("button", "photos-add photos-gallery");
   add.type = "button";
-  add.setAttribute("aria-label", "Add from gallery");
+  add.setAttribute("aria-label", "From gallery");
   var galIcon = el("span");
   galIcon.setAttribute("aria-hidden", "true");
   galIcon.innerHTML =
@@ -8994,11 +8994,11 @@ function openProfilePhotoSheet(entry, onChange){
     'stroke="currentColor" stroke-width="1.8" ' +
     'stroke-linejoin="round"/></svg>';
   add.appendChild(galIcon);
-  add.appendChild(el("span", null, "Add from gallery"));
+  add.appendChild(el("span", null, "From gallery"));
   var input = el("input", "photos-input");
   input.type = "file";
   input.accept = "image/*";
-  input.setAttribute("aria-label", "Add from gallery");
+  input.setAttribute("aria-label", "From gallery");
   input.tabIndex = -1;
   add.addEventListener("click", function(){ input.click(); });
   input.addEventListener("change", function(){
@@ -9007,20 +9007,20 @@ function openProfilePhotoSheet(entry, onChange){
     if (!files.length) return;
     cropOnePerson(files[0]).then(function(cropped){
       if (!cropped) return;
-      status.textContent = "Adding photo\u2026";
+      status.textContent = "Adding picture\u2026";
       return saveProfileWithFull(entry, cropped).then(function(id){
         done(id);
       });
     }).catch(function(){
       status.textContent =
-        "Could not save the photo on this device. Try again.";
+        "Could not save the picture on this device. Try again.";
     });
   });
   addWrap.appendChild(add);
   addWrap.appendChild(input);
   sheet.appendChild(addWrap);
   sheet.appendChild(el("p", "profile-sheet-tip",
-    "Pick a photo, tap Done, then zoom and crop."));
+    "Pick a picture, tap Done, then zoom and crop."));
   sheet.appendChild(status);
 
   /* Choose one of the photos already in his profile, or
@@ -9034,7 +9034,7 @@ function openProfilePhotoSheet(entry, onChange){
     var current = pickProfilePhoto(entry, photos);
     current = current && photos.filter(function(p){ return p.id === cropOf(current.id); })[0] || current;
     chooseHost.appendChild(el("p", "profile-sheet-label",
-      "Choose from his photos"));
+      "Choose from his pictures"));
     var grid = el("div", "profile-choose-grid");
     seenPhotos(photos).forEach(function(photo, i){
       var url = URL.createObjectURL(photo.blob);
@@ -9043,7 +9043,7 @@ function openProfilePhotoSheet(entry, onChange){
         (current && current.id === photo.id ? " selected" : ""));
       btn.type = "button";
       btn.setAttribute("aria-label",
-        "Use photo " + (i + 1) + " as the profile photo");
+        "Use picture " + (i + 1) + " as the profile picture");
       var thumb = el("img");
       thumb.src = url;
       thumb.alt = "";
@@ -9065,13 +9065,13 @@ function openProfilePhotoSheet(entry, onChange){
       });
       chooseHost.insertBefore(adjust, chooseHost.firstChild);
       var remove = el("button", "profile-remove",
-        "Remove profile photo");
+        "Remove profile picture");
       remove.type = "button";
       remove.addEventListener("click", function(){
         var map = overlay.profilePhotos || {}, before = {};
         photoKeysForEntry(entry).forEach(function(k){ if (Object.prototype.hasOwnProperty.call(map, k)) before[k] = map[k]; });
         done("");
-        showUndoBar("Profile photo removed", function(){
+        showUndoBar("Profile picture removed", function(){
           photoKeysForEntry(entry).forEach(function(k){
             if (k in before) overlay.profilePhotos[k] = before[k]; else delete overlay.profilePhotos[k];
           });
@@ -9124,7 +9124,7 @@ function callRow(ph){
 function buildProfileHeader(entry, agencyLabel){
   var head = el("div", "profile-head");
   var main = el("div", "profile-main");
-  var said = nameShown(entry), name = said.big;
+  var said = entry.vacant ? {big:"", small:""} : nameShown(entry), name = said.big;
   var unit = personUnitLabel(entry) || (entry.unit || "").trim();
   var title = el("h2", "profile-name");
   title.appendChild(el("span", entry.fmt.highlighted ? "fmt-highlight" : null, name || unit || "Member"));
@@ -9138,12 +9138,11 @@ function buildProfileHeader(entry, agencyLabel){
   var where = el("p", "profile-where");
   if (name && unit) where.appendChild(el("b", "profile-unit", unit));
   var agency = agencyLabel || "";
-  if (entry.vacant)
-    agency = agency ? agency + " \u00b7 Vacant" : "Vacant";
+  if (entry.vacant) agency = joinShort([agency, NOBODY], "");
   if (agency) where.appendChild(el("span", "profile-agency", (where.firstChild ? " \u00b7 " : "") + agency));
   main.appendChild(where);
   var entryRoles = memberRoles(entry);
-  if (entryRoles.length || entry.area){
+  if (entryRoles.length){
     var roleLine = el("p", "role-line");
     entryRoles.forEach(function(r){
       if (r.letter){
@@ -9154,11 +9153,9 @@ function buildProfileHeader(entry, agencyLabel){
           : r.key === "sarCoordinator" ? " sar-coord-label" : ""),
         r.label));
     });
-    if (entry.area)
-      roleLine.appendChild(el("span", null, "Area: " + entry.area));
     main.appendChild(roleLine);
   }
-  head.appendChild(buildProfileAvatar(entry));
+  if (!entry.vacant) head.appendChild(buildProfileAvatar(entry));
   head.appendChild(main);
   return head;
 }
@@ -9300,7 +9297,7 @@ function openDetailsPopup(entry){
   var box = el("div", "details-pop");
   box.setAttribute("role", "dialog");
   box.setAttribute("aria-modal", "true");
-  var said = nameShown(entry), name = said.big;
+  var said = entry.vacant ? {big:"", small:""} : nameShown(entry), name = said.big;
   var unit = personUnitLabel(entry) || (entry.unit || "").trim();
   var title = el("h3", "details-pop-name", name || unit || "Details");
   title.setAttribute("dir", "auto");
@@ -9311,7 +9308,7 @@ function openDetailsPopup(entry){
     box.appendChild(y);
   }
   var sub = [name ? unit : "", entry.member ? entry.group
-      : groupTitle(entry.cat, entry.group) + " \u00b7 " + catDisplay(entry.cat)]
+      : groupTitle(entry.cat, entry.group) + " \u00b7 " + catDisplay(entry.cat), entry.vacant ? NOBODY : ""]
     .filter(Boolean).join(" \u00b7 ");
   if (sub) box.appendChild(el("p", "details-pop-sub", sub));
   /* his other organizations and numbers, right under this one */
@@ -9348,6 +9345,7 @@ function openDetailsPopup(entry){
   line("Home phone", has("phoneHome"), "tel");
   line("Address", has("address"), "map");
   line("License plate", has("plate"));
+  if (entry.vacant) line("Had it last", heldNames(entry.prevHeldBy).join(", "));
   var btns = el("div", "details-pop-btns");
   var edit = el("button", "details-pop-edit", canEdit() ? "Edit" : "Open");
   edit.type = "button";
@@ -9715,7 +9713,7 @@ function onePersonPhoto(file, boxes, opts){
   var wait = null;
   if (!boxes){
     wait = el("div", "crop-overlay");
-    wait.appendChild(el("p", "crop-title", "Checking the photo\u2026"));
+    wait.appendChild(el("p", "crop-title", "Checking the picture\u2026"));
     document.body.appendChild(wait);
   }
   return (boxes ? Promise.resolve(boxes) : photoFaceBoxes(file))
@@ -9752,7 +9750,7 @@ function cropOnePerson(file){
     return function(cropped){ if (cropped) { try { cropped.fullPhoto = full; } catch (e) {} } return cropped; };
   }
   var wait = el("div", "crop-overlay");
-  wait.appendChild(el("p", "crop-title", "Checking the photo\u2026"));
+  wait.appendChild(el("p", "crop-title", "Checking the picture\u2026"));
   document.body.appendChild(wait);
   function unwait(){ if (wait.parentNode) wait.parentNode.removeChild(wait); }
   return photoFaceBoxes(file).then(function(list){
@@ -10186,14 +10184,14 @@ function renderQuiz(){
     if (cards.length < 2){
       sub.textContent = "";
       stage.appendChild(el("p", "quiz-empty",
-        "The quiz needs at least 2 people with a photo. Add photos (\u22ee \u2192 Photos) and come back."));
+        "This needs at least 2 people with a picture."));
       return;
     }
     var score = 0, streak = 0, asked = 0;
     var best = parseInt(localStorage.getItem(QUIZ_BEST) || "0", 10) || 0;
     var lastKey = null;
     function stats(){
-      sub.textContent = cards.length + " people with a photo \u00b7 " +
+      sub.textContent = cards.length + " people with a picture \u00b7 " +
         score + "/" + asked + " right \u00b7 streak " + streak + " \u00b7 best " + best;
     }
     function pickCard(){
@@ -10365,7 +10363,7 @@ function renderGallery(into){
           urls.push(url); galleryUrls.push(url);
           var b = el("button", "photo-thumb");
           b.type = "button";
-          b.setAttribute("aria-label", "View photo " + (i + 1) + " of " + g.photos.length);
+          b.setAttribute("aria-label", "View picture " + (i + 1) + " of " + g.photos.length);
           var im = el("img"); im.src = url; im.alt = ""; im.loading = "lazy";
           b.appendChild(im);
           b.addEventListener("click", function(){
@@ -10547,7 +10545,7 @@ function inboxCard(item){
       notifyPhotosChanged({});
       redrawInboxCard(item);
     }).catch(function(){
-      msgEl.textContent = "Could not save the photo. Try again.";
+      msgEl.textContent = "Could not save the picture. Try again.";
     });
   }
   function showSuggestions(r){
@@ -10556,7 +10554,7 @@ function inboxCard(item){
     if (r.error || !r.faces){ showPlate(); return; }
     if (!r.matches.length){ sugg.appendChild(el("p", "inbox-face-note",
       r.known ? "Not recognized \u2014 type who it is."
-        : "No one has a photo yet to compare \u2014 type who it is.")); return; }
+        : "No one has a picture yet to compare \u2014 type who it is.")); return; }
     sugg.appendChild(el("p", "inbox-face-note",
       r.matches.length > 1 ? "Looks like one of these \u2014 tap to add:"
         : "Looks like \u2014 tap to add if right:"));
@@ -12509,7 +12507,7 @@ function buildInfoCard(entry, lines, editing){
     editing && entry.member ? {k:"prevUnit", label:"He was before", add:"Previous unit", many:/,\s*/, same:prevUnitKey,
       show:function(t){ return entry.cat === "KJ FD" ? kjfdUnitDisplay(t) : t; },
       clean:function(t){ return normalizePrevUnits(entry.cat, t); }} : null,
-    editing && entry.member ? {k:"prevHeldBy", label:"Had " + (personUnitLabel(entry) || "this number") + " before him", add:"Who had it before",
+    editing && entry.member ? {k:"prevHeldBy", label:entry.vacant ? "Had it last" : "Had " + (personUnitLabel(entry) || "this number") + " before him", add:"Who had it before",
       many:/\s*[,;]\s*|\s+\/\s+/} : null
   ].filter(Boolean);
   function valueOf(e, f){
@@ -12712,7 +12710,7 @@ var MAP_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
    First page: who he is, the call buttons and a short menu. Each
    row opens its own page; Edit opens a second short menu, one row
    for each part of the form, so only a few things show at once. */
-var STEP_TITLES = {info:"Phone & address", units:"Units & history", photos:"Photos",
+var STEP_TITLES = {info:"Phone & address", units:"Units & history", photos:"Pictures",
   agency:"Add to an organization", edit:"Edit", unit:"Name and unit",
   contact:"Phone & address", history:"History", roles:"Role", note:"Note"};
 function joinShort(list, none){
@@ -12974,10 +12972,13 @@ function profileText(entry, lines){
   return out.filter(Boolean).join("\n");
 }
 function shareProfile(entry, lines){
-  var text = profileText(entry, lines);
+  shareOut(profileText(entry, lines), refreshMsg);
+}
+/* The phone's own share screen, or a copy to paste; say(text) tells how it went. */
+function shareOut(text, say){
   if (navigator.share){ navigator.share({text:text}).catch(function(){}); return; }
-  navigator.clipboard.writeText(text).then(function(){ refreshMsg("Copied, paste it anywhere"); },
-    function(){ refreshMsg("Could not share on this device"); });
+  (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(
+    function(){ say("Copied, paste it anywhere"); }, function(){ say("Could not share on this device"); });
 }
 /* Everything about him on one page. Tap a line to change it, x takes it off,
    + adds. The same for everyone in every organization. */
@@ -12995,24 +12996,25 @@ function renderEditHome(state, entry){
     return b;
   }
   function part(p){ return function(){ navigate(Object.assign(editState(entry, "edit"), {part:p})); }; }
-  if (entry.member && !isApparatusEntry(entry)){
+  if (entry.member && !entry.vacant && !isApparatusEntry(entry)){
     var face = row("Picture", "", function(){ openProfilePhotoSheet(entry, function(){ notifyPhotosChanged(); }); });
     face.querySelector("b").appendChild(rowAvatar(entry));
   }
-  row(entry.member ? "Name and unit" : "Unit", joinShort([unit, name, (otherName(entry) || {}).sure ? otherName(entry).text : ""], "No name yet"), part("unit"));
-  if (rolesFor(entry)) row("Role", joinShort(memberRoles(entry).map(function(x){ return x.label; }), "None"), part("roles"));
+  var other = otherName(entry), first = row(entry.member ? "Name and unit" : "Unit", joinShort([unit, entry.vacant ? "" : name], "No name yet"), part("unit"));
+  if (entry.member && !entry.vacant && other && other.sure){ var under = el("span", null, other.text); under.setAttribute("dir", "auto"); first.querySelector("b").appendChild(under); }
+  if (!entry.vacant && rolesFor(entry)) row("Role", joinShort(memberRoles(entry).map(function(x){ return x.label; }), "None"), part("roles"));
   viewEdit.appendChild(who);
   viewEdit.appendChild(buildInfoCard(entry, lines, true));
   if (hasOrgs(entry)) viewEdit.appendChild(profileOrgs(entry, true));
-  viewEdit.appendChild(buildPhotosSection(entry, true));
-  var all = lines.length > 1, del = el("button", "delete-btn", !entry.member ? "Delete entry" : all ? "Delete him from all " + lines.length + " organizations" : "Delete him");
+  if (!entry.vacant) viewEdit.appendChild(buildPhotosSection(entry, true));
+  var all = lines.length > 1, del = el("button", "delete-btn", entry.vacant ? "Delete this number" : !entry.member ? "Delete entry" : all ? "Delete him from all " + lines.length + " organizations" : "Delete him");
   del.type = "button"; viewEdit.appendChild(del);
   del.addEventListener("click", function(){
-    var ask = el("div", "step-menu x-ask"), q = el("p", null, "Delete "); q.appendChild(el("bdi", null, name || unit)); q.appendChild(document.createTextNode(all ? " everywhere?" : "?")); ask.appendChild(q);
+    var ask = el("div", "step-menu x-ask"), q = el("p", null, "Delete "); q.appendChild(el("bdi", null, entry.vacant ? unit : name || unit)); q.appendChild(document.createTextNode(all ? " everywhere?" : "?")); ask.appendChild(q);
     [["Delete", function(){
       var undo = removeLines(lines, null);
-      if (undo) afterRemoved(undo, (name || unit) + " deleted", entry, null, true);
-    }], ["Keep him", function(){ ask.replaceWith(del); }]].forEach(function(o, i){
+      if (undo) afterRemoved(undo, (!entry.vacant && name || unit) + " deleted", entry, null, true);
+    }], [entry.vacant || !entry.member ? "Keep it" : "Keep him", function(){ ask.replaceWith(del); }]].forEach(function(o, i){
       var b = el("button", "x-opt" + (i ? "" : " red"), o[0]); b.type = "button"; b.addEventListener("click", o[1]); ask.appendChild(b);
     });
     del.replaceWith(ask); ask.scrollIntoView({block:"nearest"});
@@ -13780,7 +13782,7 @@ document.getElementById("lock-btn").addEventListener("click", lock);
       function(){ startList(null); });
     item("Who\u2019s this?", "Face quiz: learn the members",
       function(){ navigate({view:"quiz"}); });
-    item("Dashboard", "Numbers, roles and photos, by agency",
+    item("Dashboard", "Numbers, roles and pictures",
       function(){ navigate({view:"stats"}); });
     item(bigText() ? "Normal text" : "Big text",
       bigText() ? "Back to the normal size" : "Larger letters, easier to read", toggleBigText);
@@ -13920,14 +13922,14 @@ function renderStats(){
     }
     var pct = persons.length ? Math.round(withPhoto * 100 / persons.length) : 0;
     kpi(persons.length.toLocaleString("en-US"), "people");
-    kpi(pct + "%", "have a photo", withPhoto + " of " + persons.length);
-    kpi(nPhotos.toLocaleString("en-US"), "photos");
-    kpi(multi.toLocaleString("en-US"), "in 2+ agencies");
+    kpi(pct + "%", "have a picture", withPhoto + " of " + persons.length);
+    kpi(nPhotos.toLocaleString("en-US"), "pictures");
+    kpi(multi.toLocaleString("en-US"), "in 2 or more");
     host.appendChild(kpis);
 
     /* members by agency, with photo coverage */
     var card = el("section", "stats-card");
-    card.appendChild(el("h3", null, "Members by agency"));
+    card.appendChild(el("h3", null, "Members by organization"));
     var rows = departments.map(function(d){
       var tot = 0, got = 0;
       allEntries.forEach(function(e){
@@ -13984,7 +13986,7 @@ function renderStats(){
       rcard.appendChild(g);
       host.appendChild(rcard);
     }
-    var note = el("p", "stats-note", "Gold = members with a photo. Tap an agency to open it.");
+    var note = el("p", "stats-note", "Gold = has a picture. Tap one to open it.");
     host.appendChild(note);
   });
 }
@@ -14202,7 +14204,7 @@ function overlayChanges(){
   var m = overlayMap(), rows = [];
   Object.keys(m).forEach(function(k){
     var v = JSON.stringify(m[k]);
-    if (sync.shadow[k] !== v) rows.push({k: k, v: m[k], gone: false});
+    if (sync.shadow[k] !== v) rows.push({k: k, v: JSON.parse(v), gone: false}); /* a copy: he may go on changing it */
   });
   Object.keys(sync.shadow).forEach(function(k){
     if (!(k in m)) rows.push({k: k, v: null, gone: true});
@@ -14224,6 +14226,31 @@ function applyRow(row){
   }
   if (row.gone) delete sync.shadow[row.k];
   else sync.shadow[row.k] = JSON.stringify(row.v);
+}
+/* News from the server. What was changed on this phone and is not sent yet
+   stays: of a person, each line that changed here, and the rest as it came. */
+function takeRows(rows){
+  var mine = overlayMap(), news = false;
+  function text(v){ return v === undefined ? undefined : JSON.stringify(v); }
+  function fields(v){ return !!v && typeof v === "object" && !Array.isArray(v); }
+  rows.forEach(function(r){
+    var now = mine[r.k], was = sync.shadow[r.k], came = r.gone ? undefined : r.v;
+    if (text(now) === was){
+      if (r.gone ? now !== undefined : now === undefined || steadyJson(now) !== steadyJson(came)) news = true;
+      applyRow(r);
+      return;
+    }
+    if (fields(now) && (came === undefined ? r.k.slice(0, 2) === "e|" : fields(came))){
+      var old = was === undefined ? {} : JSON.parse(was), theirs = came || {}, out = {};
+      Object.keys(Object.assign({}, theirs, now)).forEach(function(f){
+        var v = text(now[f]) !== text(old[f]) ? now[f] : theirs[f];
+        if (v !== undefined) out[f] = v;
+      });
+      if (steadyJson(out) !== steadyJson(now)){ news = true; applyRow({k:r.k, v:out}); }
+    }
+    if (came === undefined) delete sync.shadow[r.k]; else sync.shadow[r.k] = text(came);
+  });
+  return news;
 }
 var saveOverlayLocal = saveOverlay;
 saveOverlay = function(){
@@ -14380,27 +14407,40 @@ function syncNow(){
   if (!storedAccount() || !staysLoggedIn()) return Promise.resolve();
   if (syncBusy){ syncAgain = true; return syncRun; }
   syncBusy = true;
-  var rows = canEdit() ? overlayChanges() : [], refused = false;
-  var push = rows.length
-    ? authed("r_push", {p_rows: rows}).then(function(out){
-        refused = !!(out && out.refused);
-        rows.forEach(function(r){
-          if (r.gone) delete sync.shadow[r.k];
-          else sync.shadow[r.k] = JSON.stringify(r.v);
-        });
+  var refused = false, before = {}; /* what was there before this phone sent its own */
+  /* something to send: first what others changed meanwhile, so nobody's
+     change is written over */
+  var push = canEdit() && overlayChanges().length
+    ? authed("r_pull", {p_since: sync.rev}).then(function(res){
+        var news = takeRows((res && res.overlay) || []);
         saveSync();
+        if (news){ saveOverlayLocal(); refreshAfterSync(); }
+        var rows = overlayChanges();
+        return rows.length && authed("r_push", {p_rows: rows}).then(function(out){
+          refused = !!(out && out.refused);
+          rows.forEach(function(r){
+            before[r.k] = sync.shadow[r.k];
+            if (r.gone) delete sync.shadow[r.k];
+            else sync.shadow[r.k] = JSON.stringify(r.v);
+          });
+          saveSync();
+        });
       })
     : Promise.resolve();
   syncRun = push.then(pushPhotos).then(function(){
     return authed("r_pull", {p_since: sync.rev});
   }).then(function(res){
-    var ovRows = (res && res.overlay) || [];
     /* what this phone just sent comes back too: that is no news, and the
        screen is left alone */
-    var mine = overlayMap(), news = ovRows.some(function(r){
-      return r.gone ? r.k in mine : !(r.k in mine) || steadyJson(mine[r.k]) !== steadyJson(r.v);
+    var ovRows = (res && res.overlay) || [];
+    /* somebody sent the same one in that very second: put both together, and send that */
+    ovRows.forEach(function(r){
+      var mine = sync.shadow[r.k];
+      if (!(r.k in before) || (r.gone ? !mine : mine && steadyJson(r.v) === steadyJson(JSON.parse(mine)))) return;
+      if (before[r.k] === undefined) delete sync.shadow[r.k]; else sync.shadow[r.k] = before[r.k];
+      syncAgain = true;
     });
-    ovRows.forEach(applyRow);
+    var news = takeRows(ovRows);
     if (res && res.rev) sync.rev = res.rev;
     saveSync();
     if (ovRows.length) saveOverlayLocal();
@@ -14661,9 +14701,7 @@ function renderAdmin(note){
     var share = el("button", "admin-share", navigator.share ? "Send to them" : "Copy message");
     share.type = "button";
     share.addEventListener("click", function(){
-      var t = shareText(note.email, note.code);
-      if (navigator.share) navigator.share({text: t}).catch(function(){});
-      else if (navigator.clipboard) navigator.clipboard.writeText(t).then(function(){ share.textContent = "Copied"; });
+      shareOut(shareText(note.email, note.code), function(t){ share.textContent = t; });
     });
     box.appendChild(share);
     adminEl.appendChild(box);
