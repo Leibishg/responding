@@ -14539,6 +14539,7 @@ function buildInfoCard(entry, lines, editing){
   }
   /* list: [{f, src, text}]; what was there before comes back with Undo */
   function save(list, say, undone){
+    delete navState.info;
     var before = list.map(function(c){ return {f:c.f, src:c.src, text:valueOf(c.src, c.f)}; });
     var ok = commitOverlay(function(){
       var by = {};
@@ -14632,8 +14633,10 @@ function buildInfoCard(entry, lines, editing){
   if (editing){
     var more = el("button", "info-more"), all = el("div", "hidden"); more.type = "button";
     more.appendChild(el("span", "org-plus", "+")); more.appendChild(el("b", null, "Add info"));
-    more.addEventListener("click", function(){ more.remove(); all.classList.remove("hidden"); all.scrollIntoView({block:"nearest"}); });
+    function openAll(){ more.remove(); all.classList.remove("hidden"); }
+    more.addEventListener("click", function(){ navState.info = 1; openAll(); all.scrollIntoView({block:"nearest"}); });
     card.appendChild(more); card.appendChild(all); all.appendChild(chips);
+    if (navState.info) openAll(); /* it was open when he left this page */
     if (entry.person){
       var whole = el("button", "quiet-link", "Or paste everything at once"); whole.type = "button";
       whole.addEventListener("click", function(){ allAtOnce(whole); });
