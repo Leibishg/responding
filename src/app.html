@@ -618,6 +618,9 @@ window.addEventListener("load", function(){
   .role-paramedic{background:#f6caca; color:#7c1f1f}
   .role-service{background:#c7ddf5; color:#1d4e79}
   .role-dispatcher,.role-dispatchers{background:#e3d7f5; color:#4b2e83}
+  .role-badge.role-committee{width:auto; min-width:17px; padding:0 4px; border-radius:9px; background:#cfeae8; color:#0f5552; font-size:9.5px}
+  .role-filter .role-badge.role-committee{width:auto; min-width:14px; margin:0 -3px; padding:0 3px; font-size:8px}
+  .role-toggle .role-badge.role-committee{width:auto; font-size:9px}
   /* KJ FD Past Chief: no letter badge, a light white label
      that says Past Chief, in the row and in his profile. */
   .amb-label.past-chief-label{
@@ -1449,7 +1452,6 @@ window.addEventListener("load", function(){
   .list-prefix input{max-width:130px}
   .list-part{margin:16px 0 0}
   .list-part h3{margin:0 2px 7px; font-size:15px; font-weight:750}
-  .list-part .list-help{margin:-3px 2px 8px}
   
   .list-rows{border:1px solid var(--line); border-radius:12px; background:var(--card); overflow:hidden}
   .list-row{border-bottom:1px solid var(--line-soft)}
@@ -1461,14 +1463,29 @@ window.addEventListener("load", function(){
   .list-name{font-weight:650; font-size:15px}
   .list-text small{color:var(--muted); font-size:13px}
   .list-text em{color:var(--err); font-style:normal; font-size:13px; font-weight:600}
-  .list-any,.list-ok{min-height:44px; border-radius:8px; border:1px solid var(--line); background:var(--card); color:var(--navy);
+  .list-ok{min-height:44px; border-radius:8px; border:1px solid var(--line); background:var(--card); color:var(--navy);
     font-weight:700; font-size:14px; padding:0 14px}
-  .list-any{margin:0 12px 10px 80px}
+  .list-pick{margin:0 12px 12px}
+  .list-old,.list-all{min-height:44px; border:0; background:none; color:var(--brass); font-weight:700; font-size:14px}
+  .list-old{padding:0 12px 6px 80px; margin-top:-6px}
+  .list-all{display:block; width:100%; padding:0 14px; text-align:start; border-bottom:1px solid var(--line-soft)}
+  .list-text .nowrap{white-space:nowrap}
+  html.night .list-text em{color:#ff9b93}
+  .list-gone{display:flex; align-items:center}
+  .list-gone .list-line{flex:1; min-width:0; width:auto}
+  .list-gone .list-old{margin:0; padding:0 14px}
+  .list-gone.going .list-name{text-decoration:line-through; color:var(--muted)}
+  .list-folds,.list-review .list-part .list-rows{border:0; border-radius:14px; background:var(--card); box-shadow:0 1px 3px rgba(40,34,20,.07); overflow:hidden}
+  .list-folds{margin:16px 0 0}
+  .list-review .list-line{padding-left:14px; padding-right:14px}
+  .edit-card>.list-paste:first-child{margin-top:16px}
+  .list-folds section + section{border-top:1px solid var(--line-soft)}
+  .list-folds .list-rows{border:0; border-top:1px solid var(--line-soft); border-radius:0}
   .list-ok{border:0; background:var(--navy-fill) !important; color:#fff !important}
   .list-edit{padding:0 12px 12px}
   .list-same,.list-skip{margin:12px 2px 0; font-size:13.5px; color:var(--muted)}
-  .list-skip{margin-top:4px; overflow-wrap:anywhere}
-  .list-save{position:sticky; bottom:calc(66px + env(safe-area-inset-bottom,0px)); padding:8px 0; margin-top:12px; z-index:5}
+  .list-skip{margin:0; padding:9px 14px; overflow-wrap:anywhere}
+  .list-save{position:sticky; bottom:calc(75px + env(safe-area-inset-bottom,0px)); padding:8px 0; margin-top:12px; z-index:5}
   .list-review:has(.editing) ~ .list-save{position:static}
   .list-save .save-btn{margin:0; min-height:50px; box-shadow:0 6px 18px rgba(8,16,26,.28)}
   .list-save .save-btn:disabled{opacity:.55}
@@ -2311,7 +2328,7 @@ function maySee(cat){
   var m = / (Hatzalah|Shomrim|Chaveirim)$/.exec(cat);
   return s.indexOf(cat) !== -1 || !!m && s.indexOf("*" + m[1]) !== -1;
 }
-var OWN_BOX_ROLES = ["chief", "coordinator", "dispatcher", "service", "paramedic", "observer"];
+var OWN_BOX_ROLES = ["chief", "coordinator", "committee", "dispatcher", "service", "paramedic", "observer"];
 function isDepartment(cat){ return departments.indexOf(cat) !== -1; }
 
 /* Edits overlay: everything the user adds, changes, or deletes is kept
@@ -2712,7 +2729,8 @@ function entryHay(e){
       ? " Ambulance bus" : "") +
     (roleList.some(function(r){
       return r.key === "dispatch" || r.key === "dispatcher";
-    }) ? " Dispatchers" : "");
+    }) ? " Dispatchers" : "") +
+    (roleList.indexOf(ROLE_DEFS.committee) !== -1 ? " MC" : "");
   var chipAgencies = (typeof otherChips === "function" && !e.divider)
     ? otherChips(e).map(function(c){
         return otherAgencyLabel(c.text);
@@ -3423,6 +3441,7 @@ var ROLE_DEFS = {
   flyCar:{key:"flyCar", label:"Fly Car"},
   dispatch:{key:"dispatch", label:"Dispatch/Base"},
   dispatcher:{key:"dispatcher", label:"Dispatcher", letter:"D"},
+  committee:{key:"committee", label:"Member committee", letter:"MC"},
   equipment:{key:"equipment", label:"Equipment"},
   dutyCrew:{key:"dutyCrew", label:"Duty Crew"},
   apparatus:{key:"apparatus", label:"Apparatus"}
@@ -3482,13 +3501,15 @@ var ROLE_FILTERS = [
   {key:"service", label:"Service members", letter:"S"},
   {key:"dispatchers", label:"Dispatchers", letter:"D"},
   {key:"chief", label:"Chiefs", letter:"Ch", cls:"role-chief-nyc", only:"some"},
+  {key:"committee", label:"Member committee", letter:"MC", only:"some"},
   {key:"apparatus", label:"Apparatus", only:"some"}
 ];
 function deptFilters(cat, entries){
-  if (DEPT_FILTERS[cat]) return DEPT_FILTERS[cat];
+  function has(f){ return entries.some(function(e){ return hasRole(e, f.key); }); }
+  if (DEPT_FILTERS[cat]) return DEPT_FILTERS[cat].concat(ROLE_FILTERS.filter(function(f){ return f.key === "committee" && has(f); }));
   if (!nycAgency(cat) && !ownBox(cat)) return null;
   return [{key:"all", label:"All"}].concat(ROLE_FILTERS.filter(function(f){
-    return !f.only || f.only === deptGroup(cat) || entries.some(function(e){ return hasRole(e, f.key); });
+    return !f.only || f.only === deptGroup(cat) || has(f);
   }));
 }
 function isAmbulanceUnit(unit){
@@ -3517,7 +3538,7 @@ function memberRoles(e){
   var unit = (e.unit || "").trim();
   if (nycAgency(e.cat) || ownBox(e.cat)){
     var nycKeys = Array.isArray(e.roleKeys) ? e.roleKeys : unitRoles(unit);
-    return ["chief", "coordinator", "paramedic", "observer", "service",
+    return ["chief", "coordinator", "committee", "paramedic", "observer", "service",
         "dispatcher", "apparatus"]
       .filter(function(k){ return nycKeys.indexOf(k) !== -1; })
       .map(function(k){ return ROLE_DEFS[k === "chief" ? "nycChief" : k]; });
@@ -3532,7 +3553,7 @@ function memberRoles(e){
        Service units), so a dispatcher-only member, or any
        role added or removed there, shows as picked. */
     if (Array.isArray(e.roleKeys))
-      return ["coordinator", "paramedic", "observer", "service",
+      return ["coordinator", "committee", "paramedic", "observer", "service",
         "dispatcher"]
         .filter(function(k){ return e.roleKeys.indexOf(k) !== -1; })
         .map(function(k){ return ROLE_DEFS[k]; });
@@ -3563,7 +3584,7 @@ function memberRoles(e){
     var isCarChief = /^C[1-6]$/i.test(unit) ||
       /^(?:KJFD[\s-]*)?Car[\s-]?[1-6]$/i.test(unit);
     if (Array.isArray(e.roleKeys)){
-      var fdPicked = ["chief", "pastChief", "observer",
+      var fdPicked = ["chief", "pastChief", "committee", "observer",
         "paramedic", "service", "dispatcher", "dutyCrew",
         "apparatus"]
         .filter(function(k){ return e.roleKeys.indexOf(k) !== -1; })
@@ -3589,7 +3610,7 @@ function memberRoles(e){
        before this rule (those picks still add their roles). */
     var isDispatcherUnit = /^D-\d+\*?$/i.test(unit);
     if (Array.isArray(e.roleKeys)){
-      var picked = ["paramedic", "chief", "service", "observer",
+      var picked = ["paramedic", "chief", "committee", "service", "observer",
         "dispatcher"]
         .filter(function(k){ return e.roleKeys.indexOf(k) !== -1; })
         .map(function(k){ return ROLE_DEFS[k]; });
@@ -3613,7 +3634,7 @@ function memberRoles(e){
        a SAR coordinator. Roles picked in his profile (None
        included) win over the list, for this agency only. */
     if (Array.isArray(e.roleKeys))
-      return ["coordinator", "sarCoordinator", "service", "dispatcher"]
+      return ["coordinator", "sarCoordinator", "committee", "service", "dispatcher"]
         .filter(function(k){ return e.roleKeys.indexOf(k) !== -1; })
         .map(function(k){ return ROLE_DEFS[k]; });
     if (/\bSAR\s+Coord(?:inator)?\b/i.test(e.displayNote || ""))
@@ -3624,7 +3645,7 @@ function memberRoles(e){
   }
   if (e.cat !== "Catskills Hatzalah") return [];
   if (Array.isArray(e.roleKeys))
-    return ["paramedic", "chief", "service", "observer",
+    return ["paramedic", "chief", "committee", "service", "observer",
       "dispatcher", "ambulance", "equipment"]
       .filter(function(k){
         if (e.roleKeys.indexOf(k) === -1) return false;
@@ -3680,24 +3701,24 @@ function equipmentLast(entries){
    (B209, ES27) is a regular unit, so no ambulance/equipment
    toggle is offered for one. */
 function roleToggleKeysFor(cat, entry){
-  if (nycAgency(cat)) return ["chief", "coordinator", "service",
+  if (nycAgency(cat)) return ["chief", "coordinator", "committee", "service",
     "dispatcher", "paramedic", "observer", "apparatus"];
   if (ownBox(cat)) return OWN_BOX_ROLES;
   if (cat === "KJ Hatzalah")
-    return ["coordinator", "service", "dispatcher",
+    return ["coordinator", "committee", "service", "dispatcher",
       "paramedic", "observer"];
   if (cat === "Catskills Hatzalah")
     return entry && isShortLetterUnit(entry.unit)
-      ? ["chief", "service", "dispatcher", "paramedic", "observer"]
-      : ["chief", "service", "dispatcher", "paramedic", "observer",
+      ? ["chief", "committee", "service", "dispatcher", "paramedic", "observer"]
+      : ["chief", "committee", "service", "dispatcher", "paramedic", "observer",
           "ambulance", "equipment"];
   if (cat === "Williamsburg Hatzalah")
-    return ["chief", "service", "dispatcher",
+    return ["chief", "committee", "service", "dispatcher",
       "paramedic", "observer"];
   if (cat === "Williamsburg Shomrim")
-    return ["coordinator", "sarCoordinator", "service", "dispatcher"];
+    return ["coordinator", "sarCoordinator", "committee", "service", "dispatcher"];
   if (cat === "KJ FD")
-    return ["chief", "pastChief", "service", "dispatcher",
+    return ["chief", "pastChief", "committee", "service", "dispatcher",
       "paramedic", "observer", "dutyCrew", "apparatus"];
   return null;
 }
@@ -5176,6 +5197,7 @@ function renderBox(box){
              their lined-up stack; the full name is the aria-label. */
           btn.appendChild(el("span", "role-filter-label",
             f.label === "Service members" ? "Service"
+            : f.key === "committee" ? "Committee"
             : f.label === "Equipment / Apparatus" ? "Equipment"
             : f.label));
           btn.appendChild(el("span", "role-count", String(count)));
@@ -5555,12 +5577,12 @@ var TALK_EAR = [
   [/\bwilliams?\s?b[eu]rgh?\b/g, " williamsburg "], [/\b(?:borough|burrow|bureau|barrow|bora|burro)\s?park\b/g, " boro park "],
   [/\bflat\s?bush\b/g, " flatbush "], [/\b(?:five|5) towns?\b/g, " rockaway "], [/\brock\s?land\b|\bmonsey\b/g, " rockland "], [/\b(?:skver|squ?are\s?town)\b/g, " new square "],
   [/\bk\s?y\s?(?:paramedic|medic|m)[\s-]?(\d+)\b/g, " kymedic$1 "], [/\bk[jg]\s?(?:ems|ms|medics?)\b/g, " kj ems "], [/\bk[jg]\s?(?:fd|fire)\b/g, " kj fd "],
-  [/\b(?:kiryas|kiryat|karyas|carries|curious|kerry's)\s?jo(?:el|ell|le)\b/g, " kj "], [/\borange(?:\s?county)?\b/g, " oc "]
+  [/\b(?:kiryas|kiryat|karyas|carries|curious|kerry's)\s?jo(?:el|ell|le)\b/g, " kj "], [/\borange(?:\s?county)?\b/g, " oc "], [/\bm\.?\s?c\b/g, " committee "]
 ];
 var TALK_ASK = /(?:^|\s)(?:who|who's|whos|whose|what|what's|whats|where|where's|call|dial|ring|phone|number|whatsapp|find|show|give|tell)(?=\s|$)/i;
 var TALK_CALL = /\b(?:call|phone|phones|telephone|dial|ring|whatsapp|text|cell|cellphone|number)\b/;
 var TALK_EXTRA = /^(?:who|whos|whose|what|whats|which|where|wheres|has|have|had|having|is|are|was|were|does|do|did|the|a|an|this|that|there|all|any|every|everybody|everyone|they|them|their|number|numbers|phone|phones|telephone|call|calls|dial|ring|whatsapp|text|cell|cellphone|for|of|in|at|by|from|on|to|with|and|please|me|my|show|find|search|look|looking|up|get|give|open|go|take|tell|unit|units|member|members|person|guy|department|dept|organization|name|named|called|his|him|he|i|i'm|need|want|can|could|you|your|hey|hi|hello|ok|okay|responding|bring|pull)$/;
-var TALK_ROLES = /^(coordinator|dispatcher|paramedic|medic|driver|captain|chief|lieutenant|observer)s?$/;
+var TALK_ROLES = /^(coordinator|committee|dispatcher|paramedic|medic|driver|captain|chief|lieutenant|observer)s?$/;
 var TALK_KINDS = /^(?:hatzalah|shomrim|chaveirim|fd|ems|police|kj)$/;
 /* The letters that numbers here start with: C, KY, WSPU */
 var unitStarts = null, unitStartsFor = null;
@@ -10833,7 +10855,7 @@ function renderAddPerson(state, focusFirst){
    Pasting reads the text right here on the phone, shows what it
    found, and saves only after the person looked it over. */
 var LIST_ROLES = [[/^(?:co-?ordinators?|coord)$/i, "coordinator"], [/^dispatch(?:er|ers)?$/i, "dispatcher"],
-  [/^chiefs?$/i, "chief"], [/^(?:paramedics?|medics?|als)$/i, "paramedic"], [/^observers?$/i, "observer"]];
+  [/^(?:mc|(?:members?(?:hip)?\s+)?committee(?:\s+members?)?)$/i, "committee"], [/^chiefs?$/i, "chief"], [/^(?:paramedics?|medics?|als)$/i, "paramedic"], [/^observers?$/i, "observer"]];
 function listRole(s){
   s = String(s || "").trim();
   for (var i = 0; i < LIST_ROLES.length; i++) if (LIST_ROLES[i][0].test(s)) return LIST_ROLES[i][1];
@@ -10846,8 +10868,8 @@ var LIST_STATE = "(?:N\\.?Y\\.?|N\\.?J\\.?|New York|New Jersey|CT|PA|IL|FL|MD|CA
 var LIST_STREET = new RegExp("(?:^|[\\s,(\\-])(\\d+[A-Za-z]?(?:-\\d+)?\\s+(?:(?:(?:[ewns]\\.?|east|west|north|south)\\s+)?\\d{1,3}(?:st|nd|rd|th)?\\s+|(?:[^\\d\\s,]+\\s+){1,3})" +
   "(?:st|street|ave|avenue|rd|road|ln|lane|dr|drive|ct|court|pl|place|blvd|boulevard|way|ter|terrace|cir|circle|hwy|pkwy|parkway|tpke|turnpike)\\b\\.?(?:\\s*,?\\s*(?:apt|suite|unit|#)\\.?\\s*#?\\w+)?" +
   "(?:(?:\\s*,\\s*|\\s+)[A-Za-z.]+(?:\\s[A-Za-z.]+){0,2},?\\s+" + LIST_STATE + "\\.?(?:,?\\s+\\d{5}(?:-\\d{4})?)?|\\s*,\\s*[A-Za-z.]+(?:\\s[A-Za-z.]+)*(?:\\s+\\d{5})?)?)", "i");
-var LIST_UNIT = /^(?:[A-Za-z]{1,8}-?\d{1,4}[A-Za-z]?|[A-Za-z]{1,4}-[A-Za-z]{1,3}-?\d{1,4})$/;
-var LIST_UNIT_WORD = /(?:^|[\s,;:(\-])((?:unit|car|medic|base|dispatch|dispatcher|engine|truck|rescue|badge)\s*#?\s*\d{1,4}[A-Za-z]?|[A-Z]{1,3}\s\d{1,4}|#\s?\d{1,4}[A-Za-z]?)(?=$|[\s,;:)\-])/i;
+var LIST_UNIT = /^(?:[A-Za-z]{1,8}-?\d{1,4}[A-Za-z]?|[A-Za-z]{1,4}-[A-Za-z]{1,7}-?\d{1,4})$/;
+var LIST_UNIT_WORD = /(?:^|[\s,;:(\-])((?:unit|car|medic|base|dispatch|dispatcher|engine|truck|rescue|badge|service|svc|obs|observer)\s*#?\s*\d{1,4}[A-Za-z]?|[A-Z]{1,3}\s\d{1,4}|#\s?\d{1,4}[A-Za-z]?)(?=$|[\s,;:)\-])/i;
 /* a town alone: "Monroe NY 10950" */
 var LIST_TOWN = new RegExp("[\\s,|](((?:(?:New|Spring|Great|Kiryas|Union|Highland|West|East|North|South|Staten|Far|Central|Palm|Pearl|Saint|St\\.|Mount|Mt\\.)\\s)?[A-Za-z.]{3,}),?\\s+" + LIST_STATE + "\\.?,?\\s+\\d{5}(?:-\\d{4})?)(?=[\\s,|])", "i");
 var LIST_ZIP = new RegExp("[\\s,|]" + LIST_STATE.replace(/\(\?=.*/, "") + "\\.?$", "i");
@@ -10858,7 +10880,7 @@ function listPhone(s){
 }
 function listUnit(s){
   return String(s || "").trim().replace(/^(?:unit|badge)\s*#?\s*(?=\d)/i, "").replace(/^#\s*/, "")
-    .replace(/^([A-Za-z]+)\s+(\d)/, "$1-$2");
+    .replace(/^([A-Za-z]+)\s+(\d)/, "$1-$2").replace(/^observer-/i, "Obs-");
 }
 function hasLetters(s){ return /[A-Za-z\u00C0-\u024F\u0590-\u05FF]/.test(s || ""); }
 function listTrim(s){
@@ -10907,7 +10929,8 @@ function readListLine(line){
   s = s.replace(/\b(?:license\s*)?plate\s*(?:#|no\.?|number)?\s*[:\-]?\s*([A-Za-z0-9]{1,4}-[A-Za-z0-9]{2,5}|[A-Za-z0-9]{4,8})\b/i, function(a, d){ rec.plate = d.toUpperCase(); return " | "; });
   /* "12. Moshe" may only be counting; decided for the whole list. */
   if ((m = s.match(/^\s*(\d{1,4})\s*[.)]\s+(?=\S)/))){ rec.count = m[1]; s = s.slice(m[0].length); }
-  s = s.replace(/^([\s|]*[A-Z]{1,3})\s(?=\d{1,4}[A-Za-z]?[\s,:|\-])/, "$1-"); /* "B 702" */
+  s = s.replace(/^([\s|]*)[A-Z]{1,4}\s(?=(?:Medic|Service|Svc|Dispatch(?:er)?|Base|Car|Obs)[\s\-#]*\d)/, "$1") /* "KY Medic-3" */
+    .replace(/^([\s|]*)KJFD\s(?=[A-Z]{1,3}-?\d)/, "$1").replace(/^([\s|]*(?:[A-Z]{1,3}|KJFD|WSPU))\s(?=\d{1,4}[A-Za-z]?[\s,:|\-])/, "$1-"); /* "B 702" */
   s = s.replace(/(?:\s*\(|\s)((?:was|formerly|previously|prev\.?)\s*[:#\-]?\s*[A-Za-z]{0,5}-?\d{1,4}\b[^|,;)]*)\)?/i, function(a, d){ addNote(rec, d); return " | "; });
   var words = s.split(/[\s,;:|()]+/);
   for (var i = 0; i < words.length && !rec.unit; i++)
@@ -11183,7 +11206,10 @@ function readList(text){
   res.title = listTrim((res.title || "").replace(/\b(?:members?|phone|full|updated)?\s*(?:list|roster|directory)\b.*$/i, "").replace(/\s*\(?\d.*$/, ""));
   res.rows.forEach(function(r){
     if (/^\d/.test(r.note) && r.note === r.count) r.note = "";
-    r.name = r.name.replace(/\s+/g, " ").trim();
+    r.name = r.name.replace(/\s+/g, " ").trim().replace(/^(\S+ \S.*?) \(?(member committee|committee member|co-?ordinator|coord|dispatcher|paramedic|observer|mc)\)?$/i, function(all, name, w){
+      if (r.roles.indexOf(listRole(w)) === -1) r.roles.push(listRole(w));
+      return name;
+    });
     var own = /^obs(?:erver)?[-\s]?\d/i.test(r.unit) ? "observer" : /^(?:svc|service)[-\s]?\d/i.test(r.unit) ? "service" : "";
     if (own && r.roles.indexOf(own) === -1) r.roles.push(own);
   });
@@ -11208,7 +11234,7 @@ function boxByLetters(name){
 /* ---- the screens ---- */
 var listDraft = null, lastImport = null;
 function startList(cat){
-  listDraft = {isNew: !cat, cat: cat || departments[0], name:"", text:"", found:null, countIsUnit:false};
+  listDraft = {isNew: !cat, cat: cat || departments[0], only: !!cat, name:"", text:"", found:null, countIsUnit:false};
   navigate({view:"add-list", step:1});
 }
 function boxNameProblem(name, exceptName){
@@ -11350,22 +11376,27 @@ function boxPicker(start){
 }
 function renderListPaste(){
   var d = listDraft;
-  viewEdit.appendChild(el("h2", "box-title", "Add a list"));
-  viewEdit.appendChild(el("p", "box-sub", "Paste the whole list. The app sorts out units, names and phones."));
+  viewEdit.appendChild(el("h2", "box-title", d.only ? "Paste a list" : "Add a list"));
+  var sub = el("p", "box-sub", d.only ? "For " + d.cat + ". New members go in, and who is here already gets updated."
+    : "Paste the whole list. The app sorts out units, names and phones.");
+  sub.setAttribute("dir", "auto");
+  viewEdit.appendChild(sub);
   var form = el("form", "edit-card");
-  form.appendChild(el("p", "list-step", "1. Where does it go?"));
-  form.appendChild(pickButtons([[true, "New category"], [false, "Already in the app"]], d.isNew, function(v){
-    keep(); d.isNew = v; renderAddList({step:1});
-  }, "Where the list goes"));
+  if (!d.only){
+    form.appendChild(el("p", "list-step", "1. Where does it go?"));
+    form.appendChild(pickButtons([[true, "New category"], [false, "Already in the app"]], d.isNew, function(v){
+      keep(); d.isNew = v; renderAddList({step:1});
+    }, "Where the list goes"));
+  }
   var fName = null, sel = null;
   if (d.isNew){
     fName = formField("Category name", d.name, {dirAuto:true, idPrefix:"list"});
     form.appendChild(fName.wrap);
-  } else {
+  } else if (!d.only){
     sel = boxPicker(d.cat);
     form.appendChild(sel.wrap);
   }
-  form.appendChild(el("p", "list-step", "2. Paste the list"));
+  if (!d.only) form.appendChild(el("p", "list-step", "2. Paste the list"));
   var fText = formField("The list", d.text, {textarea:true, dirAuto:true, idPrefix:"list"});
   fText.wrap.classList.add("list-paste");
   form.appendChild(fText.wrap);
@@ -11421,7 +11452,8 @@ function renderListPaste(){
     d.found = found;
     d.countIsUnit = found.countIsUnit;
     d.prefix = found.prefix;
-    found.rows.forEach(function(r){ r.anyway = false; r.out = false; });
+    found.rows.forEach(function(r){ r.pick = ""; r.keep = r.out = false; });
+    d.show = {}; d.off = {}; d.sameNames = null;
     navigate({view:"add-list", step:2});
   });
   viewEdit.appendChild(form);
@@ -11449,53 +11481,217 @@ function sameName(a, b){
   function n(s){ return String(s || "").toLowerCase().replace(/[^a-z0-9\u0590-\u05FF]/g, ""); }
   return !!n(a) && n(a) === n(b);
 }
-/* What will happen to each line: add, fill (he is here already, and the
-   list has something missing on his line), same, or check. */
+/* Every word of a name: the name it is a form of (Joel, Yoel and Yoely are one),
+   how it sounds, or the letter when it is only an initial. */
+var heardWords = Object.create(null);
+function soundWords(name){
+  name = String(name || "");
+  return heardWords[name] = heardWords[name] || sameWords(name).filter(function(w, i, all){
+    return i || all.length < 3 || !/^(?:r|reb|rav|harav|hachaver|chief|capt|sgt|lt|officer)$/i.test(w);
+  }).map(function(w){
+    w = sameCode(w);
+    return {w:w, group:sameGiven[w] || "", sound:sameSound(w), one:/^=?.$/.test(w)};
+  });
+}
+/* The same man spelled another way: "Rabbi Joel Fried" and "Yoel Fried",
+   "Lefkowitz Moishe" and "Moshe Lefkovits", or one of them has less of it. */
+var heardPairs = Object.create(null);
+function soundsLike(a, b){
+  var k = a + "\n" + b;
+  return k in heardPairs ? heardPairs[k] : heardPairs[k] = hearPair(a, b);
+}
+function hearPair(a, b){
+  var x = soundWords(a), y = soundWords(b), few = x.length > y.length ? y : x, rest = (few === x ? y : x).slice(), whole = 0;
+  function first(p){ return p.w.replace("=", "").charAt(0).replace("j", "y").replace(/[cq]/, "k"); }
+  return few.slice().sort(function(p, q){ return p.one - q.one; }).every(function(p){
+    return rest.some(function(q, i){
+      var ok = p.w === q.w || (p.one || q.one ? first(p) === first(q)
+        : p.group && q.group ? p.group === q.group : p.sound === q.sound ? p.sound.length > 1 || p.sound && first(p) === first(q)
+        : sameLast(p.sound, q.sound) > 0);
+      if (ok){ rest.splice(i, 1); if (!p.one && !q.one) whole++; }
+      return ok;
+    });
+  }) && whole > 0;
+}
+/* a, b: [the name, the name in the other letters] */
+function anyLike(a, b){
+  return a.some(function(x){ return !!x && b.some(function(y){ return !!y && (sameName(x, y) || soundsLike(x, y)); }); });
+}
+function digitsOf(s){ return listPhone(s) || String(s || "").replace(/\D/g, ""); }
+/* What the list has for him that his line does not: {set, was}. was is what
+   the list has another one for: the list is the newest, so that one takes its
+   place, unless he keeps the old one. */
+function listChanges(e, got, keep){
+  var set = {}, was = [], name = cleanMemberName(e);
+  var mine = [e.phoneCell, e.phoneHome].map(digitsOf).filter(Boolean), theirs = [got.phoneCell, got.phoneHome].map(digitsOf).filter(Boolean);
+  if (theirs.some(function(p){ return mine.indexOf(p) === -1; })) ["phoneCell", "phoneHome"].forEach(function(k){
+    var v = got[k], n = digitsOf(v), old = digitsOf(e[k]);
+    if (!n || n === old) return;
+    if (!old){ if (mine.indexOf(n) === -1 || theirs.length > 1) set[k] = v; return; }
+    if (theirs.indexOf(old) === -1) was.push([phoneDisplay(v), phoneDisplay(e[k])]);
+    if (!keep) set[k] = v;
+  });
+  function put(k, v, same){
+    if (!v || e[k] && same(v, e[k])) return;
+    if (e[k]) was.push([v, e[k]]);
+    if (!e[k] || !keep) set[k] = v;
+  }
+  put("address", got.address, function(x, y){
+    function part(s, re){ return (String(s).toLowerCase().match(re) || []).slice(0, 2).map(function(w){ return w.slice(0, 5); }).join(" "); }
+    var door = /(?:apt|unit|suite|ste|#)\.?\s*#?\s*(\w+)/i, a = door.exec(x), b = door.exec(y);
+    return part(x, /[a-z\u05D0-\u05EA]{3,}|\d+/g) === part(y, /[a-z\u05D0-\u05EA]{3,}|\d+/g) && !(a && b && a[1].toLowerCase() !== b[1].toLowerCase());
+  });
+  put("ids", cleanIdText(got.ids), function(x, y){ return digitsOf(x) === digitsOf(y); });
+  put("plate", got.plate, function(x, y){ return alnum(x) === alnum(y); });
+  /* only a first name or a last name here, and the list has both */
+  if (got.name && (!name || soundWords(name).length < 2 && soundWords(got.name).length > 1 && HEB.test(name) === HEB.test(got.name) && soundsLike(name, got.name))) set.name = got.name;
+  if (name && !e.nameYiddish) [got.nameYiddish, got.name].some(function(n){
+    return n && HEB.test(n) !== HEB.test(name) && (set.nameYiddish = n);
+  });
+  var roles = moreRoles(e, got.roles);
+  if (roles) set.roles = roles;
+  return {set:set, was:was};
+}
+/* His roles with these too, or null when he has them all. */
+function moreRoles(e, add){
+  var can = roleToggleKeysFor(e.cat, e) || [], more;
+  var now = memberRoles(e).map(function(r){ return r.key === "dispatch" ? "dispatcher" : r.key; }).filter(function(k){ return can.indexOf(k) !== -1; });
+  more = (add || []).filter(function(k){ return can.indexOf(k) !== -1 && now.indexOf(k) === -1; });
+  return more.length ? now.concat(more) : null;
+}
+/* What will happen to each line of the list: a new member (add), one who is
+   here (edit: the list has something for him; same: nothing), or a question
+   only he can answer (ask); his answer stays on the line (pick: same or
+   other). off: who is here and not on the list, when it is the whole list. */
 function planList(){
   var d = listDraft, here = d.isNew ? [] : allEntries.filter(function(e){
     return e.cat === d.cat && e.member && !e.vacant && !e.fmt.crossAll;
   });
-  var plan = {add:[], fill:[], same:[], check:[]}, byUnit = {}, byName = [];
+  var plan = {ask:[], add:[], edit:[], same:[], off:[]}, byUnit = {}, byName = [], his = {}, asked = {}, twins = {};
   var hereUnits = here.map(function(e){ return unitAliasNorms(unitNorm(e.unit)); });
-  d.found.rows.forEach(function(r){
+  function names(e){ return [cleanMemberName(e), e.nameYiddish]; }
+  function many(n){ return soundWords(n).length > 1; }
+  function question(r, why, other){ r.why = why; r.asks = ["Same person", other || "Someone else"]; }
+  var rows = d.found.rows.filter(function(r){
     r.shown = listRowUnit(r);
-    r.why = ""; r.target = null;
-    if (r.out || !r.shown && !r.name) return;
-    var norm = unitNorm(r.shown), al = norm ? unitAliasNorms(norm) : [], hit = null;
-    if (norm) here.some(function(e, i){
-      return e.unit && aliasIntersects(al, hereUnits[i]) && (hit = e);
-    });
-    if (hit){
-      var held = cleanMemberName(hit);
-      if (!held || !r.name || sameName(held, r.name) || sameName(hit.nameYiddish, r.name)){
-        r.target = hit;
-        r.fill = {};
-        if (!held && r.name) r.fill.name = r.name;
-        ["phoneCell", "phoneHome", "address", "ids", "plate"].forEach(function(k){
-          if (r[k] && !hit[k] && !(k.indexOf("phone") === 0 && (r[k] === listPhone(hit.phoneCell) || r[k] === listPhone(hit.phoneHome)))) r.fill[k] = r[k];
-        });
-        (Object.keys(r.fill).length ? plan.fill : plan.same).push(r);
-        return;
-      }
-      r.why = r.shown + " is " + held + " in the app already.";
-    } else if (norm && byUnit[norm]){
-      if (sameName(byUnit[norm].name, r.name)){ plan.same.push(r); return; }
-      r.why = r.shown + " is twice in this list, also for " + (byUnit[norm].name || "no name") + ".";
-    } else {
-      var twin = here.filter(function(e){ return sameName(cleanMemberName(e), r.name); })[0];
-      if (twin) r.why = "Someone called " + cleanMemberName(twin) + (twin.unit ? " (" + twin.unit + ")" : "") + " is here already. Same person?";
-      else if (!norm && byName.some(function(n){ return sameName(n, r.name); })) r.why = "This name is twice in the list.";
-    }
-    if (norm && !byUnit[norm]) byUnit[norm] = r;
-    if (r.name) byName.push(r.name);
-    (r.why && !r.anyway ? plan.check : plan.add).push(r);
+    r.norm = r.shown ? unitNorm(r.shown) : "";
+    r.said = [r.name, r.nameYiddish];
+    r.why = r.act = ""; r.target = r.holder = r.first = r.instead = r.twin = r.asks = null; r.set = {}; r.was = [];
+    r.got = {name:r.name, nameYiddish:r.nameYiddish || "", phoneCell:r.phoneCell, phoneHome:r.phoneHome, address:r.address, ids:r.ids, plate:r.plate, roles:r.roles.slice()};
+    return !r.out && (r.shown || r.name);
   });
+  /* his number, and a name that sounds the same: it is him */
+  rows.forEach(function(r){
+    if (!r.norm){
+      /* no number here and none on the list, and the very same name */
+      var bare = here.filter(function(e){ return !e.unit && !his[e.key] && sameName(cleanMemberName(e), r.name); });
+      if (bare.length === 1){ r.target = r.holder = bare[0]; his[bare[0].key] = 1; }
+      return;
+    }
+    var al = unitAliasNorms(r.norm);
+    var held = here.filter(function(e, i){ return e.unit && aliasIntersects(al, hereUnits[i]); });
+    r.target = held.filter(function(e){ return !cleanMemberName(e) || !r.name || anyLike(r.said, names(e)); })[0] || null;
+    r.holder = r.target || held[0] || null;
+    if (r.target){
+      his[r.target.key] = 1;
+      if (!byUnit[r.norm]) byUnit[r.norm] = r;
+    }
+  });
+  /* twice in the list: one line, with what both have */
+  rows.forEach(function(r){
+    var f = r.norm ? byUnit[r.norm] : byName.filter(function(x){ return sameName(x.name, r.name); })[0];
+    if (f && f !== r && !(r.target && f.target && r.target !== f.target)){
+      r.first = f;
+      if (r.norm && (r.target && f.target || !r.name || !f.name || anyLike(r.said, f.said))) r.act = "same";
+      else question(r, r.norm ? r.shown + " is twice in this list, also for " + (f.name || "no name") + "." : "This name is twice in the list.");
+      if (r.act || r.pick === "same"){
+        addPhone(f.got, r.phoneCell); addPhone(f.got, r.phoneHome, true);
+        ["name", "nameYiddish", "address", "ids", "plate"].forEach(function(k){ f.got[k] = f.got[k] || r[k] || ""; });
+        r.roles.forEach(function(k){ if (f.got.roles.indexOf(k) === -1) f.got.roles.push(k); });
+      }
+    } else if (r.norm) byUnit[r.norm] = r;
+    if (r.name) byName.push(r);
+  });
+  /* the same whole name, with another number or none */
+  rows.forEach(function(r){
+    if (r.first || r.target || !r.name) return;
+    var like = here.filter(function(e){
+      var n = cleanMemberName(e);
+      return !his[e.key] && !twins[e.key] && e !== r.holder && (sameName(n, r.name) || many(r.name) && many(n) && anyLike(r.said, names(e)));
+    });
+    r.twin = like.filter(function(e){ return sameName(cleanMemberName(e), r.name); })[0] || like[0] || null;
+    if (r.twin) twins[r.twin.key] = 1;
+  });
+  rows.forEach(function(r){
+    if (r.act) return;
+    if (r.first){ if (r.pick === "other") r.act = "add"; return; }
+    if (r.target){ r.act = "edit"; return; }
+    if (r.holder) asked[r.holder.key] = 1;
+    if (r.twin){
+      question(r, (r.holder && !twins[r.holder.key] ? r.shown + " is " + cleanMemberName(r.holder) + " and " : "") +
+        cleanMemberName(r.twin) + (r.twin.unit ? " has " + r.twin.unit + " in the app." : " is in the app already."));
+      if (!r.pick && !r.norm && d.sameNames) r.pick = "same";
+      if (r.pick !== "other") asked[r.twin.key] = 1;
+      r.instead = r.holder;
+      r.target = r.pick === "same" ? r.twin : null;
+      r.act = r.pick === "same" ? "edit" : r.pick ? "add" : "";
+    } else if (r.holder && !twins[r.holder.key]){
+      question(r, r.shown + " is " + cleanMemberName(r.holder) + " in the app.", "He has " + r.shown + " now");
+      r.target = r.pick === "same" ? r.holder : null;
+      r.instead = r.pick === "other" ? r.holder : null;
+      r.act = r.pick === "same" ? "edit" : r.pick ? "add" : "";
+    } else {
+      /* whoever had this number has another one on the list */
+      r.instead = r.holder;
+      r.act = "add";
+    }
+  });
+  /* not answered, and his old number is someone else's now: he stays, as the list has him */
+  for (var again = true; again;){
+    again = false;
+    rows.forEach(function(r){
+      if (!r.act && r.twin && rows.some(function(x){ return x.act && x.instead === r.twin; })){ r.act = "add"; again = true; }
+    });
+  }
+  rows.forEach(function(r){
+    if (r.act === "edit"){
+      var e = r.target, c = listChanges(e, r.got, r.keep), old = (e.unit || "").replace(/\*+$/, "").trim();
+      r.set = c.set; r.was = c.was;
+      if (r.norm && e !== r.holder){
+        r.set.unit = r.shown;
+        if (old) r.set.prevUnit = [old].concat(String(e.prevUnit || "").split(/,\s*/).filter(function(u){
+          return u && prevUnitKey(u) !== prevUnitKey(r.shown) && prevUnitKey(u) !== prevUnitKey(old);
+        })).join(", ");
+        r.set.prevHeldBy = r.instead ? cleanMemberName(r.instead) : "";
+      } else if (!r.norm && old && rows.some(function(x){ return x.act && x.instead === e; })){
+        /* on the list without a number, and his is someone else's */
+        r.set.unit = ""; r.set.prevUnit = [old].concat(e.prevUnit || []).join(", ");
+      }
+      if (!Object.keys(r.set).length && !r.was.length) r.act = "same";
+    }
+    (r.asks ? plan.ask : plan[r.act]).push(r);
+  });
+  /* the whole organization is on it: who is not? */
+  var people = here.filter(function(e){ return !isApparatusEntry(e) && cleanMemberName(e); });
+  var left = people.filter(function(e){ return !his[e.key] && !asked[e.key]; });
+  if (people.length > 4 && left.length <= people.length / 2) plan.off = left;
+  plan.adds = rows.filter(function(r){ return r.act === "add"; });
+  plan.edits = rows.filter(function(r){ return r.act === "edit" && Object.keys(r.set).length; });
+  plan.offs = plan.off.filter(function(e){ return d.off && d.off[e.key]; });
+  plan.open = plan.ask.filter(function(r){ return !r.pick; }).length;
+  plan.byName = plan.ask.filter(function(r){ return r.twin && !r.norm; }).length;
   return plan;
 }
+/* The same plan still: nobody changed these people meanwhile. */
+function planKey(p){
+  return JSON.stringify([p.adds.map(function(r){ return [r.shown, r.name, r.instead && r.instead.key]; }),
+    p.edits.map(function(r){ return [r.target.key, r.set, r.was, r.instead && r.instead.key]; }), p.offs.map(function(e){ return e.key; }), p.open]);
+}
 function renderListCheck(){
-  var d = listDraft, where = d.isNew ? d.name : d.cat, plan = planList();
+  var d = listDraft, where = d.isNew ? d.name : d.cat, plan = planList(), seen = planKey(plan);
+  d.show = d.show || {}; d.off = d.off || {};
   viewEdit.appendChild(el("h2", "box-title", "Check the list"));
-  var sub = el("p", "box-sub", "For " + where + ". Nothing is saved yet. Tap a line to fix it.");
+  var sub = el("p", "box-sub", "For " + where + ". Nothing is saved yet.");
   sub.setAttribute("dir", "auto");
   viewEdit.appendChild(sub);
   var body = el("div", "list-review");
@@ -11508,14 +11704,15 @@ function renderListCheck(){
     renderListCheck();
     window.scrollTo(0, y);
   }
-  if (d.found.counted){
-    var cq = el("div", "list-ask");
-    cq.appendChild(el("p", null, "The numbers in front of the names are:"));
-    cq.appendChild(pickButtons([[true, "Unit numbers"], [false, "Just counting"]], d.countIsUnit, function(v){
-      d.countIsUnit = v; redraw();
-    }, "What the numbers are"));
-    body.appendChild(cq);
+  function askTop(text, options, value, pick, label){
+    var q = el("div", "list-ask");
+    q.appendChild(el("p", null, text));
+    q.appendChild(pickButtons(options, value, function(v){ pick(v); redraw(); }, label));
+    body.appendChild(q);
   }
+  if (d.found.counted)
+    askTop("The numbers in front of the names are:", [[true, "Unit numbers"], [false, "Just counting"]], d.countIsUnit,
+      function(v){ d.countIsUnit = v; }, "What the numbers are");
   if (d.isNew && d.found.rows.some(function(r){ return r.unit || d.countIsUnit && r.count; })){
     var fp = formField("Letters before the unit number (optional)", d.prefix,
       {idPrefix:"list", autocapitalize:"characters"});
@@ -11526,67 +11723,100 @@ function renderListCheck(){
     });
     body.appendChild(fp.wrap);
   }
-  function section(title, help, rows, kind){
+  /* no unit numbers: one answer for everybody */
+  if (plan.byName > 4)
+    askTop(plan.byName + " have the same name as someone here. The same people?", [[true, "Yes, the same"], [false, "Check each one"]],
+      d.sameNames, function(v){
+        d.sameNames = v;
+        plan.ask.forEach(function(r){ if (r.twin && !r.norm) r.pick = ""; });
+      }, "People with the same name");
+  var asks = plan.ask.filter(function(r){ return plan.byName < 5 || d.sameNames === false || !r.twin || r.norm; });
+  if (asks.length){
+    var part = el("section", "list-part"), lines = el("div", "list-rows"), open = asks.filter(function(r){ return !r.pick; }).length;
+    part.appendChild(el("h3", null, open ? "Please check " + open : "Checked"));
+    asks.forEach(function(r){ lines.appendChild(listRow(r, redraw)); });
+    part.appendChild(lines);
+    body.appendChild(part);
+  }
+  /* the rest: one line each, a tap shows who */
+  var folds = el("div", "list-folds");
+  function fold(id, title, rows, draw, top){
     if (!rows.length) return;
-    var box = el("section", "list-part list-" + kind);
-    box.appendChild(el("h3", null, title));
-    if (help) box.appendChild(el("p", "list-help", help));
-    var ul = el("div", "list-rows");
-    rows.forEach(function(r){ ul.appendChild(listRow(r, kind, redraw)); });
-    box.appendChild(ul);
-    body.appendChild(box);
+    var open = id in d.show ? d.show[id] : d.isNew || rows.length < 7;
+    var box = el("section"), h = el("button", "same-fold"), inside = el("div", "list-rows");
+    h.type = "button";
+    h.appendChild(el("b", null, title)); h.appendChild(el("span", "step-chev", "\u203a"));
+    function set(){
+      h.setAttribute("aria-expanded", open ? "true" : "false");
+      inside.classList.toggle("hidden", !open);
+      if (open && !inside.childNodes.length){ if (top) top(inside); rows.forEach(function(r){ inside.appendChild(draw(r)); }); }
+    }
+    h.addEventListener("click", function(){ open = d.show[id] = !open; set(); });
+    set();
+    box.appendChild(h); box.appendChild(inside); folds.appendChild(box);
   }
-  section("Please check " + plan.check.length, "These are left out unless you tap Add anyway.", plan.check, "check");
-  section(countText(plan.add.length, "new member", "new members"), "", plan.add, "add");
-  section(plan.fill.length + " already here, missing details added", "", plan.fill, "fill");
-  if (plan.same.length) body.appendChild(el("p", "list-same", plan.same.length + " already here or repeated, nothing to change."));
-  if (d.found.skipped.length){
-    var sk = el("section", "list-part");
-    sk.appendChild(el("h3", null, "Could not read " + countText(d.found.skipped.length, "line", "lines")));
-    d.found.skipped.forEach(function(l){ var p = el("p", "list-skip", l); p.setAttribute("dir", "auto"); sk.appendChild(p); });
-    sk.appendChild(el("p", "list-help", "No name or unit in them. Tap Back to fix the text, or leave them out."));
-    body.appendChild(sk);
-  }
+  function line(r){ return listRow(r, redraw); }
+  function other(r){ return r.was.length; }
+  var changed = plan.edit.filter(other), more = plan.edit.filter(function(r){ return !other(r); });
+  fold("add", countText(plan.add.length, "new member", "new members"), plan.add, line);
+  fold("changed", changed.length + " changed", changed, line);
+  fold("more", more.length === 1 ? "1 gets missing details" : more.length + " get missing details", more, line);
+  fold("off", plan.off.length + " not on this list", plan.off, function(e){ return offRow(e, d.off, redraw); }, plan.off.length < 2 ? null : function(host){
+    var all = plan.offs.length === plan.off.length, b = el("button", "list-all", all ? "Keep them all" : "Take all " + plan.off.length + " off");
+    b.type = "button";
+    b.addEventListener("click", function(){ plan.off.forEach(function(e){ d.off[e.key] = !all; }); redraw(); });
+    host.appendChild(b);
+  });
+  fold("bad", "Could not read " + countText(d.found.skipped.length, "line", "lines"), d.found.skipped, function(l){
+    var p = el("p", "list-skip", l); p.setAttribute("dir", "auto"); return p;
+  });
+  if (folds.childNodes.length) body.appendChild(folds);
+  if (plan.same.length) body.appendChild(el("p", "list-same", plan.same.length === 1 ? "1 stays as it is." : plan.same.length + " stay as they are."));
   viewEdit.appendChild(error);
-  var bar = el("div", "list-save");
-  var label = [];
-  if (plan.add.length) label.push("Add " + countText(plan.add.length, "member", "members"));
-  if (plan.fill.length) label.push((plan.add.length ? "update " : "Update ") + plan.fill.length);
-  var save = el("button", "save-btn", label.join(", ") || "Nothing to add");
+  var bar = el("div", "list-save"), todo = plan.adds.length + plan.edits.length + plan.offs.length;
+  var save = el("button", "save-btn", !todo ? plan.open ? "Please answer first" : "Nothing to change" : d.isNew ? "Add " + countText(plan.adds.length, "member", "members") : "Update " + where);
   save.type = "button";
-  save.disabled = !label.length;
+  save.disabled = !todo;
   bar.appendChild(save);
   viewEdit.appendChild(bar);
   save.addEventListener("click", function(){
     /* the list may have changed from another phone meanwhile */
     var fresh = planList();
-    if (fresh.add.length !== plan.add.length || fresh.fill.length !== plan.fill.length ||
-        fresh.fill.some(function(r){ return !findEntry(r.target.key); })){ redraw(); return; }
+    if (planKey(fresh) !== seen){ redraw(); refreshMsg("This list just changed. Look it over once more."); return; }
     var bad = d.isNew ? boxNameProblem(d.name) : "";
     if (bad){ error.textContent = bad; return; }
-    var ids = [], before = [];
+    var ids = [], before = [], back = [], moved = {}, gone = fresh.offs.slice();
+    fresh.edits.forEach(function(r){ moved[r.target.key] = 1; });
+    fresh.adds.concat(fresh.edits).forEach(function(r){
+      if (r.instead && !moved[r.instead.key] && gone.indexOf(r.instead) === -1) gone.push(r.instead);
+    });
     var ok = commitOverlay(function(){
       if (d.isNew) overlay.added.push({id:newAddedId(), box:where, prefix:d.prefix || "", phone:"", logo:""});
-      fresh.add.forEach(function(r, i){
-        var id = newAddedId(i);
+      back = gone.map(takeLine);
+      fresh.adds.forEach(function(r, i){
+        var id = newAddedId(i), g = r.got;
         ids.push(id);
-        var fields = {unit:r.shown, name:r.name, nameYiddish:r.nameYiddish || "", otherUnit:"", plate:r.plate,
-          phoneHome:r.phoneHome, phoneCell:r.phoneCell, address:r.address, prevUnit:"", prevHeldBy:"", ids:cleanIdText(r.ids)};
-        var area = where === "Catskills Hatzalah" ? "" : null;
+        var fields = {unit:r.shown, name:g.name, nameYiddish:g.nameYiddish, otherUnit:"", plate:g.plate,
+          phoneHome:g.phoneHome, phoneCell:g.phoneCell, address:g.address, prevUnit:"",
+          prevHeldBy:r.instead ? cleanMemberName(r.instead) : "", ids:cleanIdText(g.ids)};
         overlay.added.push({id:id, cat:where, group:where, member:true, unit:fields.unit, name:fields.name,
           nameYiddish:fields.nameYiddish, otherUnit:"", plate:fields.plate, phoneHome:fields.phoneHome,
-          phoneCell:fields.phoneCell, address:fields.address, prevUnit:"", prevHeldBy:"", ids:fields.ids, area:area,
-          roles:listRolesFor(where, r.roles), note:noteForSave(null, listNoteFor(where, r), fields)});
+          phoneCell:fields.phoneCell, address:fields.address, prevUnit:"", prevHeldBy:fields.prevHeldBy, ids:fields.ids,
+          area:where === "Catskills Hatzalah" ? "" : null, roles:listRolesFor(where, g.roles),
+          note:noteForSave(null, listNoteFor(where, r), fields)});
       });
-      fresh.fill.forEach(function(r){
-        var f = entryOverlayFields(r.target), old = {};
-        Object.keys(r.fill).forEach(function(k){ old[k] = f[k] || ""; f[k] = r.fill[k]; });
-        before.push({key:r.target.key, old:old, set:r.fill});
+      fresh.edits.forEach(function(r){
+        var f = entryOverlayFields(r.target), was = entryOverlayFields(r.target), set = r.set, old = {};
+        Object.keys(set).forEach(function(k){ f[k] = set[k]; });
+        if ("unit" in set) set.note = f.note = noteForSave(r.target, r.target.fmt.displayNote, f);
+        Object.keys(set).forEach(function(k){ old[k] = was[k]; });
+        before.push({key:r.target.key, old:old, set:set, had:r.target.source === "added" || !!overlay.edited[r.target.key]});
         writeEntryOverlay(r.target, f);
       });
     });
     if (!ok){ error.textContent = "Could not save on this device. Try again."; return; }
-    lastImport = {cat:where, ids:ids, before:before, at:Date.now()};
+    lastImport = {cat:where, ids:ids, before:before, back:back, pics:movePictures(gone), off:gone.length,
+      open:fresh.ask.filter(function(r){ return !r.act; }).length, at:Date.now()};
     openListBox(where, 2);
   });
 }
@@ -11602,24 +11832,49 @@ function listNoteFor(cat, r){
     .map(function(k){ return k.charAt(0).toUpperCase() + k.slice(1); });
   return rest.concat(r.note ? [r.note] : []).join("; ");
 }
-function listRow(r, kind, redraw){
-  var wrap = el("div", "list-row");
+/* What happens to someone who is here: "88 in place of 52. Adds 845-..." */
+function changeText(r){
+  var s = r.set, e = r.target, gone = r.was.map(function(w){ return w[0]; }), says = [];
+  if (s.unit) says.push(e.unit ? s.unit + " in place of " + e.unit : "Gets " + s.unit);
+  r.was.forEach(function(w){ says.push(r.keep ? "Keeps " + w[1] : w[0] + " in place of " + w[1]); });
+  var now = memberRoles(e).map(function(x){ return x.key; });
+  var adds = [s.name, s.nameYiddish, phoneDisplay(s.phoneCell), phoneDisplay(s.phoneHome), s.address, s.ids && "ID " + s.ids.replace(/^ID-?/i, ""), s.plate]
+    .filter(function(v){ return v && gone.indexOf(v) === -1; })
+    .concat((s.roles || []).filter(function(k){ return now.indexOf(k) === -1; }).map(function(k){ return ROLE_DEFS[k].label; }));
+  if (adds.length) says.push("Adds " + adds.join(", "));
+  return says.join(". ") || "Nothing changes";
+}
+function listRow(r, redraw){
+  var wrap = el("div", "list-row"), here = r.target && !r.asks ? cleanMemberName(r.target) : "";
   var b = el("button", "list-line"); b.type = "button";
-  b.appendChild(el("b", "list-unit", r.shown || "\u2014"));
+  b.appendChild(el("b", "list-unit", r.shown || r.target && r.target.unit || "\u2014"));
   var t = el("span", "list-text");
-  var nm = el("span", "list-name", r.name || "No name"); nm.setAttribute("dir", "auto");
+  var nm = el("span", "list-name", here || r.name || "No name"); nm.setAttribute("dir", "auto");
   t.appendChild(nm);
-  var more = [r.phoneCell, r.phoneHome, r.address, r.ids && "ID " + r.ids, r.plate,
-    r.roles.map(function(k){ return k.charAt(0).toUpperCase() + k.slice(1); }).join(", "), r.note].filter(Boolean).join(" \u00b7 ");
-  if (kind === "fill") more = "Adds: " + Object.keys(r.fill).map(function(k){ return r.fill[k]; }).join(" \u00b7 ");
-  if (more){ var sm = el("small", null, more); sm.setAttribute("dir", "auto"); t.appendChild(sm); }
-  if (r.why && !r.anyway) t.appendChild(el("em", null, r.why));
+  /* a phone number is never cut in two at the end of a line */
+  function small(text, tag){
+    if (!text) return;
+    var sm = el(tag || "small"); sm.setAttribute("dir", "auto");
+    text.split(/(\d{3}-\d{3}-\d{4})/).forEach(function(x, i){ sm.appendChild(i % 2 ? el("span", "nowrap", x) : document.createTextNode(x)); });
+    t.appendChild(sm);
+  }
+  var g = r.got, role = g.roles.map(function(k){ return ROLE_DEFS[k].label; });
+  if (r.target && !r.asks) small(changeText(r));
+  else small([g.phoneCell, g.phoneHome, g.address, g.ids && "ID " + g.ids, g.plate, role.join(", "), r.note].filter(Boolean).join(" \u00b7 "));
+  if (here && r.name && [here, r.set.name, r.set.nameYiddish].indexOf(r.name) === -1 && !sameName(here, r.name)) small("On the list: " + r.name);
+  if (r.asks) small(!r.pick ? r.why : r.target ? changeText(r) : r.act !== "add" ? "Same person" :
+    r.instead ? cleanMemberName(r.instead) + " comes off " + r.shown : "New member", r.pick ? "small" : "em");
+  else if (r.instead) small(cleanMemberName(r.instead) + " had " + r.shown + " before");
   b.appendChild(t);
   wrap.appendChild(b);
-  if (kind === "check"){
-    var any = el("button", "list-any", "Add anyway"); any.type = "button";
-    any.addEventListener("click", function(){ r.anyway = true; redraw(); });
-    wrap.appendChild(any);
+  if (r.asks){
+    var pick = pickButtons([["same", r.asks[0]], ["other", r.asks[1]]], r.pick, function(v){ r.pick = r.pick === v ? "" : v; redraw(); }, r.why);
+    pick.classList.add("list-pick");
+    wrap.appendChild(pick);
+  } else if (r.was.length){
+    var old = el("button", "list-old", r.keep ? "Take the new one" : "Keep the old one"); old.type = "button";
+    old.addEventListener("click", function(){ r.keep = !r.keep; redraw(); });
+    wrap.appendChild(old);
   }
   b.addEventListener("click", function(){
     if (wrap.classList.contains("editing")) return;
@@ -11641,10 +11896,28 @@ function listRow(r, kind, redraw){
       var u = fs.unit.input.value.trim();
       if (u !== r.shown){ r.unit = u; if (!u) r.count = ""; }
       ["name", "phoneCell", "phoneHome", "address", "note"].forEach(function(k){ r[k] = fs[k].input.value.trim(); });
-      r.anyway = false;
+      r.pick = ""; r.keep = false;
       redraw();
     });
   });
+  return wrap;
+}
+/* Someone who is here and not on the list: he stays, unless the x is tapped. */
+function offRow(e, off, redraw){
+  var wrap = el("div", "list-row list-gone" + (off[e.key] ? " going" : "")), l = el("div", "list-line"), t = el("span", "list-text");
+  l.appendChild(el("b", "list-unit", personUnitLabel(e) || "\u2014"));
+  var nm = el("span", "list-name", nameShown(e).big); nm.setAttribute("dir", "auto");
+  t.appendChild(nm);
+  if (off[e.key]) t.appendChild(el("small", null, "Comes off"));
+  l.appendChild(t);
+  wrap.appendChild(l);
+  function turn(){ off[e.key] = !off[e.key]; redraw(); }
+  if (!off[e.key]) wrap.appendChild(xButton(cleanMemberName(e), turn));
+  else {
+    var keep = el("button", "list-old", "Keep"); keep.type = "button";
+    keep.addEventListener("click", turn);
+    wrap.appendChild(keep);
+  }
   return wrap;
 }
 /* On top of the category right after a list went in: how many, and Undo. */
@@ -11652,23 +11925,26 @@ function importNotice(name){
   if (!lastImport || lastImport.cat !== name || Date.now() - lastImport.at > 600000) return null;
   var it = lastImport, bar = el("div", "import-done");
   bar.setAttribute("role", "status");
-  bar.appendChild(el("span", null, "Saved: " + [it.ids.length ? it.ids.length + " added" : "", it.before.length ? it.before.length + " updated" : ""]
-    .filter(Boolean).join(", ")));
+  bar.appendChild(el("span", null, "Saved: " + [it.ids.length ? it.ids.length + " added" : "", it.before.length ? it.before.length + " updated" : "",
+    it.off ? it.off + " taken off" : "", it.open ? it.open + " left out" : ""].filter(Boolean).join(", ")));
   var undo = el("button", null, "Undo"); undo.type = "button";
   undo.addEventListener("click", function(){
     var gone = {};
     it.ids.forEach(function(id){ gone[id] = 1; });
     var ok = commitOverlay(function(){
       overlay.added = overlay.added.filter(function(a){ return !gone[a.id]; });
+      it.back.forEach(function(f){ f(); });
       it.before.forEach(function(x){
         var e = findEntry(x.key);
         if (!e) return;
         var f = entryOverlayFields(e);
-        Object.keys(x.old).forEach(function(k){ if (f[k] === x.set[k]) f[k] = x.old[k]; });
+        Object.keys(x.old).forEach(function(k){ if (JSON.stringify(f[k]) === JSON.stringify(x.set[k])) f[k] = x.old[k]; });
         writeEntryOverlay(e, f);
+        if (!x.had) delete overlay.edited[e.key];
       });
     });
     if (!ok) return;
+    it.pics();
     lastImport = null;
     renderState(navState);
     refreshMsg("The list was taken out again");
@@ -11996,13 +12272,7 @@ function fillLine(e, typed, spelling){
   if (typed.prevHeldBy && !e.prevHeldBy) f.prevHeldBy = typed.prevHeldBy;
   otherTokens(typed.otherUnit).forEach(function(x){ f.otherUnit = appendOtherToken(f.otherUnit, x); });
   if (typed.note && (f.note || "").indexOf(typed.note) === -1) f.note = f.note ? f.note + "; " + typed.note : typed.note;
-  if (typed.roles && typed.roles.length){
-    var can = roleToggleKeysFor(e.cat, e) || [];
-    var now = memberRoles(e).map(function(r){ return r.key === "dispatch" ? "dispatcher" : r.key; })
-      .filter(function(k){ return can.indexOf(k) !== -1; });
-    typed.roles.forEach(function(k){ if (now.indexOf(k) === -1) now.push(k); });
-    f.roles = now;
-  }
+  f.roles = moreRoles(e, typed.roles) || f.roles;
   writeEntryOverlay(e, f);
 }
 /* "There's already someone on B-279", in place of the form's button:
@@ -12105,6 +12375,16 @@ function removeLines(lines, stay){
     if (n) back.push(function(){ var now = findEntry(stay.key); if (now) writeEntryOverlay(now, was); });
   })){ refreshMsg("Could not save on this device. Try again."); return null; }
   lines.forEach(function(e){ if (stay) movedTo[e.key] = stay.key; });
+  var pics = movePictures(lines, stay);
+  return function(){
+    lines.forEach(function(e){ delete movedTo[e.key]; });
+    commitOverlay(function(){ back.forEach(function(f){ f(); }); });
+    pics();
+  };
+}
+/* The pictures of lines that go: to the line that stays, or off. Gives back
+   how to undo it. */
+function movePictures(lines, stay){
   var pics = Promise.all(lines.map(function(e){ return listPhotos(e.key); })).then(function(all){
     var list = [].concat.apply([], all).map(samePhoto);
     return eachPhoto(list, function(p){
@@ -12113,8 +12393,6 @@ function removeLines(lines, stay){
     }).then(function(){ if (list.length) notifyPhotosChanged(); return list; });
   }).catch(function(){ return []; });
   return function(){
-    lines.forEach(function(e){ delete movedTo[e.key]; });
-    commitOverlay(function(){ back.forEach(function(f){ f(); }); });
     pics.then(function(list){ return eachPhoto(list, putPhoto).then(function(){ if (list.length) notifyPhotosChanged(); }); });
   };
 }
