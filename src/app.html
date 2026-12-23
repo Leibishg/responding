@@ -1094,16 +1094,23 @@ window.addEventListener("load", function(){
   .inbox-whose{margin:0 0 5px; font-size:13.5px; font-weight:650}
   .inbox-search{width:100%; min-height:40px; padding:8px 11px; font:inherit; font-size:16px;
     border:1px solid #d9d4c6; border-radius:8px; background:#fdfcfa}
-  .inbox-results{margin-top:6px}
-  .inbox-pick{display:flex; align-items:baseline; gap:8px; width:100%; text-align:left;
-    background:var(--card); border:1px solid var(--line-soft); border-radius:8px; padding:8px 10px;
-    margin-top:5px; font:inherit; font-size:14px; cursor:pointer; color:var(--ink)}
-  .inbox-pick b{color:var(--navy); flex:none}
-  .inbox-pick-name{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
-  .inbox-pick small{color:var(--muted); font-size:11.5px; flex:none}
-  .inbox-sugg{margin-bottom:6px}
+  .inbox-card:not(.done){flex-wrap:wrap}
+  .inbox-card>.inbox-sugg,.inbox-card>.inbox-results,.inbox-card>.inbox-none,.inbox-card>.inbox-msg,.inbox-card>.quiet-link{flex:0 0 100%; margin:0}
+  .inbox-card>.quiet-link{flex-basis:auto; margin:0 auto}
+  .inbox-none:empty,.inbox-sugg:empty{display:none}
+  .picks-in{margin:0}
+  .pick-one + .pick-one{border-top:1px solid var(--line-soft)}
+  .pick-top{display:flex; align-items:center; padding-right:9px}
+  .pick-top .org-line{flex:1; min-width:0; width:auto}
+  .pick-one .org-text b{text-align:left}
+  .inbox-results .pair-yes{border:1px solid var(--line); background:none; color:var(--navy)}
+  .inbox-results .pair-yes:active{background:var(--navy-fill); color:#fff}
+  .pick-one .org-text strong{color:var(--navy)}
+  .pick-more{padding:0 14px 10px}
+  .pick-more p{display:flex; justify-content:space-between; gap:14px; margin:0; padding:6px 0; border-top:1px solid var(--line-soft); font-size:14px; line-height:1.35}
+  .pick-more span{color:var(--muted); min-width:0}
+  .pick-more b{min-width:0; font-weight:650; text-align:right; overflow-wrap:anywhere}
   .inbox-face-note{margin:0 0 4px; font-size:12.5px; color:var(--muted); font-weight:600}
-  .inbox-face-pick{background:#f4f8fd; border-color:#c9d8ea}
   .inbox-none,.inbox-msg{color:var(--muted); font-size:13px; margin:6px 0 0}
   .inbox-msg:empty{display:none}
   .inbox-plate{margin:4px 0 10px}
@@ -1180,7 +1187,6 @@ window.addEventListener("load", function(){
   html.night .delete-btn:active{background:#2a1a1c}
   html.night .x-opt.red{color:#ff9b93; border-color:#7c3b39}
   html.night .num-pill{color:var(--ink)}
-  html.night .inbox-face-pick{background:#16263a}
   html.night .logo-mark{background:#16202b}
   
   html.night .picker-bar{background:rgba(22,32,43,.97)}
@@ -10690,13 +10696,55 @@ function inboxCandidates(q, most){
     return own.indexOf(typed) !== -1 ? 0 : also.indexOf(typed) !== -1 ? 1 : own.some(starts) ? 2 : also.some(starts) ? 3 : 4;
   }
   allEntries.forEach(function(e, i){
-    if (!e.divider && !e.vacant && matches(entryHay(e), q)) out.push({e:e, at:i, rank:fits(e) * 2 + (e.person ? 0 : 1)});
+    if (!e.divider && !e.vacant && matches(entryHay(e), q)) out.push({e:e, at:i, rank:fits(e) * 2 + (cleanMemberName(e) ? 0 : 1)});
   });
   out.sort(function(a, b){ return a.rank - b.rank || a.at - b.at; });
   return out.filter(function(x){
     var p = personOf(x.e.key), id = p ? p.id : x.e.key;
     return !had[id] && (had[id] = true);
   }).slice(0, most || 8).map(function(x){ return x.e; });
+}
+/* Someone to pick: his whole name, and his number and organization under it.
+   A tap on the line opens it with more about him, the check picks him. */
+function pickLine(e, pick){
+  var box = el("div", "pick-one"), top = el("div", "pick-top"), line = el("button", "org-line"), t = el("span", "org-text"), yes = el("button", "pair-btn pair-yes"), more = null;
+  var name = cleanMemberName(e), n = el("b", null, name || personUnitLabel(e) || e.unit), number = name ? personUnitLabel(e) || e.unit : "", under = el("span");
+  line.type = yes.type = "button"; line.setAttribute("aria-expanded", "false"); n.setAttribute("dir", "auto");
+  if (number) under.appendChild(el("strong", null, number));
+  under.appendChild(document.createTextNode((number ? " \u00b7 " : "") + orgLabel(e)));
+  line.appendChild(rowAvatar(e)); t.appendChild(n); t.appendChild(under); line.appendChild(t);
+  line.addEventListener("click", function(){
+    if (more){ more.remove(); more = null; } else box.appendChild(more = pickMore(e));
+    line.setAttribute("aria-expanded", String(!!more));
+  });
+  yes.innerHTML = CHECK_SVG; yes.setAttribute("aria-label", "It is " + nameUnit(e));
+  yes.addEventListener("click", function(){ pick(e); });
+  top.appendChild(line); top.appendChild(yes); box.appendChild(top);
+  return box;
+}
+function pickMore(e){
+  var m = el("div", "pick-more"), lines = linesOf(e), all = [e].concat(lines.filter(function(x){ return x.key !== e.key; }));
+  function say(label, text){
+    if (!text) return;
+    var p = el("p"), v = el("b", null, text); v.setAttribute("dir", "auto");
+    p.appendChild(el("span", null, label)); p.appendChild(v); m.appendChild(p);
+  }
+  function has(k){ var x = all.filter(function(x){ return String(x[k] || "").trim(); })[0]; return x ? String(x[k]).trim() : ""; }
+  var other = nameShown(e).small, name = cleanMemberName(e);
+  if (other && other !== name) say("Name", other);
+  all.slice(1).forEach(function(x){ say(orgLabel(x), personUnitLabel(x) || x.unit || "Member"); });
+  say("Cellphone", phoneDisplay(has("phoneCell"))); say("Home phone", phoneDisplay(has("phoneHome"))); say("Address", has("address")); say("License plate", has("plate"));
+  if (!m.firstChild) m.appendChild(el("p", null, "Nothing more is filled in about him."));
+  return m;
+}
+/* The ones to pick from under a field, a screen at a time. */
+function pickList(host, list, pick){
+  var at = 0;
+  host.innerHTML = "";
+  longList(host, function(){
+    for (var to = Math.min(list.length, at + 20); at < to; at++) host.appendChild(pickLine(list[at], pick));
+    return at < list.length;
+  });
 }
 function renderPhotoInbox(){
   galleryQuery = navState.find || "";
@@ -11092,7 +11140,6 @@ function inboxCard(item){
     return card;
   }
   var sugg = el("div", "inbox-sugg");
-  body.appendChild(sugg);
   /* faceIdx: the face a suggestion was made for. With 2+ people
      in the photo and no face known, he is asked which one. */
   function assign(e, msgEl, faceIdx){
@@ -11127,20 +11174,10 @@ function inboxCard(item){
       r.known ? "Not recognized \u2014 type who it is."
         : "No one has a picture yet to compare \u2014 type who it is.")); return; }
     sugg.appendChild(el("p", "inbox-face-note",
-      r.matches.length > 1 ? "Looks like one of these \u2014 tap to add:"
-        : "Looks like \u2014 tap to add if right:"));
-    r.matches.forEach(function(m){
-      var e = m.entry;
-      var b = el("button", "inbox-pick inbox-face-pick");
-      b.type = "button";
-      b.appendChild(el("b", null, personUnitLabel(e) || e.unit || ""));
-      var n = el("span", "inbox-pick-name", cleanMemberName(e) || "");
-      n.setAttribute("dir", "auto");
-      b.appendChild(n);
-      b.appendChild(el("small", null, m.close ? "likely" : "maybe"));
-      b.addEventListener("click", function(){ assign(e, msg, m.face); });
-      sugg.appendChild(b);
-    });
+      r.matches.length > 1 ? "Looks like one of these:" : "Looks like:"));
+    var menu = el("div", "step-menu picks-in");
+    r.matches.forEach(function(m){ menu.appendChild(pickLine(m.entry, function(e){ assign(e, msg, m.face); })); });
+    sugg.appendChild(menu);
   }
   /* No face: maybe a plate. Read it and show it, ready to save
      once he is picked below. */
@@ -11178,28 +11215,17 @@ function inboxCard(item){
   q.setAttribute("dir", "auto");
   body.appendChild(el("p", "inbox-whose", "Whose is it?"));
   body.appendChild(q);
-  var results = el("div", "inbox-results");
-  body.appendChild(results);
-  var msg = el("p", "inbox-msg");
-  body.appendChild(msg);
+  /* the whole width of the card, so that a name is never cut off */
+  var results = el("div", "step-menu picks-in inbox-results"), msg = el("p", "inbox-msg"), none = el("p", "inbox-none");
+  [sugg, results, none, msg].forEach(function(n){ card.appendChild(n); });
   function show(){
-    results.innerHTML = "";
-    var found = inboxCandidates(q.value);
-    if (q.value.trim() && !found.length)
-      results.appendChild(el("p", "inbox-none", "No one found."));
-    found.forEach(function(e){
-      var b = el("button", "inbox-pick");
-      b.type = "button";
-      b.appendChild(el("b", null, personUnitLabel(e) || e.unit || ""));
-      var n = el("span", "inbox-pick-name", cleanMemberName(e) || "");
-      n.setAttribute("dir", "auto");
-      b.appendChild(n);
-      b.appendChild(el("small", null, e.member ? e.cat
-        : groupTitle(e.cat, e.group)));
-      b.addEventListener("click", function(){ assign(e, msg); });
-      results.appendChild(b);
-    });
+    var found = inboxCandidates(q.value, 2000), typed = !!q.value.trim();
+    results.classList.toggle("hidden", !found.length);
+    pickList(results, found, function(e){ assign(e, msg); });
+    none.textContent = typed && !found.length ? "No one found." : "";
+    sugg.classList.toggle("hidden", typed);
   }
+  show();
   q.addEventListener("input", show);
   /* Not in the list yet: add him now. Or not this picture at all. */
   var addNew = el("button", "quiet-link", "He is not here yet, add him");
@@ -11209,7 +11235,7 @@ function inboxCard(item){
     item.giveTo = function(e){ if (item.card) assign(e, msg); };
     navigate({view:"add-multi"}, {focusFirst:true});
   });
-  body.appendChild(addNew);
+  card.appendChild(addNew);
   card.appendChild(xButton("picture", function(){
     removeItem();
     unstore().then(function(){
