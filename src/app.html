@@ -1207,7 +1207,7 @@ window.addEventListener("load", function(){
     box-shadow:0 6px 22px rgba(8,16,26,.35)}
   #update-bar{display:flex; align-items:center; justify-content:space-between; gap:12px; padding:8px 8px 8px 16px}
   #update-btn{flex:none; min-height:44px; padding:0 18px; border:0; border-radius:10px; background:#fff; color:#12365e; font-size:15px; font-weight:750}
-  #refresh-msg{z-index:81; padding:14px 16px; text-align:center; pointer-events:none} /* a button under it still works */
+  #refresh-msg{z-index:220; padding:14px 16px; text-align:center; pointer-events:none} /* a button under it still works */
   /* the old ⋮ menu opens as a panel from the bottom ("More") */
   #app-menu{position:fixed !important; left:0 !important; right:0 !important; top:auto !important; bottom:calc(60px + env(safe-area-inset-bottom,0px)) !important;
     min-width:0 !important; z-index:150 !important; border-radius:20px 20px 0 0 !important; border:0 !important;
@@ -1908,11 +1908,16 @@ window.addEventListener("load", function(){
   .admin-head{display:flex; align-items:center; justify-content:space-between; max-width:640px; margin:0 auto 10px}
   .admin-head h2{font-family:var(--serif); font-size:24px; margin:0; color:var(--navy)}
   .admin-close{border:1px solid var(--line); background:var(--card); border-radius:999px; padding:7px 16px; font-weight:700; color:var(--navy)}
-  .admin-card,.admin-code{max-width:640px; margin:0 auto 12px; background:var(--card); border:1px solid var(--line);
-    border-radius:12px; padding:12px 14px; box-shadow:var(--shadow)}
-  .admin-card h3{margin:0 0 8px; font-size:15px; color:var(--navy)}
-  .admin-card input{display:block; width:100%; margin:0 0 8px; min-height:40px; padding:8px 11px; font-size:16px;
-    border:1px solid var(--line); border-radius:9px; background:var(--bg)}
+  .access{max-width:640px; margin:0 auto}
+  .access .step-chev{transition:transform .2s ease}
+  .access [aria-expanded=true] .step-chev{transform:rotate(90deg)}
+  .acc-one.off>.org-line{opacity:.55}
+  .access .acc-more{padding-left:14px; background:var(--bg)}
+  .acc-acts{display:flex; gap:26px; padding:0 14px; border-top:1px solid var(--line-soft)}
+  .acc-acts button{min-height:46px; padding:0; border:0; background:none; color:var(--opens); font:inherit; font-size:15px; font-weight:650}
+  .acc-acts .red{color:var(--err)}
+  .acc-form{padding:12px 14px 14px; border-top:1px solid var(--line-soft)}
+  .admin-code{margin:0 0 12px; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px 14px; box-shadow:var(--shadow)}
   .admin-msg{margin:6px 0 0; font-size:13.5px; color:var(--muted)}
   .admin-code{text-align:center; border-color:rgba(168,130,60,.6)}
   .admin-code-label{font-size:13px; color:var(--muted)}
@@ -1920,17 +1925,6 @@ window.addEventListener("load", function(){
     font-variant-numeric:tabular-nums}
   .admin-code-hint{font-size:12.5px; color:var(--muted); margin-bottom:8px}
   .admin-share{border:0; background:#157337; color:#fff; border-radius:9px; padding:9px 18px; font-weight:700}
-  .admin-user{padding:9px 0; border-top:1px solid var(--line-soft)}
-  .admin-user.off{opacity:.55}
-  .admin-user-top{display:flex; justify-content:space-between; gap:8px; align-items:baseline}
-  .admin-user-name{font-weight:700; font-size:14.5px}
-  .admin-user-status{font-size:12px; color:var(--muted); text-align:right}
-  .admin-user-email{font-size:12.5px; color:var(--muted)}
-  .admin-user-acts{display:flex; flex-wrap:wrap; gap:6px; margin-top:6px}
-  .admin-act{border:1px solid var(--line); background:var(--bg); border-radius:999px; padding:4px 11px;
-    font-size:12.5px; font-weight:600; color:var(--navy)}
-  .admin-act.danger{color:#b3261e; border-color:rgba(179,38,30,.35)}
-  html.night .admin-act.danger{color:#ff9b93; border-color:#7c3b39}
   #login-first{margin-top:8px}
   .fp-btn{display:flex; align-items:center; justify-content:center; gap:9px; width:100%; min-height:52px; margin:0 0 10px;
     border:1.5px solid var(--navy); border-radius:12px; background:var(--card); color:var(--navy); font-weight:750; font-size:16.5px}
@@ -1979,7 +1973,6 @@ window.addEventListener("load", function(){
   
   
   /* what someone may do and see */
-  .admin-user-may{font-size:13px; color:var(--ink); margin-top:2px}
   .rights-title{font-size:13px; font-weight:700; color:var(--muted); margin:6px 0 5px}
   .rights-two{display:flex; gap:4px; padding:4px; margin-bottom:8px; background:var(--chip); border-radius:12px}
   .rights-two button{flex:1; min-height:40px; border:0; border-radius:9px; background:none; color:var(--muted); font:inherit; font-size:14.5px; font-weight:650}
@@ -1990,9 +1983,8 @@ window.addEventListener("load", function(){
   .rights-head{display:flex; align-items:center; justify-content:space-between}
   .rights-line{display:flex; align-items:center; gap:10px; min-height:44px; padding:0 12px; font-size:15px; flex:1}
   .rights-kids .rights-line{padding-left:36px; min-height:40px; font-size:14px}
-  .admin-card .rights-line input{width:20px; min-height:0; height:20px; margin:0; padding:0; flex:none; accent-color:var(--navy)}
+  .rights-line input{width:20px; min-height:0; height:20px; margin:0; padding:0; flex:none; accent-color:var(--navy)}
   .rights-open{border:0; background:none; min-height:44px; padding:0 14px; color:var(--muted); font:inherit; font-size:13.5px; text-decoration:underline}
-  .admin-may{margin-top:8px}
   /* only sees */
   .viewonly #header-add,.viewonly .add-btn,.viewonly .tab-add,.viewonly .avatar-camera,.viewonly .photos-add-wrap,
   .viewonly .import-done,.viewonly .org-tools{display:none!important}
@@ -14071,10 +14063,27 @@ function deviceId(){
   }
   return id;
 }
+/* What this phone is, so a founder knows it in the list: "SM-S928U", "iPad". */
+var phoneModel = "";
+try { navigator.userAgentData.getHighEntropyValues(["model"]).then(function(v){ phoneModel = v.model || ""; }, function(){}); } catch (e) {}
 function deviceLabel(){
-  var ua = navigator.userAgent || "";
-  var m = /iPhone|iPad|Android[^;)]*|Pixel[^;)]*|SM-[A-Z0-9]+/.exec(ua);
-  return m ? m[0].trim() : "Phone";
+  var ua = navigator.userAgent || "", m = /Android[^;)]*; ([^;)]{2,40}?)(?: Build|[;)])/.exec(ua);
+  return phoneModel || (/iPhone|iPod/.test(ua) ? "iPhone" : isAppleDevice() ? "iPad"
+    : m && !/^(wv|Mobile|Tablet)$/.test(m[1]) ? m[1] : /Android/.test(ua) ? "Android phone" : /Macintosh|Windows|CrOS|Linux/.test(ua) ? "Computer" : "Phone");
+}
+/* "SM-S928U" is a Galaxy S24 Ultra. */
+function phoneWord(label){
+  var m = /\bSM-([A-Z])(\d)(\d)(\d)/.exec(label || "");
+  if (!m) return label || "Phone";
+  if (m[1] === "S" && m[2] === "9") return "Galaxy S" + (22 + +m[3]) + ({6:"+", 8:" Ultra"}[m[4]] || "");
+  if (m[1] === "G" && m[2] === "9" && m[3] > 7) return "Galaxy S" + (12 + +m[3]) + ({6:"+", 8:" Ultra"}[m[4]] || "");
+  return m[1] === "A" ? "Galaxy A" + m[2] + m[3] : "Samsung";
+}
+function agoText(t){
+  var d = new Date(t), now = new Date(), m = Math.round((now - d) / 60000);
+  var days = Math.round((new Date(now).setHours(0, 0, 0, 0) - new Date(d).setHours(0, 0, 0, 0)) / 864e5);
+  return m < 3 ? "now" : m < 60 ? m + " min ago" : !days ? d.toLocaleTimeString("en-US", {hour:"numeric", minute:"2-digit"})
+    : days === 1 ? "yesterday" : d.toLocaleDateString("en-US", {month:"short", day:"numeric"});
 }
 function isAppleBrowserTab(){
   var ua = navigator.userAgent || "";
@@ -14122,7 +14131,7 @@ function errorText(err){
     bad_login: "Wrong email or password. Try again.",
     locked: "Too many tries. Wait 15 minutes and try again.",
     other_device: "This login is already used on another phone. Ask the admin to release it.",
-    too_many_devices: "This login is already on 3 phones. Ask the admin to release them.",
+    too_many_devices: "This login is already on 3 devices. Ask the admin to take one off.",
     short_password: "Password must be at least 6 characters.",
     signed_out: "You were logged out. Log in again."
   })[err.message] || "Something went wrong. Try again.";
@@ -15061,9 +15070,10 @@ function syncNow(){
       if (photosChanged) notifyPhotosChanged({});
     });
   }).then(function(){ return fetchBase(); }).then(function(){
-    return authed("r_me").then(function(me){
+    return authed("r_me", {p_label: deviceLabel()}).then(function(me){
       var rec = storedAccount();
       if (!rec || !me) return;
+      loginNews = me.logins || 0; drawBar();
       var scope = me.admin ? null : me.scope || null, edit = me.edit !== false;
       if (rec.admin !== !!me.admin || rec.name !== me.name || (rec.edit !== false) !== edit ||
           scopeKey(rec.scope) !== scopeKey(scope)){
@@ -15100,10 +15110,17 @@ function checkUpdate(){
     return res.json();
   }).then(function(v){
     updateReady = !!(v && v.build) && v.build !== APP_BUILD;
-    document.getElementById("update-bar").classList.toggle("hidden",
-      !updateReady || appEl.classList.contains("hidden"));
+    drawBar();
     return updateReady;
   });
+}
+/* The bar over the bottom: a newer version, or a login a founder should see. */
+var loginNews = 0, loginNewsSeen = 0;
+function drawBar(){
+  var bar = document.getElementById("update-bar"), news = !updateReady && isAdmin() && loginNews > loginNewsSeen;
+  bar.firstChild.textContent = !news ? "A new version is ready" : loginNews > 1 ? loginNews + " logins to check" : "A login to check";
+  document.getElementById("update-btn").textContent = news ? "See" : "Refresh";
+  bar.classList.toggle("hidden", !(updateReady || news) || appEl.classList.contains("hidden"));
 }
 function checkUpdateQuietly(){
   if (Date.now() - updateChecked > 120000) checkUpdate().catch(function(){});
@@ -15150,7 +15167,7 @@ function refreshApp(){
   });
 }
 refreshBtn.addEventListener("click", refreshApp);
-document.getElementById("update-btn").addEventListener("click", refreshApp);
+document.getElementById("update-btn").addEventListener("click", function(){ if (updateReady) refreshApp(); else openAdmin(); });
 /* JSON with its keys in one order, as the server may keep them in another. */
 function steadyJson(v){
   return JSON.stringify(v, function(k, x){
@@ -15182,8 +15199,10 @@ setInterval(function(){
   if (document.visibilityState === "visible"){ syncNow(); checkUpdateQuietly(); }
 }, 60000);
 
-/* ---------- admin: Access screen ---------- */
-var adminEl = null;
+/* ---------- admin: Access screen ----------
+   Who is in the app, a line each with on how many devices; a tap opens it.
+   Above them, one at a time, a login a founder should look at. */
+var adminEl = null, accessOpen = "";
 function isAdmin(){ var r = storedAccount(); return !!(r && r.admin); }
 function closeAdmin(){
   if (adminEl){ adminEl.classList.add("hidden"); document.body.classList.remove("admin-open"); }
@@ -15198,6 +15217,7 @@ function openAdmin(){
   adminEl.classList.remove("hidden");
   document.body.classList.add("admin-open");
   layerOpen(closeAdmin);
+  accessOpen = ""; loginNewsSeen = loginNews; drawBar();
   renderAdmin();
 }
 function shareText(email, code){
@@ -15222,7 +15242,7 @@ function scopeLabel(v){
   return v.charAt(0) === "*" ? "all " + v.slice(1) : {PD:"OC Police", EMS:"OC EMS", FD:"OC FD"}[v] || v;
 }
 function rightsText(u){
-  return (u.edit ? "Sees and edits " : "Only sees ") + (u.scope ? u.scope.map(scopeLabel).join(", ") : "everything");
+  return (u.edit ? "See and edit " : "Only see ") + (u.scope ? u.scope.map(scopeLabel).join(", ") : "everything");
 }
 /* {node, value()}: value is {edit, scope}, or null when nothing is picked. */
 function rightsPicker(now){
@@ -15276,117 +15296,158 @@ function rightsPicker(now){
     return scope && !scope.length ? null : {edit:edit, scope:scope};
   }};
 }
+/* A program that is not the app, in words */
+function programWord(client){
+  var ai = /gpt|openai|claude|anthropic|perplexity|gemini|copilot/i.exec(client);
+  return ai ? "AI (" + ai[0] + ")" : /^Mozilla/.test(client) ? "another web page" : client.split(/[\s\/]/)[0] || "a program";
+}
 function renderAdmin(note){
-  adminEl.innerHTML = "";
-  var head = el("div", "admin-head");
+  var users = [], logins = [], me = (storedAccount() || {}).username;
+  adminEl.innerHTML = ""; adminEl.scrollTop = 0;
+  var page = el("div", "person-page access"), head = el("div", "admin-head"), x = el("button", "admin-close", "Done");
   head.appendChild(el("h2", "", "Access"));
-  var x = el("button", "admin-close", "Done"); x.type = "button";
-  x.addEventListener("click", closeAdmin);
-  head.appendChild(x);
-  adminEl.appendChild(head);
-
-  var add = el("form", "admin-card");
-  add.appendChild(el("h3", "", "Add a person"));
-  var nameBox = formField("Name", "", {idPrefix:"access"}), emailBox = formField("Email", "", {idPrefix:"access", type:"email"});
-  var fName = nameBox.input, fEmail = emailBox.input; fName.autocomplete = "off";
-  fEmail.autocapitalize = "off"; fEmail.autocomplete = "off";
-  var rights = rightsPicker({edit:false, scope:null});
-  var go = el("button", "primary-btn", "Add & get code"); go.type = "submit";
-  var msg = el("p", "admin-msg");
-  add.appendChild(nameBox.wrap); add.appendChild(emailBox.wrap); add.appendChild(rights.node); add.appendChild(go); add.appendChild(msg);
-  add.addEventListener("submit", function(ev){
-    ev.preventDefault();
-    var email = fEmail.value.trim().toLowerCase();
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ msg.textContent = "Enter a valid email."; return; }
-    var may = rights.value();
-    if (!may){ msg.textContent = "Pick at least one thing to see."; return; }
-    go.disabled = true;
-    authed("r_admin_invite", {p_email: email, p_name: fName.value.trim(), p_edit: may.edit, p_scope: may.scope}).then(function(res){
-      renderAdmin({email: res.email, code: res.code});
-    }, function(err){ go.disabled = false; msg.textContent = errorText(err); });
-  });
-  adminEl.appendChild(add);
-
-  if (note && note.code){
+  x.type = "button"; x.addEventListener("click", closeAdmin);
+  head.appendChild(x); page.appendChild(head); adminEl.appendChild(page);
+  if (note) page.appendChild(codeBox(note));
+  var body = el("div"); body.appendChild(el("p", "admin-msg", "Loading…")); page.appendChild(body);
+  load();
+  function load(){
+    return Promise.all([authed("r_admin_users"), authed("r_admin_logins")]).then(function(r){
+      users = r[0] || []; logins = r[1] || [];
+      draw();
+    }, function(err){ body.innerHTML = ""; body.appendChild(el("p", "admin-msg", errorText(err))); });
+  }
+  function failed(err){ refreshMsg(errorText(err)); draw(); }
+  function draw(){
+    loginNews = loginNewsSeen = logins.length;
+    body.innerHTML = "";
+    if (logins.length) body.appendChild(loginAsk());
+    var list = el("div", "step-menu"); body.appendChild(list);
+    users.forEach(function(u){ list.appendChild(person(u)); });
+    var add = button("org-line org-add", "", function(){ swap(add, addForm(add)); }), t = el("span", "org-text");
+    t.appendChild(el("b", null, "Add a person"));
+    add.appendChild(el("span", "org-plus", "+")); add.appendChild(t); list.appendChild(add);
+  }
+  function button(cls, text, go){
+    var b = el("button", cls, text); b.type = "button"; b.addEventListener("click", go);
+    return b;
+  }
+  /* a form in the place of a line, all of it on the screen */
+  function swap(line, form){ line.replaceWith(form); form.scrollIntoView({block:"nearest", behavior:"smooth"}); }
+  /* "Sure?", right where he pressed */
+  function sure(at, text, yes, go){
+    var ask = el("div", "x-ask"); ask.appendChild(el("p", null, text));
+    ask.appendChild(button("x-opt red", yes, go));
+    ask.appendChild(button("x-opt", "Cancel", function(){ ask.replaceWith(at); }));
+    at.replaceWith(ask);
+  }
+  function person(u){
+    var open = accessOpen === u.id, box = el("div", "acc-one" + (u.active ? "" : " off")), on = (u.devices || []).filter(function(d){ return d["in"]; }).length;
+    var b = button("org-line", "", function(){ accessOpen = open ? "" : u.id; draw(); }), t = el("span", "org-text");
+    t.appendChild(el("b", null, u.name || u.email)); b.appendChild(t);
+    b.appendChild(el("span", "num-say", !u.active ? "Blocked" : on ? countText(on, "device", "devices") : u.waiting ? "Did not log in yet" : "Logged out"));
+    var chev = el("span", "step-chev", "\u203a"); chev.setAttribute("aria-hidden", "true"); b.appendChild(chev);
+    b.setAttribute("aria-expanded", open ? "true" : "false");
+    box.appendChild(b);
+    if (open) box.appendChild(more(u));
+    return box;
+  }
+  function more(u){
+    var m = el("div", "acc-more"), acts = el("div", "acc-acts");
+    function line(label, value, go, off){
+      var l = el("div", "info-line"), main = go ? button("info-main", "", go) : el("div", "info-main");
+      main.appendChild(el("span", null, label)); main.appendChild(el("b", null, value)); l.appendChild(main);
+      if (off) l.appendChild(xButton(label, function(){ off(l); }));
+      m.appendChild(l);
+      return l;
+    }
+    if (u.name) line("Email", u.email);
+    var may = line("He may", rightsText(u), u.admin ? null : function(){ swap(may, mayForm(u, may)); });
+    (u.devices || []).forEach(function(d){
+      line(phoneWord(d.label), d.here ? "this phone" : d["in"] ? agoText(d.seen) : "logged out", null, d.here ? null : function(l){
+        sure(l, "Log him out on this " + phoneWord(d.label) + "?", "Log out there", function(){ authed("r_admin_release", {p_user:u.id, p_which:d.id}).then(load, failed); });
+      });
+    });
+    if (u.active) acts.appendChild(button("", "New code", function(){
+      authed("r_admin_invite", {p_email:u.email, p_name:u.name}).then(function(res){ renderAdmin({who:u.name || u.email, email:res.email, code:res.code}); }, failed);
+    }));
+    function block(){ authed("r_admin_block", {p_user:u.id, p_active:!u.active}).then(load, failed); }
+    if (!u.admin) acts.appendChild(button(u.active ? "red" : "", u.active ? "Block" : "Unblock", function(){
+      if (u.active) sure(acts, "Block " + (u.name || u.email) + "? He is logged out everywhere until you unblock him.", "Block", block); else block();
+    }));
+    m.appendChild(acts);
+    return m;
+  }
+  function formEnd(form, yes, no){
+    var err = el("p", "admin-msg"), btns = el("div", "info-btns"), go = el("button", "same-yes", yes);
+    go.type = "submit"; btns.appendChild(button("same-no", "Cancel", no)); btns.appendChild(go);
+    form.appendChild(btns); form.appendChild(err);
+    return function(text){ go.disabled = !text; err.textContent = text; };
+  }
+  function mayForm(u, at){
+    var form = el("form", "acc-form"), pick = rightsPicker(u);
+    form.appendChild(pick.node);
+    var say = formEnd(form, "Save", function(){ form.replaceWith(at); });
+    form.addEventListener("submit", function(ev){
+      ev.preventDefault();
+      var may = pick.value();
+      if (!may){ say("Pick at least one thing to see."); return; }
+      say(""); authed("r_admin_perm", {p_user:u.id, p_edit:may.edit, p_scope:may.scope}).then(load, function(e){ say(errorText(e)); });
+    });
+    return form;
+  }
+  function addForm(at){
+    var form = el("form", "acc-form"), name = formField("Name", "", {idPrefix:"access"}), mail = formField("Email", "", {idPrefix:"access", type:"email"}), rights = rightsPicker({edit:false, scope:null});
+    name.input.autocomplete = mail.input.autocomplete = "off"; mail.input.autocapitalize = "off";
+    [name.wrap, mail.wrap, rights.node].forEach(function(n){ form.appendChild(n); });
+    var say = formEnd(form, "Add & get code", function(){ form.replaceWith(at); });
+    form.addEventListener("submit", function(ev){
+      ev.preventDefault();
+      var email = mail.input.value.trim().toLowerCase(), who = name.input.value.trim(), may = rights.value();
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ say("Enter a valid email."); return; }
+      if (!may){ say("Pick at least one thing to see."); return; }
+      say(""); authed("r_admin_invite", {p_email:email, p_name:who, p_edit:may.edit, p_scope:may.scope}).then(function(res){
+        renderAdmin({who:who || res.email, email:res.email, code:res.code});
+      }, function(err){ say(errorText(err)); });
+    });
+    return form;
+  }
+  /* The newest first. Emails that are not in the app count as one. */
+  function loginAsk(){
+    var q = logins[0], all = q.kind === "unknown" ? logins.filter(function(l){ return l.kind === "unknown"; }) : [q];
+    var box = el("section", "ask-box"), t = el("span", "ask-text"), you = q.email === me, hint = [], can = q.dev && (q.kind === "new" || q.kind === "program");
+    hint.push(q.kind === "program" ? programWord(q.client) : phoneWord(q.label));
+    if (q.country && q.country !== "US") try { hint.push(new Intl.DisplayNames(["en"], {type:"region"}).of(q.country)); } catch (e) { hint.push(q.country); }
+    hint.push(agoText(q.last)); if (all.length > 1) hint.push("and " + (all.length - 1) + " more");
+    t.appendChild(el("span", null, {"new":"New device. Is it " + (you ? "you?" : "him?"), program:"Not the app. Is it " + (you ? "you?" : "him?"),
+      wrong:"Wrong password, " + q.times + " times", full:"On 3 devices already, tried one more", unknown:"Not in the app, tried to log in"}[q.kind]));
+    t.appendChild(el("b", null, q.name)); t.appendChild(el("small", null, hint.join(" \u00b7 ")));
+    box.appendChild(t);
+    function round(cls, svg, label, go){ var b = button("pair-btn " + cls, "", go); b.innerHTML = svg; b.setAttribute("aria-label", label); box.appendChild(b); }
+    function seen(){ return authed("r_admin_logins_ok", {p_ids:all.map(function(l){ return l.id; })}); }
+    if (can) round("pair-no", CROSS_SVG, "No", function(){
+      sure(box, "That device is logged out, and the password stops working. " + (you ? "Make yourself a new code for your next phone." : "He needs a new code for his next phone."), "Log it out", function(){
+        authed("r_admin_release", {p_user:q.user, p_which:q.dev, p_stop:true}).then(seen).then(load).then(function(){ refreshMsg("Logged out there"); }, failed);
+      });
+    });
+    round("pair-yes", CHECK_SVG, can ? "Yes" : "OK", function(){
+      seen().catch(failed);
+      logins = logins.filter(function(l){ return all.indexOf(l) === -1; });
+      draw();
+    });
+    return box;
+  }
+  function codeBox(note){
     var box = el("div", "admin-code");
-    box.appendChild(el("div", "admin-code-label", "First-time code for " + note.email));
+    box.appendChild(el("div", "admin-code-label", "Code for " + note.who));
     box.appendChild(el("div", "admin-code-num", note.code));
-    box.appendChild(el("div", "admin-code-hint", "Good for 14 days. Give it only to this person."));
-    var share = el("button", "admin-share", navigator.share ? "Send to them" : "Copy message");
-    share.type = "button";
-    share.addEventListener("click", function(){
+    box.appendChild(el("div", "admin-code-hint", "Good for 14 days. Give it only to him."));
+    var share = button("admin-share", navigator.share ? "Send to him" : "Copy message", function(){
       shareOut(shareText(note.email, note.code), function(t){ share.textContent = t; });
     });
     box.appendChild(share);
-    adminEl.appendChild(box);
+    return box;
   }
-
-  var listHost = el("div", "admin-card");
-  listHost.appendChild(el("h3", "", "People"));
-  var loading = el("p", "admin-msg", "Loading…");
-  listHost.appendChild(loading);
-  adminEl.appendChild(listHost);
-  authed("r_admin_users").then(function(users){
-    listHost.removeChild(loading);
-    var me = storedAccount();
-    (users || []).forEach(function(u){
-      var row = el("div", "admin-user" + (u.active ? "" : " off"));
-      var top = el("div", "admin-user-top");
-      top.appendChild(el("span", "admin-user-name", (u.name || u.email) + (u.admin ? " \u00B7 Founder" : "")));
-      var status = !u.active ? "Blocked" : u.waiting ? "Waiting for first login"
-        : u.phone ? (u.phones > 1 ? "On " + u.phones + " phones" : "On phone") +
-            (u.phoneLabel ? ": " + u.phoneLabel : "") : "No phone yet";
-      top.appendChild(el("span", "admin-user-status", status));
-      row.appendChild(top);
-      if (u.name) row.appendChild(el("div", "admin-user-email", u.email));
-      row.appendChild(el("div", "admin-user-may", rightsText(u)));
-      var acts = el("div", "admin-user-acts");
-      function act(label, fn, danger){
-        var b = el("button", "admin-act" + (danger ? " danger" : ""), label); b.type = "button";
-        b.addEventListener("click", function(){ b.disabled = true; fn().catch(function(err){
-          b.disabled = false; alert(errorText(err)); }); });
-        acts.appendChild(b);
-      }
-      var self = me && me.username === u.email;
-      if (u.phone && !self) act(u.phones > 1 ? "Release phones" : "Release phone", function(){
-        if (!confirm("Release " + (u.name || u.email) + "'s phones? They are logged out there and can log in on new phones."))
-          return Promise.resolve(renderAdmin());
-        return authed("r_admin_release", {p_user: u.id}).then(function(){ renderAdmin(); });
-      });
-      act("New code", function(){
-        if (!confirm("Give " + (u.name || u.email) + " a new code? Nobody is logged out; they can use it to log in on another phone or set a new password."))
-          return Promise.resolve(renderAdmin());
-        return authed("r_admin_invite", {p_email: u.email, p_name: u.name}).then(function(res){
-          renderAdmin({email: res.email, code: res.code}); });
-      });
-      if (!u.admin){
-        act("Change what he can do", function(){
-          var form = el("form", "admin-may"), pick = rightsPicker(u), err = el("p", "admin-msg");
-          var btns = el("div", "info-btns"), no = el("button", "same-no", "Cancel"), yes = el("button", "same-yes", "Save");
-          no.type = "button"; yes.type = "submit"; btns.appendChild(no); btns.appendChild(yes);
-          form.appendChild(pick.node); form.appendChild(btns); form.appendChild(err);
-          no.addEventListener("click", function(){ form.replaceWith(acts); acts.querySelectorAll("button").forEach(function(b){ b.disabled = false; }); });
-          form.addEventListener("submit", function(ev){
-            ev.preventDefault();
-            var may = pick.value();
-            if (!may){ err.textContent = "Pick at least one thing to see."; return; }
-            yes.disabled = true;
-            authed("r_admin_perm", {p_user: u.id, p_edit: may.edit, p_scope: may.scope}).then(function(){ renderAdmin(); },
-              function(e){ yes.disabled = false; err.textContent = errorText(e); });
-          });
-          acts.replaceWith(form);
-          return Promise.resolve();
-        });
-        act(u.active ? "Block" : "Unblock", function(){
-          if (u.active && !confirm("Block " + (u.name || u.email) + "? They can't open the app until unblocked."))
-            return Promise.resolve(renderAdmin());
-          return authed("r_admin_block", {p_user: u.id, p_active: !u.active}).then(function(){ renderAdmin(); });
-        }, u.active);
-      }
-      row.appendChild(acts);
-      listHost.appendChild(row);
-    });
-  }, function(err){ loading.textContent = errorText(err); });
 }
 
 /* ---------------- install ---------------- */
