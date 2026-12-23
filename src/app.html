@@ -1102,10 +1102,12 @@ window.addEventListener("load", function(){
   .pick-one + .pick-one{border-top:1px solid var(--line-soft)}
   .pick-top{display:flex; align-items:center; padding-right:9px}
   .pick-top .org-line{flex:1; min-width:0; width:auto}
-  .pick-one .org-text b{text-align:left}
+  .man-line .row-avatar{width:42px; height:42px}
+  .man-line .row-avatar .avatar-placeholder{width:26px; height:26px}
+  .man-line .org-text b{text-align:left}
+  .man-line .org-text strong{color:var(--navy)}
   .inbox-results .pair-yes{border:1px solid var(--line); background:none; color:var(--navy)}
   .inbox-results .pair-yes:active{background:var(--navy-fill); color:#fff}
-  .pick-one .org-text strong{color:var(--navy)}
   .pick-more{padding:0 14px 10px}
   .pick-more p{display:flex; justify-content:space-between; gap:14px; margin:0; padding:6px 0; border-top:1px solid var(--line-soft); font-size:14px; line-height:1.35}
   .pick-more span{color:var(--muted); min-width:0}
@@ -1604,13 +1606,11 @@ window.addEventListener("load", function(){
   .quiz-empty{color:var(--muted); text-align:center; margin:30px 10px}
   
   
-  .gallery-group{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:10px 12px 12px; margin-bottom:12px}
-  .gallery-head{display:flex; align-items:baseline; gap:8px; width:100%; border:0; background:none; padding:2px 0 8px;
-    font:inherit; color:var(--navy); text-align:left; cursor:pointer; min-height:0}
-  .gallery-head b{font-size:15px}
-  .gallery-head span{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--ink)}
-  .gallery-head small{color:var(--muted); font-weight:700}
-  .gallery-sort{width:100%; margin:0 0 10px}
+  .his-line{margin-top:10px}
+  .no-pics{animation:fadein .2s .6s both}
+  .pics-card:not(.hidden) + .no-pics{display:none}
+  .his-line .man-line .row-avatar{width:52px; height:52px}
+  .his-line .man-line{min-height:70px}
   .newperson-photo{display:flex; align-items:center; gap:10px; background:var(--card); border:1px solid var(--line);
     border-radius:12px; padding:8px; margin:8px 0 4px; font-size:13.5px; color:var(--ink)}
   .newperson-photo img{width:56px; height:56px; object-fit:cover; border-radius:8px}
@@ -4234,6 +4234,7 @@ function renderState(state, opts){
   else if (state.view === "add-list") renderAddList(state);
   else if (state.view === "edit-box") renderEditBox(state);
   else if (state.view === "photo-inbox") renderPhotoInbox();
+  else if (state.view === "gallery" && state.who && findEntry(state.who)) renderHisPictures(findEntry(state.who));
   else if (state.view === "gallery") renderGallery();
   else if (state.view === "quiz") renderQuiz();
   else if (state.view === "stats") renderStats();
@@ -7996,10 +7997,10 @@ function renderSameList(){
   draw();
 }
 /* A line on the home screen, when there is something to check. */
-function noticeLine(title, go){
+function noticeLine(title, about, go){
   var b = el("button", "home-notice hidden"), t = el("span", "home-notice-text"), num = el("span", "home-notice-num"), chev = el("span", "step-chev", "\u203a");
   b.type = "button";
-  t.appendChild(el("b", null, title)); b.appendChild(t); b.appendChild(num);
+  t.appendChild(el("b", null, title)); t.appendChild(el("span", null, about)); b.appendChild(t); b.appendChild(num);
   chev.setAttribute("aria-hidden", "true"); b.appendChild(chev);
   b.addEventListener("click", go);
   b.show = function(n){ num.textContent = n; b.classList.toggle("hidden", !n); };
@@ -8008,7 +8009,7 @@ function noticeLine(title, go){
 var CHECKS_KEY = "responding-number-count-v1";
 /* both are counted after the screen is up, so they never hold it back */
 function numberNotice(){
-  var b = noticeLine("Numbers to check", function(){ navigate({view:"number-list"}); }), of = allEntries;
+  var b = noticeLine("Numbers to check", "Which number is right?", function(){ navigate({view:"number-list"}); }), of = allEntries;
   function count(){
     var n = numbersToCheck().length;
     b.show(n);
@@ -8020,7 +8021,7 @@ function numberNotice(){
   return b;
 }
 function sameNotice(){
-  var b = noticeLine("Same person?", function(){ samePageQuery = ""; samePageMax = 30; samePageArchive = false; navigate({view:"same-list"}); }), show = b.show;
+  var b = noticeLine("Same person?", "Two names, maybe one man", function(){ samePageQuery = ""; samePageMax = 30; samePageArchive = false; navigate({view:"same-list"}); }), show = b.show;
   function count(){
     var n = myPairs(false).length;
     show(n);
@@ -10704,15 +10705,20 @@ function inboxCandidates(q, most){
     return !had[id] && (had[id] = true);
   }).slice(0, most || 8).map(function(x){ return x.e; });
 }
-/* Someone to pick: his whole name, and his number and organization under it.
-   A tap on the line opens it with more about him, the check picks him. */
-function pickLine(e, pick){
-  var box = el("div", "pick-one"), top = el("div", "pick-top"), line = el("button", "org-line"), t = el("span", "org-text"), yes = el("button", "pair-btn pair-yes"), more = null;
-  var name = cleanMemberName(e), n = el("b", null, name || personUnitLabel(e) || e.unit), number = name ? personUnitLabel(e) || e.unit : "", under = el("span");
-  line.type = yes.type = "button"; line.setAttribute("aria-expanded", "false"); n.setAttribute("dir", "auto");
+/* One man in a line: his picture, his whole name, and under it his number and organization */
+function manLine(e){
+  var line = el("button", "org-line man-line"), t = el("span", "org-text"), under = el("span");
+  var name = cleanMemberName(e), n = el("b", null, name || personUnitLabel(e) || e.unit), number = name ? personUnitLabel(e) || e.unit : "";
+  line.type = "button"; n.setAttribute("dir", "auto");
   if (number) under.appendChild(el("strong", null, number));
   under.appendChild(document.createTextNode((number ? " \u00b7 " : "") + orgLabel(e)));
   line.appendChild(rowAvatar(e)); t.appendChild(n); t.appendChild(under); line.appendChild(t);
+  return line;
+}
+/* Someone to pick. A tap on the line opens it with more about him, the check picks him. */
+function pickLine(e, pick){
+  var box = el("div", "pick-one"), top = el("div", "pick-top"), line = manLine(e), yes = el("button", "pair-btn pair-yes"), more = null;
+  yes.type = "button"; line.setAttribute("aria-expanded", "false");
   line.addEventListener("click", function(){
     if (more){ more.remove(); more = null; } else box.appendChild(more = pickMore(e));
     line.setAttribute("aria-expanded", String(!!more));
@@ -10887,15 +10893,49 @@ function renderQuiz(){
     ask();
   });
 }
-/* ----- Gallery: every photo in the app, grouped by person.
-   Tap a photo to view it; tap a name to open his profile. ----- */
-var galleryUrls = [];
+/* ----- Everyone's pictures: a line for each man who has any. ----- */
 /* Photos kept for later, not yet anyone's: in the Gallery under
    "Not sorted yet". */
 var UNSORTED_KEY = "unsorted";
 /* The inbox photo waiting for the person being added right now. */
 var newPersonPhoto = null;
 var galleryQuery = "";
+/* A line in that list: him and how many pictures, all of them are inside. */
+function galleryLine(g){
+  var e = g.entry, line = e ? manLine(e) : el("button", "org-line man-line"), chev = el("span", "step-chev", "\u203a");
+  if (e) line.addEventListener("click", function(){ navigate({view:"gallery", who:e.key}); });
+  else {
+    var pic = el("span", "row-avatar"), im = el("img"), t = el("span", "org-text"), url = URL.createObjectURL(g.photos[0].blob);
+    line.type = "button";
+    im.alt = ""; im.src = url; im.onload = im.onerror = function(){ URL.revokeObjectURL(url); };
+    pic.appendChild(im); line.appendChild(pic);
+    t.appendChild(el("b", null, "Nobody chosen yet")); t.appendChild(el("span", null, "Say who they are"));
+    line.appendChild(t);
+    line.addEventListener("click", function(){
+      g.photos.forEach(function(p){
+        if (photoInbox.some(function(x){ return x.storedId === p.id; })) return;
+        var f = p.blob;
+        try { f = new File([p.blob], p.name || "photo.jpg", {type: p.blob.type || "image/jpeg"}); } catch (err) {}
+        photoInbox.push({file:f, url:URL.createObjectURL(f), done:null, storedId:p.id});
+      });
+      if (navState.view === "photo-inbox"){ renderPhotoInbox(); window.scrollTo(0, 0); } else navigate({view:"photo-inbox"});
+    });
+  }
+  line.appendChild(el("span", "home-notice-num", String(g.photos.length)));
+  chev.setAttribute("aria-hidden", "true"); line.appendChild(chev);
+  return line;
+}
+/* All the pictures of one man. The line on top opens his page. */
+function renderHisPictures(entry){
+  viewEdit.innerHTML = "";
+  viewEdit.appendChild(backButton("Back"));
+  var menu = el("div", "step-menu his-line"), line = manLine(entry), chev = el("span", "step-chev", "\u203a");
+  chev.setAttribute("aria-hidden", "true"); line.appendChild(chev);
+  line.addEventListener("click", function(){ openEdit(entry); });
+  menu.appendChild(line); viewEdit.appendChild(menu);
+  viewEdit.appendChild(buildPhotosSection(entry, false));
+  viewEdit.appendChild(el("p", "box-sub no-pics", "No pictures yet."));
+}
 /* Everyone's pictures, by person. into: the part of the Pictures page they go in;
    on its own page for who only looks. */
 function renderGallery(into){
@@ -10923,7 +10963,7 @@ function renderGallery(into){
     /* one group per person: his entries across lists share photos */
     var groups = {}, order = [], open = {};
     photoInbox.forEach(function(x){ if (x.storedId) open[x.storedId] = 1; });
-    photos = seenPhotos(photos).filter(function(p){ return !open[p.id]; });
+    photos = seenPhotos(photos).filter(function(p){ return !open[p.id] && (p.entryKey !== UNSORTED_KEY || canEdit()); });
     photos.forEach(function(p){
       p.blob = p.blob || new Blob([p.buffer], {type: p.type || "image/jpeg"});
       var e = byKey[p.entryKey];
@@ -10944,55 +10984,15 @@ function renderGallery(into){
       : photoInbox.length ? "" : "No pictures yet.";
     wrap.classList.toggle("hidden", !photos.length);
     function draw(){
-      galleryUrls.forEach(function(u){ URL.revokeObjectURL(u); });
-      galleryUrls = [];
       host.innerHTML = "";
-      var term = q.value.trim(), all = [], names = [];
+      var term = q.value.trim(), rows = [];
       list.forEach(function(g){
-        var e = g.entry;
-        var label = e ? (personUnitLabel(e) || e.unit || "") : "";
-        var name = e ? (cleanMemberName(e) || "") : "Nobody chosen yet";
-        if (term && !matches([label, name, e ? e.cat : ""], term)) return;
-        var sec = el("section", "gallery-group");
-        var head = el("button", "gallery-head");
-        head.type = "button";
-        head.appendChild(el("b", null, label));
-        var n = el("span", null, name); n.setAttribute("dir", "auto");
-        head.appendChild(n);
-        head.appendChild(el("small", null, String(g.photos.length)));
-        if (e) head.addEventListener("click", function(){ openEdit(e); });
-        sec.appendChild(head);
-        if (!e){
-          var sortBtn = el("button", "inbox-btn gallery-sort", "Say who they are");
-          sortBtn.type = "button"; if (!canEdit()) sortBtn.classList.add("hidden");
-          sortBtn.addEventListener("click", function(){
-            g.photos.forEach(function(p){
-              if (photoInbox.some(function(x){ return x.storedId === p.id; })) return;
-              var f = p.blob;
-              try { f = new File([p.blob], p.name || "photo.jpg", {type: p.blob.type || "image/jpeg"}); } catch (err) {}
-              photoInbox.push({file:f, url:URL.createObjectURL(f), done:null, storedId:p.id});
-            });
-            if (navState.view === "photo-inbox"){ renderPhotoInbox(); window.scrollTo(0, 0); } else navigate({view:"photo-inbox"});
-          });
-          sec.appendChild(sortBtn);
-        }
-        var grid = el("div", "photos-grid");
-        g.photos.forEach(function(p, i){
-          var url = URL.createObjectURL(p.blob), at = all.length;
-          galleryUrls.push(url); all.push(p); names.push(joinShort([label, name], ""));
-          var b = el("button", "photo-thumb");
-          b.type = "button";
-          b.setAttribute("aria-label", "View picture " + (i + 1) + " of " + g.photos.length);
-          var im = el("img"); im.src = url; im.alt = ""; im.loading = "lazy";
-          b.appendChild(im);
-          b.addEventListener("click", function(){
-            openPhotoViewer(all, at, {name:function(n){ return names[n]; }, removed:into.again, from:b});
-          });
-          grid.appendChild(b);
-        });
-        sec.appendChild(grid);
-        host.appendChild(sec);
+        if (term && !(g.entry && linesOf(g.entry).concat(g.entry).some(function(x){ return matches(entryHay(x), term); }))) return;
+        rows.push(g);
       });
+      var menu = el("div", "step-menu");
+      rows.forEach(function(g){ menu.appendChild(galleryLine(g)); });
+      if (rows.length) host.appendChild(menu);
       if (!host.childNodes.length && photos.length)
         host.appendChild(el("p", "inbox-none", "No one found."));
     }
