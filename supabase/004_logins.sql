@@ -1,8 +1,10 @@
--- NOT TURNED ON YET: this has not been run on the live server.
+-- On the live server since 2026-12-23.
 -- Who logged in from where. Founders are told in the app about: a new device,
 -- wrong passwords, an email that is not in the app, a login on too many
 -- devices, and anything that is not the app itself (a script, a bot, an AI
--- tool). Run after 003; safe to run again.
+-- tool). Nobody is logged out by it: no device and no token is touched.
+-- Run after 003; safe to run again.
+begin;
 create table if not exists app.login_log(
   id bigint generated always as identity primary key,
   at timestamptz not null default now(),
@@ -38,7 +40,7 @@ declare ua text := app.header('user-agent'); o text := app.header('origin');
 begin
   if nullif(current_setting('request.headers', true), '') is null then return ''; end if;
   if o = 'https://leibishg.github.io' and ua like 'Mozilla/%'
-     and ua !~* '(headless|bot|gpt|openai|claude|anthropic|perplexity|gemini|copilot|python|curl|node|playwright|puppeteer|selenium)'
+     and ua !~* '(headless|[^u]bot|gpt|openai|claude|anthropic|perplexity|gemini|copilot|python|curl|node|playwright|puppeteer|selenium)'
     then return ''; end if;
   return left(coalesce(nullif(ua, ''), 'no name'), 160);
 end $$;
@@ -61,6 +63,7 @@ begin
   delete from app.login_log where last_at < now() - interval '120 days';
   insert into app.login_log(kind, user_id, email, label, dev, client, country)
     values (p_kind, p_user, e, left(coalesce(p_label,''), 120), m, c, left(app.header('cf-ipcountry'), 4));
+exception when others then null; -- the log never stands in the way of a login
 end $$;
 
 create or replace function app.who(p_token text, p_device text) returns app.users
@@ -153,7 +156,17 @@ begin
   return (app.account(u) || jsonb_build_object('token', t))::json;
 end $$;
 
+-- What a founder has not seen yet. Not his own login on the phone in his hand,
+-- and not somebody who mistyped his password once or twice.
+create or replace function app.log_news(p_admin uuid, p_device text) returns setof app.login_log
+language sql stable security definer set search_path = app, extensions, public as $$
+  select l.* from app.login_log l
+   where not p_admin = any(l.seen_by) and (l.kind <> 'wrong' or l.times >= 3)
+     and not (l.kind in ('new','wrong') and l.user_id is not distinct from p_admin and l.dev = app.dev_mark(p_device))
+$$;
+
 -- The phone says what it is each time the app opens, so the list stays right.
+-- A founder hears how many logins he has not seen yet.
 drop function if exists public.r_me(text, text);
 create or replace function public.r_me(p_token text, p_device text, p_label text default null) returns json
 language plpgsql security definer set search_path = app, extensions, public as $$
@@ -163,7 +176,8 @@ begin
   if nullif(p_label, '') is not null then
     update app.devices set label = left(p_label, 120) where user_id = u.id and device_id = p_device;
   end if;
-  return app.account(u)::json;
+  if not u.is_admin then return app.account(u)::json; end if;
+  return (app.account(u) || jsonb_build_object('logins', (select count(*) from app.log_news(u.id, p_device))))::json;
 end $$;
 
 create or replace function public.r_admin_users(p_token text, p_device text) returns json
@@ -194,15 +208,18 @@ begin
   delete from app.devices where user_id = p_user and (p_which is null or app.dev_mark(device_id) = p_which);
 end $$;
 
+-- user and dev only while that phone is logged in: then he can log it out right there.
 create or replace function public.r_admin_logins(p_token text, p_device text) returns json
 language plpgsql security definer set search_path = app, extensions, public as $$
 declare a app.users;
 begin
   a := app.admin(p_token, p_device);
-  return coalesce((select json_agg(x) from (select json_build_object('id',l.id,'at',l.at,'last',l.last_at,'times',l.times,
+  return coalesce((select json_agg(x) from (select json_build_object('id',l.id,'last',l.last_at,'times',l.times,
       'kind',l.kind,'name',coalesce(nullif(u.name,''), l.email),'email',l.email,'label',l.label,'client',l.client,'country',l.country,
-      'ok',a.id = any(l.seen_by) or (l.kind in ('new','wrong') and coalesce(l.user_id = a.id, false) and l.dev = app.dev_mark(p_device))) x
-    from app.login_log l left join app.users u on u.id = l.user_id order by l.last_at desc limit 60) t), '[]'::json);
+      'user',d.user_id,'dev',case when d.user_id is not null then l.dev end) x
+    from app.log_news(a.id, p_device) l left join app.users u on u.id = l.user_id
+      left join app.devices d on d.user_id = l.user_id and app.dev_mark(d.device_id) = l.dev and d.token_hash is not null and d.device_id <> p_device
+    order by l.last_at desc limit 40) t), '[]'::json);
 end $$;
 
 create or replace function public.r_admin_logins_ok(p_token text, p_device text, p_ids bigint[]) returns void
@@ -227,3 +244,4 @@ begin
   end loop;
 end $$;
 notify pgrst, 'reload schema';
+commit;

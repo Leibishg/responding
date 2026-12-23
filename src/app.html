@@ -2712,8 +2712,8 @@ function entryHay(e){
   /* The other-unit chips shown on the row are searchable too,
      including a chip derived from the other agency's list
      pointing back at this member. */
-  var chips = (typeof otherChips === "function" && !e.divider)
-    ? otherChips(e).map(function(c){ return c.text; }).join(" ") : "";
+  var his = e.divider ? [] : hisNumbers(e);
+  var chips = his.map(function(c){ return c.text; }).join(" ");
   var roleList = (typeof memberRoles === "function" && !e.divider)
     ? memberRoles(e) : [];
   var roles = roleList.map(function(r){ return r.label; }).join(" ") +
@@ -2731,10 +2731,7 @@ function entryHay(e){
       return r.key === "dispatch" || r.key === "dispatcher";
     }) ? " Dispatchers" : "") +
     (roleList.indexOf(ROLE_DEFS.committee) !== -1 ? " MC" : "");
-  var chipAgencies = (typeof otherChips === "function" && !e.divider)
-    ? otherChips(e).map(function(c){
-        return otherAgencyLabel(c.text);
-      }).join(" ") : "";
+  var chipAgencies = his.map(function(c){ return otherAgencyLabel(c.text); }).join(" ");
   var over = e.member && otherName(e);
   return [e.unit, e.name, e.nameYiddish || "", over ? over.text : "", e.otherUnit, chips,
     chipAgencies, e.ids, e.displayNote,
@@ -3936,7 +3933,7 @@ function entryRow(e, q, list){
      not say so). Tapping a tappable chip jumps to that member
      highlighted inside the other agency's list; tapping anywhere
      else on the row opens this member. */
-  var chips = fmt.crossAll ? [] : otherChips(e);
+  var chips = fmt.crossAll ? [] : hisNumbers(e);
   row.setAttribute("aria-label", "Edit " + (listUnit || listName || e.group) +
     (chips.length
       ? ", other unit " + chips.map(function(c){ return c.text; }).join(", ")
@@ -6599,7 +6596,7 @@ var boxLetters = null, boxLettersFor = null;
 function numberBox(token, cat){
   var t = String(token || "").trim(), m;
   if (/^OC\s+Cha/i.test(t)) return ownBox("Orange County Chaveirim") ? "Orange County Chaveirim" : "";
-  if (!(m = t.match(/^([A-Za-z]{1,5})-?\??\d/)) || otherAgencyLabel(t) && !/^(?:RH|WSPU)/i.test(t)) return "";
+  if (!(m = t.match(/^([A-Za-z]{1,5})-?\??\d/) || t.match(/^([A-Za-z]{1,5})-\?$/)) || otherAgencyLabel(t) && !/^(?:RH|WSPU)/i.test(t)) return "";
   if (!boxLetters || boxLettersFor !== allEntries){
     boxLetters = {}; boxLettersFor = allEntries;
     var by = mainLettersByBox();
@@ -6636,7 +6633,7 @@ function openNumber(jump, text){
     refreshMsg(otherUnitDisplay(text, null).replace(/[()]/g, "") + " is " + (cleanMemberName(jump.entry) || "without a name") + " there now");
   } else {
     navigate({view:"box", box:{kind:"dept", name:jump.cat}});
-    refreshMsg(otherUnitDisplay(text, null).replace(/[()]/g, "") + " is not on this list yet");
+    refreshMsg(/\d/.test(text) ? otherUnitDisplay(text, null).replace(/[()]/g, "") + " is not on this list yet" : "His number here is not known yet");
   }
 }
 /* Jump to that member in the other agency's list, with his
@@ -6750,8 +6747,10 @@ function buildChipsCache(){
       });
       var listOther = stripCrossedText(e.otherUnit, e.fmt);
       own.forEach(function(token){
-        var target = findOtherTarget(token, e), jump = target ? null : numberJump(token, e);
-        if (jump && jump.same){ target = jump.entry; jump = null; }
+        var target = findOtherTarget(token, e), jump = numberJump(token, e);
+        if (jump && (jump.same || target && jump.entry && !ownNumber(target) && unitNorm(target.unit) === unitNorm(jump.entry.unit) && !twoPeople(target, jump.entry)))
+          target = jump.entry;
+        if (target) jump = null;
         chips.push({
           text: token,
           /* A lone other unit keeps its written form, "(C-55)";
@@ -6875,6 +6874,40 @@ function otherChips(entry){
   if (!entry || entry.divider) return [];
   buildChipsCache();
   return chipsCache[entry.key] || [];
+}
+/* Is this the number of the list it is on? ES-27 is a guest in the Catskills. */
+function ownNumber(e){
+  var l = alnum(unitLetters(e.cat)).toUpperCase(), u = unitNorm(e.unit);
+  return e.cat === "KJ FD" || (l ? u.indexOf(l) === 0 && /\d/.test(u.charAt(l.length)) : /^\d/.test(u));
+}
+/* RH-142 on his line, and Rockland has him as RH-342 by now: that one. The
+   same for B-33 on a Shomrim line, which is BSSP-33 on its own list. */
+function asThere(c, p){
+  var j = c.jump, was = unitNorm(c.text), t = c.target;
+  if (!t && j && j.entry && p && p.entries.indexOf(j.entry) !== -1) return {text:c.text, rowText:c.rowText, target:j.entry, own:c.own, byBox:true};
+  if (!t || unitAliasNorms(was).indexOf(unitNorm(t.unit)) !== -1 || !c.byBox && !String(t.prevUnit || "").split(/,\s*/).some(function(u){ return unitNorm(u) === was; })) return c;
+  return {text:sameUnitText(t), rowText:sameUnitText(t), target:t, own:c.own, byBox:c.byBox};
+}
+/* All his numbers in other organizations, for his line in a list: what is
+   written on it, then the rest. KY-82 says ES-27, and ES-27 is WSPU-67 too:
+   each of the three shows the other two. */
+function hisNumbers(e){
+  var list = otherChips(e), p = e.divider || e.fmt.crossAll ? null : personOf(e.key), had = [];
+  list = list.map(function(c){ return asThere(c, p); });
+  if (!p || p.entries.length < 2) return list;
+  function know(unit, line){ had.push({a:unitAliasNorms(unitNorm(unit)).filter(Boolean), line:line}); }
+  know(e.unit, e);
+  list.forEach(function(c){ know(c.text, c.target); if (c.target) know(c.target.unit, c.target); });
+  return list.concat(p.entries.filter(function(x){
+    if (x.cat === e.cat || !x.unit || had.some(function(h){
+      return h.line === x || aliasIntersects(unitAliasNorms(unitNorm(x.unit)), h.a) && !(h.line && ownNumber(h.line) && ownNumber(x));
+    })) return false;
+    know(x.unit, x);
+    return true;
+  }).map(function(x){
+    var text = sameUnitText(x);
+    return {text:text, rowText:text, target:x, derived:true, linked:true};
+  }));
 }
 /* An other unit always shows in parentheses, (RD-46), in the
    list row and in the profile, however it was written on the
@@ -7142,7 +7175,8 @@ function sameArea(cat){
 }
 function sameUnitText(e){
   var u = personUnitLabel(e);
-  return e.cat === "KJ FD" ? u.replace(/^KJFD /, "KJFD-") : u || e.cat;
+  return e.cat === "KJ FD" ? u.replace(/^KJFD /, "KJFD-") :
+    /^\d/.test(u) && isDepartment(e.cat) ? e.cat.replace(/ (?:Hatzalah|Shomrim|Chaveirim)$/, "") + " " + u : u || e.cat;
 }
 function setSame(a, b, yes){
   var id = sameId(a, b);
@@ -12723,7 +12757,7 @@ function buildOrgCard(entries, entry, editing){
   entries.forEach(function(e){
     otherChips(e).forEach(function(c){
       var norm = unitNorm(c.text);
-      if (c.target && (!c.own || entries.some(function(x){ return x.key === c.target.key; })) || !/\d/.test(c.text) || seen[norm]) return;
+      if (c.target && (!c.own || entries.some(function(x){ return x.key === c.target.key; })) || !/\d|-\?$/.test(c.text) || seen[norm]) return;
       /* written at one of his lines, and he has a line there already */
       if (!editing && entries.some(function(x){ return unitNorm(personUnitLabel(x) || x.unit) === norm && (!c.jump || c.jump.cat === x.cat); })) return;
       seen[norm] = 1;
@@ -12764,7 +12798,7 @@ function buildOrgCard(entries, entry, editing){
     var ask = el("div", "x-ask"); ask.back = function(){ ask.replaceWith(wrap); };
     ask.appendChild(el("p", null, (personUnitLabel(e) || cleanMemberName(e)) + ", " + where));
     [["Take him off " + where, off],
-     ["This is a different person", function(){
+     ["This is a different person, keep both", function(){
        var undo = untie(e, others);
        if (undo) afterRemoved(undo, "Not the same person", e, others[0], false);
      }],
@@ -13230,24 +13264,29 @@ function questionsFor(entry, lines){
       if (there && (saidSame(e, there) !== undefined || lines.some(function(x){ return x.key === there.key; }))) return;
       var where = there ? orgLabel(there) : c.jump ? c.jump.cat : otherAgencyLabel(c.text), who = there ? hisName(there) : "";
       function off(){ swapNumber(e, c.text, ""); if (there) setSame(e.key, there.key, false); }
-      function mine(now){ return function(){ swapNumber(e, c.text, now); }; }
+      /* His number there, as it is or typed. Nobody has it on that list: he goes
+         on it. Somebody has it: the name says if it is him, or the next question. */
+      var letters = c.text.replace(/[\d?].*$/, "");
+      function mine(v){
+        var cat = numberBox(v, e.cat) || (c.jump ? c.jump.cat : ""), u = cat ? normalizeAgencyUnit(cat, v) : v;
+        swapNumber(e, c.text, u);
+        if (!cat || !/\d/.test(u) || /\?/.test(u) || allEntries.some(function(x){ return x.cat === cat && x.member && x.unit && unitNorm(x.unit) === unitNorm(u); })) return;
+        var id = newAddedId();
+        overlay.added.push({id:id, cat:cat, group:cat, member:true, unit:u, name:hisName(e), nameYiddish:"",
+          otherUnit:"", plate:"", phoneHome:"", phoneCell:"", address:"", prevUnit:"", prevHeldBy:"", ids:"", area:null, roles:null, note:""});
+        setSame(e.key, "a|" + id, true);
+      }
       if (/\?/.test(c.text)){
         var clean = c.text.replace(/\?/g, "");
-        if (!/\d/.test(clean)) return;
-        /* the "?" is inside the number: only he knows the rest of it */
-        if (/\?./.test(c.text)) out.push({ask:"What is his number" + (where ? " in " + where : "") + "?", value:c.text, start:clean,
-          no:off, fix:function(v){ swapNumber(e, c.text, v); }});
-        else out.push({ask:"Is he also this?", value:clean, hint:where, no:off, yes:mine(clean)});
+        if (!/\d/.test(clean) && !c.jump) return;
+        /* the "?" is in place of the number, or inside it: only he knows it */
+        if (/\?./.test(c.text) || !/\d/.test(clean)) out.push({ask:"What is his number" + (where ? " in " + where : "") + "?", value:c.text, start:clean, no:off, fix:mine, blank:letters + "?"});
+        else out.push({ask:"Is he also this?", value:clean, hint:where, no:off, yes:function(){ swapNumber(e, c.text, clean); }, fix:mine, blank:letters + "?"});
         return;
       }
       if (there && who && twoPeople(e, there) || c.jump && there && who) out.push({ask:"Is this also him?", value:who, hint:text + " \u00b7 " + where, no:off,
         yes:function(){ setSame(e.key, there.key, true); }});
-      else if (c.jump && !there) out.push({ask:"Is he on this list too?", value:text, hint:c.jump.cat, no:off, yes:function(){
-        var id = newAddedId();
-        overlay.added.push({id:id, cat:c.jump.cat, group:c.jump.cat, member:true, unit:normalizeAgencyUnit(c.jump.cat, c.text), name:hisName(e), nameYiddish:"",
-          otherUnit:"", plate:"", phoneHome:"", phoneCell:"", address:"", prevUnit:"", prevHeldBy:"", ids:"", area:null, roles:null, note:""});
-        setSame(e.key, "a|" + id, true);
-      }});
+      else if (c.jump && !there) out.push({ask:"Is he on this list too?", value:text, hint:c.jump.cat, no:off, yes:function(){ mine(c.text); }, fix:mine, blank:letters + "?"});
       else if (!there && !c.jump && !where && /^[A-Za-z]{2,5}-?\d+$/.test(c.text)) out.push({ask:"Which organization is " + text + "?", value:"",
         fix:function(v){ if (v) overlay.edited["org:" + c.text.match(/^[A-Za-z]+/)[0].toLowerCase()] = {name:v}; }});
     });
@@ -13337,7 +13376,7 @@ function buildAsk(entry, lines){
     form.appendChild(text); form.appendChild(go); box.appendChild(form);
     form.addEventListener("submit", function(ev){
       ev.preventDefault();
-      var v = input.value.replace(/\s+/g, " ").trim();
+      var v = input.value.replace(/\s+/g, " ").trim() || q.blank;
       if (!v){ input.focus(); return; }
       answer(function(){ q.fix(v); });
     });
