@@ -10896,14 +10896,36 @@ function goneText(ids, gone){
    something changed. */
 function firstRound(entry, back){
   return photosAnew().then(faceDesk).then(function(d){
-    var him = d.men[manId(entry)], was = profilePhotoChoice(entry), best;
-    if (!him || was.chosen && (!was.id || him.pics.some(function(p){ return p.id === was.id; }))) return false;
-    best = him.faces.filter(function(o){ return o.f.clear && !/^crop-/.test(o.p.id); }).sort(function(a, b){ return faceWorth(b.f) - faceWorth(a.f); })[0];
-    if (best) return keepCut(best.p, best.f, entry.key, "crop-" + best.p.id + "-", back).then(function(cut){ chooseProfile(entry, cut, back); return true; });
-    if (was.chosen || !him.pics.every(function(p){ return facesOf(p.id); })) return false;
-    chooseProfile(entry, NOT_YET, back);
-    return true;
+    var him = d.men[manId(entry)], was = profilePhotoChoice(entry);
+    if (!him || was.chosen && (!was.id || was.id in sync.photosDue || him.pics.some(function(p){ return p.id === was.id; }))) return false;
+    return firstSharp(him.faces.filter(function(o){ return o.f.clear && !/^crop-/.test(o.p.id); }).sort(function(a, b){ return faceWorth(b.f) - faceWorth(a.f); })).then(function(best){
+      if (best) return keepCut(best.p, best.f, entry.key, "crop-" + best.p.id + "-", back).then(function(cut){ chooseProfile(entry, cut, back); return true; });
+      if (was.chosen || !him.pics.every(function(p){ return facesOf(p.id); })) return false;
+      chooseProfile(entry, NOT_YET, back);
+      return true;
+    });
   });
+}
+/* The first of these faces that is not blurred; null: all of them are */
+function firstSharp(list){
+  return !list.length ? Promise.resolve(null) : faceSharp(list[0]).then(function(s){ return s < .33 ? firstSharp(list.slice(1)) : list[0]; });
+}
+/* How sharp a face is: its edges against its light and dark, all of them at one size.
+   A small one that is blurred is about .3, a good small one .35 and more. */
+function faceSharp(o){
+  return createImageBitmap(o.p.blob).then(function(pic){
+    var N = 48, f = o.f, w = f.w * pic.width, h = f.h * pic.height, side = Math.max(w, h), c = document.createElement("canvas"), g = c.getContext("2d"), grey = [], mid = 0, all = 0, edge = 0, i, d;
+    c.width = c.height = N; g.imageSmoothingQuality = "high";
+    g.drawImage(pic, f.x * pic.width + (w - side) / 2, f.y * pic.height + (h - side) / 2, side, side, 0, 0, N, N);
+    pic.close();
+    d = g.getImageData(0, 0, N, N).data;
+    for (i = 0; i < N * N; i++){ grey[i] = .299 * d[i * 4] + .587 * d[i * 4 + 1] + .114 * d[i * 4 + 2]; mid += grey[i] / N / N; }
+    for (i = 0; i < N * N; i++){
+      all += (grey[i] - mid) * (grey[i] - mid) / N / N;
+      if (i % N && i % N < N - 1 && i > N && i < N * N - N) edge += Math.pow(4 * grey[i] - grey[i - 1] - grey[i + 1] - grey[i - N] - grey[i + N], 2) / (N - 2) / (N - 2);
+    }
+    return Math.sqrt(edge / (all || 1));
+  }).catch(function(){ return 1; });
 }
 /* On his page only he is seen. Of a picture with more people the part with him stays, and
    the whole one is kept for the others, as long as someone in it has no name. Gives the
@@ -16587,6 +16609,7 @@ var sync = (function(){
   s.shadow = s.shadow || {};
   s.photosUp = s.photosUp || {};
   s.photosDel = s.photosDel || {};
+  s.photosDue = s.photosDue || {}; /* news about pictures that is not done yet: [entryKey, type, created], 0 for gone */
   if (s.scope === undefined) s.scope = null; /* what this phone's copy was made for */
   return s;
 })();
@@ -16678,11 +16701,11 @@ function turnPhoto(id, work, then){
 }
 putPhoto = function(record){
   var id = record.id;
-  return turnPhoto(id, putPhotoLocal(record), function(){ photosBack[id] = 1; delete sync.photosDel[id]; delete sync.photosUp[id]; });
+  return turnPhoto(id, putPhotoLocal(record), function(){ photosBack[id] = 1; delete sync.photosDel[id]; delete sync.photosUp[id]; delete sync.photosDue[id]; });
 };
 var deletePhotoLocal = deletePhoto;
 deletePhoto = function(id){
-  return turnPhoto(id, deletePhotoLocal(id), function(){ delete photosBack[id]; sync.photosDel[id] = 1; delete sync.photosUp[id]; });
+  return turnPhoto(id, deletePhotoLocal(id), function(){ delete photosBack[id]; sync.photosDel[id] = 1; delete sync.photosUp[id]; delete sync.photosDue[id]; });
 };
 function bufferToBase64(buf){
   var bytes = new Uint8Array(buf), out = "", chunk = 0x8000;
@@ -16705,7 +16728,7 @@ function pushPhotos(){
   }).then(photoPlaces).then(function(places){
     return eachPhoto(Object.keys(places), function(id){
       var turn = photoTurn[id];
-      return !sync.photosUp[id] && photoTx("readonly", function(store){ return store.get(id); }).then(function(p){
+      return !sync.photosUp[id] && !(id in sync.photosDue) && photoTx("readonly", function(store){ return store.get(id); }).then(function(p){
         return p && (p.buffer ? Promise.resolve(p.buffer) : p.blob ? blobToBuffer(p.blob) : Promise.resolve(null)).then(function(b){
           return b && authed("r_photo_put", {p_id: id, p_entry: p.entryKey,
             p_type: p.type || "image/jpeg", p_data: bufferToBase64(b),
@@ -16717,39 +16740,80 @@ function pushPhotos(){
     });
   });
 }
-function pullPhotos(rows){
-  if (!rows.length) return Promise.resolve(false);
+/* What came in about pictures is written down in the same moment as the revision, and
+   crossed off one by one. So when the app is closed in the middle, or one of them does
+   not come through, the rest comes the next time. */
+function duePhotos(rows){
+  rows.forEach(function(r){ sync.photosDue[r.id] = r.gone ? 0 : [r.entryKey, r.type, r.created]; });
+}
+function pullPhotos(){
+  var due = sync.photosDue, changed = false, shown = false, failed = 0;
+  /* the round ones first, the lists show them; and who was cut out of a picture before that picture */
+  function turnOf(id){ return /^crop-/.test(id) ? 0 : /^part-/.test(id) ? 1 : 2; }
+  var ids = Object.keys(due).sort(function(a, b){ return turnOf(a) - turnOf(b); });
+  if (!ids.length) return Promise.resolve(false);
   return photoPlaces().then(function(have){
-    var changed = false;
-    return eachPhoto(rows, function(r){
-      if (photosBack[r.id] || sync.photosDel[r.id]) return; /* what was done here, and is not sent yet */
-      if (r.gone){
-        delete sync.photosUp[r.id];
-        if (!(r.id in have)) return;
-        changed = true;
-        return deletePhotoLocal(r.id);
+    function one(id){
+      var r = due[id], turn = photoTurn[id];
+      function done(){
+        if (photoTurn[id] !== turn) return;
+        delete due[id];
+        if (r) sync.photosUp[id] = 1; else delete sync.photosUp[id];
       }
-      sync.photosUp[r.id] = 1;
-      if (r.id in have){
-        if (!r.entryKey || have[r.id] === r.entryKey) return;
+      if (!(id in due)) return Promise.resolve();
+      if (photosBack[id] || sync.photosDel[id]){ delete due[id]; return Promise.resolve(); } /* what was done here, and is not sent yet */
+      if (changed && !shown && turnOf(id)){ shown = true; notifyPhotosChanged({}); }
+      if (!r){
+        if (!(id in have)) return Promise.resolve(done());
+        changed = true;
+        return deletePhotoLocal(id).then(done);
+      }
+      if (id in have){
+        if (!r[0] || have[id] === r[0]) return Promise.resolve(done());
         changed = true;
         return photoTx("readwrite", function(store){
-          store.get(r.id).onsuccess = function(ev){
+          store.get(id).onsuccess = function(ev){
             var p = ev.target.result;
-            if (p){ p.entryKey = r.entryKey; store.put(p); }
+            if (p){ p.entryKey = r[0]; store.put(p); }
           };
-        });
+        }).then(done);
       }
-      return authed("r_photo_get", {p_id: r.id}).then(function(data){
-        if (!data) return;
+      return authed("r_photo_get", {p_id: id}).then(function(data){
+        if (!data || photoTurn[id] !== turn) return;
         changed = true;
         return photoTx("readwrite", function(store){
-          return store.put({id: r.id, entryKey: r.entryKey,
-            buffer: base64ToBuffer(data), type: r.type || "image/jpeg",
-            name: "", created: r.created || 0});
+          return store.put({id: id, entryKey: r[0],
+            buffer: base64ToBuffer(data), type: r[1] || "image/jpeg",
+            name: "", created: r[2] || 0});
         });
+      }).then(function(){ failed = 0; done(); }, function(){ failed++; });
+    }
+    /* What he does meanwhile is sent first, and then it goes on from here. */
+    function next(){ return !ids.length || syncAgain || failed > 2 ? Promise.resolve() : one(ids.shift()).then(next); }
+    return Promise.all([next(), next(), next()]);
+  }).then(function(){
+    saveSync();
+    if (Object.keys(due).length && !syncAgain) setTimeout(syncNow, 60000);
+    return changed;
+  });
+}
+/* Once a week the whole list of pictures is looked at, and on a phone that missed some
+   before this was written down: what is not here comes, and what is gone goes. */
+function wholePhotos(){
+  if (!sync.rev || sync.whole > Date.now() - 6048e5) return Promise.resolve();
+  return authed("r_pull", {p_since: 0}).then(function(res){
+    return photoPlaces().then(function(have){
+      ((res && res.photos) || []).forEach(function(r){
+        var here = r.id in have;
+        if (photosBack[r.id] || sync.photosDel[r.id] || r.gone && !here) return;
+        if (here && !r.gone){
+          if (have[r.id] === r.entryKey){ sync.photosUp[r.id] = 1; return; } /* it came from there, and is not sent back */
+          if (!sync.photosUp[r.id]) return; /* moved here, and not sent yet */
+        }
+        duePhotos([r]);
       });
-    }).then(function(){ saveSync(); return changed; });
+      sync.whole = Date.now(); saveSync();
+    });
   });
 }
 
@@ -16757,7 +16821,7 @@ function pullPhotos(rows){
 function scopeKey(scope){ return Array.isArray(scope) ? scope.slice().sort().join("|") : null; }
 function emptyCopy(){
   overlay.edited = {}; overlay.deleted = {}; overlay.added = []; overlay.profilePhotos = {};
-  sync.shadow = {}; sync.rev = 0; sync.photosUp = {}; sync.photosDel = {};
+  sync.shadow = {}; sync.rev = 0; sync.photosUp = {}; sync.photosDel = {}; sync.photosDue = {};
 }
 function dropPhotos(keep){
   return photoPlaces().then(function(places){
@@ -16777,11 +16841,12 @@ function freshCopy(scope){
     try { localStorage.setItem(DATA_KEY, JSON.stringify(BASE)); } catch (e) {}
     (pull.overlay || []).forEach(applyRow);
     sync.rev = pull.rev || 0; sync.scope = scopeKey(scope);
+    duePhotos(pull.photos || []); sync.whole = Date.now();
     saveSync(); saveOverlayLocal();
     refreshAfterSync();
     var keep = {};
     (pull.photos || []).forEach(function(p){ if (!p.gone) keep[p.id] = 1; });
-    return dropPhotos(keep).then(function(){ return pullPhotos(pull.photos || []); })
+    return dropPhotos(keep).then(pullPhotos)
       .then(function(){ notifyPhotosChanged({}); });
   });
 }
@@ -16816,7 +16881,7 @@ function syncNow(){
         });
       })
     : Promise.resolve();
-  syncRun = push.then(pushPhotos).then(function(){
+  syncRun = push.then(wholePhotos).then(pushPhotos).then(function(){
     return authed("r_pull", {p_since: sync.rev});
   }).then(function(res){
     /* what this phone just sent comes back too: that is no news, and the
@@ -16830,10 +16895,12 @@ function syncNow(){
       syncAgain = true;
     });
     var news = takeRows(ovRows);
+    if (!sync.rev) sync.whole = Date.now();
     if (res && res.rev) sync.rev = res.rev;
+    duePhotos((res && res.photos) || []);
     saveSync();
     if (ovRows.length) saveOverlayLocal();
-    return pullPhotos((res && res.photos) || []).then(function(photosChanged){
+    return pullPhotos().then(function(photosChanged){
       if (news) refreshAfterSync();
       if (photosChanged) notifyPhotosChanged({});
     });
