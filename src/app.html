@@ -1808,40 +1808,36 @@ window.addEventListener("load", function(){
   .photo-thumb img{width:100%; height:100%; display:block; object-fit:cover}
   .photo-thumb:active{opacity:.82}
   .photo-viewer{
-    position:fixed; inset:0; z-index:190; background:rgba(9,22,38,.96);
-    display:flex; flex-direction:column;
-    padding:calc(10px + env(safe-area-inset-top,0px)) 14px
-      calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    position:fixed; inset:0; z-index:190; background:rgba(6,12,20,var(--dim,1));
+    display:flex; flex-direction:column; animation:fadein .14s ease-out;
+    padding:calc(8px + env(safe-area-inset-top,0px)) 0
+      calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
   }
-  .photo-viewer-bar{display:flex; align-items:center; gap:10px; color:#fff}
-  .photo-viewer-count{flex:1; font-size:14px; font-weight:650; color:rgba(255,255,255,.85)}
+  .photo-viewer-bar{display:flex; align-items:center; gap:10px; color:#fff; padding:0 12px 0 16px; min-height:44px}
+  .photo-viewer-who{flex:1; min-width:0; display:flex; flex-direction:column}
+  .photo-viewer-who b{font-size:16px; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-align:left}
+  .photo-viewer-who small{font-size:13px; color:rgba(255,255,255,.7)}
   .photo-viewer-close{
     width:44px; height:44px; min-height:44px; border-radius:50%; flex:none;
     border:1px solid rgba(255,255,255,.35); background:transparent; color:#fff;
     font-size:21px; line-height:1;
   }
-  .photo-viewer-stage{
-    flex:1; min-height:0; display:flex; align-items:center; justify-content:center;
-    gap:8px; padding:10px 0;
-  }
-  .photo-viewer-stage img{
-    max-width:100%; max-height:100%; object-fit:contain; border-radius:8px;
-    box-shadow:0 10px 40px rgba(0,0,0,.45);
-  }
-  .photo-nav{
-    flex:none; width:42px; height:64px; min-height:64px; border-radius:10px;
-    border:1px solid rgba(255,255,255,.3); background:rgba(255,255,255,.08);
-    color:#fff; font-family:var(--serif); font-size:26px; line-height:1;
-  }
+  .photo-strip{flex:1; min-height:0; display:flex; overflow-x:auto; overflow-y:hidden; scroll-snap-type:x mandatory; overscroll-behavior:contain;
+    touch-action:pan-x; scrollbar-width:none; transition:transform .18s ease-out; animation:picup .16s ease-out}
+  .photo-strip.close-up{overflow-x:hidden; touch-action:none}
+  .photo-strip::-webkit-scrollbar{display:none}
+  @keyframes picup{from{transform:scale(.9)} to{transform:none}}
+  .photo-page{flex:0 0 100%; height:100%; box-sizing:border-box; padding:8px 6px; display:flex; align-items:center; justify-content:center;
+    scroll-snap-align:center; scroll-snap-stop:always}
+  .photo-page img{max-width:100%; max-height:100%; min-width:min(100%,320px); object-fit:contain; display:block}
+  .photo-page img:not([src]){visibility:hidden}
+  .photo-nav{display:none; position:absolute; top:50%; left:14px; transform:translateY(-50%); width:46px; height:64px; min-height:64px; border-radius:10px;
+    border:1px solid rgba(255,255,255,.3); background:rgba(20,30,44,.6); color:#fff; font-family:var(--serif); font-size:26px; line-height:1}
+  .photo-next{left:auto; right:14px}
   .photo-nav:disabled{opacity:.3}
-  .photo-viewer-foot{display:flex; align-items:center; justify-content:center; gap:10px; min-height:48px}
-  .photo-delete{
-    min-height:46px; padding:0 20px; border-radius:9px; font-weight:700; font-size:15px;
-    border:1px solid rgba(255,170,160,.65); background:transparent; color:#ffb3aa;
-  }
-  
-  
-  
+  @media (hover:hover) and (pointer:fine){ .photo-nav{display:block} }
+  .photo-viewer-foot{display:flex; align-items:center; justify-content:center; min-height:48px}
+  .photo-act{min-height:46px; padding:0 20px; border:0; background:none; color:rgba(255,255,255,.85); font:inherit; font-size:15px; font-weight:650}
 
   /* In-page camera: live preview, snap, retake or save. */
   .camera-overlay{
@@ -8424,77 +8420,152 @@ function closePhotoViewer(){
     photoViewerKey = null;
   }
   if (photoViewerEl){
+    photoViewerEl.gone();
     photoViewerEl.remove();
     photoViewerEl = null;
     layerGone(closePhotoViewer);
   }
 }
-function openPhotoViewer(photos, index, urls, onChange){
+/* A picture big. Sideways with the finger is the next one, down closes it.
+   say.name(i): who is on it. say.change: what "Change picture" does.
+   say.removed: pictures may be taken off here, and what comes after. */
+function openPhotoViewer(photos, index, say){
   closePhotoViewer();
-  var idx = index;
-  var overlay = el("div", "photo-viewer");
-  overlay.setAttribute("role", "dialog");
-  overlay.setAttribute("aria-label", "Picture viewer");
-  var bar = el("div", "photo-viewer-bar");
-  var count = el("span", "photo-viewer-count");
-  bar.appendChild(count);
-  var close = el("button", "photo-viewer-close", "\u00d7");
-  close.type = "button";
-  close.setAttribute("aria-label", "Close picture");
+  var idx = -1, urls = [], overlay = el("div", "photo-viewer"), bar = el("div", "photo-viewer-bar"), who = el("div", "photo-viewer-who"),
+    strip = el("div", "photo-strip"), foot = el("div", "photo-viewer-foot"), close = el("button", "photo-viewer-close", "\u00d7");
+  overlay.setAttribute("role", "dialog"); overlay.setAttribute("aria-label", "Picture");
+  close.type = "button"; close.setAttribute("aria-label", "Close picture");
   close.addEventListener("click", closePhotoViewer);
-  bar.appendChild(close);
-  overlay.appendChild(bar);
-  var stage = el("div", "photo-viewer-stage");
-  var prev = el("button", "photo-nav", "\u2039");
-  prev.type = "button";
-  prev.setAttribute("aria-label", "Previous picture");
-  var img = el("img");
-  var next = el("button", "photo-nav", "\u203a");
-  next.type = "button";
-  next.setAttribute("aria-label", "Next picture");
-  if (photos.length > 1){
-    stage.appendChild(prev);
-    stage.appendChild(img);
-    stage.appendChild(next);
-  } else stage.appendChild(img);
-  overlay.appendChild(stage);
-  var foot = el("div", "photo-viewer-foot");
-  overlay.appendChild(foot);
-  function show(){
-    img.src = urls[idx];
-    img.alt = "Picture " + (idx + 1) + " of " + photos.length;
-    count.textContent = (idx + 1) + " of " + photos.length;
-    prev.disabled = idx === 0;
-    next.disabled = idx === photos.length - 1;
-    foot.innerHTML = "";
-    var del = el("button", "photo-delete", "Remove picture");
-    del.type = "button";
-    del.addEventListener("click", function(){
-      var photo = photos[idx];
-      closePhotoViewer();
-      removePhoto(photo, onChange);
-    });
-    if (canEdit()) foot.appendChild(del);
+  bar.appendChild(who); bar.appendChild(close);
+  photos.forEach(function(p, i){
+    var page = el("div", "photo-page"), im = el("img"); im.alt = "Picture " + (i + 1) + " of " + photos.length;
+    page.appendChild(im); strip.appendChild(page);
+  });
+  [bar, strip, foot].forEach(function(n){ overlay.appendChild(n); });
+  function load(i){
+    if (!photos[i] || urls[i]) return;
+    urls[i] = URL.createObjectURL(photos[i].blob || new Blob([photos[i].buffer], {type:photos[i].type || "image/jpeg"}));
+    strip.children[i].firstChild.src = urls[i];
   }
-  prev.addEventListener("click", function(){ if (idx > 0){ idx--; show(); } });
-  next.addEventListener("click", function(){
-    if (idx < photos.length - 1){ idx++; show(); }
-  });
-  overlay.addEventListener("click", function(ev){
-    if (ev.target === overlay || ev.target === stage) closePhotoViewer();
-  });
+  function button(cls, text, go){ var b = el("button", cls, text); b.type = "button"; b.addEventListener("click", go); return b; }
+  function show(i){
+    if (i === idx || !photos[i]) return;
+    if (z > 1) zoom(1, 0, 0);
+    idx = i; [i, i + 1, i - 1].forEach(load);
+    who.innerHTML = "";
+    var name = el("b", null, say.name ? say.name(i) : ""); name.setAttribute("dir", "auto"); who.appendChild(name);
+    if (photos.length > 1) who.appendChild(el("small", null, (i + 1) + " of " + photos.length));
+    if (prev) { prev.disabled = !i; next.disabled = i === photos.length - 1; }
+  }
+  function go(i, slow){ strip.scrollTo({left:Math.max(0, Math.min(photos.length - 1, i)) * strip.clientWidth, behavior:slow ? "smooth" : "instant"}); }
+  function at(){ return Math.round(strip.scrollLeft / Math.max(1, strip.clientWidth)); }
+  var prev, next;
+  if (photos.length > 1){ /* only for a mouse */
+    prev = button("photo-nav", "\u2039", function(){ go(idx - 1, true); }); prev.setAttribute("aria-label", "Previous picture");
+    next = button("photo-nav photo-next", "\u203a", function(){ go(idx + 1, true); }); next.setAttribute("aria-label", "Next picture");
+    overlay.appendChild(prev); overlay.appendChild(next);
+  }
+  if (say.change) foot.appendChild(button("photo-act", "Change picture", function(){ closePhotoViewer(); say.change(); }));
+  else if (say.removed && canEdit()) foot.appendChild(button("photo-act", "Remove picture", function(){
+    var photo = photos[idx];
+    closePhotoViewer(); removePhoto(photo, say.removed);
+  }));
+  strip.addEventListener("scroll", function(){ show(at()); }, {passive:true});
+  strip.addEventListener("click", function(ev){ if (ev.target.tagName !== "IMG") closePhotoViewer(); });
+  /* two fingers or two taps: closer, and then the finger moves it around */
+  var z = 1, zx = 0, zy = 0, two = null, tapped = 0;
+  function zoom(s, left, up, soft){
+    var im = strip.children[idx].firstChild, w, h;
+    z = Math.max(1, Math.min(5, s));
+    w = Math.max(0, im.offsetWidth * z - strip.clientWidth) / 2; h = Math.max(0, im.offsetHeight * z - strip.clientHeight) / 2;
+    zx = Math.max(-w, Math.min(w, left)); zy = Math.max(-h, Math.min(h, up));
+    im.style.transition = soft ? "transform .18s ease-out" : "none";
+    im.style.transform = z > 1 ? "translate(" + zx + "px," + zy + "px) scale(" + z + ")" : "";
+    strip.classList.toggle("close-up", z > 1);
+  }
+  function spot(px, py){ var b = strip.getBoundingClientRect(); return [px - b.left - b.width / 2, py - b.top - b.height / 2]; }
+  function closer(px, py){ var p = spot(px, py); zoom(z > 1 ? 1 : 2.5, -p[0] * 1.5, -p[1] * 1.5, true); }
+  function fingers(ev){
+    var a = ev.touches[0], b = ev.touches[1], p = spot((a.clientX + b.clientX) / 2, (a.clientY + b.clientY) / 2);
+    return {far:Math.max(1, Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY)), x:p[0], y:p[1]};
+  }
+  strip.addEventListener("dblclick", function(ev){ if (ev.target.tagName === "IMG") closer(ev.clientX, ev.clientY); });
+  /* down with the finger: the picture goes along */
+  var x, y, dy, mine, t0, zx0, zy0, still;
+  function hold(t, when){ x = t.clientX; y = t.clientY; dy = 0; t0 = when; zx0 = zx; zy0 = zy; }
+  strip.addEventListener("touchstart", function(ev){
+    hold(ev.touches[0], ev.timeStamp);
+    mine = z > 1 ? false : null; still = ev.touches.length === 1;
+    if (ev.touches.length !== 2) return;
+    if (ev.cancelable) ev.preventDefault();
+    settle(); mine = false;
+    var f = fingers(ev); two = {far:f.far, z:z, x:(f.x - zx) / z, y:(f.y - zy) / z};
+  }, {passive:false});
+  strip.addEventListener("touchmove", function(ev){
+    if (two){
+      if (ev.touches.length !== 2) return;
+      if (ev.cancelable) ev.preventDefault();
+      var f = fingers(ev), s = Math.max(1, Math.min(5, two.z * f.far / two.far));
+      zoom(s, f.x - two.x * s, f.y - two.y * s);
+      return;
+    }
+    var t = ev.touches[0], dx = Math.abs(t.clientX - x); dy = t.clientY - y;
+    if (Math.abs(dy) > 8 || dx > 8) still = false;
+    if (z > 1){ zoom(z, zx0 + t.clientX - x, zy0 + dy); return; }
+    if (mine === null){
+      if (Math.abs(dy) < 8 && dx < 8) return;
+      mine = Math.abs(dy) > dx * 1.2;
+    }
+    if (!mine) return;
+    strip.style.transition = "none";
+    strip.style.transform = "translateY(" + dy + "px) scale(" + Math.max(.75, 1 - Math.abs(dy) / 1300) + ")";
+    overlay.style.setProperty("--dim", Math.max(.25, 1 - Math.abs(dy) / 420));
+  }, {passive:false});
+  function settle(){ strip.style.transition = strip.style.transform = ""; overlay.style.removeProperty("--dim"); }
+  function end(ev){
+    if (two){
+      if (ev.touches.length > 1) return;
+      two = null; still = false;
+      if (z < 1.1) zoom(1, 0, 0, true);
+      if (ev.touches.length) hold(ev.touches[0], ev.timeStamp);
+      return;
+    }
+    if (still && ev.type === "touchend" && ev.target.tagName === "IMG" && ev.timeStamp - t0 < 300){
+      if (ev.timeStamp - tapped < 320){ tapped = 0; if (ev.cancelable) ev.preventDefault(); closer(x, y); } else tapped = ev.timeStamp;
+      return;
+    }
+    if (!mine) return;
+    mine = false;
+    if (ev.type === "touchcancel" || Math.abs(dy) < 90 && !(Math.abs(dy) > 24 && Math.abs(dy) / (ev.timeStamp - t0) > .45)){ settle(); return; }
+    closePhotoViewer();
+  }
+  strip.addEventListener("touchend", end); strip.addEventListener("touchcancel", end);
+  function turned(){ zoom(1, 0, 0); go(idx); }
+  window.addEventListener("resize", turned);
+  overlay.gone = function(){ window.removeEventListener("resize", turned); urls.forEach(function(u){ URL.revokeObjectURL(u); }); };
   photoViewerKey = function(ev){
     if (ev.key === "Escape") closePhotoViewer();
-    else if (ev.key === "ArrowLeft" && idx > 0){ idx--; show(); }
-    else if (ev.key === "ArrowRight" && idx < photos.length - 1){ idx++; show(); }
+    else if (ev.key === "ArrowLeft") go(idx - 1, true);
+    else if (ev.key === "ArrowRight") go(idx + 1, true);
   };
   document.addEventListener("keydown", photoViewerKey);
   photoViewerEl = overlay;
   document.body.appendChild(overlay);
   layerOpen(closePhotoViewer);
-  show();
-  close.focus();
+  go(index); show(index);
+  close.focus({preventScroll:true});
 }
+/* All his pictures big, the profile one first. */
+function openHisPictures(entry, change){
+  return listPhotosForKeys(photoKeysForEntry(entry)).then(function(all){
+    var face = pickProfilePhoto(entry, all);
+    if (!face) return false;
+    var list = [face].concat(seenPhotos(all).filter(function(p){ return p.id !== face.id; })), name = nameUnit(entry);
+    openPhotoViewer(list, 0, {name:function(){ return name; }, change:change});
+    return true;
+  }).catch(function(){ return false; });
+}
+function nameUnit(e){ return joinShort([personUnitLabel(e) || e.unit, cleanMemberName(e)], ""); }
 /* In-page camera (getUserMedia): the photo is taken and saved
    without leaving the page, so it works in the installed app
    even where the file picker goes nowhere. If the camera
@@ -8777,7 +8848,7 @@ function buildProfileAvatar(entry){
         img.src = url;
         img.classList.remove("hidden");
         placeholder.classList.add("hidden");
-        btn.setAttribute("aria-label", "Edit profile picture");
+        btn.setAttribute("aria-label", "See his picture");
       } else {
         img.removeAttribute("src");
         img.classList.add("hidden");
@@ -8797,11 +8868,8 @@ function buildProfileAvatar(entry){
   }
   document.addEventListener("responding-photos-changed", onPhotosChanged);
   btn.addEventListener("click", function(){
-    if (canEdit()){ openProfilePhotoSheet(entry, refresh); return; }
-    listPhotosForKeys(photoKeysForEntry(entry)).then(function(all){
-      var list = seenPhotos(all);
-      if (list.length) openPhotoViewer(list, 0, list.map(function(p){ return URL.createObjectURL(p.blob); }));
-    });
+    var change = canEdit() ? function(){ openProfilePhotoSheet(entry, refresh); } : null;
+    openHisPictures(entry, change).then(function(shown){ if (!shown && change) change(); });
   });
   refresh();
   return btn;
@@ -8844,8 +8912,17 @@ function photosByKey(){
   }).catch(function(){ return {}; });
   return rowPhotoCache;
 }
+/* A tap on it, anywhere in the app: his picture big. */
+document.addEventListener("click", function(ev){
+  if (ev.defaultPrevented || !ev.target.closest) return;
+  var row = ev.target.closest(".row"), a = row ? row.querySelector(".row-avatar") : ev.target.closest(".row-avatar"), box = a && a.getBoundingClientRect();
+  if (!a || !a.entry || !a.querySelector("img:not(.hidden)") || row && (ev.clientX < box.left - 14 || ev.clientX > box.right + 5)) return;
+  ev.preventDefault(); ev.stopPropagation();
+  openHisPictures(a.entry);
+}, true);
 function rowAvatar(entry){
   var wrap = el("span", "row-avatar");
+  wrap.entry = entry;
   wrap.setAttribute("aria-hidden", "true");
   var placeholder = el("span");
   placeholder.innerHTML = AVATAR_PLACEHOLDER_SVG;
@@ -9414,7 +9491,7 @@ function buildPhotosSection(entry, editing){
   var card = el("div", "step-menu pics-in"), grid = el("div", "photos-grid hidden"), status = el("p", "photos-status");
   status.setAttribute("role", "alert");
   card.appendChild(grid); card.appendChild(status); host.appendChild(card);
-  var urls = [];
+  var urls = [], name = nameUnit(entry);
   function load(){
     listPhotosForKeys(photoKeysForEntry(entry)).then(function(list){
       var photos = seenPhotos(list);
@@ -9429,7 +9506,7 @@ function buildPhotosSection(entry, editing){
         btn.setAttribute("aria-label", "View picture " + (i + 1) + " of " + photos.length);
         thumb.src = urls[i]; thumb.alt = ""; thumb.loading = "lazy";
         btn.appendChild(thumb);
-        btn.addEventListener("click", function(){ openPhotoViewer(photos, i, urls); });
+        btn.addEventListener("click", function(){ openPhotoViewer(photos, i, {name:function(){ return name; }, removed:function(){}}); });
         box.appendChild(btn);
         if (editing) box.appendChild(xButton("picture " + (i + 1), function(){ removePhoto(photo); }));
         grid.appendChild(box);
@@ -10493,7 +10570,7 @@ function renderGallery(into){
   into.appendChild(wrap);
   var sub = el("p", "box-sub", "Loading\u2026"), host = el("div", "gallery-list");
   into.appendChild(sub); into.appendChild(host);
-  into.again = function(){ if (into.isConnected) renderGallery(into); };
+  into.again = function(){ if (into.isConnected){ var y = window.scrollY; renderGallery(into); toPlace(y); } };
   allLocalPhotos().then(function(photos){
     var byKey = {};
     allEntries.forEach(function(e){ if (!e.divider) byKey[e.key] = e; });
@@ -10524,7 +10601,7 @@ function renderGallery(into){
       galleryUrls.forEach(function(u){ URL.revokeObjectURL(u); });
       galleryUrls = [];
       host.innerHTML = "";
-      var term = q.value.trim();
+      var term = q.value.trim(), all = [], names = [];
       list.forEach(function(g){
         var e = g.entry;
         var label = e ? (personUnitLabel(e) || e.unit || "") : "";
@@ -10554,17 +10631,16 @@ function renderGallery(into){
           sec.appendChild(sortBtn);
         }
         var grid = el("div", "photos-grid");
-        var urls = [];
         g.photos.forEach(function(p, i){
-          var url = URL.createObjectURL(p.blob);
-          urls.push(url); galleryUrls.push(url);
+          var url = URL.createObjectURL(p.blob), at = all.length;
+          galleryUrls.push(url); all.push(p); names.push(joinShort([label, name], ""));
           var b = el("button", "photo-thumb");
           b.type = "button";
           b.setAttribute("aria-label", "View picture " + (i + 1) + " of " + g.photos.length);
           var im = el("img"); im.src = url; im.alt = ""; im.loading = "lazy";
           b.appendChild(im);
           b.addEventListener("click", function(){
-            openPhotoViewer(g.photos, i, urls, into.again);
+            openPhotoViewer(all, at, {name:function(n){ return names[n]; }, removed:into.again});
           });
           grid.appendChild(b);
         });
@@ -13499,7 +13575,8 @@ function renderEditHome(state, entry){
   function part(p){ return function(){ navigate(Object.assign(editState(entry, "edit"), {part:p})); }; }
   if (entry.member && !entry.vacant && !isApparatusEntry(entry)){
     var face = row("Picture", "", function(){ openProfilePhotoSheet(entry, function(){ notifyPhotosChanged(); }); });
-    face.querySelector("b").appendChild(rowAvatar(entry));
+    var round = rowAvatar(entry); round.entry = null; /* here a tap changes it */
+    face.querySelector("b").appendChild(round);
   }
   var other = otherName(entry), first = row(entry.member ? "Name and unit" : "Unit", joinShort([unit, entry.vacant ? "" : name], "No name yet"), part("unit"));
   if (entry.member && !entry.vacant && other && other.sure){ var under = el("span", null, other.text); under.setAttribute("dir", "auto"); first.querySelector("b").appendChild(under); }
@@ -15073,8 +15150,8 @@ function refreshAfterSync(){
   if (appEl.classList.contains("hidden")) return;
   if (navState.view === "edit" || navState.view === "add-multi" ||
       navState.view === "add-list" || navState.view === "edit-box") return;
-  if (document.querySelector(".profile-sheet-overlay, .crop-overlay, " +
-      ".camera-overlay, .details-pop-back, #photo-viewer:not(.hidden)")) return;
+  /* nor under something that is open on top: a picture, the small box, More */
+  if (layers.length || document.querySelector(".profile-sheet-overlay, .crop-overlay, .camera-overlay")) return;
   /* nor while he types a search: the keyboard would close */
   if (document.activeElement && document.activeElement.matches("input, textarea") && document.activeElement.offsetParent) return;
   if (navState.view === "photo-inbox" || navState.view === "gallery" ||
