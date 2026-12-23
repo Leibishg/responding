@@ -10229,13 +10229,13 @@ function putOnCounty(agency, him, line, never){
 /* What was said about this line and someone else is not so any more */
 function forgetSame(key){ overlay.added = overlay.added.filter(function(a){ return !(Array.isArray(a.same) && a.same.indexOf(key) !== -1); }); }
 /* ----- Faces -----
-   All of it runs on this phone (face/3, fetched once, the first time it is
+   All of it runs on this phone (face/4, fetched once, the first time it is
    needed); no picture leaves it for this. Each picture is read once, and what
    was seen is kept: where the faces are, how good a picture of him it is, and
    128 numbers that are close for two pictures of one man. With them his
    pictures are put together and the likely man is named. Who he is, only a tap
    says, and two people with the same name are never made one. ----- */
-var FACES_KEY = "responding-faces-v3";
+var FACES_KEY = "responding-faces-v4";
 var faceWork = null, faceNow = null, faceLine = [], faceCount = 0, faceOff = 0, faceReady = false, faceTimer = null;
 function canReadFaces(){ return !!(window.Worker && window.OffscreenCanvas && window.createImageBitmap) && Date.now() >= faceOff; }
 /* {w, h, faces} of a picture, one picture after the other. first: before the ones that can wait. */
@@ -10254,7 +10254,7 @@ function nextFace(){
   try {
     if (!faceWork){
       faceReady = false;
-      faceWork = new Worker("face/3/faces.js");
+      faceWork = new Worker("face/4/faces.js");
       faceWork.onmessage = function(ev){
         var job = faceNow;
         if (!job || ev.data.id !== faceCount) return;
@@ -10283,7 +10283,7 @@ function noFaces(){
 var faceBook = null, facesSeen = {}, bookTimer = null;
 function openFaceBook(){
   if (!faceBook){
-    try { faceBook = JSON.parse(localStorage.getItem(FACES_KEY)); localStorage.removeItem("responding-faces-v1"); localStorage.removeItem("responding-faces-v2"); } catch (e) {}
+    try { faceBook = JSON.parse(localStorage.getItem(FACES_KEY)); [1, 2, 3].forEach(function(n){ localStorage.removeItem("responding-faces-v" + n); }); } catch (e) {}
     faceBook = faceBook || {};
   }
   return faceBook;
