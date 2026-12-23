@@ -40,15 +40,25 @@ async function signature(endpoint: string) {
     aud: new URL(endpoint).origin, exp: Math.floor(Date.now() / 1000) + 43200, sub: "https://leibishg.github.io/responding/" });
   return head + "." + b64(await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, key, text.encode(head)));
 }
+// A phone that was turned on this very second is not known everywhere yet (410): again a little later
 async function send(sub: any, message: string) {
-  try {
-    const r = await fetch(sub.endpoint, { method: "POST", body: await sealed(sub, message), headers: {
-      "Content-Type": "application/octet-stream", "Content-Encoding": "aes128gcm", "TTL": "259200", "Urgency": "high",
-      "Authorization": `vapid t=${await signature(sub.endpoint)}, k=${PUBLIC}` } });
-    return { status: r.status, said: r.ok ? "" : (await r.text()).slice(0, 200) };
-  } catch (e) {
-    return { status: 0, said: String(e).slice(0, 200) };
+  let last = { status: 0, said: "", tries: 0 };
+  for (const wait of [0, 2500, 6000]) {
+    if (wait) await new Promise((done) => setTimeout(done, wait));
+    last = { status: 0, said: "", tries: last.tries + 1 };
+    try {
+      const r = await fetch(sub.endpoint, { method: "POST", body: await sealed(sub, message), headers: {
+        "Content-Type": "application/octet-stream", "Content-Encoding": "aes128gcm", "TTL": "259200", "Urgency": "high",
+        "Authorization": `vapid t=${await signature(sub.endpoint)}, k=${PUBLIC}` } });
+      last.status = r.status;
+      if (r.ok) break;
+      last.said = (await r.text()).slice(0, 200);
+      if (r.status < 500 && ![404, 410, 429].includes(r.status)) break;
+    } catch (e) {
+      last.said = String(e).slice(0, 200);
+    }
   }
+  return last;
 }
 Deno.serve(async (req: Request) => {
   if (!KEY || req.headers.get("x-key") !== KEY) return new Response("no", { status: 403 });
