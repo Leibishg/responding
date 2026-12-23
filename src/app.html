@@ -1211,10 +1211,14 @@ window.addEventListener("load", function(){
   /* the old ⋮ menu opens as a panel from the bottom ("More") */
   #app-menu{position:fixed !important; left:0 !important; right:0 !important; top:auto !important; bottom:calc(60px + env(safe-area-inset-bottom,0px)) !important;
     min-width:0 !important; z-index:150 !important; border-radius:20px 20px 0 0 !important; border:0 !important;
-    padding:10px 10px 10px !important; max-height:calc(100vh - 150px); overflow:auto;
-    box-shadow:0 0 0 100vmax rgba(8,16,26,.42), 0 -8px 30px rgba(0,0,0,.18) !important;
+    padding:10px 10px 10px !important; max-height:calc(100vh - 150px); overflow:auto; overscroll-behavior:contain;
+    box-shadow:0 -8px 30px rgba(0,0,0,.18) !important;
     animation:sheetup .18s ease-out}
-  #app-menu::before{content:""; display:block; width:40px; height:4px; border-radius:4px; background:var(--line); margin:2px auto 8px}
+  #menu-back{position:fixed; inset:0; z-index:149; background:rgba(8,16,26,.42); touch-action:none; animation:fadein .15s ease-out}
+  #menu-back.hidden{display:none}
+  #app-menu.still,#menu-back.still{animation:none}
+  #app-menu::before,.quick-sheet::before,.profile-sheet::before{content:""; display:block; width:40px; height:4px; flex:none; border-radius:4px; background:var(--line); margin:2px auto 8px}
+  .quick-sheet::before,.profile-sheet::before{margin:-6px auto 10px}
   @keyframes sheetup{from{transform:translateY(30px); opacity:.6} to{transform:none; opacity:1}}
   #app-menu .menu-item{padding:12px 14px; border-radius:12px}
   .menu-who{padding:4px 14px 10px; border-bottom:1px solid var(--line-soft); margin-bottom:4px}
@@ -2168,6 +2172,7 @@ window.addEventListener("load", function(){
         <button id="menu-btn" type="button" aria-label="More options" aria-haspopup="menu" aria-expanded="false">
           <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2.1" fill="#12365e"/><circle cx="12" cy="12" r="2.1" fill="#12365e"/><circle cx="12" cy="19" r="2.1" fill="#12365e"/></svg>
         </button>
+        <div id="menu-back" class="hidden"></div>
         <div id="app-menu" class="hidden" role="menu"></div>
       </div>
       <div id="header-search-row">
@@ -4122,6 +4127,19 @@ var appHeader = document.getElementById("app-header");
 var headerSearchRow = document.getElementById("header-search-row");
 var headerAdd = document.getElementById("header-add");
 var navState = {view:"home", depth:0};
+/* Dashboard and Pictures are filled a moment later: then on to where he was,
+   if he did not start to scroll himself. */
+var placeStop = null;
+function toPlace(y){
+  if (placeStop) placeStop();
+  window.scrollTo(0, y);
+  if (window.scrollY > y - 2) return;
+  var own = ["touchstart", "wheel", "keydown", "mousedown"], main = document.querySelector("main"), t = setTimeout(stop, 3000);
+  var grows = new ResizeObserver(function(){ window.scrollTo(0, y); if (window.scrollY > y - 2) stop(); });
+  function stop(){ grows.disconnect(); clearTimeout(t); placeStop = null; own.forEach(function(n){ window.removeEventListener(n, stop, true); }); }
+  own.forEach(function(n){ window.addEventListener(n, stop, true); });
+  grows.observe(main); placeStop = stop;
+}
 
 function renderState(state, opts){
   opts = opts || {};
@@ -4215,7 +4233,7 @@ function renderState(state, opts){
       if (focusRow.offsetParent)
         focusRow.scrollIntoView({block:"center"});
     });
-  } else window.scrollTo(0, opts.scroll || 0);
+  } else toPlace(opts.scroll || 0);
   landingAt = 0;
   if (!opts.noAnim) pageShown = performance.now();
   if (afterNav){ var then = afterNav; afterNav = null; then(); }
@@ -4225,9 +4243,11 @@ function renderState(state, opts){
    picture) gets a step of its own, so Back closes the top one and the page
    under it stays as it is. Closed another way, its step is taken out again.
    A step says which page it belongs to (depth) and how many steps of that
-   page are under it (extra). */
+   page are under it (extra).
+   A page opened out of the menu: Back shows the menu again, as he left it.
+   Out of a small box or a sheet: Back is the page under it. */
 try { history.scrollRestoration = "manual"; } catch (e) {}
-var layers = [], extraSteps = 0, settling = null, onSettled = [];
+var layers = [], extraSteps = 0, settling = null, onSettled = [], justGone = [];
 function putState(state, push){
   var st = {};
   for (var k in state) st[k] = state[k];
@@ -4273,24 +4293,67 @@ function layerOpen(close){
     putState(navState, true);
   });
 }
+/* A sheet from the bottom goes down with the finger, and closes. Up, sideways
+   or in a list that is scrolled, the finger only scrolls. */
+function slidesDown(sheet, close, shade){
+  var x, y, last, down, mine, timer;
+  function look(px, slow){
+    sheet.style.transition = slow ? "transform .2s ease-out" : "none";
+    sheet.style.transform = px === "" ? "" : "translateY(" + px + ")";
+  }
+  sheet.addEventListener("touchstart", function(ev){
+    mine = ev.touches.length > 1 ? false : null; down = 0; last = [];
+    x = ev.touches[0].clientX; y = ev.touches[0].clientY;
+  }, {passive:true});
+  sheet.addEventListener("touchmove", function(ev){
+    var t = ev.touches[0], dy = t.clientY - y, dx = Math.abs(t.clientX - x);
+    if (mine === null){
+      if (Math.abs(dy) < 5 && dx < 5) return;
+      mine = dy > dx;
+      for (var n = ev.target; mine && n && n !== sheet.parentNode; n = n.parentNode) if (n.scrollTop > 0) mine = false;
+      if (mine){ y = t.clientY; dy = 0; sheet.style.animation = "none"; }
+    }
+    if (!mine) return;
+    if (ev.cancelable) ev.preventDefault();
+    down = Math.max(0, dy);
+    last.push({at:ev.timeStamp, down:down}); if (last.length > 5) last.shift();
+    look(down + "px");
+  }, {passive:false});
+  function end(ev){
+    if (!mine) return;
+    mine = false;
+    var from = last[0], quick = (down - from.down) / Math.max(1, ev.timeStamp - from.at);
+    if (ev.type === "touchcancel" || quick < 0 || down < 90 && !(down > 16 && quick > .25)){ look("", true); return; }
+    look("100%", true);
+    if (shade){ shade.style.transition = "background-color .2s ease-out"; shade.style.backgroundColor = "transparent"; }
+    clearTimeout(timer);
+    timer = setTimeout(function(){ close(); [sheet, shade].forEach(function(n){ if (n) n.removeAttribute("style"); }); }, 200);
+  }
+  sheet.addEventListener("touchend", end);
+  sheet.addEventListener("touchcancel", end);
+}
 function layerGone(close){
   var i = layers.indexOf(close);
   if (i === -1) return;
   layers.splice(i, 1);
+  justGone.push(close);
   pageShown = performance.now();
   setTimeout(tidySteps, 50);
 }
 function tidySteps(){
+  justGone = [];
   if (settling || extraSteps <= layers.length) return;
   stepBackTo(navState.depth || 0, layers.length, function(){ putState(navState); });
 }
 function navigate(state, opts){
   whenSettled(function(){
+    var left = extraSteps === 1 && !layers.length ? justGone[0] : null, menu = !!(left && left.again);
+    justGone = [];
     navState.scroll = window.scrollY || 0;
-    putState(navState);
+    putState(menu ? Object.assign({}, navState, {menu:left.again()}) : navState);
     state.depth = (navState.depth || 0) + 1;
     extraSteps = 0;
-    putState(state, true);
+    putState(state, !left || menu); /* a small box has no step of its own any more */
     renderState(state, opts);
   });
 }
@@ -4321,7 +4384,9 @@ window.addEventListener("popstate", function(ev){
   if (had > extraSteps && (st.depth || 0) === (navState.depth || 0)){ history.go(-extraSteps - 1); return; }
   var app = document.getElementById("app");
   if (app && app.classList.contains("hidden")) return; /* locked */
+  var menu = st.menu; delete st.menu;
   renderState(st, {scroll: st.scroll || 0});
+  if (menu && extraSteps) openMenu(menu);
   setTimeout(tidySteps, 50);
 });
 /* Home is the first page: Back from it leaves the app. */
@@ -4955,6 +5020,7 @@ function showSaveAppSheet(){
   document.addEventListener("keydown", saveSheetKeys);
   saveSheetEl = overlayEl;
   document.body.appendChild(overlayEl);
+  slidesDown(sheet, closeSaveApp, overlayEl);
   layerOpen(closeSaveApp);
   close.focus();
 }
@@ -7429,7 +7495,6 @@ function sameDesk(after){
     return x.box;
   }
 }
-var sameOpenFor = "";
 function buildSamePerson(entry){
   if (!canEdit()) return null;
   var gone = archivedSame();
@@ -7442,14 +7507,14 @@ function buildSamePerson(entry){
   var many = el("span", "home-notice-num"), left = list.length, whole = foldBox(box);
   function say(){ many.textContent = countText(left, "option", "options"); }
   function open(on){
-    sameOpenFor = on ? entry.key : "";
+    navState.options = on;
     inside.classList.toggle("hidden", !on);
     h.setAttribute("aria-expanded", on ? "true" : "false");
   }
   say(); h.appendChild(many);
   var chev = el("span", "step-chev", "\u203a"); chev.setAttribute("aria-hidden", "true"); h.appendChild(chev);
   h.addEventListener("click", function(){ open(inside.classList.contains("hidden")); });
-  open(sameOpenFor === entry.key);
+  open(!!navState.options);
   box.appendChild(h); box.appendChild(inside);
   var make = sameDesk(function(n){
     left += n;
@@ -7575,6 +7640,7 @@ function openOrgSheet(title, any, now, count, done, plain){
   back.appendChild(sheet); document.body.appendChild(back);
   /* the page under it stays where it is */
   back.addEventListener("touchmove", function(ev){ if (!body.contains(ev.target)) ev.preventDefault(); }, {passive:false});
+  slidesDown(sheet, hideOrgSheet, back);
   layerOpen(hideOrgSheet);
   var at = body.querySelector(".picked");
   if (at && now) at.scrollIntoView({block:"center"});
@@ -9222,6 +9288,7 @@ function openProfilePhotoSheet(entry, onChange){
   document.addEventListener("keydown", profileSheetKey);
   profileSheetEl = overlayEl;
   document.body.appendChild(overlayEl);
+  slidesDown(sheet, closeProfilePhotoSheet, overlayEl);
   layerOpen(closeProfilePhotoSheet);
   close.focus();
 }
@@ -10257,7 +10324,7 @@ function inboxCandidates(q, most){
   return out.slice(0, most || 8);
 }
 function renderPhotoInbox(){
-  galleryQuery = "";
+  galleryQuery = navState.find || "";
   viewEdit.innerHTML = "";
   viewEdit.appendChild(backButton("Back"));
   viewEdit.appendChild(el("h2", "box-title", "Pictures"));
@@ -10507,7 +10574,7 @@ function renderGallery(into){
       if (!host.childNodes.length && photos.length)
         host.appendChild(el("p", "inbox-none", "No one found."));
     }
-    q.addEventListener("input", function(){ galleryQuery = q.value; draw(); });
+    q.addEventListener("input", function(){ galleryQuery = navState.find = q.value; draw(); });
     draw();
   });
 }
@@ -10789,9 +10856,10 @@ function renderAddPerson(state, focusFirst){
   } else newPersonPhoto = null;
 
   var form = el("form", "edit-card add-person"), agency = agencyOptions().filter(function(a){ return a.cat === state.cat; })[0] || null;
-  var fName = formField("Name", "", {idPrefix:"new", dirAuto:true}), known = el("div", "add-known");
-  var fOther = formField("Name in Yiddish", "", {idPrefix:"new", dirAuto:true});
-  var org = el("div", "step-menu add-org"), fUnit = formField("Unit number", "", {idPrefix:"new"}), fCell = formField("Cellphone", "", {idPrefix:"new", type:"tel", inputMode:"tel"});
+  var was = state.typed || ["", "", "", ""]; /* Back to here: what he typed is still there */
+  var fName = formField("Name", was[0], {idPrefix:"new", dirAuto:true}), known = el("div", "add-known");
+  var fOther = formField("Name in Yiddish", was[1], {idPrefix:"new", dirAuto:true});
+  var org = el("div", "step-menu add-org"), fUnit = formField("Unit number", was[2], {idPrefix:"new"}), fCell = formField("Cellphone", was[3], {idPrefix:"new", type:"tel", inputMode:"tel"});
   [fName.wrap, known, fOther.wrap, org].forEach(function(n){ form.appendChild(n); });
   var pair = el("div", "form-pair"); pair.appendChild(fUnit.wrap); pair.appendChild(fCell.wrap); form.appendChild(pair);
   var error = el("p", "form-error"), save = el("button", "save-btn", "Add him");
@@ -10806,7 +10874,7 @@ function renderAddPerson(state, focusFirst){
     org.innerHTML = "";
     org.appendChild(agencyLine(agency, function(){
       pickAgency("Which organization?", agency && agency.cat, function(a){
-        agency = a; taken = null; error.textContent = ""; if (form.closeTaken) form.closeTaken();
+        agency = a; state.cat = a.cat; taken = null; error.textContent = ""; if (form.closeTaken) form.closeTaken();
         showOrg(); fUnit.input.focus();
       });
     }));
@@ -10841,9 +10909,9 @@ function renderAddPerson(state, focusFirst){
   }
   var wait = 0, taken = null;
   fName.input.addEventListener("input", function(){ clearTimeout(wait); wait = setTimeout(function(){ if (known.isConnected) lookFor(); }, 180); });
-  form.addEventListener("input", function(){ taken = null; });
+  form.addEventListener("input", function(){ taken = null; state.typed = [fName.input.value, second(), fUnit.input.value, fCell.input.value]; });
   form.addEventListener("submit", function(ev){ ev.preventDefault(); submit(); });
-  showOrg();
+  showOrg(); lookFor();
   function submit(){
     if (form.closeTaken) form.closeTaken();
     error.textContent = "";
@@ -14088,13 +14156,29 @@ function setupLogin(focus){
   loginStep = "login";
   renderLoginStep(focus);
 }
-function unlock(){
+/* The phone closed the app behind him (a call, a message) or he refreshed it:
+   the page he was on, and Back goes on from there. */
+function openAgain(st){
+  if (!st || !st.view) return false;
+  delete st.menu; extraSteps = st.extra || 0;
+  try { renderState(st, {scroll: st.scroll || 0, noAnim: true}); } catch (e) { extraSteps = 0; return false; }
+  setTimeout(tidySteps, 50);
+  return true;
+}
+document.addEventListener("visibilitychange", function(){
+  if (!document.hidden || settling || appEl.classList.contains("hidden")) return;
+  navState.scroll = window.scrollY || 0; putState(navState);
+});
+function unlock(at){
   /* Render first, reveal second: if rendering ever throws, the login
      screen stays up instead of leaving a blank page. */
-  navResetHome();
+  var again = openAgain(at);
+  if (!again) navResetHome();
   setStaysLoggedIn(true);
   loginEl.classList.add("hidden");
   appEl.classList.remove("hidden");
+  /* only now is there a page to draw a long list on, and to scroll */
+  if (again){ landingAt = navState.scroll || 0; fillLongList(); toPlace(landingAt); landingAt = 0; }
   updateWatermark(true);
   syncNow();
   setTimeout(function(){ checkUpdate().catch(function(){}); }, 1500);
@@ -14179,25 +14263,27 @@ firstBtn.addEventListener("click", function(){
 });
 document.getElementById("lock-btn").addEventListener("click", lock);
 /* ---------- three-dot menu: app features ---------- */
-(function(){
+var openMenu = (function(){
   var btn = document.getElementById("menu-btn");
-  var menu = document.getElementById("app-menu");
+  var menu = document.getElementById("app-menu"), shade = document.getElementById("menu-back"), was = 0;
   function closeMenu(){
+    was = menu.scrollTop;
     layerGone(closeMenu);
-    menu.classList.add("hidden");
+    menu.classList.add("hidden"); shade.classList.add("hidden");
     btn.setAttribute("aria-expanded", "false");
   }
-  function item(label, sub, fn){
+  /* for Back from a page that was opened here: how far down he was */
+  closeMenu.again = function(){ return {top:was}; };
+  /* over: it opens on top of the menu, which is there again after it */
+  function item(label, sub, fn, over){
     var b = el("button", "menu-item"); b.type = "button";
     b.setAttribute("role", "menuitem");
     b.appendChild(document.createTextNode(label));
     if (sub) b.appendChild(el("small", null, sub));
-    b.addEventListener("click", function(){ closeMenu(); fn(); });
+    b.addEventListener("click", function(){ if (!over) closeMenu(); fn(); });
     menu.appendChild(b);
   }
-  btn.addEventListener("click", function(ev){
-    ev.stopPropagation();
-    if (!menu.classList.contains("hidden")){ closeMenu(); return; }
+  function open(back){
     menu.innerHTML = "";
     var rec = storedAccount();
     if (rec){
@@ -14221,26 +14307,26 @@ document.getElementById("lock-btn").addEventListener("click", lock);
       bigText() ? "Back to the normal size" : "Larger letters, easier to read", toggleBigText);
     item(nightMode() ? "Day mode" : "Night mode",
       nightMode() ? "Light colors" : "Dark colors for night calls", toggleNight);
-    item("Save the App",
-      isStandaloneApp() ? "Already on Home Screen" : "Add to Home Screen",
-      openSaveApp);
+    if (!isStandaloneApp()) item("Save the App", "Add to Home Screen", openSaveApp, true);
     if (fpSupported){
       var fpOn = !!fpRecord(), fpLabel = isAppleDevice() ? "Face ID / fingerprint login" : "Fingerprint login";
       item(fpLabel, fpOn ? "On \u2013 tap to turn off" : "Off \u2013 tap to turn on", fpOn ? fpTurnOff : fpTurnOn);
     }
     /* Access (who is signed up, logins, codes): admins only. */
-    if (isAdmin()) item("Access", "People & logins", openAdmin);
+    if (isAdmin()) item("Access", "People & logins", openAdmin, true);
     item("Lock", "Lock the app", lock);
-    menu.classList.remove("hidden");
+    [menu, shade].forEach(function(n){ n.classList.remove("hidden"); n.classList.toggle("still", !!back); });
+    menu.scrollTop = back ? back.top : 0;
     btn.setAttribute("aria-expanded", "true");
     layerOpen(closeMenu);
-  });
-  document.addEventListener("click", function(ev){
-    if (!menu.contains(ev.target)) closeMenu();
-  });
+  }
+  btn.addEventListener("click", function(){ if (menu.classList.contains("hidden")) open(); else closeMenu(); });
+  shade.addEventListener("click", closeMenu);
+  slidesDown(menu, closeMenu, shade);
   document.addEventListener("keydown", function(ev){
-    if (ev.key === "Escape") closeMenu();
+    if (ev.key === "Escape" && layers[layers.length - 1] === closeMenu) closeMenu();
   });
+  return open;
 })();
 /* ---------- Big text ---------- */
 var BIG_KEY = "responding-big-v1";
@@ -14303,7 +14389,7 @@ function openQuickSheet(entry){
     if (href){ a.href = href; if (/^https/.test(href)){ a.target = "_blank"; a.rel = "noopener"; } }
     else a.type = "button";
     a.innerHTML = svg; a.appendChild(el("span", null, label));
-    a.addEventListener("click", function(){ if (fn) fn(); setTimeout(close, 50); });
+    a.addEventListener("click", function(){ if (href) setTimeout(close, 50); else { close(); fn(); } });
     grid.appendChild(a);
   }
   var ph = personPhone(entry);
@@ -14322,6 +14408,7 @@ function openQuickSheet(entry){
   function close(){ back.remove(); closeQuickSheet = null; layerGone(close); }
   back.addEventListener("click", function(ev){ if (ev.target === back) close(); });
   document.body.appendChild(back);
+  slidesDown(sheet, close, back);
   closeQuickSheet = close; layerOpen(close);
 }
 
@@ -14430,16 +14517,15 @@ function renderStats(){
     var b = ev.target.closest("button[data-tab]");
     if (!b) return;
     var t = b.getAttribute("data-tab");
+    if (t !== "more") while (layers.length) layers[layers.length - 1]();
     if (t === "home") navResetHome();
     else if (t === "search") navigate({view:"search", scope:{kind:"all"}, q:""}, {focusSearch:true});
     else if (t === "names") navigate({view:"box", box:{kind:"names"}});
     else if (t === "photos") navigate({view:canEdit() ? "photo-inbox" : "gallery"});
     else if (t === "add") navigate({view:"add-multi"}, {focusFirst:true});
-    else if (t === "more"){ ev.stopPropagation(); document.getElementById("menu-btn").click(); }
+    else if (t === "more") document.getElementById("menu-btn").click();
   });
-  document.getElementById("me-chip").addEventListener("click", function(ev){
-    ev.stopPropagation(); document.getElementById("menu-btn").click();
-  });
+  document.getElementById("me-chip").addEventListener("click", function(){ document.getElementById("menu-btn").click(); });
 })();
 /* While typing, the bar steps aside so it never sits on the keyboard. */
 document.addEventListener("focusin", function(ev){
@@ -15253,7 +15339,7 @@ window.addEventListener("appinstalled", function(){
 /* Stay logged in across opens until Lock is tapped (or the admin
    releases this phone). Any failure falls back to the login screen. */
 try {
-  if (storedAccount() && staysLoggedIn() && hasData()) unlock();
+  if (storedAccount() && staysLoggedIn() && hasData()) unlock(history.state);
   else setupLogin(false);
 } catch (e) {
   try {
