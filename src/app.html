@@ -996,6 +996,10 @@ window.addEventListener("load", function(){
   .plate-seen{display:block; width:100%; max-height:220px; object-fit:cover; border-radius:11px; margin-top:10px}
   .plate-seen.whole{object-fit:contain; background:var(--chip); max-height:170px}
   .plate-say{margin:9px 0 0; font-size:13.5px; font-weight:600; color:var(--muted)}
+  .plate-ask{overflow-y:auto; max-height:100%}
+  .plate-ask .org-sheet-head{padding-bottom:0}
+  .plate-ask .org-sheet-head + .plate-say{margin:0 4px 2px; font-size:15px}
+  .plate-ask .form-field{margin:12px 0 0}
   /* one x and one number circle, the same everywhere */
   .x-btn{flex:none; display:grid; place-items:center; width:44px; height:44px; margin:0 5px 0 0; padding:0; border:0; border-radius:50%; background:none; color:var(--err)}
   .x-btn svg{width:26px; height:26px; padding:6px; border-radius:50%; background:var(--x-soft,#fbeceb)}
@@ -11016,17 +11020,91 @@ function hisCar(id, entry, plate, back){
     return putPhoto(car).then(function(){ return deletePhoto(id); });
   }).then(function(){ return kept; });
 }
-/* Pictures put straight on someone's page: a plate in one goes to his info. */
+/* Pictures put straight on someone's page: a plate in one goes to his info. He is asked
+   about one that is not read for sure, is nearly the one he has, or is someone else's. */
 function platesFromPhotos(entry, ids){
   return eachPhoto(ids, function(id){
+    var blob;
     return getPhoto(id).then(function(p){
-      return p && seeFaces(p, true).catch(function(){ return []; }).then(function(faces){ return faces.length ? [] : readPlate(p.blob); });
+      blob = p && p.blob;
+      return p && seeFaces(p, true).catch(function(){ return []; }).then(function(faces){ return faces.length ? [] : readPlate(blob); });
     }).then(function(list){
-      var plate = surePlate(list), new_ = false, what;
+      var e = findEntry(entry.key), sure = surePlate(list), read = !list ? [] : sure ? [sure] : list.filter(plateShape), his, had, near, other;
+      if (!e || !read.length && !(list && list.cut)) return "";
+      his = platesOf(e).reduce(function(all, x){ return all.concat(x.text.split(PLATE_NEXT)); }, []);
+      had = read.filter(function(x){ return his.some(function(y){ return unitNorm(y) === unitNorm(x); }); })[0];
+      if (had) return had;
+      near = sure && his.filter(function(x){ return oneOff(unitNorm(x), unitNorm(sure)); })[0];
+      other = read.length && whoHasPlate(read[0]).filter(function(x){ return manId(x) !== manId(e); })[0];
+      if (sure && !near && !other) return sure;
+      return whenFree().then(function(ok){
+        return ok ? askPlate(e, read[0] || "", list.cut, blob, other ? nameUnit(other) + " has this plate." : near ? "He has " + near.trim() + " already." : "") : "";
+      });
+    }).then(function(plate){
+      var new_ = false, what;
       if (!plate || !findEntry(entry.key)) return;
       what = pictureChange([], function(back){ return hisCar(id, entry, plate, back).then(function(kept){ new_ = !kept.had; }); });
       return what.done.then(function(){ if (new_) showUndoBar("Plate " + plate + " saved", what.undo); });
     }).catch(function(){});
+  });
+}
+var PLATE_NEXT = /[,;\/\n]/;
+function oneOff(a, b){ return a.length === b.length && a.split("").filter(function(c, i){ return c !== b.charAt(i); }).length === 1; }
+/* Who has this plate, each person once */
+function whoHasPlate(plate){
+  var had = {}; plate = unitNorm(plate);
+  return plate.length < 4 ? [] : allEntries.filter(function(e){
+    return !e.divider && !e.vacant && (e.plate || "").split(PLATE_NEXT).map(unitNorm).indexOf(plate) !== -1 && !had[manId(e)] && (had[manId(e)] = true);
+  });
+}
+/* When nothing is open and nothing is being typed a question may come up; false: that took too long. */
+function whenFree(){
+  return new Promise(function(ok){
+    var until = Date.now() + 180000;
+    (function look(){
+      var a = document.activeElement;
+      if (!layers.length && !document.hidden && !appEl.classList.contains("hidden") && !(a && /^(?:INPUT|TEXTAREA)$/.test(a.tagName))) ok(true);
+      else if (Date.now() > until) ok(false);
+      else setTimeout(look, 400);
+    })();
+  });
+}
+/* A sheet from the bottom stands on the keyboard. Gives back how to stop that. */
+function overKeyboard(back){
+  var v = window.visualViewport;
+  function fit(){ back.style.height = v.height * v.scale + "px"; back.style.top = (v.scale === 1 ? v.offsetTop : 0) + "px"; }
+  if (!v) return function(){};
+  fit(); v.addEventListener("resize", fit); v.addEventListener("scroll", fit);
+  return function(){ v.removeEventListener("resize", fit); v.removeEventListener("scroll", fit); };
+}
+/* Is this his plate? With the plate to look at, and what was read to correct. Gives the
+   plate, or "" when it is not his. */
+function askPlate(e, plate, cut, blob, also){
+  return new Promise(function(done){
+    var back = el("div", "quick-back"), sheet = el("form", "quick-sheet plate-ask"), head = el("div", "org-sheet-head"), x = el("button", "profile-sheet-close", "\u00d7"),
+      seen = el("img", "plate-seen" + (cut ? " whole" : "")), url = cut ? "" : URL.createObjectURL(blob), title = plate ? "Is this his plate?" : "What is his plate?",
+      who = el("p", "plate-say", nameUnit(e)), field = formField("License plate", plate, {idPrefix:"ask", autocapitalize:"characters"}),
+      row = el("div", "info-btns"), no = el("button", "same-no", "Not his plate"), yes = el("button", "same-yes", "Save"), stop;
+    sheet.setAttribute("role", "dialog"); sheet.setAttribute("aria-label", title);
+    head.appendChild(el("h3", null, title)); head.appendChild(x); x.type = no.type = "button"; x.setAttribute("aria-label", "Close");
+    who.setAttribute("dir", "auto"); seen.alt = "The plate"; seen.src = url || cut.toDataURL("image/jpeg", .85);
+    [head, who, seen, field.wrap].forEach(function(n){ sheet.appendChild(n); });
+    if (also) sheet.appendChild(el("p", "plate-say", also));
+    row.appendChild(no); row.appendChild(yes); sheet.appendChild(row); back.appendChild(sheet);
+    function able(){ yes.disabled = unitNorm(field.input.value).length < 2; }
+    function end(v){
+      if (!back.isConnected) return;
+      stop(); back.remove(); layerGone(close); if (url) URL.revokeObjectURL(url);
+      done(v);
+    }
+    function close(){ end(""); }
+    x.addEventListener("click", close); no.addEventListener("click", close);
+    back.addEventListener("click", function(ev){ if (ev.target === back) close(); });
+    back.addEventListener("touchmove", function(ev){ ev.preventDefault(); }, {passive:false});
+    field.input.addEventListener("input", able); able();
+    sheet.addEventListener("submit", function(ev){ ev.preventDefault(); if (!yes.disabled) end(field.input.value.trim().toUpperCase()); });
+    slidesDown(sheet, close, back);
+    document.body.appendChild(back); layerOpen(close); stop = overKeyboard(back);
   });
 }
 /* What he typed about someone he does not know yet stays with the face. */
@@ -11258,26 +11336,32 @@ function tightBox(pts){
   best.area = Math.abs(area) / 2;
   return best;
 }
-/* The big letters and digits on a straight plate, left to right, without the
-   small print, the screws and the little map: [{x, y, w, h}]. */
-function plateMarks(c){
-  var w = c.width, h = c.height, p = c.getContext("2d").getImageData(0, 0, w, h).data, best = [];
-  [.5, .42, .6, .34].forEach(function(cut){
-    var t = cut * 255, seen = new Uint8Array(w * h), stack = new Int32Array(w * h), all = [];
-    for (var y0 = Math.round(h * .3); y0 < h * .72; y0 += 3) for (var x0 = 0; x0 < w; x0++){
-      var s0 = y0 * w + x0;
-      if (seen[s0] || p[s0 * 4] >= t) continue;
-      var top = 0, l = w, r = 0, u = h, d = 0; stack[top++] = s0; seen[s0] = 1;
-      while (top){
-        var at = stack[--top], x = at % w, y = (at - x) / w;
-        if (x < l) l = x; if (x > r) r = x; if (y < u) u = y; if (y > d) d = y;
-        [x && at - 1, x < w - 1 && at + 1, y && at - w, y < h - 1 && at + w].forEach(function(q){
-          if (q && !seen[q] && p[q * 4] < t){ seen[q] = 1; stack[top++] = q; }
-        });
-      }
-      var m = {x:l, y:u, w:r - l + 1, h:d - u + 1};
-      if (m.h > h * .27 && m.h < h * .68 && m.w < m.h * 1.3 && m.w > m.h * .08 && l > 3 && r < w - 4) all.push(m);
+/* The dark marks on a straight plate that reach the rows from..to: [{x, y, w, h}] */
+var PLATE_DARK = [.5, .42, .6, .34];
+function plateDark(c, dark, from, to){
+  var w = c.width, h = c.height, p = c.getContext("2d").getImageData(0, 0, w, h).data, t = dark * 255,
+    seen = new Uint8Array(w * h), stack = new Int32Array(w * h), all = [];
+  for (var y0 = Math.round(h * from); y0 < h * to; y0 += 3) for (var x0 = 0; x0 < w; x0++){
+    var s0 = y0 * w + x0;
+    if (seen[s0] || p[s0 * 4] >= t) continue;
+    var top = 0, l = w, r = 0, u = h, d = 0; stack[top++] = s0; seen[s0] = 1;
+    while (top){
+      var at = stack[--top], x = at % w, y = (at - x) / w;
+      if (x < l) l = x; if (x > r) r = x; if (y < u) u = y; if (y > d) d = y;
+      [x && at - 1, x < w - 1 && at + 1, y && at - w, y < h - 1 && at + w].forEach(function(q){
+        if (q && !seen[q] && p[q * 4] < t){ seen[q] = 1; stack[top++] = q; }
+      });
     }
+    if (l > 3 && r < w - 4) all.push({x:l, y:u, w:r - l + 1, h:d - u + 1});
+  }
+  return all;
+}
+/* The big letters and digits on a straight plate, left to right, without the
+   small print, the screws and the little map. */
+function plateMarks(c){
+  var w = c.width, h = c.height, best = [];
+  PLATE_DARK.forEach(function(dark){
+    var all = plateDark(c, dark, .3, .72).filter(function(m){ return m.h > h * .27 && m.h < h * .68 && m.w < m.h * 1.3 && m.w > m.h * .08; });
     if (all.length < 4) return;
     var hs = all.map(function(m){ return m.h; }).sort(function(a, b){ return a - b; }), mid = hs[Math.floor(hs.length / 2)];
     var ys = all.map(function(m){ return m.y + m.h / 2; }).sort(function(a, b){ return a - b; }), my = ys[Math.floor(ys.length / 2)];
@@ -11290,6 +11374,35 @@ function plateMarks(c){
   var end = best[best.length - 1];
   return Math.abs(best[0].x - (w - end.x - end.w)) < w * .085 ? best : [];
 }
+/* A number with small letters one under the other next to it, as an EMT has (456 EMTP):
+   {num: its digits, abc: the letters from the top, first: they stand before it}, or null. */
+function plateStack(c){
+  var h = c.height, out = null;
+  function near(a, b, by){ return Math.abs(a - b) < by; }
+  PLATE_DARK.forEach(function(dark){
+    var all = plateDark(c, dark, .1, .9).sort(function(a, b){ return a.x - b.x; });
+    all.forEach(function(a){
+      /* digits of one height, one next to the other */
+      if (a.h < h * .27 || a.h > h * .68 || a.w > a.h * .8) return;
+      var num = [a];
+      all.forEach(function(m){
+        var last = num[num.length - 1], gap = m.x - last.x - last.w;
+        if (gap >= 0 && gap < a.h * .4 && m.w < m.h * .8 && m.w > m.h * .08 && near(m.h, a.h, a.h * .12) && near(m.y, a.y, a.h * .1)) num.push(m);
+      });
+      if (num.length < 2 || num.length > 5) return;
+      var end = num[num.length - 1], small = all.filter(function(m){
+        return m.h > a.h * .13 && m.h < a.h * .45 && m.w < m.h * 1.7 && m.w > m.h * .15 && m.y > a.y - a.h * .15 && m.y + m.h < a.y + a.h * 1.15 &&
+          (m.x > end.x + end.w || m.x + m.w < a.x);
+      });
+      small.forEach(function(b){
+        var mid = b.x + b.w / 2, abc = small.filter(function(m){ return near(m.x + m.w / 2, mid, b.h * .45) && near(m.h, b.h, b.h * .25); }).sort(function(x, y){ return x.y - y.y; });
+        if (abc.length < 2 || abc.length > 4 || abc.some(function(m, i){ var up = abc[i - 1]; return up && (m.y < up.y + up.h || m.y - up.y - up.h > b.h * 1.2); })) return;
+        if (!out || num.length + abc.length > out.num.length + out.abc.length) out = {num:num, abc:abc, first:b.x < a.x};
+      });
+    });
+  });
+  return out;
+}
 /* Those letters again, in a row on white, wider than on the plate, the way
    the reader likes them. */
 function plateRow(c, marks, wide, tall){
@@ -11300,6 +11413,11 @@ function plateRow(c, marks, wide, tall){
   var o = out.getContext("2d"); o.fillStyle = "#fff"; o.fillRect(0, 0, out.width, out.height); o.imageSmoothingQuality = "high";
   marks.forEach(function(m, i){ o.drawImage(c, m.x - 1, m.y - 1, m.w + 2, m.h + 2, spots[i].x, pad, spots[i].w, tall); });
   return out;
+}
+/* As it stands on the plate: ABC-1234, 456 EMTP, VAS 1919 */
+function plateText(s){
+  var t = unitNorm(s), m = /^(\d{2,4})(EMTP?)$/.exec(t) || /^(VAS|VF)(\d{3,5})$/.exec(t);
+  return m ? m[1] + " " + m[2] : t.replace(/^([A-Z]{3})(\d{4})$/, "$1-$2");
 }
 /* Plate-looking pieces of the text: 5 to 8 letters and digits,
    both kinds, as on a plate (ABC-1234, 12345-PA, ...). A NY style
@@ -11315,8 +11433,7 @@ function platesInText(text){
       var t = w.replace(/[^A-Z0-9]/g, "");
       if (t.length < 5 || t.length > 8) return;
       if (!/[A-Z]/.test(t) || !/[0-9]/.test(t)) return;
-      var m = /^([A-Z]{3})([0-9]{4})$/.exec(t);
-      var plate = m ? m[1] + "-" + m[2] : t;
+      var plate = plateText(t);
       if (out.indexOf(plate) === -1) out.push(plate);
     });
   });
@@ -11344,16 +11461,33 @@ function readPlate(blob){
       var all = best();
       return all.length && votes[all[0]] > 1 && votes[all[0]] > (votes[all[1]] || 0) && plateShape(all[0]) ? all[0] : "";
     }
+    var SIZES = [[1.35, 44], [1.6, 56], [1.15, 38], [1.45, 34], [1.25, 52], [1.75, 40], [1.4, 64]], some = null;
+    /* 456 EMTP: the digits and the letters each in a row of their own */
+    function readStack(c, st){
+      return SIZES.reduce(function(chain, k){
+        return chain.then(function(){
+          if (sure()) return;
+          return only(NUM).then(function(){ return read(plateRow(c, st.num, k[0], k[1]), "7"); }).then(function(a){
+            return only(ABC).then(function(){ return read(plateRow(c, st.abc, k[0] / 1.35, k[1]), "7"); }).then(function(b){
+              a = a.replace(/\D/g, ""); b = b.replace(/[^A-Z]/g, "");
+              if (a.length === st.num.length && b.length === st.abc.length && (b.length > 2 || b === "VF")) vote([st.first ? b + " " + a : a + " " + b]);
+            });
+          });
+        });
+      }, Promise.resolve()).then(function(){ if (!cut && best().length) cut = c; return only(ALL); });
+    }
     var steps = plateCuts(img).map(function(c){
       return function(){
-        var marks = plateMarks(c);
+        var stack = plateStack(c), small = stack && stack.abc.length > 2, marks = small ? [] : plateMarks(c);
+        if ((small || marks.length) && !some) some = c;
+        if (stack && !marks.length) return readStack(c, stack);
         if (!marks.length) return Promise.resolve();
         /* 3 and 4 with a wide space between (New York): letters, then digits */
         var ny = marks.length === 7 && [0, 1, 3, 4, 5].every(function(i){
           function space(k){ return marks[k + 1].x - marks[k].x - marks[k].w; }
           return space(2) > space(i) * 1.5 && space(2) > marks[0].h * .2;
         });
-        return [[1.35, 44], [1.6, 56], [1.15, 38], [1.45, 34], [1.25, 52], [1.75, 40], [1.4, 64]].reduce(function(chain, k){
+        return SIZES.reduce(function(chain, k){
           return chain.then(function(){
             if (!ny) return only(ALL).then(function(){ return read(plateRow(c, marks, k[0], k[1]), "7"); }).then(function(t){
               t = t.toUpperCase().replace(/[^A-Z0-9]/g, "");
@@ -11381,7 +11515,7 @@ function readPlate(blob){
       return chain.then(function(){
         if (!sure() && Date.now() < until) return step();
       });
-    }, Promise.resolve()).then(function(){ list = best(); list.sure = sure(); list.cut = list.sure && cut; return list; });
+    }, Promise.resolve()).then(function(){ list = best(); list.sure = sure(); list.cut = cut || some; return list; });
   });
 }
 /* Save a plate on one entry (built-in, edited or added). */
@@ -11403,7 +11537,7 @@ function savePlateFor(entry, plate){
 /* The reading that is sure enough to be saved without asking: the shape of a
    real plate, and read the same way more than once. */
 function plateShape(x){
-  return /^(?:[A-Z]{3}\d{3,4}|\d{3,4}[A-Z]{3}|[A-Z]\d{2}[A-Z]{3}|[A-Z]{3}\d{2}[A-Z]|[A-Z]{2}\d{5}|\d{5}[A-Z]{2}|T\d{6}C)$/.test(x.replace(/[^A-Z0-9]/g, ""));
+  return /^(?:[A-Z]{3}\d{3,4}|\d{3,4}[A-Z]{3}|\d{2,4}EMTP?|VF\d{3,5}|[A-Z]\d{2}[A-Z]{3}|[A-Z]{3}\d{2}[A-Z]|[A-Z]{2}\d{5}|\d{5}[A-Z]{2}|T\d{6}C)$/.test(x.replace(/[^A-Z0-9]/g, ""));
 }
 function surePlate(list){ return list && list.sure || ""; }
 /* The plates on file for him, wherever he is listed. */
@@ -11420,7 +11554,7 @@ function keepPlate(entry, plate){
   plate = plate.trim().toUpperCase();
   var norm = plate.replace(/[^A-Z0-9]/g, ""), has = platesOf(entry);
   if (has.some(function(x){
-    return x.text.toUpperCase().split(/[,;\/\n]/).some(function(s){ return s.replace(/[^A-Z0-9]/g, "") === norm; });
+    return x.text.split(PLATE_NEXT).some(function(s){ return unitNorm(s) === norm; });
   })) return {plate:plate, had:true};
   var key = has.length ? has[0].key : entry.key, was = has.length ? has[0].text : "", e = findEntry(key);
   if (!e || !savePlateFor(e, was ? was + ", " + plate : plate)) return null;
@@ -11680,11 +11814,7 @@ function openAsk(about){
   /* by his face, or by his plate when that is known already */
   function likely(){
     if (at.group) return looksLike(desk, at.group.faces).map(function(l){ return l.entry; });
-    var plate = unitNorm(at.plate || at.maybe), had = {};
-    return plate.length < 4 ? [] : allEntries.filter(function(e){
-      if (e.divider || e.vacant || (e.plate || "").split(/[,;\/\n]/).map(unitNorm).indexOf(plate) === -1 || had[manId(e)]) return false;
-      return had[manId(e)] = true;
-    });
+    return whoHasPlate(at.plate || at.maybe);
   }
   /* A plate in it: a sure one is filled in, another one only when he taps it. */
   function plateLine(q){
@@ -11748,8 +11878,8 @@ function openAsk(about){
     org = e.cat;
     what = q.group ? giveFaces(q.group.faces, e) : giveWhole(q.p, e, plate);
     change(q, "yes", plate ? "Plate " + plate + " saved for " + (personUnitLabel(e) || e.unit) : "Added to " + nameUnit(e), what);
-    /* picked before its plate was read: a sure one still goes to his info */
-    if (!q.group && !q.plates) what.done.then(function(){ platesFromPhotos(e, [q.p.id]); });
+    /* its plate was not read yet, or not for sure: that comes after */
+    if (!q.group && (!q.plates || q.plate === undefined && (q.maybe || q.plates.cut))) what.done.then(function(){ platesFromPhotos(e, [q.p.id]); });
   }
   function notHe(){
     var q = at, all = facesIn(q);
@@ -14296,11 +14426,11 @@ function sortDetails(text, entry, now){
     if (!k || got[k]) rest += "\n" + phoneDisplay(d); else got[k] = phoneDisplay(d);
   });
   function plate(s){
-    s = s.toUpperCase().replace(/[^A-Z0-9]/g, "");
+    s = unitNorm(s);
     if (got.plate || s.length < 5 || s.length > 8 || !/\d/.test(s)) return false;
-    got.plate = /^[A-Z]{3}\d{4}$/.test(s) ? s.slice(0, 3) + "-" + s.slice(3) : s;
+    got.plate = plateText(s);
   }
-  take(new RegExp(LABEL + "\\b(?:license\\s+)?plate(?:\\s*(?:number|#))?(?: is)?\\s*[:.-]?\\s*((?:[a-z]{1,3}[\\s-]?){0,4}\\d[\\d\\s-]*\\d(?:[a-z]{1,3}\\b|\\s[a-z]{1,2}(?=\\s*(?:[,\\n]|$)))?)", "i"), function(all, s){ return plate(s); });
+  take(new RegExp(LABEL + "\\b(?:license\\s+)?plate(?:\\s*(?:number|#))?(?: is)?\\s*[:.-]?\\s*((?:[a-z]{1,3}[\\s-]?){0,4}\\d[\\d\\s-]*\\d(?:\\s*emtp?\\b|[a-z]{1,3}\\b|\\s[a-z]{1,2}(?=\\s*(?:[,\\n]|$)))?)", "i"), function(all, s){ return plate(s); });
   function address(s){ if (got.address) return false; got.address = s.replace(/^[^\w]+/, "").replace(/\s+/g, " ").replace(/[\s,.]+$/, "").trim(); }
   var TOWNS = "monroe|kiryas joel|palm tree|harriman|highland mills|central valley|woodbury|chester|blooming grove|washingtonville|goshen|middletown|bloomingburg|monsey|spring valley|new square|airmont|suffern|wesley hills|chestnut ridge|new city|pomona|nanuet|brooklyn|queens|staten island|bronx|manhattan|new york|monticello|liberty|fallsburg|south fallsburg|woodbourne|woodridge|loch sheldrake|ellenville|lakewood|jackson|toms river|passaic|clifton|teaneck|linden|elizabeth";
   var STREET = "(?:^|[^\\w-])\\d{1,5}(?:-\\d{1,4})?[a-z]?\\s+(?:[a-z0-9.'\\u2019]+\\s+){1,4}?(?:street|st|avenue|ave|av|road|rd|drive|dr|lane|ln|court|ct|place|pl|boulevard|blvd|way|terrace|ter|circle|cir|parkway|pkwy|highway|hwy|route|rte|trail|loop|square|sq|heights|hts|turnpike|tpke)\\b\\.?";
@@ -14310,6 +14440,7 @@ function sortDetails(text, entry, now){
     function(all, s){ return address(s); });
   take(new RegExp(LABEL + "\\baddress(?: is)?\\s*:?\\s*([^\\n]+)", "i"), function(all, s){ return address(s); });
   take(/\b([A-Z]{3}[ -]?\d{4})\b/, function(all, s){ return plate(s); });
+  take(/(?:^|[\s,])(\d{3,4} ?EMTP)\b/, function(all, s){ return plate(s); });
   /* his own name and number are no news */
   [cleanMemberName(entry), entry.nameYiddish, entry.unit].forEach(function(s){
     if (s) rest = rest.split(s).join("\n");
