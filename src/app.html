@@ -16798,9 +16798,12 @@ function pullPhotos(){
   });
 }
 /* Once a week the whole list of pictures is looked at, and on a phone that missed some
-   before this was written down: what is not here comes, and what is gone goes. */
+   before this was written down: what is not here comes, and what is gone goes. On a bad
+   line the rest goes on without it, and it is not asked for again right away. */
+var wholeAfter = 0;
 function wholePhotos(){
-  if (!sync.rev || sync.whole > Date.now() - 6048e5) return Promise.resolve();
+  if (!sync.rev || sync.whole > Date.now() - 6048e5 || Date.now() < wholeAfter) return Promise.resolve();
+  wholeAfter = Date.now() + 6e5;
   return authed("r_pull", {p_since: 0}).then(function(res){
     return photoPlaces().then(function(have){
       ((res && res.photos) || []).forEach(function(r){
@@ -16814,7 +16817,7 @@ function wholePhotos(){
       });
       sync.whole = Date.now(); saveSync();
     });
-  });
+  }).catch(function(){});
 }
 
 /* What he may see has changed: a whole new copy, and what was here goes. */
