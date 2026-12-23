@@ -1385,8 +1385,6 @@ window.addEventListener("load", function(){
   .ask-picks{display:flex; flex-wrap:wrap; gap:8px; width:100%}
   .ask-pick{min-height:44px; padding:5px 15px; border:1px solid var(--line); border-radius:13px; background:var(--card); color:var(--navy); font:inherit; font-size:15.5px; font-weight:700}
   .ask-pick bdi{display:block; font-size:12.5px; font-weight:500; line-height:1.3; color:var(--muted)}
-  .pair-group.ask-group{margin:0 0 10px}
-  .ask-group .ask-box{margin:0 0 6px}
   .ask-form{flex:1; display:flex; align-items:flex-end; gap:8px; min-width:0}
   .ask-form .pair-btn{margin-bottom:3px}
   .same-tabs{margin:10px 0 8px}
@@ -4182,9 +4180,10 @@ function renderState(state, opts){
   closeCamera();
   closeProfilePhotoSheet();
   /* a page to change things, reached by an old Back or a link */
-  if (!canEdit() && (["add-multi", "add-list", "edit-box", "photo-inbox", "same-list", "number-list"].indexOf(state.view) !== -1 ||
+  if (!canEdit() && (["add-multi", "add-list", "edit-box", "photo-inbox", "same-list"].indexOf(state.view) !== -1 ||
       state.view === "edit" && (state.mode === "add" || state.section === "edit" || state.section === "agency")))
     state = {view:"home", depth:state.depth};
+  if (state.view === "number-list") state = {view:"home", depth:state.depth}; /* a page of before */
   /* an old Back step to the page Names once had */
   if (state.view === "person"){
     var him = findEntry(state.personKey);
@@ -4214,7 +4213,7 @@ function renderState(state, opts){
   viewHome.classList.toggle("hidden", state.view !== "home");
   viewBox.classList.toggle("hidden", state.view !== "box");
   viewArea.classList.toggle("hidden",
-    state.view !== "area" && state.view !== "same-list" && state.view !== "number-list");
+    state.view !== "area" && state.view !== "same-list");
   viewSearch.classList.toggle("hidden", state.view !== "search");
   viewEdit.classList.toggle("hidden",
     state.view !== "edit" && state.view !== "add-multi" &&
@@ -4227,7 +4226,6 @@ function renderState(state, opts){
   else if (state.view === "box") renderBox(state.box);
   else if (state.view === "area") renderArea(state.cat, state.group);
   else if (state.view === "same-list") renderSameList();
-  else if (state.view === "number-list") renderNumberList();
   else if (state.view === "search") renderSearch(state, !!opts.focusSearch, !!opts.listen);
   else if (state.view === "edit") renderEdit(state, !!opts.focusFirst);
   else if (state.view === "add-multi") renderAddPerson(state, !!opts.focusFirst);
@@ -4924,7 +4922,7 @@ function renderHome(){
   var byKey = {};
   allEntries.forEach(function(e){ if (!e.divider && !e.vacant) byKey[e.key] = e; });
   viewHome.appendChild(homeTop());
-  if (canEdit()){ viewHome.appendChild(numberNotice()); viewHome.appendChild(sameNotice()); }
+  if (canEdit()){ viewHome.appendChild(sameNotice()); }
   /* KJ on its own, then one box each for all the Hatzalahs, Shomrim and
      Chaveirim (their branches are inside), and the county lists. */
   var tiles = [], own = [], groups = {};
@@ -8004,20 +8002,6 @@ function noticeLine(title, about, go){
   chev.setAttribute("aria-hidden", "true"); b.appendChild(chev);
   b.addEventListener("click", go);
   b.show = function(n){ num.textContent = n; b.classList.toggle("hidden", !n); };
-  return b;
-}
-var CHECKS_KEY = "responding-number-count-v1";
-/* both are counted after the screen is up, so they never hold it back */
-function numberNotice(){
-  var b = noticeLine("Numbers to check", "Which number is right?", function(){ navigate({view:"number-list"}); }), of = allEntries;
-  function count(){
-    var n = numbersToCheck().length;
-    b.show(n);
-    try { localStorage.setItem(CHECKS_KEY, n); } catch (e) {}
-  }
-  if (checksFor === allEntries){ count(); return b; }
-  try { b.show(+localStorage.getItem(CHECKS_KEY) || 0); } catch (e) {}
-  setTimeout(function(){ if (b.isConnected && of === allEntries) count(); }, 600);
   return b;
 }
 function sameNotice(){
@@ -13827,11 +13811,12 @@ function numberQuestions(entry, lines){
   var out = [], p = entry.vacant || isApparatusEntry(entry) ? null : personOf(entry.key);
   if (!p) return out;
   function hasNow(x){ var who = x ? hisName(x) : ""; return who ? "\u2068" + who + "\u2069 has it now" : ""; }
+  function onList(e, why){ return "The " + orgLabel(e) + " list has " + why; }
   function ask(q, about){ q.id = [q.ask, about || q.value + "|" + q.hint].join("|"); if (!out.some(function(x){ return x.id === q.id; })) out.push(q); }
   function which(two, token){
     two.sort(function(a, b){ return numberOrder(a.unit, b.unit); });
     var names = two.some(function(x){ return cleanMemberName(x) !== cleanMemberName(two[0]); });
-    ask({ask:"Which number does he have now?", value:"", hint:orgLabel(two[0]), pick:two.map(function(x){
+    ask({ask:"Which number does he have now?", value:"", hint:onList(two[0], names ? "two names that may be him" : "him two times"), pick:two.map(function(x){
       return [personUnitLabel(x) || x.unit, function(){ return oneNumber(x, two); }, names ? cleanMemberName(x) : ""];
     }).concat([["Two people", function(){ twoMen(two); if (token) token(); }]])}, two.map(function(x){ return x.key; }).join());
   }
@@ -13875,7 +13860,7 @@ function numberQuestions(entry, lines){
       if (x && (saidSame(e, x) === false || !namesFit(e, x))) ask({ask:"Was this his number before?", value:u, hint:hasNow(x),
         no:function(){ swapNumber(e, u, ""); }, yes:function(){ crossOut(e, u); }});
       else if (x) which([e, x], function(){ swapNumber(e, u, ""); });
-      else ask({ask:"Which number does he have now?", value:"", hint:orgLabel(e), pick:[[u, function(){ setFields(e, function(f){
+      else ask({ask:"Which number does he have now?", value:"", hint:onList(e, "both at his name"), pick:[[u, function(){ setFields(e, function(f){
         f.prevUnit = [e.unit, e.prevUnit].filter(Boolean).join(", "); f.unit = normalizeAgencyUnit(e.cat, u);
         f.otherUnit = otherTokens(e.otherUnit).filter(function(t){ return t !== u; }).join("; ");
       }); }], [unit, function(){ crossOut(e, u); }]]}, e.key + u);
@@ -13914,15 +13899,10 @@ function numberQuestions(entry, lines){
         else ask({ask:"Is he also this?", value:clean, hint:where, no:off, yes:function(){ swapNumber(e, c.text, clean); }, fix:mine, blank:letters + "?"});
         return;
       }
-      /* he is on that list, under another number */
-      if (c.doubt && c.his){
-        var other = isDepartment(there.cat) ? normalizeAgencyUnit(there.cat, c.text) : there.unit.replace(/\d+/, c.text.match(/\d+/)[0]);
-        ask({ask:"Which number does he have now?", value:"", hint:where, pick:[
-          [other, function(){ setFields(there, function(f){ f.prevUnit = [there.unit, there.prevUnit].filter(Boolean).join(", "); f.unit = other; }); }],
-          [personUnitLabel(there) || there.unit, function(){ crossOut(e, c.text); }]]}, e.key + c.text);
-      }
-      else if (there && said === undefined && cleanMemberName(there) && !namesFit(e, there) && !twoPeople(e, there)) him(there, text);
-      else if (c.doubt) ask({ask:"Was this his number before?", value:text, hint:joinShort([hasNow(there), where], ""),
+      /* he is on that list under another number: the list itself is right */
+      if (c.doubt && c.his) return;
+      if (there && said === undefined && cleanMemberName(there) && !namesFit(e, there) && !twoPeople(e, there)) him(there, text);
+      else if (c.doubt) ask({ask:"Was this his number before?", value:text, hint:hisName(there) ? onList(e, "it at his name, but " + hasNow(there)) : where,
         no:off, yes:function(){ crossOut(e, c.text); }, fix:mine, blank:letters + "?"});
       else if (c.jump && !there){
         var square = squareLine(c.text);
@@ -14119,24 +14099,6 @@ function buildAsk(entry, lines){
   }
   return whole;
 }
-/* ----- Numbers to check: all of these questions on one page ----- */
-function numberQuestion(e){
-  return e ? numberQuestions(e, linesOf(e)).filter(function(q){ return !q.later; })[0] || null : null;
-}
-var checksCache = null, checksFor = null;
-/* everyone who has one, a line of his, and nobody twice */
-function numbersToCheck(){
-  if (checksFor === allEntries) return checksCache;
-  var had = Object.create(null);
-  checksCache = buildPersons().map(function(p){ return sureLines(p)[0]; }).filter(function(e){
-    var q = numberQuestion(e);
-    return q && !had[q.id] && (had[q.id] = true);
-  }).sort(function(a, b){
-    return orgRank(a.cat) - orgRank(b.cat) || abcOrder(a.cat, b.cat) || numberOrder(personUnitLabel(a), personUnitLabel(b));
-  });
-  checksFor = allEntries;
-  return checksCache;
-}
 function personHead(e){
   var head = el("button", "pair-head"), nm = el("b"), tx = el("span", "pair-head-text"), name = cleanMemberName(e);
   head.type = "button";
@@ -14149,42 +14111,6 @@ function personHead(e){
   head.appendChild(tx);
   head.addEventListener("click", function(){ openEdit(e); });
   return head;
-}
-function renderNumberList(){
-  viewArea.innerHTML = "";
-  viewArea.appendChild(backButton("Back"));
-  viewArea.appendChild(el("h2", "box-title", "Numbers to check"));
-  var sub = el("p", "box-sub"), list = el("div", "same-list"), cards;
-  viewArea.appendChild(sub); viewArea.appendChild(list);
-  function now(c){ return findEntry(c.key) || findEntry(movedTo[c.key]); }
-  cards = numbersToCheck().map(function(e){
-    var c = {key:e.key, id:"", node:el("section", "pair-group ask-group")};
-    c.box = foldBox(c.node); list.appendChild(c.box);
-    return c;
-  });
-  /* each one with his question; one that is answered shows the next, or closes */
-  function draw(){
-    var left = 0;
-    cards.forEach(function(c){
-      var e = now(c), q = numberQuestion(e);
-      if (q) left++;
-      if (q && q.id !== c.id){
-        c.id = q.id; c.node.innerHTML = "";
-        c.node.appendChild(personHead(e)); c.node.appendChild(askBox(q, function(how, v){ answer(c, how, v); }));
-      }
-      fold(c.box, !q);
-    });
-    sub.textContent = left ? "" : "All done. Nothing left to check.";
-    sub.classList.toggle("hidden", !!left);
-  }
-  function answer(c, how, v){
-    var q = numberQuestion(now(c)), undo = null;
-    /* it may have changed on another phone meanwhile */
-    if (q && q.id === c.id && !(undo = answerAsk(q, how, v))) return;
-    draw();
-    if (undo) showUndoBar("Saved", function(){ undo(); if (list.isConnected) draw(); else redraw(); });
-  }
-  draw();
 }
 /* What is sent when he is shared: his names, his number, and a line for each
    other number, phone and address. Not his plate, ID, note or pictures. */
@@ -15911,7 +15837,7 @@ function refreshAfterSync(){
   /* nor while he types a search: the keyboard would close */
   if (document.activeElement && document.activeElement.matches("input, textarea") && document.activeElement.offsetParent) return;
   if (navState.view === "photo-inbox" || navState.view === "gallery" ||
-      navState.view === "quiz" || navState.view === "stats" || navState.view === "same-list" || navState.view === "number-list") return;
+      navState.view === "quiz" || navState.view === "stats" || navState.view === "same-list") return;
   renderState(navState, {noAnim: true, scroll: window.scrollY || 0});
 }
 document.addEventListener("visibilitychange", function(){
