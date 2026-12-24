@@ -2160,6 +2160,12 @@ window.addEventListener("load", function(){
   .person-page .pics-in:has(.pic-bar){padding:4px 10px}
   .person-page .pics-in:has(.pic){padding:10px}
   .person-page .delete-btn,.merge-btn{display:block; width:auto; min-height:44px; margin:8px auto 0; padding:0 16px; border:0; background:none; font-size:15px}
+  .place-now{flex:none; max-width:56%; margin-left:10px; color:var(--ink); font-size:14.5px; font-weight:600; text-align:right}
+  .place-now.none{color:var(--brass)}
+  .info-list .place-line .org-text b{font-size:14.5px; font-weight:400; color:var(--muted)}
+  .form-top{max-height:46vh; margin:4px 0 0; overflow-y:auto; overscroll-behavior:contain}
+  .form-on{flex:none; display:grid; color:#1f8a4c}
+  .form-on svg{width:18px; height:18px}
   .past-line{margin-top:14px}
   .past-row .org-text b{font-weight:600}
   .past-unit{flex:none; margin-left:10px; color:var(--navy); font-size:14.5px; font-weight:700; white-space:nowrap}
@@ -2543,6 +2549,7 @@ function buildData(){
         note: ov.note != null ? ov.note : e.note,
         name:capName(ov.name || ""), nameYiddish:ov.nameYiddish || "", otherUnit:ov.otherUnit || "",
         roleKeys:Array.isArray(ov.roles) ? ov.roles : null,
+        area: ov.area != null ? ov.area : null,
         prevUnit: ov.prevUnit != null ? ov.prevUnit : null,
         prevHeldBy: ov.prevHeldBy != null ? ov.prevHeldBy : null
       });
@@ -3610,7 +3617,9 @@ var ROLE_FILTERS = [
 ];
 function deptFilters(cat, entries){
   function has(f){ return entries.some(function(e){ return hasRole(e, f.key); }); }
-  if (DEPT_FILTERS[cat]) return DEPT_FILTERS[cat].concat(ROLE_FILTERS.filter(function(f){ return f.key === "committee" && has(f); }));
+  if (DEPT_FILTERS[cat]) return DEPT_FILTERS[cat].concat(ROLE_FILTERS.filter(function(f){
+    return ["committee", "apparatus", "equipment"].indexOf(f.key) !== -1 && has(f) && !DEPT_FILTERS[cat].some(function(x){ return x.key === f.key || x.key === "equipment" && f.key === "apparatus"; });
+  }));
   if (!nycAgency(cat) && !ownBox(cat)) return null;
   return [{key:"all", label:"All"}].concat(ROLE_FILTERS.filter(function(f){
     return !f.only || f.only === deptGroup(cat) || has(f);
@@ -3654,6 +3663,11 @@ function memberRoles(e){
      None) in one agency's profile saves on that entry only. */
   var fmt = e.fmt || parseNoteFmt(e.note);
   var unit = (e.unit || "").trim();
+  /* a line without a name that was marked as an ambulance, a fly car … */
+  if (Array.isArray(e.roleKeys) && !(e.name || "").trim() && !isShortLetterUnit(unit)){
+    var drives = TRUCK_ROLES.filter(function(k){ return e.roleKeys.indexOf(k) !== -1; });
+    if (drives.length) return drives.map(function(k){ return ROLE_DEFS[k]; });
+  }
   if (nycAgency(e.cat) || ownBox(e.cat)){
     var nycKeys = Array.isArray(e.roleKeys) ? e.roleKeys : unitRoles(unit, e.cat);
     return ["chief", "coordinator", "committee", "paramedic", "observer", "service",
@@ -3786,10 +3800,12 @@ function hasRole(e, key){
   /* KJ Hatzalah Apparatus is the buses (KJ-901 to KJ-913)
      and fly cars (KJ-917F/918F/919F) only; Dispatchers
      (K Base and dispatcher units) is its own filter. */
-  if (key === "apparatus" && e && (e.cat === "KJ Hatzalah" || ownBox(e.cat)))
+  if (key === "apparatus" && e && e.cat !== "Catskills Hatzalah" && e.cat !== "KJ FD")
     return memberRoles(e).some(function(r){
-      return r.key === "bus" || r.key === "flyCar" || r.key === "apparatus";
+      return r.key === "bus" || r.key === "ambulance" || r.key === "flyCar" || r.key === "apparatus";
     });
+  if (key === "equipment" && e && e.cat !== "Catskills Hatzalah")
+    return memberRoles(e).some(function(r){ return r.key === "equipment"; });
   return memberRoles(e).some(function(r){
     return r.key === key ||
       (key === "equipment" && r.key === "ambulance") ||
@@ -3814,7 +3830,7 @@ function equipmentLast(entries){
    drive, under its own heading. */
 function trucksLast(cat, entries){
   if (cat === "Catskills Hatzalah") return equipmentLast(entries);
-  if (!ownBox(cat)) return entries;
+  if (cat === "KJ Hatzalah" || cat === "KJ FD") return entries;
   function head(name, list){ return list.length ? [{divider:true, note:"section: " + name}].concat(list) : []; }
   var cars = entries.filter(function(e){ return !e.divider && hasRole(e, "apparatus"); }), tools = entries.filter(function(e){ return !e.divider && cars.indexOf(e) === -1 && hasRole(e, "equipment"); });
   if (!cars.length && !tools.length) return entries;
@@ -3823,30 +3839,26 @@ function trucksLast(cat, entries){
 /* The roles a profile offers as toggles: coordinator/chief,
    service, dispatcher, medic/paramedic and observer in every
    Hatzalah organization and KJ FD, chief in the county
-   lists, plus Catskills ambulance/equipment and KJ FD
-   duty crew/apparatus. A short-letter Catskills unit
-   (B209, ES27) is a regular unit, so no ambulance/equipment
-   toggle is offered for one. */
+   lists, plus KJ FD duty crew. A line without a name can also be
+   what they drive: an ambulance, a fly car, equipment. A short-letter
+   Catskills unit (B209, ES27) is a regular unit, so not for one. */
 var TRUCK_ROLES = ["ambulance", "equipment", "apparatus", "flyCar", "bus"];
+function truckRoles(cat, entry){
+  if (entry && (isShortLetterUnit(entry.unit) || !isApparatusEntry(entry) && cleanMemberName(entry))) return [];
+  return [cat === "KJ Hatzalah" ? "bus" : / Hatzalah$/.test(cat) ? "ambulance" : "", "flyCar", "equipment"].filter(Boolean);
+}
 function roleToggleKeysFor(cat, entry){
   if (isCounty(cat)) return countyRoles(cat);
   if (nycAgency(cat)) return ["chief", "coordinator", "committee", "service",
-    "dispatcher", "paramedic", "observer", "apparatus"];
-  if (ownBox(cat)) return OWN_BOX_ROLES.concat(deptGroup(cat) === "Chaveirim" ? ["sar"] : [],
-    !entry || isApparatusEntry(entry) || !cleanMemberName(entry) ? ["flyCar", "equipment"] : []);
+    "dispatcher", "paramedic", "observer"].concat(truckRoles(cat, entry));
+  if (ownBox(cat)) return OWN_BOX_ROLES.concat(deptGroup(cat) === "Chaveirim" ? ["sar"] : [], truckRoles(cat, entry));
   if (cat === "KJ Hatzalah")
     return ["coordinator", "committee", "service", "dispatcher",
-      "paramedic", "observer"];
-  if (cat === "Catskills Hatzalah")
-    return entry && isShortLetterUnit(entry.unit)
-      ? ["chief", "committee", "service", "dispatcher", "paramedic", "observer"]
-      : ["chief", "committee", "service", "dispatcher", "paramedic", "observer",
-          "ambulance", "equipment"];
-  if (cat === "Williamsburg Hatzalah")
-    return ["chief", "committee", "service", "dispatcher",
-      "paramedic", "observer"];
+      "paramedic", "observer"].concat(truckRoles(cat, entry));
+  if (cat === "Catskills Hatzalah" || cat === "Williamsburg Hatzalah")
+    return ["chief", "committee", "service", "dispatcher", "paramedic", "observer"].concat(truckRoles(cat, entry));
   if (cat === "Williamsburg Shomrim")
-    return ["coordinator", "sarCoordinator", "committee", "service", "dispatcher"];
+    return ["coordinator", "sarCoordinator", "committee", "service", "dispatcher"].concat(truckRoles(cat, entry));
   if (cat === "KJ FD")
     return ["chief", "pastChief", "committee", "service", "dispatcher",
       "observer", "dutyCrew", "apparatus"];
@@ -5356,6 +5368,7 @@ function renderBox(box){
   if (box.kind === "roles" && canEdit() && isDepartment(box.name)){ renderRolePick(box); return; }
   if (box.kind === "roles") box = {kind:"dept", name:box.name};
   if (box.kind === "past"){ renderPast(box.name); return; }
+  if (box.kind === "housed"){ renderHoused(box.name); return; }
   viewBox.innerHTML = "";
   viewBox.appendChild(backRow(box.kind === "dept" && lettersSwitch(box.name, function(){
     return (findSection(box.name, box.name) || {entries:[]}).entries;
@@ -5437,6 +5450,11 @@ function renderBox(box){
             choose.appendChild(el("span", "org-plus", "+"));
             choose.appendChild(el("b", null, "Choose " + said.toLowerCase().replace("sar", "SAR")));
             choose.addEventListener("click", function(){ navigate({view:"box", box:{kind:"roles", name:box.name, role:role, label:said}}); });
+            viewBox.appendChild(choose);
+          } else if (canEdit() && TRUCK_ROLES.indexOf(role) !== -1 && entries.some(function(e){ return isTruck(e) && !e.area; })){
+            choose = el("button", "choose-line"); choose.type = "button";
+            choose.appendChild(el("span", "org-plus", "+")); choose.appendChild(el("b", null, "Choose where they are housed"));
+            choose.addEventListener("click", function(){ navigate({view:"box", box:{kind:"housed", name:box.name}}); });
             viewBox.appendChild(choose);
           }
         }
@@ -5691,13 +5709,23 @@ function pastRow(x, where){
 }
 /* A small form in a sheet from the bottom. o: {title, fields, save (the word on the button),
    go(say): saves it, say(text, options) tells him what is not right or asks [[what, a small line,
-   what it does]]; off: [a red word under it, what it does]} */
+   what it does]]; top: [[what, is it this one now, what it does]], to choose instead of typing;
+   off: [a red word under it, what it does]} */
 function formSheet(o){
   var back = el("div", "quick-back"), sheet = el("form", "quick-sheet plate-ask form-sheet"), head = el("div", "org-sheet-head"), x = el("button", "profile-sheet-close", "\u00d7"),
     error = el("p", "form-error"), more = el("div"), yes = el("button", "save-btn", o.save || "Save"), stop;
   sheet.setAttribute("role", "dialog"); sheet.setAttribute("aria-label", o.title); error.setAttribute("role", "alert");
   x.type = "button"; x.setAttribute("aria-label", "Close"); yes.type = "submit";
   head.appendChild(el("h3", null, o.title)); head.appendChild(x); sheet.appendChild(head);
+  if (o.top && o.top.length){
+    var lines = el("div", "step-menu form-top");
+    o.top.forEach(function(q){
+      var b = el("button", "org-line"), s = el("span", "org-text"), l = el("b", null, q[0]); b.type = "button"; l.setAttribute("dir", "auto"); s.appendChild(l); b.appendChild(s);
+      if (q[1]){ var on = el("span", "form-on"); on.innerHTML = CHECK_SVG; b.appendChild(on); b.setAttribute("aria-pressed", "true"); }
+      b.addEventListener("click", function(){ close(); q[2](); }); lines.appendChild(b);
+    });
+    sheet.appendChild(lines);
+  }
   o.fields.forEach(function(f){ sheet.appendChild(f.wrap); });
   [error, more, yes].forEach(function(n){ sheet.appendChild(n); });
   if (o.off){
@@ -5720,7 +5748,7 @@ function formSheet(o){
   sheet.addEventListener("submit", function(ev){ ev.preventDefault(); say(""); o.go(say, close); });
   slidesDown(sheet, close, back); back.appendChild(sheet);
   document.body.appendChild(back); layerOpen(close); stop = overKeyboard(back);
-  var empty = o.fields.filter(function(f){ return !f.input.value; })[0];
+  var empty = !(o.top && o.top.length) && o.fields.filter(function(f){ return !f.input.value; })[0];
   if (empty) empty.input.focus();
   return close;
 }
@@ -10591,6 +10619,7 @@ function openDetailsPopup(entry){
     r.appendChild(v);
     box.appendChild(r);
   }
+  if (isTruck(entry)) line("Housed at", entry.area);
   line("Cellphone", has("phoneCell"), "tel");
   line("Home phone", has("phoneHome"), "tel");
   line("Address", has("address"), "map");
@@ -15857,18 +15886,74 @@ function platePicture(input, was){
   out.node.appendChild(row); out.node.appendChild(file); out.node.appendChild(seen); out.node.appendChild(say);
   return out;
 }
+/* ----- Where it is housed -----
+   Every bus, ambulance, truck and fly car has its place (e.area): a station, a garage. The ones
+   to choose from are what was picked in this organization already, and what was told before that
+   ({spots: the organization, names}, without a cat). */
+function isTruck(e){ return isApparatusEntry(e) && !hasRole(e, "dispatchers"); }
+function placesOf(org){
+  var seen = {}, out = [];
+  function add(p){ p = String(p || "").trim(); if (p && !seen[alnum(p)]){ seen[alnum(p)] = 1; out.push(p); } }
+  overlay.added.forEach(function(a){ if (a && a.spots === org && Array.isArray(a.names)) a.names.forEach(add); });
+  allEntries.forEach(function(e){ if (e.area && orgId(e) === org && (isTruck(e) || isCounty(e.cat))) add(e.area); });
+  return out.sort(numberOrder);
+}
+function openPlaceSheet(e){
+  var unit = personUnitLabel(e) || e.unit, list = placesOf(orgId(e)), other = formField(list.length ? "Another place" : "Place", "", {idPrefix:"housed", dirAuto:true, autocapitalize:"words"});
+  function put(p){
+    var undo = p === e.area ? function(){} : changeBack(function(){ setFields(e, function(f){ f.area = p; }); });
+    if (!undo){ refreshMsg("Could not save on this device. Try again."); return; }
+    if (p === e.area) return;
+    redraw(); showUndoBar(unit + ": " + p, function(){ undo(); redraw(); refreshMsg("Put back"); });
+  }
+  formSheet({title:"Where is " + unit + " housed?", fields:[other],
+    top:list.map(function(p){ return [p, p === e.area, function(){ put(p); }]; }),
+    go:function(say, close){
+      var p = other.input.value.trim().replace(/\s+/g, " ");
+      if (!p){ say("Type the place."); other.input.focus(); return; }
+      close(); put(list.filter(function(x){ return alnum(x) === alnum(p); })[0] || p);
+    }});
+}
+/* A vehicle and its place, to tap: where it is housed */
+function placeLine(label, e, small){
+  var b = el(canEdit() ? "button" : "div", "org-line place-line"), s = el("span", "org-text"), v = el("span", "place-now" + (e.area ? "" : " none"), e.area || "Choose");
+  s.appendChild(el("b", null, label)); if (small) s.appendChild(el("span", null, small)); v.setAttribute("dir", "auto");
+  b.appendChild(s); b.appendChild(v);
+  if (canEdit()){ b.type = "button"; b.addEventListener("click", function(){ openPlaceSheet(findEntry(e.key) || e); }); }
+  return b;
+}
+/* Every vehicle of an organization with its place, one after the other */
+function renderHoused(org){
+  var m = el("div", "step-menu"), sec = findSection(org, org);
+  viewBox.innerHTML = "";
+  viewBox.appendChild(backRow());
+  viewBox.appendChild(el("h2", "box-title", "Where they are housed"));
+  viewBox.appendChild(el("p", "box-sub", org));
+  (sec ? sec.entries : []).forEach(function(e){
+    if (!e.divider && isTruck(e)) m.appendChild(placeLine(personUnitLabel(e) || e.unit, e, memberRoles(e).map(function(x){ return x.label; }).join(", ")));
+  });
+  viewBox.appendChild(m.firstChild ? m : el("div", "empty", "Nothing here yet"));
+}
 function buildInfoCard(entry, lines, editing){
-  var box = el("section", "info-card");
+  var truck = isTruck(entry), box = el("section", "info-card");
   box.setAttribute("aria-label", "Info");
   var card = el("div", "step-menu info-list"); box.appendChild(card);
   function digits(t){ return t.replace(/\D/g, ""); }
   function tight(t){ return t.toUpperCase().replace(/[^A-Z0-9\u0590-\u05FF]/g, ""); }
-  var fields = [
+  var housed = {k:"area", label:"Housed at", add:"Housed at", place:true};
+  var fields = truck ? [housed,
+    {k:"plate", label:"License plate", add:"Plate", caps:true, many:/\s*[,;\n]\s*/, same:tight},
+    {k:"ids", label:"ID", add:"ID"},
+    {k:"phoneCell", label:"Phone", add:"Phone", type:"tel", same:digits},
+    {k:"note", label:"Note", add:"Note", area:true},
+    editing ? {k:"prevUnit", label:"Was before", add:"Previous unit", many:/,\s*/, same:prevUnitKey, clean:function(t){ return normalizePrevUnits(entry.cat, t); }} : null
+  ].filter(Boolean) : [
     {k:"phoneCell", label:"Cellphone", add:"Cellphone", type:"tel", shared:true, same:digits},
     {k:"phoneHome", label:"Home phone", add:"Home phone", type:"tel", shared:true, same:digits},
     {k:"address", label:"Address", add:"Address", shared:true, same:tight},
     {k:"plate", label:"License plate", add:"Plate", shared:true, caps:true, many:/\s*[,;\n]\s*/, same:tight},
-    entry.cat === "Catskills Hatzalah" ? {k:"area", label:"Neighborhood / area", add:"Area"} : null,
+    entry.cat === "Catskills Hatzalah" ? {k:"area", label:"Neighborhood / area", add:"Area"}
+      : isCounty(entry.cat) && !entry.person && (entry.area || editing) ? housed : null,
     {k:"ids", label:"ID", add:"ID"},
     {k:"note", label:"Note", add:"Note", area:true},
     editing && entry.person ? {k:"prevUnit", label:"He was before", add:"Previous unit", many:/,\s*/, same:prevUnitKey,
@@ -15881,6 +15966,8 @@ function buildInfoCard(entry, lines, editing){
     var v = String((f.k === "note" ? e.displayNote : e[f.k]) || "").trim();
     /* crossed out on the list: his old one, under the numbers from before */
     if (f.k === "ids" && !editing) v = e.fmt.crossIds ? "" : stripCrossedText(v, e.fmt);
+    /* what it is, stands next to its number already */
+    if (f.k === "note" && truck && /^(?:equipment|apparatus)$/i.test(v)) v = "";
     /* "(KY-M7)" is already his line in that organization */
     if (f.k === "note" && !editing && !e.member) otherChips(e).forEach(function(c){
       if (c.target || lines.some(function(x){ return unitNorm(personUnitLabel(x) || x.unit) === unitNorm(c.text); })) v = v.replace("(" + c.text + ")", "").trim();
@@ -15933,6 +16020,7 @@ function buildInfoCard(entry, lines, editing){
   }
   /* part: what is changed, or nothing when it is one more */
   function edit(f, part, spot){
+    if (f.place){ openPlaceSheet(entry); return; }
     var old = card.querySelector(".info-form");
     if (old) old.cancel();
     var form = el("form", "info-form"), was = part ? f.show ? f.show(part.text) : part.text : "";
@@ -15980,6 +16068,10 @@ function buildInfoCard(entry, lines, editing){
   fields.forEach(function(f){
     var parts = partsOf(f);
     now[f.k] = {f:f, src:parts.length ? parts[0].at[0] : entry, text:parts.length ? f.many ? valueOf(parts[0].at[0], f) : parts[0].text : ""};
+    if (f.place && truck && (!editing || !parts.length)){
+      if (parts.length || canEdit()) card.appendChild(placeLine(f.label, entry));
+      return;
+    }
     if (editing && (!parts.length || f.many)) chip("+ " + f.add, function(b){ edit(f, null, b); });
     parts.forEach(function(part){
       var text = part.text, shown = f.type ? phoneDisplay(text) : f.show ? f.show(text) : text;
@@ -16815,7 +16907,7 @@ function renderEditHome(state, entry){
     merge.addEventListener("click", function(){ openMergeSheet(entry); }); viewEdit.appendChild(merge);
   }
   /* a line of a county list goes alone: his other organizations are not part of it */
-  var county = isCounty(entry.cat), all = !county && lines.length > 1, del = el("button", "delete-btn", entry.vacant ? "Delete this number" : county ? "Delete entry" : all ? "Delete him from all " + lines.length + " organizations" : "Delete him");
+  var county = isCounty(entry.cat), all = !county && lines.length > 1, del = el("button", "delete-btn", entry.vacant ? "Delete this number" : county ? "Delete entry" : isTruck(entry) ? "Delete it" : all ? "Delete him from all " + lines.length + " organizations" : "Delete him");
   del.type = "button"; viewEdit.appendChild(del);
   del.addEventListener("click", function(){
     var ask = el("div", "step-menu x-ask"), q = el("p", null, "Delete "); q.appendChild(el("bdi", null, entry.vacant || county && unit ? unit : name || unit)); q.appendChild(document.createTextNode(all ? " everywhere?" : "?")); ask.appendChild(q);
@@ -16826,7 +16918,7 @@ function renderEditHome(state, entry){
       var undo = county ? removeLines([entry], lines.filter(function(x){ return x.key !== entry.key; })[0] || null, false, true)
         : removeLines(lines.filter(function(x){ return !isCounty(x.cat) || x.person; }), null, false, true);
       if (undo) afterRemoved(undo, "With the past members", entry, null, true);
-    }], [entry.vacant || county ? "Keep it" : "Keep him", function(){ ask.replaceWith(del); }]].filter(Boolean).forEach(function(o, i){
+    }], [entry.vacant || county || isTruck(entry) ? "Keep it" : "Keep him", function(){ ask.replaceWith(del); }]].filter(Boolean).forEach(function(o, i){
       var b = el("button", "x-opt" + (i ? "" : " red"), o[0]); b.type = "button"; b.addEventListener("click", o[1]); ask.appendChild(b);
     });
     del.replaceWith(ask); ask.scrollIntoView({block:"nearest"});
