@@ -1032,6 +1032,8 @@ window.__kjBooted = false;
   .pic .x-btn{position:absolute; top:-5px; right:-5px; margin:0}
   .pic .x-btn svg{background:var(--card); box-shadow:0 1px 4px rgba(0,0,0,.28)}
   .gallery-in .search-wrap{margin-top:16px}
+  .lost-btn{margin-bottom:12px}
+  .lost-btn:disabled{opacity:.5}
   .gallery-in>.box-sub{margin-top:14px}
   .org-line:disabled{opacity:.5}
   .info-btns{display:flex; gap:9px; margin-top:9px}
@@ -1889,6 +1891,7 @@ window.__kjBooted = false;
   .photo-who img{width:34px; height:34px; border-radius:50%; object-fit:cover; background:#26323f}
   .photo-who img + img{margin-left:-9px; box-shadow:0 0 0 2px #1b2636}
   .photo-who span{margin-left:10px}
+  .photo-who svg{flex:none; width:23px; height:23px; margin-left:11px}
   .photo-who.he{max-width:calc(100% - 24px); padding-right:14px; text-align:left}
   .photo-who.he span{min-width:0; line-height:1.25}
   .photo-who.he b,.photo-who.he small{display:block; overflow:hidden; text-overflow:ellipsis}
@@ -9063,8 +9066,8 @@ function tidyBig(){
   bigTidy = true;
   Promise.all([photoPlaces(), bigList()]).then(function(r){
     var all = [], sum = 0, day = 864e5, ids = Object.keys(r[1]), cut = {};
-    Object.keys(r[0]).forEach(function(id){ var m = PART_PIC.exec(id); if (m) cut[m[1]] = 1; });
-    return ids.length && eachPhoto(ids.filter(function(id){ return cut[id] && !(id in r[0]); }), function(id){ return wholeFromBig(id).then(function(){ notifyPhotosChanged({}); }, function(){}); }).then(function(){
+    Object.keys(r[0]).concat(Object.keys(sync.photosDue)).forEach(function(id){ var m = PART_PIC.exec(id); if (m) cut[m[1]] = 1; });
+    return ids.length && eachPhoto(ids.filter(function(id){ return cut[id] && !(id in r[0]) && !sync.photosDue[id]; }), function(id){ return wholeFromBig(id).then(function(){ notifyPhotosChanged({}); }, function(){}); }).then(function(){
       return bigTx("readonly", function(store){
         store.index("info").openKeyCursor().onsuccess = function(ev){
           var c = ev.target.result;
@@ -9368,7 +9371,7 @@ function closePhotoViewer(){ while (photoViewers.length) photoViewers[photoViewe
    say.gallery(from): his other pictures. say.removed: pictures may be taken off here, and what
    comes after; say.may(i): this one too. say.over: it lies over a sheet. say.ring(i): the face it
    is about. say.other(i): what "Not him" does. say.who: a tap on someone in it says who he is;
-   say.at: whom it shows first. */
+   say.at: whom it shows first. say.anew(i, now): the full one of this piece is back, see findFulls. */
 function openPhotoViewer(photos, index, say){
   if (!say.on) closePhotoViewer();
   var idx = -1, urls = [], loads = [], cleared = [], fine = [], overlay = el("div", "photo-viewer"), bar = el("div", "photo-viewer-bar"), who = el("div", "photo-viewer-who"),
@@ -9455,7 +9458,8 @@ function openPhotoViewer(photos, index, say){
   }));
   strip.addEventListener("scroll", function(){ show(at()); }, {passive:true});
   strip.addEventListener("click", function(ev){ if (ev.target.tagName !== "IMG") shut(); else if (people) people.tap(ev.clientX, ev.clientY); });
-  var people = say.who ? peopleOn({host:overlay, foot:foot, his:say.his, img:function(){ return strip.children[idx].firstChild; }, now:function(){ return photos[idx]; }}) : null;
+  var people = say.who ? peopleOn({host:overlay, foot:foot, his:say.his, img:function(){ return strip.children[idx].firstChild; }, now:function(){ return photos[idx]; },
+    full:say.anew && function(now){ var i = idx; if (overlay.shuts || !now[piece().id]) return false; shut(); say.anew(i, now); return true; }}) : null;
   /* a page was opened out of it: Back shows it again */
   shut.again = (people || say.gallery) && function(){
     var at = people && people.at();
@@ -9598,8 +9602,15 @@ function openGallery(entry, all, id, say){
     if (say.on && (!photoViewerEl || !photoViewerEl.contains(say.from))) return; /* closed since, or it is there already */
     var mine = seenPhotos(all), round = pickProfilePhoto(entry, all), first = Math.max(0, mine.map(function(p){ return p.id; }).indexOf(id));
     function whole(p){ var m = PART_PIC.exec(p.id); return m && places[m[1]] ? {id:m[1], entryKey:places[m[1]], type:"image/jpeg"} : null; }
+    /* the full one was missing, and is back: here it is */
+    function anew(i, now){
+      listPhotosForKeys(photoKeysForEntry(entry)).then(function(all){
+        var to = now[mine[i].id], his = all.filter(function(p){ var m = PART_PIC.exec(p.id); return m && m[1] === to; })[0] || mine[i];
+        return openGallery(entry, all, his.id, Object.assign({}, say, {from:say.on ? say.from : null}));
+      });
+    }
     openPhotoViewer(mine.map(function(p){ return whole(p) || clearOf(all, p); }), first, Object.assign({name:function(){ return nameUnit(entry); }, who:true, mine:mine,
-      his:!entry.vacant && entry, now:round ? [round.id, cropOf(round.id)] : [], removed:function(){}, spot:whole(mine[first]) && spotIn(mine[first].id)}, say));
+      his:!entry.vacant && entry, now:round ? [round.id, cropOf(round.id)] : [], removed:function(){}, anew:anew, spot:whole(mine[first]) && spotIn(mine[first].id)}, say));
   });
 }
 /* Where his piece is in the whole one: the middle of his face, and how wide the piece is */
@@ -12156,8 +12167,11 @@ function faceSharp(o){
 function onlyHim(entry, ids, back){
   return photosAnew().then(faceDesk).then(function(d){
     var him = d.men[manId(entry)], now = {};
-    return eachPhoto((him ? him.faces : []).filter(function(o){ return ids.indexOf(o.p.id) !== -1 && !CUT_PIC.test(o.p.id) && facesOf(o.p.id).length > 1; }), function(o){
-      return hereAlready(o.p.id).then(function(had){
+    return eachPhoto((him ? him.faces : []).filter(function(o){ return ids.indexOf(o.p.id) !== -1 && !CUT_PIC.test(o.p.id); }), function(o){
+      return pickedBefore(o.p, {}).then(function(was){ return was.some(function(b){ return !b.here; }) && fullAgain(o); }).then(function(did){
+        return did || facesOf(o.p.id).length < 2 ? "-" : hereAlready(o.p.id);
+      }).then(function(had){
+        if (had === "-") return;
         var f = had && faceAt(facesOf(had), o.f.at);
         return hisPart(o, entry, back, f ? {id:had, f:f} : null).then(function(cut){
           now[o.p.id] = cut;
@@ -12166,6 +12180,15 @@ function onlyHim(entry, ids, back){
         }).then(function(all){ return eachPhoto(all, function(p){ return p.id === o.p.id && !f ? movePhoto(p.id, UNSORTED_KEY, back) : dropPhoto(p.id, back); }); });
       });
     }).then(function(){ return ids.map(function(id){ return now[id] || id; }); });
+    /* the full one was missing, and this is it: his piece of it is what he has on his page */
+    function fullAgain(o){
+      return sameAgain(o.p.id, {}, back).then(function(r){
+        var f = r && (faceAt(facesOf(r.src) || [], o.f.at) || o.f);
+        if (!r) return false;
+        return (r.src === o.p.id ? movePhoto(r.src, UNSORTED_KEY, back) : Promise.resolve()).then(function(){ return hisPiece(r.src, f, entry); })
+          .then(function(his){ return his || hisPart(o, entry, back, {id:r.src, f:f}); }).then(function(his){ now[o.p.id] = his; return true; });
+      });
+    }
   });
 }
 /* Pictures that were just put on his page. first: this one is what he wants, whatever else is there. */
@@ -12428,59 +12451,143 @@ function hereAlready(id){
 }
 /* ----- A picture that was picked before, picked once more -----
    This one may be bigger: whoever was cut out of it is cut out of this one now, and nobody is
-   asked again. a, b: {p, f}, is it the very same picture around him? */
-function samePixels(a, b){
-  return Promise.all([aroundHim(a), aroundHim(b)]).then(function(l){
-    var n = 0, far = 0, s = [0, 0, 0, 0, 0];
-    l[0].forEach(function(x, i){
-      var y = l[1][i];
-      if (x && y) for (var k = 0; k < 3; k++){ n++; far += Math.abs(x[k] - y[k]); s[0] += x[k]; s[1] += y[k]; s[2] += x[k] * y[k]; s[3] += x[k] * x[k]; s[4] += y[k] * y[k]; }
-    });
-    /* a big face fills his piece, and little is left around it to look at: that has to be the same all the more */
-    var few = n <= 300, both = (s[2] - s[0] * s[1] / n) / Math.sqrt(Math.max(1, (s[3] - s[0] * s[0] / n) * (s[4] - s[1] * s[1] / n)));
-    return n > 180 && far / n < (few ? 5 : 9) && both > (few ? .99 : .975);
+   asked again. How light it is everywhere tells whether it is the very same one. */
+var lightNow = null, shots = {};
+/* l: how light a picture is, summed up from its corner. n by n fields of a part of it, their mean taken off and all together 1 long */
+function lightIn(pic, most){
+  var k = Math.min(1, most / Math.max(pic.width, pic.height)), w = Math.max(1, Math.round(pic.width * k)), h = Math.max(1, Math.round(pic.height * k)),
+    c = el("canvas"), g, px, sum = new Float64Array((w + 1) * (h + 1)), x, y, line, i = 0;
+  c.width = w; c.height = h; g = c.getContext("2d", {willReadFrequently:true}); g.imageSmoothingQuality = "high";
+  g.drawImage(pic, 0, 0, w, h); px = g.getImageData(0, 0, w, h).data;
+  for (y = 1; y <= h; y++) for (line = 0, x = 1; x <= w; x++, i += 4){
+    line += .3 * px[i] + .59 * px[i + 1] + .11 * px[i + 2];
+    sum[y * (w + 1) + x] = sum[(y - 1) * (w + 1) + x] + line;
+  }
+  return {w:w, h:h, sum:sum};
+}
+function lightFields(l, x, y, w, h, n){
+  var out = new Float32Array(n * n), N = n + 1, W = l.w + 1, all = l.sum, up = new Float64Array(N * N), xs = [], ys = [], mean = 0, len = 0, i, j, k, v;
+  function put(v, most){ v = Math.max(0, Math.min(most, v)); return [v, Math.min(most - 1, Math.floor(v))]; }
+  for (i = 0; i <= n; i++){ xs.push(put(x + w * i / n, l.w)); ys.push(put(y + h * i / n, l.h)); }
+  /* a border may be between two dots */
+  for (j = 0; j <= n; j++) for (i = 0; i <= n; i++){
+    var q = xs[i][0] - xs[i][1], r = ys[j][0] - ys[j][1];
+    k = ys[j][1] * W + xs[i][1];
+    up[j * N + i] = (all[k] * (1 - q) + all[k + 1] * q) * (1 - r) + (all[k + W] * (1 - q) + all[k + W + 1] * q) * r;
+  }
+  for (j = 0; j < n; j++) for (i = 0; i < n; i++){
+    v = (xs[i + 1][0] - xs[i][0]) * (ys[j + 1][0] - ys[j][0]); k = j * N + i;
+    if (v > 0) v = (up[k + N + 1] - up[k + N] - up[k + 1] + up[k]) / v;
+    out[j * n + i] = v; mean += v / n / n;
+  }
+  for (i = 0; i < out.length; i++){ out[i] -= mean; len += out[i] * out[i]; }
+  len = Math.sqrt(len) || 1;
+  for (i = 0; i < out.length; i++) out[i] /= len;
+  return out;
+}
+/* The picture that is looked through now, and one that is looked for in it */
+function lightOf(p){
+  if (!lightNow || lightNow.p !== p) lightNow = {p:p, got:withPicture(p, function(pic){ return lightIn(pic, 1200); })};
+  return lightNow.got;
+}
+function shotOf(p){
+  return shots[p.id] = shots[p.id] || withPicture(p, function(pic){
+    var l = lightIn(pic, 400), f = middleFace(facesOf(p.id) || []);
+    return {tall:pic.height / pic.width, x:f ? f.x + f.w / 2 : .5, y:f ? f.y + f.h / 2 : .44, few:lightFields(l, 0, 0, l.w, l.h, 8), many:lightFields(l, 0, 0, l.w, l.h, 20), all:lightFields(l, 0, 0, l.w, l.h, 40)};
   });
 }
-/* The pictures it was before: [{src, here: it is still here, men: who was cut out of it, with his
-   face there and here}]. not: picked together with it, of these the best one stays anyway. */
-function pickedBefore(id, not){
-  var all = facesOf(id) || [], page = openFaceBook()[id];
-  function here(at, g){ return g && all.filter(function(f){ return Math.abs(f.at[0] - at[0]) < 13 && Math.abs(f.at[1] - at[1]) < 13 && alike(f, g) >= .72; })[0]; }
-  return photosAnew().then(function(byKey){
-    var by = {}, whole = {}, at = {};
-    Object.keys(byKey).forEach(function(k){ byKey[k].forEach(function(p){ at[p.id] = {p:p, key:k}; }); });
+/* Is s all to be seen in l, just as it is? x, y: where his face is there, from 0 to 1. from, to: how wide s is there, in dots.
+   1 is the very same, two others are less than .95 */
+function seenIn(s, l, x, y, from, to){
+  var top = 0, best = [], w, v;
+  function like(a, b){ for (var v = 0, i = 0; i < a.length; i++) v += a[i] * b[i]; return v; }
+  function at(w, dx, dy, n, mine){ return like(mine, lightFields(l, x * l.w + (dx - s.x) * w, y * l.h + (dy - s.y) * w * s.tall, w, w * s.tall, n)); }
+  for (w = to; w >= from; w *= .93){ v = at(w, 0, 0, 8, s.few); if (v > .6) best.push({w:w, v:v}); }
+  best.sort(function(a, b){ return b.v - a.v; }).slice(0, 3).forEach(function(b){
+    var now = {w:b.w, x:0, y:0, v:at(b.w, 0, 0, 20, s.many)}, step = .06, next;
+    while (step > .004){
+      next = [[step, 0, 0], [-step, 0, 0], [0, step, 0], [0, -step, 0], [0, 0, step], [0, 0, -step]].map(function(d){
+        var w = now.w * (1 + d[0]), x = now.x + d[1], y = now.y + d[2];
+        return {w:w, x:x, y:y, v:Math.abs(x) > .15 || Math.abs(y) > .15 ? 0 : at(w, x, y, 20, s.many)};
+      }).sort(function(a, b){ return b.v - a.v; })[0];
+      if (next.v > now.v + 1e-4) now = next; else step /= 2;
+    }
+    if (now.v > .9) top = Math.max(top, Math.min(now.v, at(now.w, now.x, now.y, 40, s.all) + .02));
+  });
+  return top;
+}
+/* a, b: {p, f}, the same face in both. Is all of b to be seen in a? */
+function samePixels(a, b){
+  return Promise.all([lightOf(a.p), shotOf(b.p)]).then(function(r){
+    var w = a.f.w / b.f.w * r[0].w;
+    return seenIn(Object.assign({}, r[1], {x:b.f.x + b.f.w / 2, y:b.f.y + b.f.h / 2}), r[0], a.f.x + a.f.w / 2, a.f.y + a.f.h / 2, w * .72, w * 1.4) > .97;
+  });
+}
+/* The pictures p was before: [{src, here: it is still here, men: who was cut out of it, with his face there and
+   here, moved: it had bars around it, or was cut in another way, so everyone is at another place in this one}].
+   not: picked together with it, of these the best one stays anyway. The faces of p that were not read yet are not looked at. */
+function pickedBefore(p, not){
+  var id = p.id, all = facesOf(id) || [], page = openFaceBook()[id];
+  function near(at, g){ return g && all.filter(function(f){ return Math.abs(f.at[0] - at[0]) < 13 && Math.abs(f.at[1] - at[1]) < 13 && alike(f, g) >= .72; })[0]; }
+  /* the faces with more around them than his has on his piece, the most alike one first */
+  function there(g){ return !g ? [] : all.filter(function(f){ return f.w * f.h < g.w * g.h * .8; }).sort(function(a, b){ return alike(b, g) - alike(a, g); }); }
+  return Promise.all([photosAnew(), lightOf(p).catch(function(){})]).then(function(r){
+    var by = {}, whole = {}, at = {}, out = [], l = r[1];
+    if (!l) return out;
+    Object.keys(r[0]).forEach(function(k){ r[0][k].forEach(function(p){ at[p.id] = {p:p, key:k}; }); });
     Object.keys(at).forEach(function(x){
-      var m = PART_PIC.exec(x), b = openFaceBook()[x], faces = facesOf(x) || [], g, f, met;
+      var m = PART_PIC.exec(x), b = openFaceBook()[x], faces = facesOf(x) || [], place = m && [+m[2], +m[3]], g, met;
       if (x === id || not[m ? m[1] : x] || /^(plate|crop)-/.test(x)) return;
       if (m){
-        g = middleFace(faces); f = here([+m[2], +m[3]], g);
-        (by[m[1]] = by[m[1]] || []).push({p:at[x].p, key:at[x].key, g:g, f:f});
+        g = middleFace(faces);
+        (by[m[1]] = by[m[1]] || []).push({p:at[x].p, key:at[x].key, g:g, at:place, f:near(place, g) || faceAt(all, place) || {at:place, w:.09, h:.09, px:0, q:0, weak:true}});
         return;
       }
-      if (!b || !faces.length || Math.abs(b[0] / b[1] - page[0] / page[1]) > .012) return;
-      met = faces.filter(function(g){ return !g.weak; }).map(function(g){ return {p:at[x].p, g:g, f:here(g.at, g)}; });
+      if (!page || !b || !faces.length || Math.abs(b[0] / b[1] - page[0] / page[1]) > .012) return;
+      met = faces.filter(function(g){ return !g.weak; }).map(function(g){ return {p:at[x].p, g:g, f:near(g.at, g)}; });
       if (met.length && met.filter(function(o){ return o.f; }).length >= met.length * .8) whole[x] = met.filter(function(o){ return o.f; });
     });
-    var maybe = Object.keys(Object.assign({}, by, whole)).filter(function(src){
-      return whole[src] || by[src].filter(function(o){ return o.f; }).length >= by[src].length * .6;
-    }), out = [];
-    return eachPhoto(maybe, function(src){
+    /* enough of these are to be seen in it, one can be at its edge or have words over it. look(o) is a promise of yes or no */
+    function enough(list, look, part){
+      var yes = [];
+      return eachPhoto(list, function(o){ return look(o).then(function(so){ if (so) yes.push(o); }, function(){}); }).then(function(){ return yes.length > list.length * part ? yes : null; });
+    }
+    function pixels(o){ return samePixels({p:p, f:o.f}, {p:o.p, f:o.g}); }
+    return eachPhoto(Object.keys(whole), function(src){
       /* looked at closely around the biggest of them */
-      var look = (whole[src] || by[src].filter(function(o){ return o.f; })).sort(function(a, b){ return b.f.px - a.f.px; }).slice(0, 3), same = 0;
-      return eachPhoto(look, function(o){ return samePixels({p:at[id].p, f:o.f}, {p:o.p, f:o.g}).then(function(yes){ if (yes) same++; }); }).then(function(){
-        if (look.length && same > look.length / 2) out.push({src:src, here:whole[src] ? at[src] : null, men:(by[src] || []).filter(function(o){ return o.f; })});
+      return enough(whole[src].sort(function(a, b){ return b.f.px - a.f.px; }).slice(0, 3), pixels, .5).then(function(yes){
+        if (yes) out.push({src:src, here:at[src], men:(by[src] || []).filter(function(o){ return near(o.at, o.g); })});
+      });
+    }).then(function(){
+      return eachPhoto(Object.keys(by).filter(function(src){ return !at[src]; }), function(src){
+        return enough(by[src], function(o){
+          return shotOf(o.p).then(function(s){
+            var x = o.at[0] / 1000, y = o.at[1] / 1000, w = Math.min((x + .02) / s.x * l.w, (1.02 - x) / (1 - s.x) * l.w, (y + .02) / s.y / s.tall * l.h, (1.02 - y) / (1 - s.y) / s.tall * l.h);
+            return seenIn(s, l, x, y, Math.max(14, l.w * .012), w) > .97;
+          });
+        }, .3).then(function(yes){
+          if (yes){ out.push({src:src, here:null, men:yes}); return; }
+          var moved = by[src].map(function(o){ return Object.assign({}, o, {f:there(o.g)[0]}); }).filter(function(o){ return o.f && alike(o.f, o.g) >= .6; });
+          return enough(moved, pixels, .2).then(function(yes){
+            /* it is this one: the others are in it too, and nobody else has their place */
+            return yes && eachPhoto(by[src].filter(function(o){ return !yes.some(function(x){ return x.p === o.p; }); }), function(o){
+              var him = null;
+              return eachPhoto(there(o.g), function(f){
+                var it = Object.assign({}, o, {f:f});
+                return him || yes.some(function(x){ return x.f === f; }) ? null : pixels(it).then(function(so){ if (so) him = it; }, function(){});
+              }).then(function(){ if (him) yes.push(him); });
+            }).then(function(){ out.push({src:src, here:null, moved:true, men:yes}); });
+          });
+        });
       });
     }).then(function(){ return out; });
   });
 }
 /* The same face in the same picture, is f a clearer one than g? */
-function bigger(f, g){ return f.px >= g.px * 1.15 && faceWorth(f) >= faceWorth(g) * 1.2; }
-/* The whole one had gone, and p is the very same picture, its faces are read: it is back under the name
-   everyone's piece of it knows it by. Who has no piece of it was no member, and nobody is asked again. */
-function wholeAgain(src, p, key, back){
-  var faces = facesOf(p.id), now = samePhoto(p);
-  now.id = src; now.entryKey = key;
-  openFaceBook()[src] = openFaceBook()[p.id]; delete facesSeen[src]; delete littleOnes[src];
+function bigger(f, g){ return !!g && f.px >= g.px * 1.15 && faceWorth(f) >= faceWorth(g) * 1.2; }
+/* Everyone who has his piece of this picture is in it. Who has none was no member, and nobody is asked again. */
+function saidIn(src, back){
+  var faces = facesOf(src);
   return photoPlaces().then(function(places){
     back.push(markPicture(src, function(m){
       m.who = []; m.no = [];
@@ -12490,6 +12597,15 @@ function wholeAgain(src, p, key, back){
       });
       faces.forEach(function(f){ if (!m.who.some(function(x){ return nearFace(f, x); })) m.no.push(f.at); });
     }));
+  });
+}
+/* The whole one had gone, and p is the very same picture, its faces are read: it is back under the name
+   everyone's piece of it knows it by. */
+function wholeAgain(src, p, key, back){
+  var now = samePhoto(p);
+  now.id = src; now.entryKey = key;
+  openFaceBook()[src] = openFaceBook()[p.id]; delete facesSeen[src]; delete littleOnes[src];
+  return saidIn(src, back).then(function(){
     back.push(function(){ return deletePhoto(src); });
     return putPhoto(now);
   }).then(function(){ return bigList(); }).then(function(has){ return src !== p.id && has[p.id] && bestOf(p).then(function(big){ return keepBig(src, big); }); });
@@ -12505,22 +12621,116 @@ function wholeFromBig(id){
     });
   });
 }
-/* Gives {men: how many are clearer now, src: the one that is here still, full: how many are back}; null: it is a new one */
-function sameAgain(id, not, back){
-  return Promise.all([getPhoto(id), pickedBefore(id, not)]).then(function(r){
-    var p = r[0], n = 0, src = "", full = 0;
-    if (!r[1].length) return null;
-    return eachPhoto(r[1], function(b){
-      if (b.here) src = b.src;
-      return eachPhoto(b.men, function(o){
-        var entry = findEntry(o.key);
-        if (entry && bigger(o.f, o.g)){ n++; return clearerPart(p, o, b.src, entry, back); }
+/* Everyone's piece of a picture that is not here is a piece of this one now, to, and p is the same: men as pickedBefore
+   has them. Gives how many are clearer now. */
+function hangOn(p, men, to, back){
+  var n = 0;
+  return eachPhoto(men, function(o){
+    var entry = findEntry(o.key), from = o.p.id, round = entry && profilePhotoChoice(entry).id;
+    if (!entry) return;
+    return Promise.all([withCrops(from), hisPiece(to, o.f, entry)]).then(function(r){
+      var had = r[1], now = had || partOf(to, o.f) + from.split("-").pop();
+      back.push(tagFace(to, o.f, o.key));
+      if (!had && bigger(o.f, o.g)){ n++; return clearerPart(p, o, to, entry, back); }
+      /* it stays as it is, and so does what was cut out of it: only the names tell where they are from */
+      function named(id){ return id === from ? now : "crop-" + now + id.slice(5 + from.length); }
+      return eachPhoto(r[0].filter(function(x){ return x.id === from ? !had : !had || x.id === round; }), function(x){
+        var y = samePhoto(x), mark = picMark(x.id);
+        y.id = named(x.id); openFaceBook()[y.id] = openFaceBook()[x.id]; delete facesSeen[y.id];
+        if (mark) back.push(markPicture(y.id, function(m){ Object.assign(m, mark, {id:m.id, pic:m.pic}); }));
+        back.push(function(){ return deletePhoto(y.id); });
+        return putPhoto(y);
       }).then(function(){
-        if (b.here) return clearerWhole(p, b.here, back).then(function(did){ if (did) n++; });
-        full++; return wholeAgain(b.src, p, UNSORTED_KEY, back);
+        if (r[0].some(function(x){ return x.id === round; })) chooseProfile(entry, named(round), back);
+        return eachPhoto(r[0], function(x){ return dropPhoto(x.id, back); });
       });
-    }).then(function(){ return dropPhoto(id, back); }).then(function(){ return {men:n, src:src, full:full}; });
+    });
+  }).then(function(){ return n; });
+}
+/* His piece of this picture, when he has one: its id */
+function hisPiece(src, f, entry){
+  return photoPlaces().then(function(places){
+    return Object.keys(places).filter(function(x){
+      var m = PART_PIC.exec(x), e = m && m[1] === src && nearFace(f, [+m[2], +m[3]]) && findEntry(places[x]);
+      return e && manId(e) === manId(entry);
+    })[0] || "";
   });
+}
+/* A new one that may have been here before. Gives {men: how many are clearer now, src: the one that stays, full: how
+   many full ones are back, now: {a piece that had no full one: the id of that}}; null: it is a new one */
+function sameAgain(id, not, back){
+  return getPhoto(id).then(function(p){
+    return pickedBefore(p, not).then(function(was){
+      var one = was.filter(function(b){ return b.here; })[0] || was.filter(function(b){ return !b.moved; })[0], to = one ? one.src : id, r = {men:0, src:to, full:0, now:{}};
+      if (!was.length) return null;
+      return eachPhoto((one ? [one] : []).concat(was.filter(function(b){ return b !== one; })), function(b){
+        if (!b.here){ r.full++; b.men.forEach(function(o){ r.now[o.p.id] = to; }); }
+        if (b !== one && !b.here) return hangOn(p, b.men, to, back).then(function(n){ r.men += n; });
+        return eachPhoto(b.men, function(o){
+          var entry = findEntry(o.key);
+          if (entry && bigger(o.f, o.g)){ r.men++; return clearerPart(p, o, b.src, entry, back); }
+        }).then(function(){
+          return !b.here ? wholeAgain(b.src, p, UNSORTED_KEY, back) : clearerWhole(p, b.here, back).then(function(did){ if (did) r.men++; });
+        });
+      }).then(function(){ return one ? dropPhoto(id, back) : saidIn(id, back); }).then(function(){ return r; });
+    });
+  });
+}
+/* ----- Full pictures that are missing -----
+   An older version of the app took a picture with more people away once everyone in it had his piece. Picked once
+   more, the app knows it by these. Gives {its id: [{p: a piece of it, e: whose}, ...]} */
+function lostFulls(byKey){
+  var out = {};
+  if (canEdit() && !myScope() && canReadFaces()) Object.keys(byKey).forEach(function(k){
+    var e = byKey[k].some(function(p){ return PART_PIC.test(p.id); }) && findEntry(k);
+    if (e) byKey[k].forEach(function(p){
+      var m = PART_PIC.exec(p.id);
+      if (m && !photosRead[m[1]] && !sync.photosDue[m[1]]) (out[m[1]] = out[m[1]] || []).push({p:p, e:e, f:middleFace(facesOf(p.id) || [])});
+    });
+  });
+  return out;
+}
+/* The phone's own pictures open, go(files) with the ones he chose */
+var picker = null;
+function pickPictures(go){
+  if (picker) picker.remove();
+  picker = el("input", "film"); picker.type = "file"; picker.accept = "image/*"; picker.multiple = true; picker.tabIndex = -1; picker.setAttribute("aria-hidden", "true");
+  picker.addEventListener("change", function(){ var files = [].slice.call(this.files || []); if (files.length) go(files); });
+  document.body.appendChild(picker); picker.click();
+}
+/* He chose pictures, maybe a hundred: each is looked at here on the phone, and only one that was missing is kept.
+   fullWork is how far it is: {n: at which one, files, full: how many are back, now: as in sameAgain} */
+var fullWork = null;
+function findFulls(files){
+  if (fullWork){ fullWork.files = fullWork.files.concat(files); return fullWork.done; }
+  var work = fullWork = {n:0, files:files, full:0, now:{}};
+  function next(){ var f = work.files[work.n++]; facesRead(); return f && look(f).catch(function(){}).then(next); }
+  function look(file){
+    var p = {id:"look-" + work.n};
+    return createImageBitmap(file).then(function(pic){
+      /* small enough to be quick, and of a screenshot only the photo */
+      var r = photoIn(pic) || {x:0, y:0, w:pic.width, h:pic.height}, k = Math.min(1, 2000 / Math.max(r.w, r.h)), c = el("canvas"), g;
+      c.width = Math.round(r.w * k); c.height = Math.round(r.h * k);
+      g = c.getContext("2d"); g.imageSmoothingQuality = "high"; g.drawImage(pic, r.x, r.y, r.w, r.h, 0, 0, c.width, c.height);
+      if (pic.close) pic.close();
+      return new Promise(function(yes, no){ c.toBlob(function(b){ if (b) yes(p.blob = b); else no(new Error("no picture")); }, "image/jpeg", .92); });
+    }).then(function(){ return pickedBefore(p, {}); }).then(function(was){
+      /* it was cut in another way, maybe: its faces tell */
+      return was.length ? was : seeFaces(p, true).then(function(){ return pickedBefore(p, {}); });
+    }).then(function(was){
+      delete openFaceBook()[p.id]; delete facesSeen[p.id];
+      return was.some(function(b){ return !b.here; }) && pictureChange([], function(back){
+        return addPhoto(UNSORTED_KEY, file, work.n).then(getPhoto).then(function(p){
+          back.push(function(){ return deletePhoto(p.id); });
+          return seeFaces(p, true).then(function(){ return sameAgain(p.id, {}, back); }).then(function(r){
+            if (!r) return dropPhoto(p.id, back);
+            work.full += r.full; Object.assign(work.now, r.now);
+          });
+        });
+      }).done;
+    });
+  }
+  return work.done = next().then(function(){ fullWork = null; facesRead(); return work; });
 }
 /* He was cut out of the smaller one, o: {p, f: his face in the bigger one}: now out of the bigger one */
 function clearerPart(p, o, src, entry, back){
@@ -13611,6 +13821,7 @@ function renderPictures(state){
   if (him) renderHisPictures(him);
   else if (edit && state.who === "?") renderFaces(state.org || "");
   else if (edit && state.who === "+") renderBetter();
+  else if (edit && state.who === "=") renderLost();
   else renderEveryone(edit);
 }
 /* These and no others in host, in this order; what is there already stays as it is. */
@@ -13704,7 +13915,7 @@ function manCell(e){
 }
 function renderEveryone(edit){
   viewEdit.appendChild(el("h2", "box-title", "Pictures"));
-  var open = !edit ? null : openLines([["Unregistered faces", "Tap to say who they are", "?"], ["Better profile picture?", "The app found a clearer one", "+"]]);
+  var open = !edit ? null : openLines([["Unregistered faces", "Tap to say who they are", "?"], ["Better profile picture?", "The app found a clearer one", "+"], ["Full pictures missing", "Only the face is here", "="]]);
   if (edit){
     viewEdit.appendChild(pictureButtons(function(){
       openCamera({key:"inbox"}, function(file){ if (file) addPictures([file]); }, {returnShot:true});
@@ -13755,7 +13966,8 @@ function renderEveryone(edit){
       if (edit){
         var ask = faceGroups(d.open).map(function(g){ return g.faces[0]; }).concat(d.blank), reads = d.left && canReadFaces();
         if (!reads) better = betterPictures(d); /* the best one of him, when all of them were looked at */
-        open.show([[ask.length, ask[0]], [better.length, better[0]]]);
+        var lost = lostOnes(byKey);
+        open.show([[ask.length, ask[0]], [better.length, better[0]], [lost.length, lost[0]]]);
       }
       var read = reads && seen.filter(function(p){ return facesOf(p.id) || /^plate-/.test(p.id); }).length;
       sub.textContent = !seen.length ? "No pictures yet." : reads ? "Looking at the pictures, " + (read + 1 > seen.length ? seen.length : read + 1) + " of " + seen.length
@@ -13854,10 +14066,10 @@ function sceneBefore(id, key){
       var p = photosRead[id], same = p && (byKey[key] || []).filter(function(x){ return x.id !== id && x.blob.size === p.blob.size; })[0];
       if (!p) return false;
       if (same){ twice = true; return dropPhoto(id, back); }
-      return (canReadFaces() ? seeFaces(p, true).catch(function(){}) : Promise.resolve()).then(function(){ return (facesOf(id) || []).length ? pickedBefore(id, {}) : []; }).then(function(list){
+      return (canReadFaces() ? seeFaces(p, true).catch(function(){}) : Promise.resolve()).then(function(){ return (facesOf(id) || []).length ? pickedBefore(p, {}) : []; }).then(function(list){
         if (list.some(function(b){ return b.here && b.here.key === key; })){ twice = true; return dropPhoto(id, back); }
         /* One that is here without being anybody's, or had gone, is the organization's now: who has his piece of it keeps that */
-        var one = list.filter(function(b){ return !b.here || b.here.key === UNSORTED_KEY; })[0], to = one ? one.src : id, faces = facesOf(id);
+        var one = list.filter(function(b){ return b.here ? b.here.key === UNSORTED_KEY : !b.moved; })[0], to = one ? one.src : id, faces = facesOf(id);
         return (!one ? Promise.resolve() : one.here ? movePhoto(to, key, back, p.created) : wholeAgain(to, p, key, back)).then(function(){
           list.forEach(function(b){
             var had = picMark(b.src) || {}, owner = b.here && findEntry(b.here.key);
@@ -13867,8 +14079,8 @@ function sceneBefore(id, key){
             (had.who || []).forEach(function(x){ var f = faceAt(faces, x); if (f && findEntry(x[3])) back.push(tagFace(to, f, x[3])); });
             if (had.say) back.push(markPicture(to, function(m){ m.say = (m.say || []).concat(had.say); }));
           });
-          return one && dropPhoto(id, back);
-        });
+          return eachPhoto(list.filter(function(b){ return b !== one && !b.here; }), function(b){ return hangOn(p, b.men, to, back); });
+        }).then(function(){ return one && dropPhoto(id, back); });
       }).then(function(){ return !!back.length; });
     });
   });
@@ -14027,8 +14239,28 @@ function peopleOn(v){
       var list = (org() ? d.scene : d.open.concat(d.known)).filter(function(o){ return o.p.id === p.id; }), tip;
       if (list.length) say(p.id + list.map(faceId).join(), pill("", list.slice(0, 3), el("span", null, list.length > 1 ? "Who are they?" : "Who is he?"), function(){ ask({pics:only(p)}); }));
       else if (!v.his && everyone().some(function(t){ return t.entry; })){ tip = el("p", "photo-tip", "Tap someone to see who it is"); say(p.id + "tip", tip); }
+      else if (v.full && noFull(p)) say(p.id + "full", fullPill());
       else say("", null);
     });
+  }
+  /* Only his piece is here: he shows where the full one is, and it is here at once */
+  function noFull(p){
+    var m = PART_PIC.exec(p.id) || PART_PIC.exec(cropOf(p.id));
+    return m && canEdit() && canReadFaces() && !myScope() && !photosRead[m[1]] && !sync.photosDue[m[1]];
+  }
+  function fullPill(){
+    var words = el("span", null, "Add the full picture"), b = pill(" add", [], words, function(){
+      pickPictures(function(files){
+        b.disabled = true;
+        whilePictures(b, function(){ if (fullWork) words.textContent = "Looking\u2026" + (fullWork.files.length > 1 ? " " + Math.min(fullWork.n, fullWork.files.length) + " of " + fullWork.files.length : ""); }, 1);
+        findFulls(files).then(function(work){
+          b.disabled = false;
+          if (b.isConnected && !v.full(work.now)) words.textContent = files.length > 1 ? "Not one of these. Try again" : "Not this one. Try again";
+        });
+      });
+    });
+    b.insertAdjacentHTML("afterbegin", GALLERY_SVG);
+    return b;
   }
   return {tap:tap, show:show, off:off, at:function(){ return one && one.at; }, first:function(at){
     var im = v.img();
@@ -14177,6 +14409,56 @@ function renderBetter(){
     });
   }
   whilePictures(host, refresh, 150);
+  refresh();
+}
+/* The missing full pictures, the last one that was added first: the one of its pieces that shows him best.
+   Only for the two who run it, and not the ones he does not have. */
+var LOST_KEY = "responding-no-full-v1";
+function noFulls(){ try { return (localStorage.getItem(LOST_KEY) || "").split(" "); } catch (e) { return []; } }
+function lostOnes(byKey){
+  var all = myRights().admin ? lostFulls(byKey) : {}, not = noFulls();
+  return Object.keys(all).filter(function(src){ return not.indexOf(src) === -1; }).sort(function(a, b){ return a < b ? 1 : -1; }).map(function(src){
+    return Object.assign({src:src}, all[src].sort(function(a, b){ return (b.f ? b.f.px : 0) - (a.f ? a.f.px : 0); })[0]);
+  });
+}
+function renderLost(){
+  var btn = el("button", "pic-btn lost-btn"), text = el("span", null, "Choose pictures"), sub = el("p", "box-sub"), grid = el("div", "face-grid everyone"), not = el("button", "quiet-link hidden", "I don\u2019t have these"), cells = {}, now = [], done = "";
+  viewEdit.appendChild(el("h2", "box-title", "Full pictures missing"));
+  viewEdit.appendChild(el("p", "box-sub", "Choose as many pictures as you want. The app finds the right ones and leaves out the rest."));
+  btn.type = not.type = "button"; btn.innerHTML = GALLERY_SVG; btn.appendChild(text); sub.setAttribute("role", "status");
+  [btn, sub, grid, not].forEach(function(n){ viewEdit.appendChild(n); });
+  btn.addEventListener("click", function(){
+    pickPictures(function(files){
+      findFulls(files).then(function(work){
+        done = work.full ? countText(work.full, "full picture is", "full pictures are") + " back." : work.files.length > 1 ? "The missing ones are not in there." : "That is not a missing one.";
+        if (grid.isConnected) refresh(); else refreshMsg(done);
+      });
+      done = ""; refresh();
+    });
+  });
+  not.addEventListener("click", function(){
+    var was = noFulls(), out = was.concat(now.map(function(o){ return o.src; }));
+    function put(l){ try { localStorage.setItem(LOST_KEY, l.join(" ").trim()); } catch (e) {} }
+    put(out); goBackBy(1);
+    whenSettled(function(){ showUndoBar("They are off the list", function(){ put(was); notifyPhotosChanged({}); }); });
+  });
+  function cell(o){
+    var b = faceCell(o), name = cleanMemberName(o.e), number = personUnitLabel(o.e) || o.e.unit, small = el("small", null, number ? name : "");
+    b.say(number || name, 1); small.setAttribute("dir", "auto"); b.appendChild(small); b.setAttribute("aria-label", nameUnit(o.e));
+    b.addEventListener("click", function(){ listPhotosForKeys(photoKeysForEntry(o.e)).then(function(all){ openGallery(o.e, all, o.p.id, {from:b.querySelector("img")}); }); });
+    return b;
+  }
+  function refresh(){
+    return photosByKey().then(function(byKey){
+      if (!grid.isConnected) return;
+      var w = fullWork;
+      now = lostOnes(byKey);
+      btn.disabled = !!w; not.classList.toggle("hidden", !now.length || !!w);
+      sub.textContent = w ? "Looking at picture " + Math.min(w.n, w.files.length) + " of " + w.files.length + (w.full ? " \u00b7 " + w.full + " found" : "") : done || (now.length ? countText(now.length, "is missing", "are missing") : "Nothing is missing.");
+      setChildren(grid, now.map(function(o){ return cells[o.src] = cells[o.src] || cell(o); }));
+    });
+  }
+  whilePictures(grid, refresh, 100);
   refresh();
 }
 function renderAddPerson(state, focusFirst){
@@ -19530,6 +19812,21 @@ function freshCopy(scope){
   });
 }
 
+/* A full picture of which only pieces are left, because an older version of the app took it away: a phone that still
+   has it sends it again. Asked once after the app is opened; then the ones just as they were picked are looked at. */
+var fullsAsked = false;
+function fullsBack(){
+  if (fullsAsked || !canEdit() || myScope()) return;
+  fullsAsked = true;
+  authed("r_photo_lost", {}).then(function(ids){
+    return (ids || []).length && photoPlaces().then(function(places){
+      var mine = ids.filter(function(id){ return places[id] && sync.photosUp[id]; });
+      mine.forEach(function(id){ delete sync.photosUp[id]; });
+      if (mine.length){ saveSync(); syncSoon(); }
+    });
+  }).catch(function(){}).then(function(){ setTimeout(tidyBig, 4000); });
+}
+
 /* ---------- the sync run ---------- */
 var syncBusy = false, syncAgain = false, syncTimer = null, syncRun = null;
 function syncSoon(){
@@ -19607,6 +19904,7 @@ function syncNow(){
   .then(function(ok){
     syncBusy = false;
     if (syncAgain){ syncAgain = false; syncSoon(); }
+    else if (ok) fullsBack();
     return ok;
   });
   return syncRun;
