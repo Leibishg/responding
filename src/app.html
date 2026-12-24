@@ -16635,8 +16635,9 @@ function rpc(name, args){
     body: JSON.stringify(args || {})
   }).then(function(r){
     return r.text().then(function(t){
-      var j = null;
-      try { j = t ? JSON.parse(t) : null; } catch (e) {}
+      var j = null, cut = false;
+      try { j = t ? JSON.parse(t) : null; } catch (e) { cut = true; }
+      if (r.ok && cut) throw new Error("cut off");
       if (!r.ok){
         var err = new Error((j && j.message) || ("http_" + r.status));
         err.server = true; throw err;
@@ -16646,13 +16647,58 @@ function rpc(name, args){
     });
   });
 }
+/* Some filters let a short answer through and cut off a long one: he is logged in, and
+   the list never comes. Then the same answer is asked for piece by piece, in smaller and
+   smaller pieces until they come through, and for a week this phone goes on that way. */
+var PARTS_KEY = "responding-parts-v1", LONG = {r_base:"p_have", r_pull:"p_since", r_photo_get:"p_id"};
+var inParts = false, partSize = 48000, partTop = 2e5, partsFine = 0, partSeen = null, partsGot = "";
+try { inParts = +localStorage.getItem(PARTS_KEY) > Date.now() - 6048e5; } catch (e) {}
+function rpcParts(name, args){
+  var got = [], at = 0, all = 0, mark = "", tries = 0, fresh = 0;
+  function piece(){
+    var size = partSize;
+    return rpc("r_part", {p_token:args.p_token, p_device:args.p_device, p_what:name, p_arg:String(args[LONG[name]]), p_at:at, p_size:size})
+      .then(function(r){
+        if (!r || !r.n) return null;
+        /* somebody changed something in between: from the beginning */
+        if (mark && mark !== r.h){
+          if (++fresh > 4) throw new Error("changed");
+          got = []; at = 0; mark = ""; return piece();
+        }
+        mark = r.h; all = r.n; tries = 0;
+        if (++partsFine > 3 && size === partSize && size * 2 < partTop){ partSize = size * 2; partsFine = 0; }
+        var bytes = r.t === undefined ? new Uint8Array(base64ToBuffer(r.b)) : r.t;
+        if (!bytes.length) throw new Error("empty");
+        got.push(bytes); at += bytes.length;
+        if (name !== "r_photo_get"){ partsGot = Math.round(at / 1024) + " of " + Math.round(all / 1024) + " KB"; if (partSeen) partSeen(at / all); }
+        if (at < all) return piece();
+        if (r.t !== undefined) return got.join("");
+        var whole = new Uint8Array(all), n = 0;
+        got.forEach(function(b){ whole.set(b, n); n += b.length; });
+        return JSON.parse(new TextDecoder("utf-8").decode(whole));
+      }, function(err){
+        if (err.server || ++tries > 4) throw err;
+        partsFine = 0;
+        if (size <= partSize){ partTop = Math.min(partTop, size); partSize = Math.max(3000, Math.round(size / 3)); }
+        return new Promise(function(r){ setTimeout(r, tries * 250); }).then(piece);
+      });
+  }
+  return piece();
+}
 function authed(name, args){
   var rec = storedAccount();
   if (!rec) return Promise.reject(Object.assign(new Error("signed_out"), {server:true}));
   args = args || {};
   args.p_token = rec.token;
   args.p_device = deviceId();
-  return rpc(name, args).catch(function(err){
+  return (inParts && LONG[name] ? rpcParts(name, args) : rpc(name, args).catch(function(err){
+    if (err.server || !LONG[name]) throw err;
+    return rpcParts(name, args).then(function(r){
+      inParts = true;
+      try { localStorage.setItem(PARTS_KEY, Date.now()); } catch (e) {}
+      return r;
+    });
+  })).catch(function(err){
     if (err.server && (err.message === "signed_out" || err.message === "other_device"))
       forceSignOut(err.message);
     throw err;
@@ -17263,11 +17309,14 @@ function loggedIn(res){
       throw err;
     });
   }
-  return attempt(0).then(function(){ unlock(); }, function(err){
+  partsGot = "";
+  partSeen = function(part){ loginBtn.textContent = "Loading\u2026 " + Math.round(part * 100) + "%"; };
+  return attempt(0).then(function(){ partSeen = null; unlock(); }, function(err){
+    partSeen = null;
     if (hasData()) unlock();
     else {
       loginBusy = false;
-      var why = err && err.message ? String(err.message).slice(0, 80) : "unknown";
+      var why = (err && err.message ? String(err.message).slice(0, 80) : "unknown") + (partsGot ? ", " + partsGot : "");
       loginError.textContent = "Logged in, but the list didn't download. Check the internet and try again. (" + why + ")";
       setStaysLoggedIn(false);
       renderLoginStepButton();
