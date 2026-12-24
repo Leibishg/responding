@@ -2160,6 +2160,13 @@ window.addEventListener("load", function(){
   .person-page .pics-in:has(.pic-bar){padding:4px 10px}
   .person-page .pics-in:has(.pic){padding:10px}
   .person-page .delete-btn,.merge-btn{display:block; width:auto; min-height:44px; margin:8px auto 0; padding:0 16px; border:0; background:none; font-size:15px}
+  .past-line{margin-top:14px}
+  .past-row .org-text b{font-weight:600}
+  .past-unit{flex:none; margin-left:10px; color:var(--navy); font-size:14.5px; font-weight:700; white-space:nowrap}
+  .form-sheet .form-error{margin:12px 2px 0}
+  .form-sheet .form-error:empty{display:none}
+  .form-sheet .save-btn{margin-top:14px}
+  .form-sheet .delete-btn{margin-top:4px; border:0; background:none}
   .merge-btn{color:var(--navy); font:inherit; font-size:15px; font-weight:700}
   .merge-btn + .delete-btn{margin-top:0}
 </style>
@@ -5348,6 +5355,7 @@ function renderBox(box){
   if (box.kind === "group"){ renderDeptGroup(box.name); return; }
   if (box.kind === "roles" && canEdit() && isDepartment(box.name)){ renderRolePick(box); return; }
   if (box.kind === "roles") box = {kind:"dept", name:box.name};
+  if (box.kind === "past"){ renderPast(box.name); return; }
   viewBox.innerHTML = "";
   viewBox.appendChild(backRow(box.kind === "dept" && lettersSwitch(box.name, function(){
     return (findSection(box.name, box.name) || {entries:[]}).entries;
@@ -5437,6 +5445,8 @@ function renderBox(box){
       else if (!choose) viewBox.appendChild(el("div", "empty", "Nobody is marked yet"));
     }
     else viewBox.appendChild(el("div", "empty", "No members yet"));
+    var past = on && on !== "all" ? null : pastLine(box.name);
+    if (past) viewBox.appendChild(past);
     return;
   }
   renderTownPicker(box.cat);
@@ -5600,6 +5610,163 @@ function renderArea(cat, group){
   if (n) viewArea.appendChild(member ? memberList(entries) : rowsCard(entries, ""));
   else viewArea.appendChild(el("div", "empty",
     member ? "No members yet" : "No entries yet"));
+  var past = pastLine(listKey(cat, group));
+  if (past) viewArea.appendChild(past);
+}
+/* ----- Past members -----
+   Who was on a list and is not on it any more, at the end of every list. Who had a number
+   before is kept with that number; anyone else is a record of his own, {past: the list, unit,
+   name}, without a cat, so an older version of the app passes over it. other: he only has the
+   name of someone who is on the list now. */
+function pastRecords(org){ return overlay.added.filter(function(a){ return a && a.past && (!org || a.past === org); }); }
+function hadIt(a, e){ return !!a.unit && !!e.unit && [personUnitLabel(e), e.unit].some(function(u){ return prevUnitKey(u) === prevUnitKey(a.unit); }); }
+/* the same name on the same number again: he came back */
+function isBack(a, e){ return hadIt(a, e) && !e.vacant && prevHolderNameKey(cleanMemberName(e)).toLowerCase() === prevHolderNameKey(a.name).toLowerCase(); }
+function namedOn(org, name, but){
+  var n = prevHolderNameKey(name).toLowerCase();
+  return !n ? [] : allEntries.filter(function(e){ return orgId(e) === org && e.key !== but && !e.vacant && !e.fmt.crossAll && prevHolderNameKey(cleanMemberName(e)).toLowerCase() === n; });
+}
+function pastOf(org){
+  var out = [], here = allEntries.filter(function(e){ return orgId(e) === org; });
+  here.forEach(function(e){
+    if (e.prevHeldBy) heldNames(e.prevHeldBy).forEach(function(name){
+      var now = whoHad(name, e);
+      if (!now || orgId(now) !== org) out.push({org:org, unit:personUnitLabel(e) || e.unit, name:name, line:e, now:now});
+    });
+  });
+  pastRecords(org).forEach(function(a){ if (!here.some(function(e){ return isBack(a, e); })) out.push({org:org, unit:a.unit || "", name:a.name, rec:a}); });
+  return out.sort(function(a, b){ return !a.unit - !b.unit || numberOrder(a.unit, b.unit) || abcOrder(a.name, b.name); });
+}
+/* He goes off this list, and his name and number stay with its past members. Gives back how
+   to undo it. */
+function keepPast(e){
+  var name = cleanMemberName(e), id = "past-" + newAddedId();
+  if (name) overlay.added.push({id:id, past:orgId(e), unit:personUnitLabel(e) || e.unit || "", name:name});
+  return function(){ overlay.added = overlay.added.filter(function(a){ return a.id !== id; }); };
+}
+/* Who had a number before this one had it, as one text */
+function heldBefore(line){
+  var all = [cleanMemberName(line)].concat(heldNames(line.prevHeldBy));
+  return all.filter(function(n, i){ return n && all.indexOf(n) === i; }).join(", ");
+}
+function pastLine(org){
+  var n = pastOf(org).length;
+  if (!n && (!canEdit() || org.indexOf("PD|") === 0)) return null;
+  var m = el("div", "step-menu past-line"), b = el("button", "org-line"), x = el("span", "org-text"), chev = el("span", "step-chev", "\u203a"); b.type = "button";
+  x.appendChild(el("b", null, "Past members")); b.appendChild(x);
+  if (n) b.appendChild(el("span", "home-notice-num", String(n)));
+  chev.setAttribute("aria-hidden", "true"); b.appendChild(chev); m.appendChild(b);
+  b.addEventListener("click", function(){ navigate({view:"box", box:{kind:"past", name:org}}); });
+  return m;
+}
+function renderPast(org){
+  var all = pastOf(org), m = el("div", "step-menu past-list"), at = org.split("|");
+  viewBox.innerHTML = "";
+  viewBox.appendChild(backRow());
+  viewBox.appendChild(el("h2", "box-title", "Past members"));
+  viewBox.appendChild(el("p", "box-sub", orgLabel({cat:at[0], group:at[1] || at[0]})));
+  if (canEdit()){
+    var add = el("button", "org-line org-add"), say = el("span", "org-text"); add.type = "button";
+    say.appendChild(el("b", null, "Add past member")); add.appendChild(el("span", "org-plus", "+")); add.appendChild(say);
+    add.addEventListener("click", function(){ openPastSheet(org); }); m.appendChild(add);
+  }
+  all.forEach(function(x){ m.appendChild(pastRow(x)); });
+  if (m.firstChild) viewBox.appendChild(m); else viewBox.appendChild(el("div", "empty", "Nobody yet"));
+}
+function pastFound(list){
+  var box = el("div"), m = el("div", "step-menu past-list"); box.appendChild(el("h3", "list-head", "Past members"));
+  list.forEach(function(a){ var at = a.past.split("|"); m.appendChild(pastRow({org:a.past, unit:a.unit || "", name:a.name, rec:a}, orgLabel({cat:at[0], group:at[1] || at[0]}))); });
+  box.appendChild(m);
+  return box;
+}
+/* His name, and the number he had. A tap opens him where he is now, or what is written, to change it. */
+function pastRow(x, where){
+  var go = x.now ? function(){ openEdit(x.now); } : canEdit() ? function(){ openPastSheet(x.org, x); } : null;
+  var row = el(go ? "button" : "div", "org-line past-row"), s = el("span", "org-text"), n = el("b", null, x.name), o = nameOver(x.name); n.setAttribute("dir", "auto"); s.appendChild(n);
+  var under = where || (x.now ? "Now " + joinShort([personUnitLabel(x.now), orgLabel(x.now)], "") : o && o.sure ? o.text : "");
+  if (under){ var u = el("span", null, under); u.setAttribute("dir", "auto"); s.appendChild(u); }
+  row.appendChild(s); if (x.unit) row.appendChild(el("span", "past-unit", x.unit));
+  if (go){ row.type = "button"; row.addEventListener("click", go); }
+  return row;
+}
+/* A small form in a sheet from the bottom. o: {title, fields, save (the word on the button),
+   go(say): saves it, say(text, options) tells him what is not right or asks [[what, a small line,
+   what it does]]; off: [a red word under it, what it does]} */
+function formSheet(o){
+  var back = el("div", "quick-back"), sheet = el("form", "quick-sheet plate-ask form-sheet"), head = el("div", "org-sheet-head"), x = el("button", "profile-sheet-close", "\u00d7"),
+    error = el("p", "form-error"), more = el("div"), yes = el("button", "save-btn", o.save || "Save"), stop;
+  sheet.setAttribute("role", "dialog"); sheet.setAttribute("aria-label", o.title); error.setAttribute("role", "alert");
+  x.type = "button"; x.setAttribute("aria-label", "Close"); yes.type = "submit";
+  head.appendChild(el("h3", null, o.title)); head.appendChild(x); sheet.appendChild(head);
+  o.fields.forEach(function(f){ sheet.appendChild(f.wrap); });
+  [error, more, yes].forEach(function(n){ sheet.appendChild(n); });
+  if (o.off){
+    var off = el("button", "delete-btn", o.off[0]); off.type = "button"; sheet.appendChild(off);
+    off.addEventListener("click", function(){ close(); o.off[1](); });
+  }
+  function close(){ if (!back.isConnected) return; stop(); back.remove(); layerGone(close); }
+  function say(text, options){
+    error.textContent = text || ""; more.innerHTML = ""; yes.classList.toggle("hidden", !!options);
+    (options || []).forEach(function(q){
+      var b = el("button", "same-there-opt"), l = el("b", null, q[0]); b.type = "button"; l.setAttribute("dir", "auto"); b.appendChild(l);
+      if (q[1]) b.appendChild(el("span", null, q[1]));
+      b.addEventListener("click", q[2]); more.appendChild(b);
+    });
+  }
+  x.addEventListener("click", close);
+  back.addEventListener("click", function(ev){ if (ev.target === back) close(); });
+  back.addEventListener("touchmove", function(ev){ if (sheet.scrollHeight <= sheet.clientHeight) ev.preventDefault(); }, {passive:false});
+  sheet.addEventListener("input", function(){ say(""); });
+  sheet.addEventListener("submit", function(ev){ ev.preventDefault(); say(""); o.go(say, close); });
+  slidesDown(sheet, close, back); back.appendChild(sheet);
+  document.body.appendChild(back); layerOpen(close); stop = overKeyboard(back);
+  var empty = o.fields.filter(function(f){ return !f.input.value; })[0];
+  if (empty) empty.input.focus();
+  return close;
+}
+/* x: one that is there already */
+function openPastSheet(org, x){
+  var at = org.split("|"), agency = {cat:at[0], group:at[1] || at[0]}, him = !!x;
+  var num = formField("Number he had", x ? x.unit : "", {idPrefix:"past"}), name = formField("Name", x ? x.name : "", {idPrefix:"past", dirAuto:true});
+  /* off the place where he is written now */
+  function out(){
+    if (!x) return;
+    if (x.rec) overlay.added = overlay.added.filter(function(a){ return a.id !== x.rec.id; });
+    else setFields(x.line, function(f){ f.prevHeldBy = heldNames(x.line.prevHeldBy).filter(function(n){ return n !== x.name; }).join(", "); });
+  }
+  function save(change, text){
+    var undo = changeBack(change);
+    if (!undo){ refreshMsg("Could not save on this device. Try again."); return; }
+    redraw(); showUndoBar(text, function(){ undo(); redraw(); refreshMsg("Put back"); });
+  }
+  formSheet({title:him ? "Past member" : "Add past member", fields:[num, name], save:him ? "Save" : "Add",
+    off:him ? ["Remove", function(){ save(out, "Removed"); }] : null,
+    go:function(say, close){
+      var who = name.input.value.trim().replace(/\s+/g, " "), typed = num.input.value.trim(), line = typed ? lineOnNumber(agency, typed) : null;
+      var unit = !typed ? "" : line ? personUnitLabel(line) || line.unit : isCounty(agency.cat) ? countyNumber(agency, typed).unit : normalizeAgencyUnit(agency.cat, typed);
+      if (agency.cat === "KJ FD" && !line && unit) unit = kjfdUnitDisplay(unit);
+      if (!who){ say("Type his name."); name.input.focus(); return; }
+      if (him && who === x.name && unit === x.unit){ close(); return; }
+      var here = him && who === x.name ? [] : namedOn(org, who), on = here.filter(function(e){ return e === line; })[0];
+      if (on){ say(who + " has " + unit + " now."); return; }
+      function put(other){
+        close();
+        save(function(){
+          out();
+          var same = line && x && x.line === line, held = line ? heldNames(line.prevHeldBy).filter(function(n){ return n !== who && !(same && n === x.name); }) : [];
+          if (line && !other) setFields(line, function(f){ f.prevHeldBy = held.concat([who]).join(", "); });
+          else overlay.added.push(Object.assign({id:"past-" + newAddedId(), past:org, unit:unit, name:who}, other ? {other:true} : {}));
+        }, him ? "Saved" : "Added");
+      }
+      if (!here.length){ put(!!(x && x.rec && x.rec.other)); return; }
+      /* someone with this very name is on the list: only he knows if it is the same man */
+      var e = here[0], now = personUnitLabel(e) || e.unit;
+      say(who + " is on the list now" + (now ? ": " + now : "") + ".", [
+        unit ? ["It is him", unit + " is saved as his old number", function(){
+          close(); save(function(){ out(); setFields(e, function(f){ f.prevUnit = [e.prevUnit, unit].filter(Boolean).join(", "); }); }, unit + " saved as his old number");
+        }] : ["It is him", "Then he is not a past member", close],
+        ["Another one with the same name", "", function(){ put(true); }]]);
+    }});
 }
 
 /* ----- search screen: pick an area, or type a name/number ----- */
@@ -6411,17 +6578,24 @@ function renderSearch(state, focus, listen){
       bx = boxesForSearch(q, scope, true);
       if (bx.length) host.insertBefore(boxLines(bx), host.firstChild);
     }
+    var was = q ? pastRecords().filter(function(a){
+      var o = nameOver(a.name);
+      return secs.some(function(s){ return listKey(s.cat, s.group) === a.past; }) && matches([a.unit, a.name, o ? o.text : ""], q);
+    }) : [];
     if (!total){
-      if (!q || !bx.length && !townHits) host.appendChild(el("div", "empty", q ? "No results" : "Nothing here yet"));
+      if (was.length) host.appendChild(pastFound(was));
+      else if (!q || !bx.length && !townHits) host.appendChild(el("div", "empty", q ? "No results" : "Nothing here yet"));
       return;
     }
     var list = elsewhere || scope.kind === "all" || scope.kind === "box" && scope.box.kind === "group" ? "-" : "", at = 0, card = null;
-    longList(host, function(){
+    var into = el("div"); host.appendChild(into);
+    if (was.length) host.appendChild(pastFound(was)); /* after everyone who is there now */
+    longList(into, function(){
       for (var n = 0; n < 60 && groups.length; ){
         var hits = groups[0].hits;
         if (!at){
-          if (elsewhere || scope.kind !== "area") host.appendChild(groupHead(groups[0].sec, elsewhere || scope.kind === "all"));
-          host.appendChild(card = el("div", "rows"));
+          if (elsewhere || scope.kind !== "area") into.appendChild(groupHead(groups[0].sec, elsewhere || scope.kind === "all"));
+          into.appendChild(card = el("div", "rows"));
         }
         for (; at < hits.length && n < 60; at++, n++) card.appendChild(entryRow(hits[at], q, list));
         if (at >= hits.length){ groups.shift(); at = 0; }
@@ -8565,17 +8739,21 @@ function prevHolderNameKey(s){
 function findPrevHolderCurrent(name, entry){
   var key = prevHolderNameKey(name);
   if (!key) return null;
-  var found = null, count = 0;
+  var found = (listBook().names[entry.cat + "|" + key] || []).filter(function(e){ return e.key !== entry.key && prevUnitKey(e.unit) !== prevUnitKey(entry.unit); });
+  return found.length === 1 ? found[0] : null;
+}
+/* Everyone by his whole name in a list, and by the numbers he had before: gone through once,
+   and again only after something changed. */
+var bookNow = null;
+function listBook(){
+  if (bookNow && bookNow.of === allEntries) return bookNow;
+  var b = bookNow = {of:allEntries, names:{}, old:{}};
+  function put(at, k, e){ (at[k] = at[k] || []).push(e); }
   allEntries.forEach(function(e){
-    if (!e.member || e.vacant || e.fmt.crossAll || !e.unit) return;
-    if (e.key === entry.key || e.cat !== entry.cat) return;
-    if (prevUnitKey(e.unit) === prevUnitKey(entry.unit)) return;
-    if (prevHolderNameKey(stripCrossedText(e.name, e.fmt)) !== key)
-      return;
-    count++;
-    found = e;
+    if (e.member && !e.vacant && !e.fmt.crossAll && e.unit) put(b.names, e.cat + "|" + prevHolderNameKey(stripCrossedText(e.name, e.fmt)), e);
+    oldTokens(e).forEach(function(o){ put(b.old, o.id, e); });
   });
-  return count === 1 ? found : null;
+  return b;
 }
 
 /* Photos for everyone: every member/entry profile in every
@@ -10646,7 +10824,7 @@ function putOnCounty(agency, him, line, never){
   var f = entryOverlayFields(line), held = cleanMemberName(line);
   if (held){
     forgetSame(line.key);
-    if (!never) f.prevHeldBy = held;
+    if (!never) f.prevHeldBy = heldBefore(line);
     ["nameYiddish", "plate", "phoneHome", "phoneCell", "address", "roles"].forEach(function(k){ f[k] = k === "roles" ? null : ""; });
   }
   Object.keys(him).forEach(function(k){ if (k !== "unit" && him[k]) f[k] = him[k]; });
@@ -14332,7 +14510,7 @@ function planList(){
         if (old) r.set.prevUnit = [old].concat(String(e.prevUnit || "").split(/,\s*/).filter(function(u){
           return u && prevUnitKey(u) !== prevUnitKey(r.shown) && prevUnitKey(u) !== prevUnitKey(old);
         })).join(", ");
-        r.set.prevHeldBy = r.instead ? cleanMemberName(r.instead) : "";
+        r.set.prevHeldBy = r.instead ? heldBefore(r.instead) : "";
       } else if (!r.norm && old && rows.some(function(x){ return x.act && x.instead === e; })){
         /* on the list without a number, and his is someone else's */
         r.set.unit = ""; r.set.prevUnit = [old].concat(e.prevUnit || []).join(", ");
@@ -14462,13 +14640,15 @@ function renderListCheck(){
     });
     var ok = commitOverlay(function(){
       if (d.isNew) overlay.added.push({id:newAddedId(), box:where, prefix:d.prefix || "", phone:"", logo:""});
-      back = gone.map(takeLine);
+      back = gone.map(function(e){ return takeLine(e); }).concat(fresh.offs.filter(function(e){
+        return e.person && !namedOn(orgId(e), cleanMemberName(e), e.key).length;
+      }).map(keepPast));
       fresh.adds.forEach(function(r, i){
         var id = newAddedId(i), g = r.got;
         ids.push(id);
         var fields = {unit:r.shown, name:g.name, nameYiddish:g.nameYiddish, otherUnit:"", plate:g.plate,
           phoneHome:g.phoneHome, phoneCell:g.phoneCell, address:g.address, prevUnit:"",
-          prevHeldBy:r.instead ? cleanMemberName(r.instead) : "", ids:cleanIdText(g.ids)};
+          prevHeldBy:r.instead ? heldBefore(r.instead) : "", ids:cleanIdText(g.ids)};
         overlay.added.push({id:id, cat:where, group:where, member:true, unit:fields.unit, name:fields.name,
           nameYiddish:fields.nameYiddish, otherUnit:"", plate:fields.plate, phoneHome:fields.phoneHome,
           phoneCell:fields.phoneCell, address:fields.address, prevUnit:"", prevHeldBy:fields.prevHeldBy, ids:fields.ids,
@@ -14680,6 +14860,7 @@ function renderEditBox(state){
           a.box = name; a.phone = fPhone.input.value.trim(); a.logo = logo;
           a.prefix = fPre.input.value.replace(/[^A-Za-z]/g, "").slice(0, 6).toUpperCase();
         } else if (a.cat === old && !a.box){ a.cat = name; a.group = name; }
+        else if (a.past === old) a.past = name;
       });
     })){ error.textContent = "Could not save on this device. Try again."; return; }
     if (lastImport && lastImport.cat === old) lastImport.cat = name;
@@ -14704,6 +14885,7 @@ function renderEditBox(state){
           overlay.added = overlay.added.filter(function(a){
             if (a.id === id) return false;
             if (a.cat === name && !a.box){ keys.push("a|" + a.id); return false; }
+            if (a.past === name) return false;
             return true;
           });
         })){ error.textContent = "Could not save on this device. Try again."; return; }
@@ -14958,7 +15140,7 @@ function newHolder(line, him, never){
   var id = newAddedId();
   dropLine(line);
   overlay.added.push(Object.assign({id:id, cat:line.cat, group:line.group, member:true, unit:line.unit, nameYiddish:"", otherUnit:"", plate:"",
-    phoneHome:"", phoneCell:"", address:"", ids:"", prevUnit:"", prevHeldBy:never ? "" : cleanMemberName(line), note:"", area:line.area != null ? line.area : null, roles:null}, him));
+    phoneHome:"", phoneCell:"", address:"", ids:"", prevUnit:"", prevHeldBy:never ? "" : heldBefore(line), note:"", area:line.area != null ? line.area : null, roles:null}, him));
   return "a|" + id;
 }
 /* The number he typed for a new member is this member's already: put
@@ -15074,13 +15256,14 @@ function takeLine(e, whole){
 }
 /* Takes these lines of his off their lists. His pictures go to the line that
    stays, or off with him. whole: the number itself goes too, also from a county
-   list. Gives back how to undo it, or null. */
-function removeLines(lines, stay, whole){
+   list. past: his name stays with the past members. Gives back how to undo it, or null. */
+function removeLines(lines, stay, whole, past){
   var back = [], was = null;
   if (!commitOverlay(function(){
     was = keepWithHim(lines, stay);
     lines.forEach(function(e){ if (isCounty(e.cat) && !e.person && !whole) dropNumbers(e, lines); });
     back = lines.map(function(e){ return takeLine(e, whole); });
+    if (past) back = back.concat(lines.map(keepPast));
     if (was) back.push(function(){ var now = findEntry(stay.key); if (now) writeEntryOverlay(now, was); });
   })){ refreshMsg("Could not save on this device. Try again."); return null; }
   lines.forEach(function(e){ if (stay) movedTo[e.key] = stay.key; });
@@ -15151,9 +15334,7 @@ function heldNames(text){
 function whoHad(name, entry){
   var now = findPrevHolderCurrent(name, entry), id = entry.cat + "|" + prevUnitKey(entry.unit), n = sameNames({name:name, note:"", nameYiddish:""});
   if (now && !(now.prevAsk && prevUnitKey(now.prevAsk.unit) === prevUnitKey(entry.unit) && !oldTokens(now).some(function(o){ return o.id === id; }))) return now;
-  now = allEntries.filter(function(x){
-    return x.key !== entry.key && sameScore(n, sameNames(x)) > 0 && oldTokens(x).some(function(o){ return o.id === id; });
-  });
+  now = (listBook().old[id] || []).filter(function(x){ return x.key !== entry.key && sameScore(n, sameNames(x)) > 0; });
   /* on two of his lines is still one person */
   return now.length && now.every(function(x){ return x === now[0] || personOf(x.key) && personOf(x.key) === personOf(now[0].key); }) ? now[0] : null;
 }
@@ -15170,9 +15351,14 @@ function buildHistoryCard(entry, lines){
         o.cat && o.cat !== entry.cat ? "in " + catDisplay(o.cat) : "", name ? "now " + name : "", "", name ? function(){ openEdit(now); } : null));
     });
   });
-  var held = heldNames(entry.prevHeldBy), gone = held.length === 1 && entry.prevHeldLocal ? formerNumbers(entry) : [];
+  var held = heldNames(entry.prevHeldBy), gone = held.length === 1 && entry.prevHeldLocal ? formerNumbers(entry) : [], others = {};
+  /* and the past members who had this very number */
+  pastRecords(orgId(entry)).forEach(function(a){
+    if (!hadIt(a, entry) || isBack(a, entry) || held.indexOf(a.name) !== -1) return;
+    held.push(a.name); others[a.name] = a.other;
+  });
   held.forEach(function(name){
-    var now = whoHad(name, entry), num = now ? personUnitLabel(now) || now.unit : gone.length === 1 ? gone[0] : "";
+    var now = others[name] ? null : whoHad(name, entry), num = now ? personUnitLabel(now) || now.unit : gone.length === 1 ? gone[0] : "";
     list.appendChild(numberLine(entry.vacant ? "Had it last" : "", entry.vacant ? "" : personUnitLabel(entry) || entry.unit,
       entry.vacant ? "" : hisName(entry) ? "before him" : "before", name, num, now ? function(){ openEdit(now); } : null));
   });
@@ -15546,11 +15732,15 @@ function buildOrgCard(entries, entry, editing){
     var ask = el("div", "x-ask"); ask.back = function(){ ask.replaceWith(wrap); };
     ask.appendChild(el("p", null, (personUnitLabel(e) || cleanMemberName(e)) + ", " + where));
     [["Take him off " + where, off],
+     cleanMemberName(e) && ["He used to be there", function(){
+       var undo = removeLines([e], others[0] || null, false, true);
+       if (undo) afterRemoved(undo, "With the past members", e, others[0], here);
+     }],
      ["This is a different person, keep both", function(){
        var undo = untie(e, others);
        if (undo) afterRemoved(undo, "Not the same person", e, others[0], false);
      }],
-     ["Cancel", ask.back]].forEach(function(o, i){
+     ["Cancel", ask.back]].filter(Boolean).forEach(function(o, i){
       var b = el("button", "x-opt" + (i ? "" : " red"), o[0]); b.type = "button"; b.addEventListener("click", o[1]); ask.appendChild(b);
     });
     wrap.replaceWith(ask);
@@ -16632,7 +16822,11 @@ function renderEditHome(state, entry){
     [["Delete", function(){
       var undo = county ? removeLines([entry], lines.filter(function(x){ return x.key !== entry.key; })[0] || null, true) : removeLines(lines, null);
       if (undo) afterRemoved(undo, (!entry.vacant && !(county && unit) && name || unit) + " deleted", entry, null, true);
-    }], [entry.vacant || county ? "Keep it" : "Keep him", function(){ ask.replaceWith(del); }]].forEach(function(o, i){
+    }], !entry.vacant && name && entry.person && ["He used to be a member", function(){
+      var undo = county ? removeLines([entry], lines.filter(function(x){ return x.key !== entry.key; })[0] || null, false, true)
+        : removeLines(lines.filter(function(x){ return !isCounty(x.cat) || x.person; }), null, false, true);
+      if (undo) afterRemoved(undo, "With the past members", entry, null, true);
+    }], [entry.vacant || county ? "Keep it" : "Keep him", function(){ ask.replaceWith(del); }]].filter(Boolean).forEach(function(o, i){
       var b = el("button", "x-opt" + (i ? "" : " red"), o[0]); b.type = "button"; b.addEventListener("click", o[1]); ask.appendChild(b);
     });
     del.replaceWith(ask); ask.scrollIntoView({block:"nearest"});
@@ -16887,7 +17081,7 @@ function renderEdit(state, focusFirst){
             if (commit(function(){ fillLine(holder, typed, spelling); })) refreshMsg("Saved");
           },
           change:function(){
-            prevHeldBy = prevHeldBy || cleanMemberName(holder);
+            prevHeldBy = prevHeldBy || heldBefore(holder);
             var stay = hisOther(holder);
             if (store(holder)) movePictures([holder], stay);
           },
