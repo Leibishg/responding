@@ -614,6 +614,7 @@ window.addEventListener("load", function(){
   }
   .role-coordinator,.role-chief{background:#cdeacb; color:#1d5c2e}
   .role-badge.role-chief-nyc{background:#f6e3b0; color:#7a5200; font-size:9px; letter-spacing:-.3px}
+  .role-badge.role-word{width:auto; height:18px; padding:0 7px; border-radius:9px; font-size:11px; letter-spacing:.1px}
   .role-observer{background:#f7e8a0; color:#6b5410}
   .role-paramedic{background:#f6caca; color:#7c1f1f}
   .role-service{background:#c7ddf5; color:#1d4e79}
@@ -3504,6 +3505,10 @@ var ROLE_DEFS = {
   /* NYC Hatzalah boxes have Coordinators (green C) too, so their
      chiefs show "Ch" in gold to tell them apart. */
   nycChief:{key:"chief", label:"Chief", letter:"Ch", cls:"role-chief-nyc"},
+  /* the fire departments: the word itself, a C is a coordinator to him */
+  fdChief:{key:"chief", label:"Chief", letter:"Chief", cls:"role-word"},
+  /* Search and Rescue, Chaveirim: in the right corner of his row */
+  sar:{key:"sar", label:"SAR"},
   /* KJ FD only, and no letter: it shows as a light white
      label saying Past Chief. */
   pastChief:{key:"pastChief", label:"Past Chief"},
@@ -3542,9 +3547,8 @@ var DEPT_FILTERS = {
   ],
   "KJ FD": [
     {key:"all", label:"All"},
-    {key:"chief", label:"Chiefs", letter:"C"},
+    {key:"chief", label:"Chiefs"},
     {key:"pastChief", label:"Past Chiefs"},
-    {key:"paramedic", label:"Paramedics", letter:"M"},
     {key:"observer", label:"Observers", letter:"O"},
     {key:"service", label:"Service members", letter:"S"},
     {key:"dispatchers", label:"Dispatchers", letter:"D"},
@@ -3577,7 +3581,9 @@ var ROLE_FILTERS = [
   {key:"dispatchers", label:"Dispatchers", letter:"D"},
   {key:"chief", label:"Chiefs", letter:"Ch", cls:"role-chief-nyc", only:"some"},
   {key:"committee", label:"Member committee", letter:"MC", only:"some"},
-  {key:"apparatus", label:"Apparatus", only:"some"}
+  {key:"sar", label:"SAR", only:"Chaveirim"},
+  {key:"apparatus", label:"Apparatus", only:"some"},
+  {key:"equipment", label:"Equipment", only:"some"}
 ];
 function deptFilters(cat, entries){
   function has(f){ return entries.some(function(e){ return hasRole(e, f.key); }); }
@@ -3597,15 +3603,22 @@ function isShortLetterUnit(unit){
   return /^[A-Za-z]{1,2}[0-9]+$/.test((unit || "").trim());
 }
 /* D-13 and Base-6 are dispatchers, Svc-01 and BSV-2 service, Obs-4 an
-   observer: the number says it, until roles are picked for him. */
-function unitRoles(unit){
+   observer: the number says it, until roles are picked for him. The 900
+   units of Orange County Chaveirim are its fly cars, LT and EV its equipment. */
+function unitRoles(unit, cat){
+  if (cat === "Orange County Chaveirim"){
+    if (/^(?:LT|EV)-?\d/i.test(unit)) return ["equipment"];
+    if (/^C?-?9\d\d$/i.test(unit)) return ["flyCar"];
+  }
   return /^(?:[A-Z]{1,3}-)?D-?\d+\*?$|^(?:base|dispatch)/i.test(unit) ? ["dispatcher"]
     : /service|^svc|^[A-Z]{1,2}-?sv-?\d/i.test(unit) ? ["service"] : /^obs/i.test(unit) ? ["observer"] : [];
 }
 /* A fire company has chiefs, like KJ FD; police and EMS have what a box has. */
-function countyRoles(cat){ return /^(?:OOA )?FD$/.test(cat) ? ["chief", "pastChief"] : ["chief", "coordinator", "dispatcher", "paramedic"]; }
+function isFire(cat){ return /^(?:OOA |OC)?FD$/.test(cat); }
+function countyRoles(cat){ return isFire(cat) ? ["chief", "pastChief"] : ["chief", "coordinator", "dispatcher", "paramedic"]; }
 /* C is a chief only where there is no coordinator */
 function roleDef(cat, key){
+  if (key === "chief" && (cat === "KJ FD" || isFire(cat))) return ROLE_DEFS.fdChief;
   return ROLE_DEFS[key === "chief" && (nycAgency(cat) || ownBox(cat) || isCounty(cat) && countyRoles(cat).length > 2) ? "nycChief" : key];
 }
 function memberRoles(e){
@@ -3619,9 +3632,9 @@ function memberRoles(e){
   var fmt = e.fmt || parseNoteFmt(e.note);
   var unit = (e.unit || "").trim();
   if (nycAgency(e.cat) || ownBox(e.cat)){
-    var nycKeys = Array.isArray(e.roleKeys) ? e.roleKeys : unitRoles(unit);
+    var nycKeys = Array.isArray(e.roleKeys) ? e.roleKeys : unitRoles(unit, e.cat);
     return ["chief", "coordinator", "committee", "paramedic", "observer", "service",
-        "dispatcher", "apparatus"]
+        "dispatcher", "sar", "apparatus", "flyCar", "equipment"]
       .filter(function(k){ return nycKeys.indexOf(k) !== -1; })
       .map(function(k){ return ROLE_DEFS[k === "chief" ? "nycChief" : k]; });
   }
@@ -3667,16 +3680,15 @@ function memberRoles(e){
       /^(?:KJFD[\s-]*)?Car[\s-]?[1-6]$/i.test(unit);
     if (Array.isArray(e.roleKeys)){
       var fdPicked = ["chief", "pastChief", "committee", "observer",
-        "paramedic", "service", "dispatcher", "dutyCrew",
-        "apparatus"]
+        "service", "dispatcher", "dutyCrew", "apparatus"]
         .filter(function(k){ return e.roleKeys.indexOf(k) !== -1; })
-        .map(function(k){ return ROLE_DEFS[k]; });
+        .map(function(k){ return roleDef(e.cat, k); });
       if (isCarChief && !fdPicked.some(function(r){
         return r.key === "chief";
-      })) fdPicked.unshift(ROLE_DEFS.chief);
+      })) fdPicked.unshift(ROLE_DEFS.fdChief);
       return fdPicked;
     }
-    if (isCarChief) return [ROLE_DEFS.chief];
+    if (isCarChief) return [ROLE_DEFS.fdChief];
     var fdSection = e.section || "";
     if (/observer|probie/i.test(fdSection)) return [ROLE_DEFS.observer];
     if (/duty crew/i.test(fdSection)) return [ROLE_DEFS.dutyCrew];
@@ -3751,9 +3763,9 @@ function hasRole(e, key){
   /* KJ Hatzalah Apparatus is the buses (KJ-901 to KJ-913)
      and fly cars (KJ-917F/918F/919F) only; Dispatchers
      (K Base and dispatcher units) is its own filter. */
-  if (key === "apparatus" && e && e.cat === "KJ Hatzalah")
+  if (key === "apparatus" && e && (e.cat === "KJ Hatzalah" || ownBox(e.cat)))
     return memberRoles(e).some(function(r){
-      return r.key === "bus" || r.key === "flyCar";
+      return r.key === "bus" || r.key === "flyCar" || r.key === "apparatus";
     });
   return memberRoles(e).some(function(r){
     return r.key === key ||
@@ -3775,6 +3787,16 @@ function equipmentLast(entries){
   });
   return members.concat(equipment);
 }
+/* The same in a list that was added in the app: the people, then what they
+   drive, under its own heading. */
+function trucksLast(cat, entries){
+  if (cat === "Catskills Hatzalah") return equipmentLast(entries);
+  if (!ownBox(cat)) return entries;
+  function head(name, list){ return list.length ? [{divider:true, note:"section: " + name}].concat(list) : []; }
+  var cars = entries.filter(function(e){ return !e.divider && hasRole(e, "apparatus"); }), tools = entries.filter(function(e){ return !e.divider && cars.indexOf(e) === -1 && hasRole(e, "equipment"); });
+  if (!cars.length && !tools.length) return entries;
+  return entries.filter(function(e){ return cars.indexOf(e) === -1 && tools.indexOf(e) === -1; }).concat(head("Apparatus", cars), head("Equipment", tools));
+}
 /* The roles a profile offers as toggles: coordinator/chief,
    service, dispatcher, medic/paramedic and observer in every
    Hatzalah organization and KJ FD, chief in the county
@@ -3782,11 +3804,13 @@ function equipmentLast(entries){
    duty crew/apparatus. A short-letter Catskills unit
    (B209, ES27) is a regular unit, so no ambulance/equipment
    toggle is offered for one. */
+var TRUCK_ROLES = ["ambulance", "equipment", "apparatus", "flyCar", "bus"];
 function roleToggleKeysFor(cat, entry){
   if (isCounty(cat)) return countyRoles(cat);
   if (nycAgency(cat)) return ["chief", "coordinator", "committee", "service",
     "dispatcher", "paramedic", "observer", "apparatus"];
-  if (ownBox(cat)) return OWN_BOX_ROLES;
+  if (ownBox(cat)) return OWN_BOX_ROLES.concat(deptGroup(cat) === "Chaveirim" ? ["sar"] : [],
+    !entry || isApparatusEntry(entry) || !cleanMemberName(entry) ? ["flyCar", "equipment"] : []);
   if (cat === "KJ Hatzalah")
     return ["coordinator", "committee", "service", "dispatcher",
       "paramedic", "observer"];
@@ -3802,7 +3826,7 @@ function roleToggleKeysFor(cat, entry){
     return ["coordinator", "sarCoordinator", "committee", "service", "dispatcher"];
   if (cat === "KJ FD")
     return ["chief", "pastChief", "committee", "service", "dispatcher",
-      "paramedic", "observer", "dutyCrew", "apparatus"];
+      "observer", "dutyCrew", "apparatus"];
   return null;
 }
 /* Role toggles for the edit/add forms, preselected from the
@@ -3852,7 +3876,7 @@ function buildRoleToggles(keys, entry, cat){
     var btn = el("button", "role-toggle");
     btn.type = "button";
     btn.setAttribute("aria-label", def.label);
-    if (def.letter) btn.appendChild(roleBadge(def));
+    if (def.letter && def.letter !== def.label) btn.appendChild(roleBadge(def));
     btn.appendChild(el("span", null, def.label));
     btn.addEventListener("click", function(){
       state[key] = !state[key];
@@ -3917,10 +3941,23 @@ function otherAgencyLabel(token){
 function isAreaToken(token){
   var t = (token || "").trim();
   if (!t || /[0-9]/.test(t)) return false;
+  if (!knownPlaces()[areaName(t).replace(/\s*\?$/, "").toLowerCase()]) return false;
   if (/^(?:Medical Director|Als|ALS)$/i.test(t)) return false;
   if (/^(?:RH|KY|KJ|C|B|BSV|WSPU|W|F|ES|L|RD|BC|Q|CH|CHS|SG|MD|R|Y|SI|Montreal)-?\?*$/i.test(t))
     return false;
   return /^[A-Za-z][A-Za-z' ]*\??$/.test(t);
+}
+/* The places of the Catskills list itself: "Bloomingburg" is one, "Bloomingburg
+   Fire Police Captain" is what he is. */
+var placesKnown = null, placesFor = null;
+function knownPlaces(){
+  var list = MEMBERS.catskills || [];
+  if (placesFor === list) return placesKnown;
+  placesFor = list; placesKnown = Object.create(null);
+  list.forEach(function(e){ otherTokens(e.other || "").forEach(function(t){
+    if (!/\d/.test(t) && !/^(?:Medical Director|Als)\b/i.test(t)) placesKnown[areaName(t).replace(/\s*\?$/, "").toLowerCase()] = 1;
+  }); });
+  return placesKnown;
 }
 function areaName(token){
   return (token || "").trim().replace(/^Neighborhood\s+/i, "");
@@ -4125,8 +4162,10 @@ function entryRow(e, q, list){
   row.appendChild(rowAvatar(e));
   row.appendChild(main);
   /* Right corner: neighborhood/area next to the radio ID. */
-  if (e.area || listIds){
+  var sar = roles.some(function(r){ return r.key === "sar"; });
+  if (e.area || listIds || sar){
     var right = el("span", "row-right");
+    if (sar) right.appendChild(el("span", "amb-label sar-coord-label", "SAR"));
     if (e.area){
       var area = el("span", "row-area");
       appendHighlighted(area, e.area, q);
@@ -5318,8 +5357,7 @@ function renderBox(box){
     var sec = findSection(box.name, box.name);
     if (sec && countEntries(sec)){
       var entries = sec.entries;
-      if (box.name === "Catskills Hatzalah")
-        entries = equipmentLast(entries);
+      entries = trucksLast(box.name, entries);
       var roleFilters = deptFilters(box.name, entries), on = deptRoleFilter[box.name] || "all", choose = null;
       if (roleFilters && !roleFilters.some(function(f){ return f.key === on; })) on = "all";
       if (roleFilters){
@@ -5366,7 +5404,7 @@ function renderBox(box){
         if (on !== "all"){
           entries = entries.filter(function(e){ return !e.divider && hasRole(e, on); });
           var role = on === "dispatchers" ? "dispatcher" : on, said = roleFilters.filter(function(f){ return f.key === on; })[0].label;
-          if (canEdit() && (roleToggleKeysFor(box.name) || []).indexOf(role) !== -1){
+          if (canEdit() && TRUCK_ROLES.indexOf(role) === -1 && (roleToggleKeysFor(box.name) || []).indexOf(role) !== -1){
             choose = el("button", "choose-line"); choose.type = "button";
             choose.appendChild(el("span", "org-plus", "+"));
             choose.appendChild(el("b", null, "Choose " + said.toLowerCase().replace("sar", "SAR")));
@@ -5538,7 +5576,7 @@ function renderArea(cat, group){
   actions.appendChild(addButton(member ? "Add member" : "Add entry",
     cat, group, member));
   panel.appendChild(actions);
-  if (cat === "Catskills Hatzalah") entries = equipmentLast(entries);
+  entries = trucksLast(cat, entries);
   if (n) viewArea.appendChild(member ? memberList(entries) : rowsCard(entries, ""));
   else viewArea.appendChild(el("div", "empty",
     member ? "No members yet" : "No entries yet"));
@@ -9987,10 +10025,10 @@ function buildProfileHeader(entry, agencyLabel){
     entryRoles.forEach(function(r){
       if (r.letter){
         roleLine.appendChild(roleBadge(r));
-        roleLine.appendChild(el("span", null, r.label));
+        if (r.letter !== r.label) roleLine.appendChild(el("span", null, r.label));
       } else roleLine.appendChild(el("span", "amb-label" +
         (r.key === "pastChief" ? " past-chief-label"
-          : r.key === "sarCoordinator" ? " sar-coord-label" : ""),
+          : r.key === "sarCoordinator" || r.key === "sar" ? " sar-coord-label" : ""),
         r.label));
     });
     main.appendChild(roleLine);
@@ -10378,6 +10416,10 @@ function countyNumber(agency, typed){
   var u = String(typed || "").trim().replace(/\s+/g, " "), norm = unitNorm(u), list = (findSection(agency.cat, agency.group) || {entries:[]}).entries, lead = "";
   if (!norm) return {unit:u, line:null};
   var line = list.filter(function(e){ return unitNorm(e.unit) === norm; })[0] || null;
+  if (!line && /^car\W*\d+$/i.test(u)){
+    var car = list.filter(function(e){ var m = /\bcar\W*(\d+)$/i.exec(e.unit || ""); return m && +m[1] === +u.replace(/\D/g, ""); });
+    if (car.length === 1) line = car[0];
+  }
   if (!line && /^\d+$/.test(u)){
     /* the numbers with only the name of the place in front, not Station 1 or E511 */
     var at = list.filter(function(e){
@@ -14808,7 +14850,7 @@ function buildAddToAgency(entry, pick){
   save.type = "submit";
   details.appendChild(save);
 
-  var selected = null;
+  var selected = null, noNumber = "";
   function choose(){
     pickAgency("Which organization?", selected && selected.id, function(a){ selected = a; error.textContent = ""; if (card.closeTaken) card.closeTaken(); paint(); fUnit.input.focus(); }, there);
   }
@@ -14821,7 +14863,7 @@ function buildAddToAgency(entry, pick){
     if (rolesFrom !== selected.cat){
       rolesFrom = selected.cat; roleBox.innerHTML = "";
       /* a man is not a truck */
-      roles = buildRoleToggles((roleToggleKeysFor(selected.cat) || []).filter(function(k){ return ["ambulance", "equipment", "apparatus"].indexOf(k) === -1; }), null, selected.cat);
+      roles = buildRoleToggles((roleToggleKeysFor(selected.cat) || []).filter(function(k){ return TRUCK_ROLES.indexOf(k) === -1; }), null, selected.cat);
       roleBox.appendChild(roles.wrap);
     }
     /* someone there already looks like him: one tap links them, no number needed */
@@ -14858,6 +14900,12 @@ function buildAddToAgency(entry, pick){
     if (!unit && !county){
       error.textContent = "Enter his unit number in " +
         agency.label + ".";
+      fUnit.input.focus();
+      return;
+    }
+    if (!unit && noNumber !== agency.id){
+      noNumber = agency.id;
+      error.textContent = "Type his unit number there. If he has none, tap Add again.";
       fUnit.input.focus();
       return;
     }
@@ -15020,8 +15068,10 @@ function buildOrgCard(entries, entry, editing){
   entries.forEach(function(e){
     var here = e.key === entry.key;
     if (here && !editing) return;
-    line(null, orgLabel(e), personUnitLabel(e) || roleWords(e), function(){ openOtherList(e); },
-      editing ? function(wrap){ askOff(e, wrap); } : null);
+    var none = editing && canEdit() && !personUnitLabel(e);
+    line(null, orgLabel(e), none ? "+ Unit number" : personUnitLabel(e) || roleWords(e), function(){
+      if (none) navigate(Object.assign(editState(e, "edit"), {part:"unit"})); else openOtherList(e);
+    }, editing ? function(wrap){ askOff(e, wrap); } : null);
   });
   /* a number in an organization that is not one of his lines here */
   var who = personOf(entry.key);
@@ -16086,6 +16136,8 @@ function renderEdit(state, focusFirst){
     viewEdit.appendChild(stepTitle);
     var stepWho = el("p", "box-sub", who); stepWho.setAttribute("dir", "auto");
     viewEdit.appendChild(stepWho);
+    /* which of his numbers this is */
+    if (state.part === "unit" && linesOf(entry).length > 1) viewEdit.appendChild(el("p", "box-sub", orgLabel(entry)));
     if (state.section === "agency"){
       var toCard = buildAddToAgency(entry, state.pick);
       viewEdit.appendChild(toCard || el("p", "box-sub", "He is in every organization already."));
