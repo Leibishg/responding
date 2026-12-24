@@ -6863,7 +6863,9 @@ function numberBox(token, cat){
   var t = String(token || "").trim(), m = namedList(t);
   if (m) return isCounty(m.cat) ? "" : m.cat;
   if (/^OC\s+Cha/i.test(t)) return ownBox("Orange County Chaveirim") ? "Orange County Chaveirim" : "";
-  if (!(m = t.match(/^([A-Za-z]{1,5})-?\??\d/) || t.match(/^([A-Za-z]{1,5})-\?$/)) || otherAgencyLabel(t) && !/^(?:RH|WSPU)/i.test(t)) return "";
+  /* L-85 is Lakewood Hatzalah: its list, once there is one */
+  if (m = otherAgencyLabel(t)) return isDepartment(m) ? m : "";
+  if (!(m = t.match(/^([A-Za-z]{1,5})-?\??\d/) || t.match(/^([A-Za-z]{1,5})-\?$/))) return "";
   if (!boxLetters || boxLettersFor !== allEntries){
     boxLetters = {}; boxLettersFor = allEntries;
     var by = mainLettersByBox();
@@ -7925,14 +7927,14 @@ function openOrgSheet(title, any, now, count, done, plain){
   orgSheetEl = s.back;
   function pick(id){ hideOrgSheet(); done(id); }
   function hasMembers(v){ return allEntries.some(function(e){ return e.member && !e.vacant && inOrg(e, v); }); }
-  function row(v, name){
+  function row(v, name, sub){
     if (plain){
       if (!v || v.charAt(0) === "*" || !plain.list.some(function(a){ return a.cat === v; })) return null;
       var no = !isCounty(v) && plain.taken && plain.taken(v), p = el("button", "org-line" + (v === String(now).split("|")[0] ? " picked" : "") + (no ? " none" : ""));
       p.type = "button"; p.disabled = !!no; p.setAttribute("aria-label", orgPickName(v) + (no ? ", " + no : ""));
       p.appendChild(orgPickLogo(v));
       var pt = el("span", "org-text"); pt.appendChild(el("b", null, name));
-      if (no) pt.appendChild(el("span", null, no));
+      if (no || sub) pt.appendChild(el("span", null, no || sub));
       p.appendChild(pt);
       if (isCounty(v)){ var chev = el("span", "step-chev", "\u203a"); chev.setAttribute("aria-hidden", "true"); p.appendChild(chev); }
       p.addEventListener("click", function(){ if (isCounty(v)) openTownSheet(v, now, plain, pick); else pick(v); });
@@ -7955,6 +7957,13 @@ function openOrgSheet(title, any, now, count, done, plain){
     if (name) body.appendChild(el("h4", null, name));
     var m = el("div", "step-menu"); rows.forEach(function(b){ m.appendChild(b); }); body.appendChild(m);
   }
+  function extra(text, go, plus){
+    var b = el("button", "org-line"), mark = el("span", "org-logo"), t = el("span", "org-text"), n = el("b", null, text); b.type = "button";
+    if (plus) mark.appendChild(el("span", "org-plus", "+"));
+    n.setAttribute("dir", "auto"); t.appendChild(n); b.appendChild(mark); b.appendChild(t);
+    b.addEventListener("click", function(){ hideOrgSheet(); go(); });
+    return b;
+  }
   /* Typing: the ones that fit by name, or by the letters of their units
      (RH), without the headings. */
   function found(){
@@ -7968,6 +7977,7 @@ function openOrgSheet(title, any, now, count, done, plain){
     });
     part("", departmentsMatching(q, letters).concat(other).map(function(v){ return row(v, orgPickName(v)); })
       .concat(towns.map(function(a){ return townRow(a, now, plain, joinShort([deptLabel(a.cat, a.group), catDisplay(a.cat)]), pick); })));
+    if (!body.firstChild && plain && plain.more) part("", [extra("Add " + q, function(){ plain.more(q); }, true)]);
     if (!body.firstChild) body.appendChild(el("p", "admin-msg", "No organization like that"));
   }
   var letters = mainLettersByBox();
@@ -7976,15 +7986,17 @@ function openOrgSheet(title, any, now, count, done, plain){
     if (find.value.trim()) found(); else everything();
   });
   function everything(){
-    part("", [row("", any)]);
+    var top = plain && plain.top || [], rest = departments.filter(function(d){ return !top.some(function(x){ return x.id === d; }); });
+    part("", [row("", any)]); part("", top.map(function(x){ return row(x.id, orgPickName(x.id), x.sub); }));
     var kinds = / (Hatzalah|Shomrim|Chaveirim)$/;
     ["Hatzalah", "Shomrim", "Chaveirim"].forEach(function(g){
-      var list = departments.filter(function(d){ var m = kinds.exec(d); return m && m[1] === g; }).sort(function(a, b){
+      var list = rest.filter(function(d){ var m = kinds.exec(d); return m && m[1] === g; }).sort(function(a, b){
         return /^KJ /.test(b) - /^KJ /.test(a) || a.localeCompare(b);
       }).map(function(d){ return row(d, /^KJ /.test(d) ? d : d.replace(kinds, "")); }).filter(Boolean);
       part(g, list.length > 1 ? [row("*" + g, "All " + g)].concat(list) : list);
     });
-    part("Others", departments.filter(function(d){ return !kinds.test(d); }).concat(CAT_ORDER).map(function(d){ return row(d, orgPickName(d)); }));
+    part("Others", rest.filter(function(d){ return !kinds.test(d); }).concat(CAT_ORDER).map(function(d){ return row(d, orgPickName(d)); }));
+    if (plain) part("", [plain.more && extra("Another organization", function(){ plain.more(""); }, true), plain.only && extra(plain.only.text, plain.only.go)]);
   }
   everything(); s.start();
   if (!now) body.scrollTop = 0;
@@ -10559,10 +10571,12 @@ function agencyLine(agency, go){
   b.addEventListener("click", go);
   return b;
 }
-function pickAgency(title, now, done, taken){
-  var all = agencyOptions();
-  openOrgSheet(title, "", now || "", null, function(id){ done(agencyById(id)); }, {list:all, taken:taken});
+function pickAgency(title, now, done, taken, o){
+  openOrgSheet(title, "", now || "", null, function(id){ done(agencyById(id)); }, Object.assign({list:agencyOptions(), taken:taken}, o));
 }
+/* One that is not here yet: done gets it without an id, with the name he typed */
+var NEW_ORG = "+";
+function orNewOrg(done){ return myScope() ? {} : {more:function(name){ done({id:NEW_ORG, label:"A new one", cat:"", group:"", name:name}); }}; }
 function agencyOptions(){
   var all = departments.map(function(d){ return {id:d, label:d, cat:d, group:d}; });
   ["PD", "EMS", "FD"].filter(maySee).forEach(function(c){
@@ -10571,6 +10585,27 @@ function agencyOptions(){
   return all;
 }
 function agencyById(id){ return agencyOptions().filter(function(a){ return a.id === id; })[0] || null; }
+/* Which organization a number is of, when it does not say it itself: C-70 can be Catskills
+   Hatzalah or Orange County Chaveirim, 245 is KJ FD or Rockland Chaveirim. {num, list: the
+   ones it can be}, null when it is clear (KY-60, Bethel 12, L-85). */
+function openNumberOf(token, e){
+  var t = String(token || "").replace(/[()]/g, "").trim(), m = /^([A-Za-z]{0,5})[\s-]*(\d+[A-Za-z]?)$/.exec(t), label = otherAgencyLabel(t);
+  if (!/\d/.test(t) || namedList(t) || !m && /[A-Za-z\u05D0-\u05EA]{3}/.test(t)) return null;
+  var w = m ? m[1].toLowerCase() : "", by = mainLettersByBox();
+  var list = !m ? [] : departments.filter(function(d){
+    var own = alnum(unitLetters(d));
+    return w ? own === w || by[d] === w : d === "KJ FD" || !own && !by[d];
+  });
+  if (label && list.indexOf(label) === -1 ? !list.length : list.length === 1) return null;
+  if (w && !list.length && findOtherTarget(t, e)) return null;
+  return {num:!m ? t : w ? m[1].toUpperCase() + "-" + m[2] : m[2], list:list};
+}
+/* Who has this number in an organization: his line there, or a line without anyone */
+function lineOnNumber(agency, num){
+  if (isCounty(agency.cat)) return countyNumber(agency, num).line;
+  var n = unitAliasNorms(unitNorm(normalizeAgencyUnit(agency.cat, num)));
+  return allEntries.filter(function(e){ return e.cat === agency.cat && e.member && e.unit && aliasIntersects(n, unitAliasNorms(unitNorm(e.unit))); })[0] || null;
+}
 /* What he typed, as that county list writes it (1 in Monroe is Monroe 1), and
    its line when it is there already: {unit, line}. */
 function countyNumber(agency, typed){
@@ -15018,6 +15053,8 @@ function replaceWith(state){
 function editState(e, section, direct){
   return {view:"edit", mode:"edit", entryKey:e.key, section:section || "", direct:!!direct, cat:e.cat, group:e.group, member:e.member};
 }
+/* Adding him to these organizations, one after the other: [{pick, num, name}] */
+function addState(e, all){ return Object.assign(editState(e, "agency"), all[0], {next:all.slice(1)}); }
 function takeLine(e, whole){
   var was = overlay.edited[e.key], rec = overlay.added.filter(function(a){ return e.source === "added" && a.id === e.id; })[0];
   var said = sameRecords().filter(function(a){ return a.same.indexOf(e.key) !== -1; });
@@ -15151,7 +15188,9 @@ function thereAlready(entry){
   return function(id){ return at[id] ? "He is there: " + (personUnitLabel(at[id]) || roleWords(at[id]) || "no number") : ""; };
 }
 function roleWords(e){ return memberRoles(e).map(function(x){ return x.label; }).join(", "); }
-function buildAddToAgency(entry, pick){
+/* o: {num, name: typed before, next: the ones to add him to after this one} */
+function buildAddToAgency(entry, pick, o){
+  o = o || {};
   if (!canEdit() || !entry.person || entry.vacant || isApparatusEntry(entry))
     return null;
   var there = thereAlready(entry), agencies = agencyOptions().filter(function(a){ return !there(a.id); });
@@ -15170,9 +15209,11 @@ function buildAddToAgency(entry, pick){
   function finished(msg){
     typedInForm = false;
     refreshMsg(msg);
-    goBack();
+    if (o.next && o.next.length) replaceWith(addState(entry, o.next)); else goBack();
   }
-  var fUnit = formField("Unit number there", "",
+  var fOrg = formField("Name of the organization", o.name, {idPrefix:"add-agency", dirAuto:true});
+  details.appendChild(fOrg.wrap);
+  var fUnit = formField("Unit number there", o.num,
     {idPrefix:"add-agency", ariaLabel:"Unit number in the other agency"});
   details.appendChild(fUnit.wrap);
   var roleBox = el("div"), roles = null, rolesFrom = "";
@@ -15192,7 +15233,12 @@ function buildAddToAgency(entry, pick){
 
   var selected = null, noNumber = "";
   function choose(){
-    pickAgency("Which organization?", selected && selected.id, function(a){ selected = a; error.textContent = ""; if (card.closeTaken) card.closeTaken(); paint(); fUnit.input.focus(); }, there);
+    function go(a){
+      selected = a; error.textContent = ""; if (card.closeTaken) card.closeTaken();
+      if (a.id === NEW_ORG) fOrg.input.value = a.name;
+      paint(); (a.id === NEW_ORG && !a.name ? fOrg : fUnit).input.focus();
+    }
+    pickAgency("Which organization?", selected && selected.id, go, there, orNewOrg(go));
   }
   function paint(){
     chosen.innerHTML = "";
@@ -15200,6 +15246,8 @@ function buildAddToAgency(entry, pick){
     details.classList.toggle("hidden", !selected);
     maybe.innerHTML = "";
     if (!selected) return;
+    var fresh = selected.id === NEW_ORG;
+    fOrg.wrap.classList.toggle("hidden", !fresh); roleBox.classList.toggle("hidden", fresh);
     if (rolesFrom !== selected.cat){
       rolesFrom = selected.cat; roleBox.innerHTML = "";
       /* a man is not a truck */
@@ -15220,14 +15268,15 @@ function buildAddToAgency(entry, pick){
         slide:function(){ archiveSame(entry, e, true); slim.remove(); }});
       maybe.appendChild(slim);
     });
-    save.textContent = "Add to " + selected.label;
+    save.textContent = fresh ? "Add him there" : "Add to " + selected.label;
   }
-  selected = agencies.filter(function(a){ return a.id === pick; })[0] || null;
+  selected = agencies.filter(function(a){ return a.id === pick; })[0] || (pick === NEW_ORG ? {id:NEW_ORG, label:"A new one", cat:"", group:""} : null);
   paint();
 
   card.addEventListener("submit", function(ev){
     ev.preventDefault();
     if (!selected) return;
+    if (selected.id === NEW_ORG && !makeOrg()) return;
     var agency = selected, county = isCounty(agency.cat) ? countyNumber(agency, fUnit.input.value) : null;
     var unit = county ? county.unit : normalizeAgencyUnit(agency.cat, fUnit.input.value);
     var name = fName.input.value.trim(), picked = roles.selected();
@@ -15338,8 +15387,35 @@ function buildAddToAgency(entry, pick){
     buildData();
     finished("Added to " + agency.label);
   });
+  /* An organization that is not here yet, with him in it. Is it here after all, he goes on with that one. */
+  function makeOrg(){
+    var made = fOrg.input.value.trim().replace(/\s+/g, " "), unit = fUnit.input.value.trim(), named = namedList(made), here = made && agencyOptions().filter(function(a){
+      return named ? a.cat === named.cat && a.group === named.group : alnum(a.label) === alnum(made) || a.cat === "FD" && alnum(deptLabel(a.cat, a.group)) === alnum(made);
+    })[0];
+    if (here){
+      var no = there(here.id);
+      if (no){ error.textContent = no + ", " + here.label + "."; return false; }
+      selected = here; paint();
+      return true;
+    }
+    var bad = made ? boxNameProblem(made) : "Type the name of the organization.";
+    if (bad){ error.textContent = bad; fOrg.input.focus(); return false; }
+    if (!unit && noNumber !== made){
+      noNumber = made; error.textContent = "Type his unit number there. If he has none, tap Add again."; fUnit.input.focus();
+      return false;
+    }
+    var letters = /^([A-Za-z]{1,6})[\s-]*\d/.exec(unit), id = newAddedId(1);
+    if (!commitOverlay(function(){
+      overlay.added.push({id:newAddedId(), box:made, prefix:letters ? letters[1].toUpperCase() : "", phone:"", logo:""});
+      overlay.added.push(Object.assign({id:id, cat:made, group:made, member:true, otherUnit:"", ids:"", prevUnit:"", prevHeldBy:"", note:"", area:null},
+        himself(prefixUnit(letters ? letters[1].toUpperCase() : "", unit), fName.input.value.trim())));
+      setSame(entry.key, "a|" + id, true);
+    })){ error.textContent = "Could not save on this device. Try again."; return false; }
+    finished("Added to " + made);
+    return false;
+  }
   function himself(unit, name){
-    var picked = roles.selected();
+    var picked = roles ? roles.selected() : [];
     return {unit:unit, name:name, nameYiddish:entry.nameYiddish || "", plate:hisPlate, phoneHome:entry.phoneHome, phoneCell:entry.phoneCell,
       address:entry.address, roles:picked.length ? picked : null};
   }
@@ -15417,9 +15493,9 @@ function buildOrgCard(entries, entry, editing){
   var who = personOf(entry.key);
   entries.forEach(function(e){
     otherChips(e).forEach(function(c){
-      var norm = unitNorm(c.text);
+      var norm = unitNorm(c.text), to = c.target || c.jump && c.jump.entry;
       if (!editing && !sureChip(c, who)) return;
-      if (c.target && (!c.own || entries.some(function(x){ return x.key === c.target.key; })) || !/\d|-\?$/.test(c.text) && !c.jump || seen[norm]) return;
+      if (c.target && !c.own || to && entries.some(function(x){ return x.key === to.key; }) || !/\d|-\?$/.test(c.text) && !c.jump || seen[norm]) return;
       /* written at one of his lines, and he has a line there already */
       if (!editing && entries.some(function(x){ return unitNorm(personUnitLabel(x) || x.unit) === norm && (!c.jump || c.jump.cat === x.cat); })) return;
       seen[norm] = 1;
@@ -15438,7 +15514,8 @@ function buildOrgCard(entries, entry, editing){
   });
   if (editing && buildAddToAgency(entry)){
     var add = line(el("span", "org-plus", "+"), "Add to " + (entries.length ? "another" : "an") + " organization", "", function(){
-      pickAgency("Which organization?", "", function(a){ navigate(Object.assign(editState(entry, "agency"), {pick:a.id})); }, thereAlready(entry));
+      function go(a){ navigate(addState(entry, [{pick:a.id, name:a.name}])); }
+      pickAgency("Which organization?", "", go, thereAlready(entry), orNewOrg(go));
     });
     add.classList.add("org-add");
   }
@@ -16479,7 +16556,7 @@ function renderEdit(state, focusFirst){
     /* which of his numbers this is */
     if (state.part === "unit" && linesOf(entry).length > 1) viewEdit.appendChild(el("p", "box-sub", orgLabel(entry)));
     if (state.section === "agency"){
-      var toCard = buildAddToAgency(entry, state.pick);
+      var toCard = buildAddToAgency(entry, state.pick, state);
       viewEdit.appendChild(toCard || el("p", "box-sub", "He is in every organization already."));
       return;
     }
@@ -16615,7 +16692,7 @@ function renderEdit(state, focusFirst){
 
   var spelled = false;
   /* mutate the overlay, persist, and roll back if saving fails */
-  function commit(mutate, back){
+  function commit(mutate, back, then){
     var snapshot = JSON.stringify(overlay);
     mutate();
     if (!saveOverlay()){
@@ -16625,7 +16702,8 @@ function renderEdit(state, focusFirst){
       return false;
     }
     buildData();
-    if (back > 1 && (navState.depth || 0) >= back) goBackBy(back);
+    if (then) then();
+    else if (back > 1 && (navState.depth || 0) >= back) goBackBy(back);
     else goBack();
     return true;
   }
@@ -16747,21 +16825,47 @@ function renderEdit(state, focusFirst){
           prevUnit = [oldUnit].concat(prevs.filter(function(u){
             return prevUnitKey(u) !== prevUnitKey(unit);
           })).join(", ");
-        store();
+        whichOrgs();
       });
       return;
     }
-    store();
-    function store(instead){
+    whichOrgs();
+    /* A number he just typed at Other unit that can be of more than one organization:
+       he says which, and goes on to add him there. Closing the sheet, nothing is saved. */
+    function whichOrgs(){
+      var had = entry ? otherTokens(entry.otherUnit).map(unitNorm) : [], here = {key:entry ? entry.key : "", cat:state.cat, unit:unit, name:name, note:"", otherUnit:"", former:[]};
+      var there = entry ? thereAlready(entry) : function(id){ return id === state.cat ? "He is there" : ""; };
+      var ask = member ? otherTokens(otherUnit).filter(function(x){ return had.indexOf(unitNorm(x)) === -1 && openNumberOf(x, entry || here); }) : [], to = [], same = [];
+      (function step(){
+        var x = ask.shift(), n = x && openNumberOf(x, entry || here);
+        if (!x){ store(null, to, same); return; }
+        function picked(a){
+          var line = a.id === NEW_ORG ? null : lineOnNumber(a, n.num);
+          otherUnit = otherTokens(otherUnit).filter(function(y){ return y !== x; }).join("; ");
+          /* the same name has that number there: it is him */
+          if (line && !line.vacant && !line.fmt.crossAll && sameScore(sameNames({name:name, note:"", nameYiddish:nameYiddish}), sameNames(line)) > 0) same.push(line.key);
+          else to.push({pick:a.id, num:n.num, name:a.name});
+          step();
+        }
+        var top = n.list.filter(function(d){ return !there(d); }).map(function(d){
+          var line = lineOnNumber({cat:d}, n.num), who = line && !line.vacant && !line.fmt.crossAll ? cleanMemberName(line) : "";
+          return {id:d, sub:who ? n.num + " is " + who : n.num + " is free", who:who ? 0 : line ? 1 : 2, all:catCount(d)};
+        }).sort(function(a, b){ return a.who - b.who || b.all - a.all; }).filter(function(o, i){ return n.list.length < 5 || i < 3; });
+        pickAgency("Which organization is " + n.num.replace(/-/g, "\u2060-\u2060") + "?", "", picked, there, Object.assign({top:top, only:{text:"Only write " + n.num, go:step}}, orNewOrg(picked)));
+      })();
+    }
+    function store(instead, to, same){
     var note = noteForSave(entry, fNote.input.value.trim(),
       {unit:unit, name:name, otherUnit:otherUnit, ids:ids,
        plate:plate,
        prevUnit:prevUnit, prevHeldBy:prevHeldBy});
+    var key = state.mode === "add" ? "a|" + newAddedId() : entry.key;
     return commit(function(){
       if (instead) dropLine(instead);
+      (same || []).forEach(function(k){ setSame(key, k, true); });
       if (state.mode === "add"){
         overlay.added.push({
-          id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8),
+          id: key.slice(2),
           cat: state.cat, group: state.group, member: member,
           unit: unit, name: name, nameYiddish: nameYiddish,
           otherUnit: otherUnit, ids: ids,
@@ -16796,7 +16900,7 @@ function renderEdit(state, focusFirst){
           prevUnit:prevUnit, prevHeldBy:prevHeldBy,
           area:area, roles:roles};
       }
-    });
+    }, 0, to && to.length ? function(){ typedInForm = false; replaceWith(addState(findEntry(key), to)); } : null);
     }
   });
   /* "Save KJFD 326 as the old number?", in place of the Save button. */
