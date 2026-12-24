@@ -20,8 +20,9 @@ on their own phones, often on the way to a call. Two people run it, and both of 
 7. **Names stay as they were written.** Yiddish is only added next to the English. It is spelled right, or it is a question.
 8. **Every option on one organization is on all of them.** A new organization gets its logo and its phone number right away.
    In a fire department the chiefs are on top of the list. Who is on a list without a number gets it right there.
-9. **Pictures:** on a member's page only he is seen. One good picture, not five that are nearly the same. No profile
-   picture until there is a clear one. Faces are read on the phone, no picture is sent anywhere for it.
+9. **Pictures:** the profile picture shows only him, head and shoulders, not too close. In his gallery a picture opens in
+   full, with everyone who is in it, so the full picture is never thrown away. One good picture, not five that are nearly
+   the same. No profile picture until there is a clear one. Faces are read on the phone, no picture is sent anywhere for it.
 10. **This repository is public.** No member's name, number, picture or address, and no key or password, in the code, in a
     test, in a commit message or in an issue. The data is on the server, and comes to a phone only after a login.
 
@@ -30,6 +31,9 @@ on their own phones, often on the way to a call. Two people run it, and both of 
 - `src/app.html` is the whole app: edit only this. `node scripts/build.js` makes `docs/index.html` and `docs/version.json`
   out of it; commit all three together. The build stops when there is Yiddish or member data in the source. Never go around that.
 - `docs/` on the branch `main` **is the live app** (GitHub Pages). Phones get it a minute or two after a push.
+- `docs/sw.js` keeps the whole page on the phone, so the app opens with bad internet too. It only takes a page that came in
+  full: it looks for `window.__kjBooted=true`, which is there once in the source.
+- Something new that people should know about gets one line in `TIPS`: it is circled once on every phone, with a few words.
 - `docs/face/<number>/` never changes once it is live, phones keep it for good. A changed file goes into a new number.
 - `supabase/` is what runs on the server. Data on the server is live for everybody the moment it is changed: look before
   changing it, change it in one transaction, and keep what is replaced. What a line of `app.overlay` was before a

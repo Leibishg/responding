@@ -1,8 +1,8 @@
-// Opens the newest app when online, the saved copy when offline.
+// Opens the newest app when online, the saved copy when offline or when the internet is slow.
 const CACHE = "responding-shell-v2";
-const SHELL = ["./", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
+const SHELL = ["./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
 self.addEventListener("install", e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL.map(u => new Request(u, {cache: "reload"})))).then(() => self.skipWaiting()));
+  e.waitUntil(Promise.all([newest(PAGE), caches.open(CACHE).then(c => c.addAll(SHELL.map(u => new Request(u, {cache: "reload"}))))]).then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", e => {
   e.waitUntil((async () => {
@@ -10,13 +10,30 @@ self.addEventListener("activate", e => {
     await Promise.all(old.map(k => caches.delete(k)));
     // The first face reader is not used any more.
     const shell = await caches.open(CACHE);
-    for (const r of await shell.keys()) if (/\/face\/(face-api|model)/.test(r.url)) await shell.delete(r);
+    // Nor the page once more for each way it was opened (?open=, ?shared=).
+    for (const r of await shell.keys()) if (/\/face\/(face-api|model)|\/\?/.test(r.url)) await shell.delete(r);
     await self.clients.claim();
     // A phone coming from an older copy: open the newest app right away,
     // since the page on its screen may be the old one.
     if (old.length) for (const c of await self.clients.matchAll({type: "window"})) c.navigate(c.url).catch(() => {});
   })());
 });
+// The page of the app, whole or not at all: half of it is no app, and what a filter or a
+// wifi login puts in its place is not it either. Always asked from the server, never the
+// phone's 10-minute copy, and kept.
+const PAGE = "./", WHOLE = "window.__kjBooted=true";
+async function newest(url) {
+  const res = await fetch(url, {cache: "no-cache"}), body = res.ok && await res.arrayBuffer();
+  if (!body || !new TextDecoder().decode(body).includes(WHOLE)) throw new Error("not the whole page");
+  const page = () => new Response(body, {headers: {"Content-Type": "text/html; charset=utf-8"}});
+  await caches.open(CACHE).then(c => c.put(PAGE, page())).catch(() => {});
+  return page();
+}
+// It is not there soon: the copy on the phone opens. The newest one goes on coming, for the next time.
+async function soon(req, got) {
+  const page = await Promise.race([got.catch(() => null), new Promise(r => setTimeout(r, 2500))]);
+  return page || await caches.match(PAGE, {cacheName: CACHE}) || got.catch(() => fetch(req));
+}
 // Pictures and videos shared to the app from the phone's gallery (Share -> Responding):
 // keep them until the app opens, then the app moves them into Add photos.
 const SHARE_CACHE = "responding-shared-photos";
@@ -39,15 +56,21 @@ self.addEventListener("fetch", e => {
     })());
     return;
   }
-  if (req.method !== "GET" || new URL(req.url).origin !== location.origin) return;
+  const url = new URL(req.url);
+  if (req.method !== "GET" || url.origin !== location.origin) return;
   // The version check must come from the server, never from a saved copy.
-  if (new URL(req.url).pathname.endsWith("/version.json")) return;
-  // The app page itself: always ask the server, never the phone's 10-minute copy.
-  const page = req.mode === "navigate";
-  const fresh = () => (page ? fetch(req.url, {cache: "no-cache"}) : fetch(req)).then(res => {
+  if (url.pathname.endsWith("/version.json")) return;
+  // The app page itself.
+  if (url.pathname.replace(/index\.html$/, "") === new URL(PAGE, location).pathname) {
+    const got = newest(req.url);
+    e.waitUntil(got.catch(() => {}));
+    e.respondWith(req.mode === "navigate" ? soon(req, got) : got);
+    return;
+  }
+  const fresh = () => fetch(req).then(res => {
     if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
     return res;
-  }).catch(() => caches.match(req).then(r => r || caches.match("./")));
+  }).catch(() => caches.match(req));
   // The face reader is big and never changes under the same number: fetched once.
   e.respondWith(/\/face\/\d+\//.test(req.url) ? caches.match(req).then(r => r || fresh()) : fresh());
 });

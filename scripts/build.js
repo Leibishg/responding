@@ -27,6 +27,8 @@ const { minify } = require("terser");
   // Stamp this version, so the app can tell when a newer one is out.
   const build = require("crypto").createHash("sha256").update(html).digest("hex").slice(0, 12);
   if (html.split('var APP_BUILD="dev"').length !== 2) throw new Error("APP_BUILD not found once");
+  // The service worker keeps a page only when this is on it: without it nobody gets the new version.
+  if (html.split("window.__kjBooted=true").length !== 2) throw new Error("the end of the page not found once");
   html = html.replace('var APP_BUILD="dev"', 'var APP_BUILD="' + build + '"');
   fs.writeFileSync(path.join(root, "docs/version.json"), JSON.stringify({ build }) + "\n");
   fs.writeFileSync(path.join(root, "docs/index.html"), html);
