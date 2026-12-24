@@ -19180,6 +19180,7 @@ document.getElementById("login-form").addEventListener("submit", function(ev){
     }
     call = rpc("r_first_login", {p_email: email, p_code: code,
       p_password: pw1.value, p_device: deviceId(), p_label: deviceLabel()});
+    keyWanted = true; /* a new password: the key from before is off */
   } else {
     if (!pw1.value){ loginError.textContent = "Enter your password."; pw1.focus(); return; }
     call = rpc("r_login", {p_email: email, p_password: pw1.value,

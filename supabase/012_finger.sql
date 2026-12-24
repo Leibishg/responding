@@ -9,17 +9,25 @@ begin;
 create table if not exists app.user_keys(
   id text primary key,                -- the phone's name for the key
   user_id uuid not null references app.users(id) on delete cascade,
+  device_id text not null default '',  -- the phone that made it, or used it last
   alg int not null,                   -- -7: ECDSA on P-256, -257: RSA of 2048 bits, both with SHA-256
   pub bytea not null,                 -- SubjectPublicKeyInfo
   uses bigint not null default 0,     -- the phone's own count, where it counts
   at timestamptz not null default now(),
   used_at timestamptz
 );
+alter table app.user_keys add column if not exists device_id text not null default '';
 create index if not exists user_keys_user on app.user_keys(user_id);
-create table if not exists app.key_asks(ask text primary key, at timestamptz not null default now());
+-- Our questions are not kept, anybody may ask for one: they are sealed with this, which is made
+-- right here and never leaves the server. Only what was answered is kept, till it is too old.
+create table if not exists app.key_seal(one boolean primary key default true check (one), s bytea not null default extensions.gen_random_bytes(32));
+insert into app.key_seal default values on conflict do nothing;
+create table if not exists app.key_done(ask bytea primary key, at timestamptz not null default now());
+drop table if exists app.key_asks;
 alter table app.user_keys enable row level security;
-alter table app.key_asks enable row level security;
-revoke all on app.user_keys, app.key_asks from public, anon, authenticated;
+alter table app.key_seal enable row level security;
+alter table app.key_done enable row level security;
+revoke all on app.user_keys, app.key_seal, app.key_done from public, anon, authenticated;
 
 -- ---------- a signature, checked right here ----------
 -- Everything in these is public, so it does not matter that the time they take depends on it.
@@ -155,15 +163,16 @@ language sql immutable strict as $$
 $$;
 
 -- ---------- what the app asks ----------
--- A new question. It is good for ten minutes, and for one answer.
+create or replace function app.sealed(b bytea) returns bytea
+language sql stable set search_path = app, extensions as $$
+  select b || substring(extensions.hmac(b, (select s from app.key_seal), 'sha256') from 1 for 16)
+$$;
+
+-- A new question: the time, something new, and our seal. It is good for ten minutes, and for one answer.
 create or replace function public.r_key_ask() returns text
-language plpgsql security definer set search_path = app, extensions, public as $$
-declare q text := translate(encode(extensions.gen_random_bytes(32), 'base64'), '+/=', '-_');
-begin
-  delete from app.key_asks where at < now() - interval '10 minutes';
-  insert into app.key_asks(ask) values (q);
-  return q;
-end $$;
+language sql volatile security definer set search_path = app, extensions, public as $$
+  select translate(encode(app.sealed(int8send(extract(epoch from now())::bigint) || extensions.gen_random_bytes(8)), 'base64'), '+/=', '-_')
+$$;
 
 -- He is logged in, and his phone made a key: from now on it opens his login too.
 create or replace function public.r_key_add(p_token text, p_device text, p_id text, p_alg int, p_pub text) returns void
@@ -175,7 +184,8 @@ begin
   if coalesce(p_id, '') !~ '^[A-Za-z0-9_-]+$' or length(p_id) not between 16 and 1400 or not coalesce(app.key_known(p_alg, k), false) then raise exception 'bad_key'; end if;
   insert into app.user_keys(id, user_id, alg, pub) values (p_id, u.id, p_alg, k)
     on conflict (id) do nothing;
-  if not exists(select 1 from app.user_keys where id = p_id and user_id = u.id and pub = k) then raise exception 'bad_key'; end if;
+  update app.user_keys set device_id = p_device where id = p_id and user_id = u.id and pub = k;
+  if not found then raise exception 'bad_key'; end if;
   -- ten of them are enough
   delete from app.user_keys where user_id = u.id and id not in
     (select id from app.user_keys where user_id = u.id order by coalesce(used_at, at) desc, id limit 10);
@@ -193,17 +203,18 @@ end $$;
 -- The phone checked him and signed our question (WebAuthn, 7.2). From here on it is r_login.
 create or replace function public.r_key_login(p_id text, p_auth text, p_client text, p_sig text, p_device text, p_label text default '') returns json
 language plpgsql security definer set search_path = app, extensions, public as $$
-declare k app.user_keys; u app.users; a bytea; c bytea; s bytea; j jsonb; n bigint; t text;
+declare k app.user_keys; u app.users; a bytea; c bytea; s bytea; q bytea; j jsonb; n bigint; t text;
 begin
   select * into k from app.user_keys where id = p_id;
   select * into u from app.users where id = k.user_id and active;
   if u.id is null then return json_build_object('error', 'no_key'); end if;
   begin
-    a := app.from64(p_auth); c := app.from64(p_client); s := app.from64(p_sig); j := convert_from(c, 'UTF8')::jsonb;
+    a := app.from64(p_auth); c := app.from64(p_client); s := app.from64(p_sig);
+    j := convert_from(c, 'UTF8')::jsonb; q := app.from64(j->>'challenge');
   exception when others then return json_build_object('error', 'bad_key'); end;
   if coalesce(length(a), 0) < 37 then return json_build_object('error', 'bad_key'); end if;
-  delete from app.key_asks where ask = j->>'challenge' and at > now() - interval '10 minutes';
-  if not found then return json_build_object('error', 'try_again'); end if;
+  if coalesce(length(q), 0) <> 32 or q <> app.sealed(substring(q from 1 for 16))
+     or app.big(substring(q from 1 for 8)) < extract(epoch from now()) - 600 then return json_build_object('error', 'try_again'); end if;
   -- a yes for this app and no other, and the phone says that it looked who he is
   if j->>'type' is distinct from 'webauthn.get' or j->>'origin' is distinct from 'https://leibishg.github.io'
      or coalesce(j->>'crossOrigin', 'false') <> 'false' or substring(a from 1 for 32) <> sha256('leibishg.github.io'::bytea) or get_byte(a, 32) & 5 <> 5
@@ -211,13 +222,16 @@ begin
     perform app.note_login('wrong', u.id, u.email, p_label, p_device);
     return json_build_object('error', 'bad_key');
   end if;
+  delete from app.key_done where at < now() - interval '10 minutes';
+  insert into app.key_done(ask) values (q) on conflict do nothing;
+  if not found then return json_build_object('error', 'try_again'); end if;
   -- a phone that counts never comes with an older number, only a copy of its key would
   n := app.big(substring(a from 34 for 4));
   if (n > 0 or k.uses > 0) and n <= k.uses then
     perform app.note_login('wrong', u.id, u.email, p_label, p_device);
     return json_build_object('error', 'bad_key');
   end if;
-  update app.user_keys set uses = n, used_at = now() where id = k.id;
+  update app.user_keys set uses = n, used_at = now(), device_id = coalesce(p_device, '') where id = k.id;
   t := app.claim_device(u.id, p_device, p_label);
   if t is null then return json_build_object('error', 'too_many_devices'); end if;
   if app.program() <> '' then perform app.note_login('program', u.id, u.email, p_label, p_device); end if;
@@ -225,29 +239,58 @@ begin
   return (app.account(u) || jsonb_build_object('token', t))::json;
 end $$;
 
--- A login that was not him (005): the password stops, and so does this.
+-- The first login with a new code, as in 004. A new password: the keys from before it open nothing any more.
+create or replace function public.r_first_login(p_email text, p_code text, p_password text, p_device text, p_label text default ''::text) returns json
+language plpgsql security definer set search_path = app, extensions, public as $$
+declare u app.users; t text;
+begin
+  select * into u from app.users where email = lower(trim(p_email)) and active;
+  if not found or u.invite_hash is null then
+    perform app.note_login(case when u.id is null then 'unknown' else 'wrong' end, u.id, lower(trim(p_email)), p_label, p_device);
+    return json_build_object('error', 'bad_code');
+  end if;
+  if u.locked_until > now() then return json_build_object('error', 'locked'); end if;
+  if u.invite_expires < now() then return json_build_object('error', 'code_expired'); end if;
+  if u.invite_hash <> extensions.crypt(trim(p_code), u.invite_hash) then
+    update app.users set failed = failed + 1,
+      locked_until = case when failed + 1 >= 8 then now() + interval '15 minutes' end
+     where id = u.id;
+    perform app.note_login('wrong', u.id, u.email, p_label, p_device);
+    return json_build_object('error', 'bad_code');
+  end if;
+  if length(coalesce(p_password,'')) < 6 then return json_build_object('error', 'short_password'); end if;
+  t := app.claim_device(u.id, p_device, p_label);
+  if t is null then return json_build_object('error', 'too_many_devices'); end if;
+  if app.program() <> '' then perform app.note_login('program', u.id, u.email, p_label, p_device); end if;
+  update app.users set pw_hash = extensions.crypt(p_password, extensions.gen_salt('bf', 10)),
+    invite_hash = null, invite_expires = null, failed = 0, locked_until = null, last_seen = now()
+   where id = u.id;
+  delete from app.user_keys where user_id = u.id;
+  return (app.account(u) || jsonb_build_object('token', t))::json;
+end $$;
+
+-- A phone that the founder logs out needs the password again, not the finger. A login that was
+-- not him (005): the password stops, and so do all the keys.
 create or replace function public.r_admin_release(p_token text, p_device text, p_user uuid,
   p_which text default null, p_stop boolean default false) returns void
 language plpgsql security definer set search_path = app, extensions, public as $$
 begin
   perform app.admin(p_token, p_device);
   delete from app.devices where user_id = p_user and (p_which is null or app.dev_mark(device_id) = p_which);
-  if p_stop then
-    update app.users set pw_hash = null where id = p_user;
-    delete from app.user_keys where user_id = p_user;
-  end if;
+  delete from app.user_keys where user_id = p_user and (p_stop or p_which is null or app.dev_mark(device_id) = p_which);
+  if p_stop then update app.users set pw_hash = null where id = p_user; end if;
 end $$;
 
 do $$
 declare f record;
 begin
   for f in select p.oid::regprocedure sig from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-           where n.nspname = 'public' and p.proname in ('r_key_ask', 'r_key_add', 'r_key_del', 'r_key_login', 'r_admin_release') loop
+           where n.nspname = 'public' and p.proname in ('r_key_ask', 'r_key_add', 'r_key_del', 'r_key_login', 'r_first_login', 'r_admin_release') loop
     execute format('revoke all on function %s from public', f.sig);
     execute format('grant execute on function %s to anon, authenticated', f.sig);
   end loop;
   for f in select p.oid::regprocedure sig from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-           where n.nspname = 'app' and p.proname in ('big', 'pow_mod', 'p256_on', 'p256_twice', 'p256_ok', 'key_known', 'signed', 'from64') loop
+           where n.nspname = 'app' and p.proname in ('big', 'pow_mod', 'p256_on', 'p256_twice', 'p256_ok', 'key_known', 'signed', 'from64', 'sealed') loop
     execute format('revoke all on function %s from public, anon, authenticated', f.sig);
   end loop;
 end $$;
