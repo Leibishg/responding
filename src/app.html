@@ -1159,8 +1159,9 @@ window.addEventListener("load", function(){
   #me-chip{margin-left:auto; display:flex; align-items:center; gap:8px; border:1px solid var(--line); background:var(--card);
     border-radius:999px; padding:4px 12px 4px 4px; min-height:0; color:var(--navy); font-weight:700; font-size:14px;
     max-width:52%}
-  .me-initials{flex:none; width:30px; height:30px; border-radius:50%; display:grid; place-items:center;
+  .me-initials{flex:none; width:30px; height:30px; border-radius:50%; display:grid; place-items:center; overflow:hidden;
     background:linear-gradient(135deg,#2a5a8f,#12365e); color:#fff; font-size:12.5px; font-weight:800; letter-spacing:.4px}
+  .me-initials img{display:block; width:100%; height:100%; object-fit:cover}
   .me-name{white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
   @media (max-width:350px){ #me-chip{padding-right:4px} .me-name{display:none} }
   /* Refresh: newest version and newest members, without closing the app. */
@@ -1190,9 +1191,14 @@ window.addEventListener("load", function(){
   .quick-sheet::before,.profile-sheet::before{margin:-6px auto 10px}
   @keyframes sheetup{from{transform:translateY(30px); opacity:.6} to{transform:none; opacity:1}}
   #app-menu .menu-item{padding:12px 14px; border-radius:12px}
-  .menu-who{padding:4px 14px 10px; border-bottom:1px solid var(--line-soft); margin-bottom:4px}
+  #app-menu .menu-who{flex-direction:row; align-items:center; gap:12px; padding:6px 14px 10px; border-bottom:1px solid var(--line-soft); border-radius:12px 12px 0 0; margin-bottom:4px}
+  .menu-who>span{min-width:0; overflow-wrap:anywhere}
   .menu-who b{display:block; color:var(--ink); font-size:16px}
-  .menu-who small{color:var(--muted); font-size:12.5px}
+  .menu-who small{display:block; margin:0}
+  .menu-who .me-initials{width:42px; height:42px; font-size:16px}
+  .person-page .org-line .me-initials{width:32px; height:32px}
+  .me-big{display:block; width:112px; height:112px; margin:2px auto 14px; padding:0; border:0; border-radius:50%; background:none}
+  .me-big .me-initials{width:100%; height:100%; font-size:38px}
   /* center Add button in the tab bar */
   #tabbar .tab-add{color:var(--navy)}
   .tab-add-circle{width:44px; height:44px; margin-top:-20px; border-radius:50%; display:grid; place-items:center; color:#fff;
@@ -1461,7 +1467,7 @@ window.addEventListener("load", function(){
   .undo-bar{position:fixed; left:12px; right:12px; bottom:calc(86px + env(safe-area-inset-bottom,0px)); z-index:79; display:flex; align-items:center;
     justify-content:space-between; max-width:480px; min-height:46px; margin:0 auto; padding:0 4px 0 16px; border-radius:12px; background:#12263f; color:#fff;
     font-size:14.5px; font-weight:600; box-shadow:0 4px 16px rgba(0,0,0,.28)}
-  body:has(.ask-back,.photo-viewer) .undo-bar{z-index:205}
+  body:has(.ask-back,.photo-viewer) .undo-bar,body.admin-open .undo-bar,#app:has(#app-menu:not(.hidden)) ~ .undo-bar{z-index:205}
   body:has(.ask-back) .undo-bar{top:calc(12px + env(safe-area-inset-top,0px)); bottom:auto}
   body:has(.ask-sheet.typing) .undo-bar{display:none}
   .undo-bar button{flex:none; min-height:46px; padding:0 14px; border:0; background:none; color:#f0cf7e; font:inherit; font-weight:750}
@@ -1890,7 +1896,7 @@ window.addEventListener("load", function(){
     scroll-snap-align:center; scroll-snap-stop:always}
   .photo-page img{max-width:100%; max-height:100%; min-width:min(100%,320px); object-fit:contain; display:block}
   .photo-page img:not([src]){visibility:hidden}
-  .photo-viewer.over{z-index:210}
+  .photo-viewer.over,.quick-back ~ .camera-overlay{z-index:210}
   .photo-ring{position:absolute; border:2.5px solid #f0cf7e; border-radius:50%; box-shadow:0 0 0 1px rgba(6,12,20,.45),inset 0 0 0 1px rgba(6,12,20,.3); pointer-events:none; animation:fadein .2s .2s both}
   .close-up .photo-ring,.leaving .photo-ring{display:none}
   .photo-who{position:absolute; left:50%; bottom:calc(68px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))); transform:translateX(-50%); display:flex; align-items:center; min-height:46px; padding:5px 18px 5px 6px;
@@ -2098,7 +2104,7 @@ window.addEventListener("load", function(){
   .rights-line input{width:20px; min-height:0; height:20px; margin:0; padding:0; flex:none; accent-color:var(--navy)}
   .rights-open{border:0; background:none; min-height:44px; padding:0 14px; color:var(--muted); font:inherit; font-size:13.5px; text-decoration:underline}
   /* only sees */
-  .viewonly #header-add,.viewonly .add-btn,.viewonly .tab-add,.viewonly .avatar-camera,.viewonly .photos-add-wrap,
+  .viewonly #header-add,.viewonly .add-btn,.viewonly .tab-add,.viewonly .avatar-camera,.viewonly .photos-add-wrap:not(.me-pics *),
   .viewonly .import-done,.viewonly .org-tools{display:none!important}
   /* search history */
   .past-searches{margin:14px 0}
@@ -2206,6 +2212,7 @@ window.addEventListener("load", function(){
   .form-sheet .form-error{margin:12px 2px 0}
   .form-sheet .form-error:empty{display:none}
   .form-sheet .save-btn{margin-top:14px}
+  .form-sheet .save-btn:disabled{opacity:.6}
   .form-sheet > .form-top:last-child{margin-bottom:8px}
   .form-sheet .delete-btn{margin-top:4px; border:0; background:none}
   .merge-btn{color:var(--navy); font:inherit; font-size:15px; font-weight:700}
@@ -2278,7 +2285,7 @@ window.addEventListener("load", function(){
       <div class="title-row">
         <span class="logo-mark" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><circle cx="24" cy="24" r="17.5" stroke="#c0a05a" stroke-width="1.6"/><path d="M24 13v22M14.5 18.5l19 11M33.5 18.5l-19 11" stroke="#12365e" stroke-width="3.2" stroke-linecap="round"/><circle cx="24" cy="24" r="3" fill="#c0a05a"/></svg></span>
         <h1>Responding</h1>
-        <button id="me-chip" type="button" aria-label="Your account and more"><span class="me-initials"></span><span class="me-name"></span></button>
+        <button id="me-chip" type="button" aria-label="My profile"></button>
         <button id="refresh-btn" type="button" aria-label="Refresh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.5-5.8"/><path d="M20.5 3.2v4.3h-4.3"/></svg></button>
         <button id="header-search-icon" type="button" aria-label="Search everything">
           <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7" stroke-width="2.4"/><path d="M16 16l5.5 5.5" stroke-width="2.4" stroke-linecap="round"/></svg>
@@ -7978,6 +7985,7 @@ function showUndoBar(text, undoIt){
     b.addEventListener("click", function(){ closeUndoBar(); go(); });
     first = bar.insertBefore(b, first);
   }
+  document.getElementById("refresh-msg").classList.add("hidden"); /* it would lie over it */
   bar.setAttribute("role", "status"); bar.appendChild(el("span", null, text));
   if (undoIt) can("Undo", undoIt);
   document.body.appendChild(bar);
@@ -10175,11 +10183,9 @@ function openCropper(file, focus){
     /* A photo this phone cannot open (some HEIC pictures):
        say so instead of saving it uncropped. */
     img.onerror = function(){
-      URL.revokeObjectURL(url);
-      overlay.remove();
+      finish(null);
       window.alert("This picture can\u2019t be opened for cropping on this " +
         "phone. Try another picture, or take a screenshot of it and pick that.");
-      resolve(null);
     };
     img.alt = "";
     img.draggable = false;
@@ -11078,7 +11084,7 @@ function facesRead(){ try { document.dispatchEvent(new CustomEvent("responding-f
 /* ----- A video: its best moment as a picture -----
    It is looked through here on the phone: where he is sharp and near, looks at the
    camera and has his eyes open. Only that picture is kept, not the video. ----- */
-var NO_FILM = "This video can\u2019t be opened here. A screenshot of it works.", filmCount = 0;
+var NO_FILM = "This video can\u2019t be opened here. A screenshot of it works.", NO_PICTURE = "This picture can\u2019t be used. Try another one.", filmCount = 0;
 function isVideo(file){ return /^video\//.test(file.type) || !file.type && /\.(mp4|m4v|mov|webm|3gp|mkv)$/i.test(file.name || ""); }
 /* {v, w, h, long: in seconds, at(second): when this moment is there to see, close} */
 function openFilm(file){
@@ -11523,13 +11529,13 @@ function photoFaceBoxes(file){
 }
 /* Shows the photo with each face numbered; resolves with the
    tapped face's box, or null on Cancel. */
-function chooseFace(file, boxes, only){
+function chooseFace(file, boxes, only, ask){
   return new Promise(function(resolve){
     var overlay = el("div", "crop-overlay face-choose");
     overlay.setAttribute("role", "dialog");
     overlay.setAttribute("aria-label", "Which one is he?");
-    overlay.appendChild(el("p", "crop-title", "Which one is he? Tap his face."));
-    overlay.appendChild(el("p", "crop-hint",
+    overlay.appendChild(el("p", "crop-title", ask || "Which one is he? Tap his face."));
+    if (!ask) overlay.appendChild(el("p", "crop-hint",
       "The others stay under Unregistered faces."));
     boxes = boxes.slice().sort(function(p, q){ return p.x - q.x; });
     var stage = el("div", "face-stage");
@@ -11807,8 +11813,9 @@ function saveProfileWithFull(entry, cropped, from){
     });
   });
 }
-/* The cropper opens on his face; with more people he says first which one it is. */
-function cropOnePerson(file){
+/* The cropper opens on his face; with more people he says first which one it is.
+   ask: the words for that, for a photo that has nothing to do with the members. */
+function cropOnePerson(file, ask){
   function keep(what, v){
     return function(cropped){ if (cropped) { try { cropped[what] = v; } catch (e) {} } return cropped; };
   }
@@ -11818,7 +11825,7 @@ function cropOnePerson(file){
   return onlyPhoto(file).then(function(f){ return photoFaceBoxes(file = f); }).then(function(list){
     wait.remove();
     if (list.length < 2) return openCropper(file, list[0]).then(keep("fullPhoto", file));
-    return chooseFace(file, list).then(function(b){
+    return chooseFace(file, list, false, ask).then(function(b){
       if (!b) return null;
       var him = b === "manual" ? null : b;
       return openCropper(file, him).then(keep("group", {file:file, page:list.page, face:him}));
@@ -17887,7 +17894,7 @@ function rpc(name, args){
 /* Some filters let a short answer through and cut off a long one: he is logged in, and
    the list never comes. Then the same answer is asked for piece by piece, in smaller and
    smaller pieces until they come through, and for a week this phone goes on that way. */
-var PARTS_KEY = "responding-parts-v1", LONG = {r_base:"p_have", r_pull:"p_since", r_photo_get:"p_id"};
+var PARTS_KEY = "responding-parts-v1", LONG = {r_base:"p_have", r_pull:"p_since", r_photo_get:"p_id", r_profile_photo:"p_user"};
 var inParts = false, partSize = 48000, partTop = 2e5, partsFine = 0, partSeen = null, partsGot = "";
 try { inParts = +localStorage.getItem(PARTS_KEY) > Date.now() - 6048e5; } catch (e) {}
 function rpcParts(name, args){
@@ -17907,7 +17914,7 @@ function rpcParts(name, args){
         var bytes = r.t === undefined ? new Uint8Array(base64ToBuffer(r.b)) : r.t;
         if (!bytes.length) throw new Error("empty");
         got.push(bytes); at += bytes.length;
-        if (name !== "r_photo_get"){ partsGot = Math.round(at / 1024) + " of " + Math.round(all / 1024) + " KB"; if (partSeen) partSeen(at / all); }
+        if (r.t === undefined){ partsGot = Math.round(at / 1024) + " of " + Math.round(all / 1024) + " KB"; if (partSeen) partSeen(at / all); }
         if (at < all) return piece();
         if (r.t !== undefined) return got.join("");
         var whole = new Uint8Array(all), n = 0;
@@ -18362,13 +18369,14 @@ var openMenu = (function(){
   }
   function open(back){
     menu.innerHTML = "";
-    var rec = storedAccount();
-    if (rec){
-      var who = el("div", "menu-who");
-      who.appendChild(el("b", null, rec.name || rec.username || ""));
-      if (rec.name && rec.username) who.appendChild(el("small", null, rec.username));
-      menu.appendChild(who);
+    var who = el("button", "menu-item menu-who"); who.type = "button"; who.setAttribute("role", "menuitem");
+    function drawWho(){
+      var me = myself(), t = el("span"), name = el("b", null, me.name || me.email); name.setAttribute("dir", "auto");
+      who.innerHTML = ""; who.appendChild(faceCircle(me, 42)); t.appendChild(name);
+      if (me.name) t.appendChild(el("small", null, me.email));
+      who.appendChild(t);
     }
+    drawWho(); who.addEventListener("click", function(){ openProfile(null, drawWho); }); menu.appendChild(who);
     item("Names", "Everyone, by name",
       function(){ navigate({view:"box", box:{kind:"names"}}); });
     if (canEdit()) item("Pictures", "Add, or see everyone\u2019s",
@@ -18600,7 +18608,7 @@ function renderStats(){
     else if (t === "add") navigate({view:"add-multi"}, {focusFirst:true});
     else if (t === "more") document.getElementById("menu-btn").click();
   });
-  document.getElementById("me-chip").addEventListener("click", function(){ document.getElementById("menu-btn").click(); });
+  document.getElementById("me-chip").addEventListener("click", function(){ openProfile(); });
 })();
 /* While typing, the bar steps aside so it never sits on the keyboard. */
 document.addEventListener("focusin", function(ev){
@@ -18615,15 +18623,117 @@ document.addEventListener("focusout", function(){
       document.body.classList.remove("typing");
   }, 80);
 });
+/* ---------- My profile ----------
+   Everyone who has a login changes his own name and photo, a founder anybody's. The photo is
+   on the server; the phone keeps it next to the big pictures till there is a newer one. */
+var userPhotos = {}, meSaved = 0;
+function myself(){ var r = storedAccount() || {}; return {email:r.username || "", name:r.name || "", photo:r.photo || 0}; }
+function firstWord(name){ return String(name || "").trim().split(/\s+/)[0]; }
+function photoSince(at, buffer){ return {id:"who-" + at, blob:new Blob([buffer], {type:"image/jpeg"})}; }
+function keepUserPhoto(u, at, buffer){
+  bigTx("readwrite", function(store){ return store.put({id:"who|" + u.email, at:at, buffer:buffer}); }).catch(function(){});
+  return photoSince(at, buffer);
+}
+/* {id, blob}, null when he has none. u: {id, email, photo: since when he has this one} */
+function userPhoto(u){
+  var key = u.email + u.photo;
+  if (!u.photo) return Promise.resolve(null);
+  return userPhotos[key] = userPhotos[key] || bigTx("readonly", function(store){ return store.get("who|" + u.email); }).catch(function(){}).then(function(r){
+    if (r && r.at === u.photo) return photoSince(r.at, r.buffer);
+    return authed("r_profile_photo", {p_user:u.id || null}).then(function(t){ return t ? keepUserPhoto(u, u.photo, base64ToBuffer(t)) : null; },
+      function(){ delete userPhotos[key]; return r ? photoSince(r.at, r.buffer) : null; }); /* no internet: the one from before */
+  });
+}
+/* Round: his photo, or the first letters of his name. css: how wide it is there */
+function faceCircle(u, css){
+  var c = el("span", "me-initials"), words = String(u.name || u.email).split(/[\s@.]+/).filter(Boolean).slice(0, 2);
+  c.setAttribute("aria-hidden", "true");
+  function put(p){
+    if (!p){ c.textContent = words.map(function(w){ return Array.from(w)[0]; }).join("").toUpperCase() || "?"; return p; }
+    var im = el("img"); im.alt = ""; c.textContent = ""; c.appendChild(im);
+    showClear(im, p, p.url = p.url || URL.createObjectURL(p.blob), css);
+    return p;
+  }
+  if (!u.photo) put(null);
+  c.photo = userPhoto(u).then(put);
+  return c;
+}
 function updateMeChip(){
-  var rec = storedAccount();
-  var name = rec ? String(rec.name || rec.username || "").trim() : "";
-  var parts = name.split(/[\s@.]+/).filter(Boolean);
-  var ini = parts.length ? (parts[0][0] + (parts[1] ? parts[1][0] : "")).toUpperCase() : "?";
-  var chip = document.getElementById("me-chip");
-  if (!chip) return;
-  chip.querySelector(".me-initials").textContent = ini;
-  chip.querySelector(".me-name").textContent = rec && rec.name ? String(rec.name).trim().split(/\s+/)[0] : (parts[0] || "");
+  var chip = document.getElementById("me-chip"), u = myself(), key = [u.email, u.name, u.photo].join("|"), c, name;
+  if (!chip || chip.of === key) return;
+  chip.of = key; chip.innerHTML = "";
+  c = faceCircle(u, 30); name = el("span", "me-name", firstWord(u.name) || u.email.split(/[@.]/)[0]); name.setAttribute("dir", "auto");
+  chip.appendChild(c); chip.appendChild(name);
+  c.photo.then(function(p){ if (u.photo && !(p && p.id === "who-" + u.photo) && chip.of === key) chip.of = ""; }); /* it did not come: again the next time */
+}
+function meChanged(){
+  var hello = document.querySelector(".home-hello bdi");
+  updateMeChip(); updateWatermark(!appEl.classList.contains("hidden"));
+  if (hello) hello.textContent = firstWord(myself().name);
+}
+/* what: {p_name, p_photo}, only what is new; "" takes the photo off */
+function saveProfile(u, what, buffer){
+  meSaved++;
+  return authed("r_profile", Object.assign({p_user:u.id || null}, what)).then(function(r){
+    var rec = storedAccount();
+    meSaved++;
+    if (buffer && r.photo) userPhotos[u.email + r.photo] = Promise.resolve(keepUserPhoto(u, r.photo, buffer));
+    if (rec && rec.username === r.email){ rec.name = r.name || ""; rec.photo = r.photo || 0; saveAccount(rec); meChanged(); }
+    return r;
+  });
+}
+/* u: somebody else, on the Access page. after: what shows him is drawn again */
+function openProfile(u, after){
+  var mine = !u || u.email === myself().email, top = el("div", "me-pics"), big = el("button", "me-big"), busy = false, name, close;
+  u = u || myself();
+  name = formField("Name", u.name, {idPrefix:"me", dirAuto:true, autocomplete:mine ? "name" : "off"}); name.input.maxLength = 60;
+  big.type = "button"; big.setAttribute("aria-label", "See the photo");
+  function draw(circle){ big.innerHTML = ""; big.appendChild(circle); big.disabled = !u.photo; }
+  draw(faceCircle(u, 112));
+  big.addEventListener("click", function(){
+    userPhoto(u).then(function(p){ if (p) openPhotoViewer([p], 0, {name:function(){ return u.name || u.email; }, over:true, from:big}); });
+  });
+  top.appendChild(big);
+  top.appendChild(pictureButtons(function(){
+    if (!busy) openCamera({key:"inbox"}, function(file){ if (file) use(file); }, {returnShot:true});
+  }, function(files){
+    if (busy) return;
+    wait("Saving\u2026");
+    stills(files.slice(0, 1), wait, {faces:[]}).then(function(l){ wait(""); if (l.length) use(l[0]); }, function(){ wait(""); say(NO_PICTURE); });
+  }));
+  function say(text){ top.parentNode.querySelector(".form-error").textContent = text; }
+  function wait(text){ var b = top.parentNode.querySelector(".save-btn"); busy = !!text; b.disabled = busy; b.textContent = text || "Save"; }
+  function typed(){ return name.input.value.trim().replace(/\s+/g, " "); }
+  function save(what, buffer){
+    wait("Saving\u2026");
+    saveProfile(u, what, buffer).then(function(){ close(); if (after) after(); refreshMsg("Saved"); }, function(err){ wait(""); draw(faceCircle(u, 112)); say(errorText(err)); });
+  }
+  function use(file){
+    say("");
+    cropOnePerson(file, mine ? "Which one are you? Tap your face." : "Which one is he? Tap his face.").then(function(cut){
+      return cut && cutOut(cut, [{most:800, q:.9}]).then(function(l){ return blobToBuffer(l[0].blob); }).then(function(buffer){
+        var c = el("span", "me-initials"), im = el("img"); im.alt = ""; im.src = URL.createObjectURL(new Blob([buffer], {type:"image/jpeg"}));
+        c.appendChild(im); draw(c);
+        save({p_photo:bufferToBase64(buffer), p_name:typed() || null}, buffer);
+      });
+    }).catch(function(){ wait(""); say(NO_PICTURE); });
+  }
+  function takeOff(){
+    userPhoto(u).then(function(was){
+      return saveProfile(u, {p_photo:""}).then(function(){
+        if (after) after();
+        showUndoBar("Photo removed", was && function(){
+          blobToBuffer(was.blob).then(function(b){ return saveProfile(u, {p_photo:bufferToBase64(b)}, b); }).then(function(){ if (after) after(); refreshMsg("Put back"); }).catch(function(err){ refreshMsg(errorText(err)); });
+        });
+      });
+    }).catch(function(err){ refreshMsg(errorText(err)); });
+  }
+  close = formSheet({title:mine ? "My profile" : "His profile", fields:[{wrap:top}, name], off:u.photo ? ["Remove photo", takeOff] : null, go:function(say, close){
+    if (busy) return;
+    if (!typed()){ say("Type a name."); name.input.focus(); }
+    else if (typed() === u.name) close();
+    else save({p_name:typed()});
+  }});
 }
 function updateTabbar(state){
   updateMeChip();
@@ -18670,7 +18780,7 @@ function loggedIn(res){
   var scope = res.admin ? null : res.scope || null, before = storedAccount();
   if (before && before.username !== res.email) rpc("r_logout", {p_token: before.token, p_device: deviceId()}).catch(function(){});
   saveAccount({username: res.email, name: res.name || "", admin: !!res.admin,
-    edit: res.edit !== false, scope: scope, token: res.token});
+    edit: res.edit !== false, scope: scope, photo: res.photo || 0, token: res.token});
   /* This phone's copy was for someone who sees other things: it goes. */
   if (sync.scope !== scopeKey(scope)){
     emptyCopy(); sync.scope = scopeKey(scope); saveSync(); saveOverlayLocal();
@@ -19102,6 +19212,7 @@ function syncNow(){
     });
   }).then(function(){ return fetchBase(); }).then(function(){
     sendShares();
+    var before = meSaved;
     return authed("r_me", {p_label: deviceLabel() + (navigator.webdriver ? " (automated)" : "")}).then(function(me){
       var rec = storedAccount();
       if (!rec || !me) return;
@@ -19110,11 +19221,13 @@ function syncNow(){
       tellCheck(); drawBar();
       if (noticeAt) openNotice(noticeAt);
       var scope = me.admin ? null : me.scope || null, edit = me.edit !== false;
-      if (rec.admin !== !!me.admin || rec.name !== me.name || (rec.edit !== false) !== edit ||
-          scopeKey(rec.scope) !== scopeKey(scope)){
-        rec.admin = !!me.admin; rec.name = me.name || ""; rec.edit = edit; rec.scope = scope; saveAccount(rec);
-        refreshAfterSync();
+      if (before !== meSaved){ me.name = rec.name; me.photo = rec.photo; } /* he changed it in that very second */
+      var news = rec.admin !== !!me.admin || rec.name !== me.name || (rec.edit !== false) !== edit || scopeKey(rec.scope) !== scopeKey(scope);
+      if (news || (rec.photo || 0) !== (me.photo || 0)){
+        rec.admin = !!me.admin; rec.name = me.name || ""; rec.edit = edit; rec.scope = scope; rec.photo = me.photo || 0; saveAccount(rec);
       }
+      meChanged();
+      if (news) refreshAfterSync();
       if (refused) refreshMsg("That was not saved. You can\u2019t change this.");
       if (refused || sync.scope !== scopeKey(scope)) return freshCopy(scope);
     });
@@ -19408,7 +19521,7 @@ function renderAdmin(note){
   function person(u){
     var open = accessOpen === u.id, box = el("div", "acc-one" + (u.active ? "" : " off")), on = (u.devices || []).filter(function(d){ return d["in"]; }).length;
     var b = button("org-line", "", function(){ accessOpen = open ? "" : u.id; draw(); }), t = el("span", "org-text");
-    t.appendChild(el("b", null, u.name || u.email)); b.appendChild(t);
+    t.appendChild(el("b", null, u.name || u.email)); b.appendChild(faceCircle(u, 32)); b.appendChild(t);
     b.appendChild(el("span", "num-say", !u.active ? "Blocked" : on ? countText(on, "device", "devices") : u.waiting ? "Did not log in yet" : "Logged out"));
     var chev = el("span", "step-chev", "\u203a"); chev.setAttribute("aria-hidden", "true"); b.appendChild(chev);
     b.setAttribute("aria-expanded", open ? "true" : "false");
@@ -19425,6 +19538,7 @@ function renderAdmin(note){
       m.appendChild(l);
       return l;
     }
+    line("Name", u.name || "Not written yet", function(){ openProfile(u, load); });
     if (u.name) line("Email", u.email);
     var may = line("He may", rightsText(u), u.admin ? null : function(){ swap(may, mayForm(u, may)); });
     (u.devices || []).forEach(function(d){
@@ -19433,7 +19547,7 @@ function renderAdmin(note){
       });
     });
     if (u.active) acts.appendChild(button("", "New code", function(){
-      authed("r_admin_invite", {p_email:u.email, p_name:u.name}).then(function(res){ renderAdmin({who:u.name || u.email, email:res.email, code:res.code}); }, failed);
+      authed("r_admin_invite", {p_email:u.email, p_name:""}).then(function(res){ renderAdmin({who:u.name || u.email, email:res.email, code:res.code}); }, failed);
     }));
     function block(){ authed("r_admin_block", {p_user:u.id, p_active:!u.active}).then(load, failed); }
     if (!u.admin) acts.appendChild(button(u.active ? "red" : "", u.active ? "Block" : "Unblock", function(){
