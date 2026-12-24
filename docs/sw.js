@@ -35,7 +35,8 @@ async function soon(req, got) {
   return page || await caches.match(PAGE, {cacheName: CACHE}) || got.catch(() => fetch(req));
 }
 // Pictures and videos shared to the app from the phone's gallery (Share -> Responding):
-// keep them until the app opens, then the app moves them into Add photos.
+// keep them until the app opens, then the app moves them into Add photos. Words without a
+// link are a list: the app opens Paste a list with them.
 const SHARE_CACHE = "responding-shared-photos";
 self.addEventListener("fetch", e => {
   const req = e.request;
@@ -50,9 +51,14 @@ self.addEventListener("fetch", e => {
         await Promise.all(files.map((f, i) => cache.put("./shared-photo/" + stamp + "-" + i,
           new Response(f, {headers: {"Content-Type": f.type || "image/jpeg",
             "X-File-Name": encodeURIComponent(f.name || ("photo-" + i + ".jpg"))}}))));
-        came = files.length;
+        const text = String(form.get("text") || "").trim();
+        came = files.length ? 1 : 0;
+        if (!came && text && !/https?:/i.test(text)) {
+          await cache.put("./shared-text", new Response(text, {headers: {"Content-Type": "text/plain; charset=utf-8"}}));
+          came = 2;
+        }
       } catch (err) {}
-      return Response.redirect("./?shared=" + (came ? 1 : 0), 303);
+      return Response.redirect("./?shared=" + came, 303);
     })());
     return;
   }
