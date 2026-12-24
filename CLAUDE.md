@@ -1,0 +1,43 @@
+# Responding
+
+A directory for the members of Chaveirim, Hatzalah, Shomrim and the fire departments around them. Volunteers use it
+on their own phones, often on the way to a call. Two people run it, and both of them may work on it with Claude.
+
+## The rules, for every change
+
+1. **Nobody is ever logged out.** The web address, the storage names on the phone (`kj-first-response-…`, `responding-…`),
+   the name of the cache in `docs/sw.js` and the login tables stay as they are.
+2. **As simple and neat as it can be.** Only what is needed on a screen, in plain lines. A lot of things are a list with
+   one line for each, and the details are inside after a tap. No extra logos, no example text in empty boxes, nothing
+   that jumps while someone presses. Before adding something, look for what can go.
+3. **Back always goes to the page before.** Every new page, sheet, menu or big picture has its own step for the phone's
+   Back button. Sheets also slide down with the finger.
+4. **Ask instead of guessing.** Only what a list or a person says is a fact. What is worked out, or where two lists
+   disagree, is a short question on that person's page, with its reason, and not shown as a fact till it is answered.
+5. **The same name is not the same person.** Lines are put together only when somebody said so.
+6. **Crossed out in a list means he used to be.** It is kept as an old number, never as the number he has now. Each
+   organization's own list decides about its numbers. A full list that is sent in is an update of that organization.
+7. **Names stay as they were written.** Yiddish is only added next to the English. It is spelled right, or it is a question.
+8. **Every option on one organization is on all of them.** A new organization gets its logo and its phone number right away.
+9. **Pictures:** on a member's page only he is seen. One good picture, not five that are nearly the same. No profile
+   picture until there is a clear one. Faces are read on the phone, no picture is sent anywhere for it.
+10. **This repository is public.** No member's name, number, picture or address, and no key or password, in the code, in a
+    test, in a commit message or in an issue. The data is on the server, and comes to a phone only after a login.
+
+## How it is built
+
+- `src/app.html` is the whole app: edit only this. `node scripts/build.js` makes `docs/index.html` and `docs/version.json`
+  out of it; commit all three together. The build stops when there is Yiddish or member data in the source. Never go around that.
+- `docs/` on the branch `main` **is the live app** (GitHub Pages). Phones get it a minute or two after a push.
+- `docs/face/<number>/` never changes once it is live, phones keep it for good. A changed file goes into a new number.
+- `supabase/` is what runs on the server. Data on the server is live for everybody the moment it is changed: look before
+  changing it, change it in one transaction, and keep what is replaced.
+- The changes people make are records with a key and a revision (`app.overlay`): `a|` added, `e|` edited, `d|` deleted,
+  `p|` profile picture. Older versions of the app read the same records, so a new kind has to be harmless for them.
+
+## Before it goes live
+
+- `git pull` first: the other one may have changed something. Only one of the two works on it at a time.
+- Try it in a real browser at 390 and 320 pixels wide, on a tablet, in dark mode, with search and with Back. Nothing
+  may scroll sideways, and there may be no error in the console.
+- Finished and tested: merge it to `main`, look that the new version is live, and say in one or two short lines what is new.
