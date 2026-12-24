@@ -15730,12 +15730,11 @@ function dropNumbers(from, to){
 }
 /* "This is someone else": nothing ties this line to his others any more. */
 function untie(e, others){
-  var snapshot = JSON.stringify(overlay);
-  if (!commitOverlay(function(){
+  var back = changeBack(function(){
     dropNumbers(e, others);
     others.forEach(function(o){ dropNumbers(o, [e]); setSame(o.key, e.key, false); });
-  })){ refreshMsg("Could not save on this device. Try again."); return null; }
-  function back(){ overlay = JSON.parse(snapshot); saveOverlay(); buildData(); }
+  });
+  if (!back){ refreshMsg("Could not save on this device. Try again."); return null; }
   var p = personOf(others[0].key);
   if (p && p.entries.some(function(x){ return x.key === e.key; })){ back(); refreshMsg("They carry the same number, so they stay together"); return null; }
   return back;
@@ -16778,6 +16777,7 @@ function openMergeSheet(entry){
   }
   s.find.addEventListener("input", show);
   show(); s.start();
+  if (!s.body.firstChild) s.find.focus({preventScroll:true}); /* nobody like him: he types a name */
 }
 /* This line and that one are one person. A number of a county list that has no name gets his. */
 function tieTo(a, b){
@@ -18886,11 +18886,39 @@ function fetchBase(){
   });
 }
 
-/* ---------- shared edits ---------- */
+/* ---------- shared edits ----------
+   sync.shadow is what the server has, as far as this phone knows. What is different in overlay
+   was changed here, and goes up. On the phone only that is written down (diff: the server's
+   line, null when it has none), and for all the lines that are the same one number (sum): there
+   is not much room on an iPhone. When the number is wrong the two do not belong together, the
+   phone was full or closed in the middle of it. Then nothing of it counts as changed here, and
+   a whole new copy comes (torn). */
+function rowTexts(){
+  var m = overlayMap();
+  Object.keys(m).forEach(function(k){ m[k] = JSON.stringify(m[k]); });
+  return m;
+}
+function sumOf(texts){
+  var sum = 0;
+  function one(s, a){
+    for (var b = ~a, i = 0, c; i < s.length; i++){ c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); }
+    return (a >>> 0) + (b >>> 13) * 4294967296;
+  }
+  Object.keys(texts).forEach(function(k){ sum = (sum + one(texts[k], one(k, 1) | 0)) % 2251799813685248; }); /* the same in any order */
+  return sum;
+}
 var sync = (function(){
-  var s = null;
+  var s = null, same;
   try { s = JSON.parse(localStorage.getItem(SYNC_KEY) || "null"); } catch (e) {}
   if (!s || typeof s !== "object") s = {};
+  if (s.diff && !s.shadow){
+    same = rowTexts();
+    Object.keys(s.diff).forEach(function(k){ delete same[k]; });
+    if (sumOf(same) !== s.sum) s.torn = true;
+    Object.keys(s.diff).forEach(function(k){ if (s.diff[k] !== null) same[k] = s.diff[k]; });
+    s.shadow = same; s.rev = s.at;
+  }
+  delete s.diff; delete s.sum; delete s.at;
   s.rev = s.rev || 0;
   s.shadow = s.shadow || {};
   s.photosUp = s.photosUp || {};
@@ -18899,8 +18927,20 @@ var sync = (function(){
   if (s.scope === undefined) s.scope = null; /* what this phone's copy was made for */
   return s;
 })();
+/* kept: what is on the screen is saved on the phone too. As long as it is not, because the phone
+   is full, this stays as it was as well: else what is missing there would look taken off here. */
+var saveHere = saveOverlay, kept = true;
+function saveOverlayLocal(){ return kept = saveHere(); }
 function saveSync(){
-  try { localStorage.setItem(SYNC_KEY, JSON.stringify(sync)); } catch (e) {}
+  if (!kept && !saveOverlayLocal()) return;
+  var same = rowTexts(), was = sync.shadow, out = Object.assign({}, sync, {at:sync.rev, diff:{}});
+  delete out.shadow; delete out.rev;
+  Object.keys(Object.assign({}, was, same)).forEach(function(k){
+    if (same[k] === was[k]) return;
+    out.diff[k] = k in was ? was[k] : null; delete same[k];
+  });
+  out.sum = sumOf(same);
+  try { localStorage.setItem(SYNC_KEY, JSON.stringify(out)); } catch (e) {}
 }
 function overlayMap(){
   var m = {};
@@ -18969,11 +19009,12 @@ function takeRows(rows){
     }
     if (came === undefined) delete sync.shadow[r.k]; else sync.shadow[r.k] = text(came);
   });
+  if (rows.length) saveOverlayLocal();
   return news;
 }
-var saveOverlayLocal = saveOverlay;
 saveOverlay = function(){
   if (!canEdit()) return false;
+  saveSync(); /* what the server has of a line is written down before it changes here */
   var ok = saveOverlayLocal();
   syncSoon();
   return ok;
@@ -19119,11 +19160,11 @@ function wholePhotos(){
   }).catch(function(){});
 }
 
-/* What he may see has changed: a whole new copy, and what was here goes. */
+/* What he may see has changed, or this copy is not sure: a whole new one, and what was here goes. */
 function scopeKey(scope){ return Array.isArray(scope) ? scope.slice().sort().join("|") : null; }
 function emptyCopy(){
   overlay.edited = {}; overlay.deleted = {}; overlay.added = []; overlay.profilePhotos = {};
-  sync.shadow = {}; sync.rev = 0; sync.photosUp = {}; sync.photosDel = {}; sync.photosDue = {};
+  sync.shadow = {}; sync.rev = 0; sync.photosUp = {}; sync.photosDel = {}; sync.photosDue = {}; sync.torn = false;
 }
 function dropPhotos(keep){
   bigList().then(function(has){
@@ -19148,7 +19189,7 @@ function freshCopy(scope){
     (pull.overlay || []).forEach(applyRow);
     sync.rev = pull.rev || 0; sync.scope = scopeKey(scope);
     duePhotos(pull.photos || []); sync.whole = Date.now();
-    saveSync(); saveOverlayLocal();
+    saveOverlayLocal(); saveSync();
     refreshAfterSync();
     var keep = {};
     (pull.photos || []).forEach(function(p){ if (!p.gone) keep[p.id] = 1; });
@@ -19174,7 +19215,7 @@ function syncNow(){
     ? authed("r_pull", {p_since: sync.rev}).then(function(res){
         var news = takeRows((res && res.overlay) || []);
         saveSync();
-        if (news){ saveOverlayLocal(); refreshAfterSync(); }
+        if (news) refreshAfterSync();
         var rows = overlayChanges();
         return rows.length && authed("r_push", {p_rows: rows}).then(function(out){
           refused = !!(out && out.refused);
@@ -19205,7 +19246,6 @@ function syncNow(){
     if (res && res.rev) sync.rev = res.rev;
     duePhotos((res && res.photos) || []);
     saveSync();
-    if (ovRows.length) saveOverlayLocal();
     return pullPhotos().then(function(photosChanged){
       if (news) refreshAfterSync();
       if (photosChanged) notifyPhotosChanged({});
@@ -19229,7 +19269,7 @@ function syncNow(){
       meChanged();
       if (news) refreshAfterSync();
       if (refused) refreshMsg("That was not saved. You can\u2019t change this.");
-      if (refused || sync.scope !== scopeKey(scope)) return freshCopy(scope);
+      if (refused || sync.torn || sync.scope !== scopeKey(scope)) return freshCopy(scope);
     });
   }).then(function(){ return true; }, function(){ return false; /* offline: try again later */ })
   .then(function(ok){

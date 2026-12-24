@@ -31,9 +31,12 @@ on their own phones, often on the way to a call. Two people run it, and both of 
 - `docs/` on the branch `main` **is the live app** (GitHub Pages). Phones get it a minute or two after a push.
 - `docs/face/<number>/` never changes once it is live, phones keep it for good. A changed file goes into a new number.
 - `supabase/` is what runs on the server. Data on the server is live for everybody the moment it is changed: look before
-  changing it, change it in one transaction, and keep what is replaced.
+  changing it, change it in one transaction, and keep what is replaced. What a line of `app.overlay` was before a
+  change is kept for 90 days in `app.overlay_was`, so a mistake can be put right.
 - The changes people make are records with a key and a revision (`app.overlay`): `a|` added, `e|` edited, `d|` deleted,
   `p|` profile picture. Older versions of the app read the same records, so a new kind has to be harmless for them.
+- An iPhone gives the app about 5 MB for what it writes down (`localStorage`). Big things go into IndexedDB, and what
+  the phone knows of the server is only written together with the changes it belongs to (`saveSync`).
 
 ## Before it goes live
 
