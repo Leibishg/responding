@@ -554,18 +554,24 @@ window.__kjBooted = false;
     position:absolute; inset:0; width:100%; height:100%;
     border-radius:50%; object-fit:cover; display:block;
   }
-  /* His numbers in other organizations: a small line under his name,
-     every number with whose it is, C-55 Catskills Hatzalah. The ones in
-     blue have their list here, and a tap goes to him in it. */
-  .row-others{flex:1 0 100%; min-width:0; display:flex; flex-wrap:wrap; gap:0 13px}
+  /* His numbers in other organizations: small tags on one line under his name, every number
+     with whose it is, C-55 Catskills. The blue ones have their list here, and a tap goes to him in it. */
+  .row-body{flex:1; min-width:0; padding:1px 0}
+  .row-line{display:flex; align-items:center; gap:8px}
+  .row-line:active{color:inherit} /* so a tap on his name is his: else Chrome gives it to the tag under it */
+  .row-others{display:flex; flex-wrap:wrap; gap:3px 4px; margin-top:1px}
   .row-other{
-    font-size:11.5px; line-height:1.4; color:var(--muted); padding:1px 0 2px;
-    max-width:100%; min-width:0; overflow-wrap:break-word;
+    position:relative; max-width:100%; padding:1px 7px; border-radius:9px; background:#ebebe8; color:var(--muted);
+    font-size:10.5px; line-height:1.4; overflow-wrap:break-word;
   }
-  .row-other b{font-size:12px; font-weight:700; color:var(--ink); font-variant-numeric:tabular-nums}
-  .row-other-link{cursor:pointer}
+  .row-other b{font-weight:700; color:var(--ink); font-variant-numeric:tabular-nums}
+  .row-other-link{background:#e3ecf6; color:#566d87; cursor:pointer}
+  .row-other-link::after{content:""; position:absolute; inset:-1px -2px -5px}
   .row-other-link b{color:var(--opens)}
-  .row-other-link:active,.row-other-link:active b{color:var(--navy2)}
+  .row-other-link:active{background:#cfdff1}
+  html.night .row-other{background:#26323f}
+  html.night .row-other-link{background:#1c314a; color:#a3b6cb}
+  html.night .row-other-link:active{background:#274465}
   /* The member a cross-agency jump landed on, highlighted in its list. */
   .row-focus{background:var(--brass-soft); box-shadow:inset 0 0 0 2px var(--brass-bright)}
   @media (hover:hover){.row-focus:hover{background:var(--brass-soft)}}
@@ -581,7 +587,7 @@ window.__kjBooted = false;
   }
   .row-ids{
     font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
-    font-size:12px; font-weight:700; text-align:right; line-height:1.25;
+    font-size:11px; font-weight:700; text-align:right; line-height:1.25;
     flex:none; max-width:40%; color:var(--navy);
     white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
     font-variant-numeric:tabular-nums;
@@ -712,7 +718,7 @@ window.__kjBooted = false;
   .pick-tick svg{width:15px; height:15px}
   .pick-row[aria-pressed="true"] .pick-tick{border-color:#1f8a4c; background:#1f8a4c; color:#fff}
   .row-chev{font-family:var(--serif); font-size:17px; line-height:1; color:#b3a681; flex:none;
-    padding:8px 4px 8px 12px; margin:-8px -4px -8px 0; cursor:pointer}
+    padding:8px 4px 8px 12px; margin:-8px -4px -8px -6px; cursor:pointer}
   .details-pop-back{position:fixed; inset:0; z-index:180; background:rgba(12,39,69,.32);
     display:flex; align-items:center; justify-content:center; padding:20px}
   .details-pop{background:var(--card); border-radius:14px; width:100%; max-width:340px;
@@ -4080,6 +4086,11 @@ function otherWords(c){
   if (n === a) num = "";
   return {num:num, org:num && a && n.indexOf(a) === 0 ? "" : org};
 }
+/* The same in few letters, for a row in a list: C-224 OC Chaveirim. A place alone is its Hatzalah. */
+function shortOrg(said){
+  var org = said.org.replace(/^Orange County /, "OC ").replace(/^Village of /, "").replace(/^(?!KJ )(.+) Hatzalah$/, "$1");
+  return said.num.split(/[ -]/)[0] === org.split(" ")[0] ? "" : org; /* KJ 144M, of KJ EMS */
+}
 /* A Catskills place name written with the other unit is the
    member's neighborhood/area, not a second agency: it shows
    at the right of the row, next to the radio ID, and never
@@ -4288,17 +4299,20 @@ function entryRow(e, q, list){
        corner (a bus's leftover 3131 is ID-3131 on the right). */
     rowChips.unshift({text:listOther, target:null});
   }
+  var line = row, others = null;
+  row.appendChild(rowAvatar(e));
   if (rowChips.length){
-    var others = el("span", "row-others");
+    var body = row.appendChild(el("span", "row-body"));
+    line = body.appendChild(el("span", "row-line")); others = body.appendChild(el("span", "row-others"));
     rowChips.forEach(function(chip){
-      var target = chip.target || null, jump = !target && chip.jump || null, said = otherWords(chip);
+      var target = chip.target || null, jump = !target && chip.jump || null, said = otherWords(chip), org = shortOrg(said);
       var other = el("span", "row-other" + (target || jump ? " row-other-link" : ""));
       if (said.num){
         var num = el("b");
         appendHighlighted(num, said.num, q);
         other.appendChild(num);
       }
-      if (said.org) other.appendChild(document.createTextNode((said.num ? " " : "") + said.org));
+      if (org) other.appendChild(document.createTextNode((said.num ? " " : "") + org));
       if (target || jump) other.addEventListener("click", function(ev){
         ev.stopPropagation();
         ev.preventDefault();
@@ -4307,10 +4321,8 @@ function entryRow(e, q, list){
       });
       others.appendChild(other);
     });
-    main.appendChild(others);
   }
-  row.appendChild(rowAvatar(e));
-  row.appendChild(main);
+  line.appendChild(main);
   /* Right corner: neighborhood/area next to the radio ID. */
   var sar = roles.some(function(r){ return r.key === "sar"; });
   if (e.area || listIds || sar){
@@ -4326,7 +4338,7 @@ function entryRow(e, q, list){
       appendBoldFormatted(ids, listIds.replace(/\/(?=\d)/g, "/\u200b"), q, fmt);
       right.appendChild(ids);
     }
-    row.appendChild(right);
+    line.appendChild(right);
   }
   /* The arrow opens a small details popup (name, phone,
      address, plate, Edit); the rest of the row opens his
