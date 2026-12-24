@@ -19,6 +19,7 @@ on their own phones, often on the way to a call. Two people run it, and both of 
    organization's own list decides about its numbers. A full list that is sent in is an update of that organization.
 7. **Names stay as they were written.** Yiddish is only added next to the English. It is spelled right, or it is a question.
 8. **Every option on one organization is on all of them.** A new organization gets its logo and its phone number right away.
+   In a fire department the chiefs are on top of the list. Who is on a list without a number gets it right there.
 9. **Pictures:** on a member's page only he is seen. One good picture, not five that are nearly the same. No profile
    picture until there is a clear one. Faces are read on the phone, no picture is sent anywhere for it.
 10. **This repository is public.** No member's name, number, picture or address, and no key or password, in the code, in a

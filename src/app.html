@@ -636,6 +636,7 @@ window.addEventListener("load", function(){
     min-width:0; overflow-wrap:anywhere;
   }
   .row-right .row-ids{max-width:100%; white-space:normal}
+  .row-number{padding:9px 12px; margin:-9px -12px; color:var(--opens); font-size:12.5px; font-weight:700; line-height:1.25; white-space:nowrap}
   /* Role toggles in the edit form (admins set each detail):
      small and neat, piled one right next to the other. */
   .role-toggles{display:flex; flex-wrap:wrap; gap:5px; margin-top:2px}
@@ -2121,8 +2122,8 @@ window.addEventListener("load", function(){
   .person-page .edit-top{margin:0 0 6px}
   .person-page .edit-top .box-title{font-size:21px; margin:0}
   .edit-right{display:flex; align-items:center; gap:4px}
-  .person-page,.details-pop,.row-others{--opens:#1c5fa5}
-  html.night .person-page,html.night .details-pop,html.night .row-others{--opens:#8fbcf0}
+  .person-page,.details-pop,.row-others,.row-number{--opens:#1c5fa5}
+  html.night .person-page,html.night .details-pop,html.night .row-others,html.night .row-number{--opens:#8fbcf0}
   html.night .details-pop{box-shadow:0 0 0 1px var(--line),0 12px 36px rgba(0,0,0,.5)}
   html.night .details-pop button .num-pill{color:var(--opens)}
   .person-page .edit-go{min-height:40px; padding:0 4px 0 10px; border:0; background:none; color:var(--opens); font-size:15.5px}
@@ -2693,12 +2694,13 @@ function buildData(){
   finalizeHistory();
   placeByRole(findSection("KJ FD", "KJ FD"));
   departments.forEach(function(d){ if (d !== "KJ FD") placeByNumber(findSection(d, d)); });
-  /* a man added to a town or a fire company is on top, not after its trucks */
+  /* a man added to a town or a fire company comes before its trucks, and the chiefs of a
+     fire department before everybody */
   CAT_ORDER.forEach(function(c){
-    sectionsByCat[c].forEach(function(sec){
-      var men = sec.entries.filter(function(e){ return e.source === "added" && e.person; });
-      if (men.length) sec.entries = men.concat(sec.entries.filter(function(e){ return men.indexOf(e) === -1; }));
-    });
+    sectionsByCat[c].forEach(function(sec){ goesUp(sec, function(e){ return e.source === "added" && e.person; }); });
+  });
+  effectiveSections.forEach(function(sec){
+    if (isFire(sec.cat) || sec.cat === "KJ FD" || ownBox(sec.cat) && /\bfire\b|\bFD\b/i.test(sec.cat)) goesUp(sec, function(e){ return e.person && hasRole(e, "chief"); });
   });
 
   /* A box with no name and nothing in it (only explanatory lines
@@ -2722,6 +2724,13 @@ function buildData(){
   effectiveSections.forEach(function(sec){
     sec.entries.forEach(function(e){ if (!e.divider) allEntries.push(e); });
   });
+}
+/* These are on top of their list: the cars first, then by number, and who has none after them */
+function goesUp(sec, who){
+  var up = sec.entries.filter(function(e){ return !e.divider && who(e); });
+  if (!up.length) return;
+  function at(e){ var m = /(\d+)\D*$/.exec(e.unit || ""); return (/^C\d$|\bcar\W*\d+$/i.test(e.unit || "") ? 0 : 1e6) + (m ? +m[1] : 1e6); }
+  sec.entries = up.sort(function(a, b){ return at(a) - at(b); }).concat(sec.entries.filter(function(e){ return up.indexOf(e) === -1; }));
 }
 /* KJ FD's list has headings (Duty Crew, Observers, Apparatus). An
    added member, one whose roles no longer fit the heading he is
@@ -2804,7 +2813,6 @@ function placeByNumber(sec){
   });
   sec.entries = own.map(function(x){ return x.e; });
 }
-buildData();
 function countEntries(sec){
   return sec.entries.filter(function(e){ return !e.divider; }).length;
 }
@@ -3904,6 +3912,7 @@ function trucksLast(cat, entries){
    what they drive: an ambulance, a fly car, equipment. A short-letter
    Catskills unit (B209, ES27) is a regular unit, so not for one. */
 var TRUCK_ROLES = ["ambulance", "equipment", "apparatus", "flyCar", "bus"];
+buildData(); /* the first time: from here on it is known who is a chief */
 function truckRoles(cat, entry){
   if (entry && (isShortLetterUnit(entry.unit) || !isApparatusEntry(entry) && cleanMemberName(entry))) return [];
   return [cat === "KJ Hatzalah" ? "bus" : / Hatzalah$/.test(cat) ? "ambulance" : "", "flyCar", "equipment"].filter(Boolean);
@@ -4214,6 +4223,13 @@ function entryRow(e, q, list){
           : r.key === "sarCoordinator" ? " sar-coord-label" : ""),
         r.label));
   });
+  /* no number on this list yet: he gets it right here */
+  if (!q && needsNumber(e)){
+    var give = el("span", "row-number", "+ Unit number");
+    give.setAttribute("role", "button");
+    give.addEventListener("click", function(ev){ ev.stopPropagation(); ev.preventDefault(); openUnitSheet(e); });
+    main.appendChild(give);
+  }
   /* No license plate on the row: it is in the arrow's
      details popup and in his profile. */
   if (listNote){
@@ -4293,6 +4309,31 @@ function entryRow(e, q, list){
   row.appendChild(chev);
   row.addEventListener("click", function(){ openEdit(e); });
   return row;
+}
+/* He is on this list without a number, and nothing else says what he is there */
+function needsNumber(e){
+  return canEdit() && e.person && !e.vacant && !e.fmt.crossAll && !e.unit && (isCounty(e.cat) || !e.displayNote && !memberRoles(e).length);
+}
+/* His number in this organization, and nothing else */
+function openUnitSheet(e){
+  var agency = {cat:e.cat, group:e.group}, num = formField("Unit number", "", {idPrefix:"give", autocapitalize:"characters"});
+  formSheet({title:cleanMemberName(e), fields:[{wrap:el("p", "plate-say", orgLabel(e))}, num], go:function(say, close){
+    e = findEntry(e.key) || e; /* as he is now */
+    var typed = num.input.value.trim(), unit = isCounty(e.cat) ? countyNumber(agency, typed).unit : normalizeAgencyUnit(e.cat, typed), line = unit ? lineOnNumber(agency, typed) : null, held;
+    if (!unit){ say("Type his unit number."); num.input.focus(); return; }
+    if (line && line.key === e.key) line = null;
+    held = line && !line.vacant && !line.fmt.crossAll ? cleanMemberName(line) : "";
+    if (line && (held || isTruck(line))){ say((personUnitLabel(line) || line.unit) + (held ? " is " + held + "." : " is on this list already.")); num.input.focus(); return; }
+    var undo = changeBack(function(){
+      /* the number is on the county list without anyone: he goes on that line */
+      if (line && isCounty(e.cat)) return oneNumber(line, [line, e], {unit:line.unit, name:cleanMemberName(e), same:true});
+      setFields(e, function(f){ f.unit = unit; });
+    });
+    if (!undo){ say("Could not save on this device. Try again."); return; }
+    close(); redraw();
+    var now = findEntry(line && isCounty(e.cat) ? line.key : e.key);
+    showUndoBar(cleanMemberName(e) + " is " + (now && personUnitLabel(now) || unit), function(){ undo(); redraw(); refreshMsg("Put back"); });
+  }});
 }
 function rowsCard(entries, q, list){
   var rows = el("div", "rows");
@@ -14080,7 +14121,7 @@ function renderAddPerson(state, focusFirst){
     });
     known.appendChild(menu);
   }
-  var wait = 0, taken = null;
+  var wait = 0, taken = null, noNumber = "";
   fName.input.addEventListener("input", function(){ clearTimeout(wait); wait = setTimeout(function(){ if (known.isConnected) lookFor(); }, 180); });
   form.addEventListener("input", function(){ taken = null; state.typed = [fName.input.value, second(), fUnit.input.value, fCell.input.value, fIds.input.value]; });
   form.addEventListener("submit", function(ev){ ev.preventDefault(); submit(); });
@@ -14094,6 +14135,7 @@ function renderAddPerson(state, focusFirst){
     var county = isCounty(agency.cat) ? countyNumber(agency, fUnit.input.value) : null, ids = county ? cleanIdText(fIds.input.value) : "";
     var unit = county ? county.unit : normalizeAgencyUnit(agency.cat, fUnit.input.value);
     if (!unit && !name){ error.textContent = "Type his name or his unit number."; fName.input.focus(); return; }
+    if (!unit && noNumber !== agency.id){ noNumber = agency.id; error.textContent = "Type his unit number. If he has none, tap Add him again."; fUnit.input.focus(); return; }
     var holder = county ? county.line && cleanMemberName(county.line) ? county.line : null : unitHolder(agency.cat, unit, name, null);
     if (!holder) taken = null;
     else if (!taken || taken.key !== holder.key){
@@ -16108,7 +16150,7 @@ function buildOrgCard(entries, entry, editing){
     if (here && !editing) return;
     var none = editing && canEdit() && !personUnitLabel(e);
     line(null, orgLabel(e), none ? "+ Unit number" : personUnitLabel(e) || roleWords(e), function(){
-      if (none) navigate(Object.assign(editState(e, "edit"), {part:"unit"})); else openOtherList(e);
+      if (none) openUnitSheet(e); else openOtherList(e);
     }, editing ? function(wrap){ askOff(e, wrap); } : null);
   });
   /* a number in an organization that is not one of his lines here */
