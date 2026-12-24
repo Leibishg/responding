@@ -5020,7 +5020,7 @@ function renderHome(){
   viewHome.appendChild(homeTop());
   if (canEdit()){ viewHome.appendChild(sameNotice()); }
   /* KJ on its own, then one box each for all the Hatzalahs, Shomrim and
-     Chaveirim (their branches are inside), and the county lists. */
+     Chaveirim (their branches are inside), the county lists, and the ones added here. */
   var tiles = [], own = [], groups = {};
   departments.forEach(function(d){
     var g = deptGroup(d);
@@ -5037,9 +5037,8 @@ function renderHome(){
   });
   /* a new category is for someone who sees everything */
   var plus = canEdit() && !myScope() ? [newBoxTile()] : [];
-  if (!own.length) tiles = tiles.concat(plus);
+  tiles = tiles.concat(own, plus);
   if (tiles.length) viewHome.appendChild(homeSection("Organizations", tiles));
-  if (own.length) viewHome.appendChild(homeSection("More categories", own.concat(plus)));
   /* Favorites, one tap from a call. */
   var favs = [], favSeen = {};
   favKeys().forEach(function(k){
@@ -6824,9 +6823,29 @@ function findOtherTarget(token, current){
    Q-139): {cat, entry, same}. entry is who has that number there, or him
    under a newer number; same only when the name fits too. A number that
    someone else has now still opens there, but never makes them one person. */
-var boxLetters = null, boxLettersFor = null;
+var boxLetters = null, boxLettersFor = null, listNames = null, listNamesFor = null;
+/* "Bethel 12", "Monroe EMS": the name of a list here is written out.
+   {cat, group, num}; a county list goes by its name alone. */
+function namedList(token){
+  if (!listNames || listNamesFor !== allEntries){
+    listNames = Object.create(null); listNamesFor = allEntries;
+    var put = function(name, to){ name = name.toLowerCase(); listNames[name] = name in listNames ? null : to; };
+    agencyOptions().forEach(function(a){
+      if (ownBox(a.cat)) boxNames(a.cat).forEach(function(n){ put(n, a); });
+      else if (isCounty(a.cat)) put(a.group.replace(/ EMS$/, "") + " " + a.cat, a);
+    });
+  }
+  var m = /^\(*([a-z].*?[a-z])(?:[\s-]+(\d[^()]*))?\)*$/i.exec(String(token || "").trim()), a = m && listNames[m[1].toLowerCase()];
+  return a && !(m[2] && isCounty(a.cat)) ? {cat:a.cat, group:a.group, num:m[2] || ""} : null;
+}
+/* Bethel EMS is just Bethel too. A town can have a Hatzalah and a Shomrim, so those go by their whole name. */
+function boxNames(cat){
+  var town = cat.replace(/ (?:EMS|FD|PD|Ambulance)$/i, "");
+  return town !== cat && town.length > 3 ? [cat, town] : [cat];
+}
 function numberBox(token, cat){
-  var t = String(token || "").trim(), m;
+  var t = String(token || "").trim(), m = namedList(t);
+  if (m) return isCounty(m.cat) ? "" : m.cat;
   if (/^OC\s+Cha/i.test(t)) return ownBox("Orange County Chaveirim") ? "Orange County Chaveirim" : "";
   if (!(m = t.match(/^([A-Za-z]{1,5})-?\??\d/) || t.match(/^([A-Za-z]{1,5})-\?$/)) || otherAgencyLabel(t) && !/^(?:RH|WSPU)/i.test(t)) return "";
   if (!boxLetters || boxLettersFor !== allEntries){
@@ -6841,7 +6860,9 @@ function numberBox(token, cat){
   return boxLetters[m[1].toLowerCase()] || "";
 }
 function numberJump(token, e){
-  var cat = numberBox(token, e.cat);
+  var cat = numberBox(token, e.cat), named = namedList(token);
+  if (named && !named.num) return named.cat === e.cat && named.group === e.group ? null :
+    {cat:isCounty(named.cat) ? named.group : named.cat, list:named, entry:null, same:false};
   if (!cat || cat === e.cat || !isDepartment(cat)) return null;
   var unit = unitNorm(normalizeAgencyUnit(cat, String(token).replace(/^[^\d?]*/, "")));
   var mine = sameNames(e), there = null, moved = null;
@@ -6871,7 +6892,7 @@ function openNumber(jump, text){
     openOtherList(jump.entry);
     refreshMsg(otherUnitDisplay(text, null).replace(/[()]/g, "") + " is " + (cleanMemberName(jump.entry) || "without a name") + " there now");
   } else {
-    navigate({view:"box", box:{kind:"dept", name:jump.cat}});
+    navigate(jump.list && isCounty(jump.list.cat) ? {view:"area", cat:jump.list.cat, group:jump.list.group} : {view:"box", box:{kind:"dept", name:jump.cat}});
     refreshMsg(/\d/.test(text) ? otherUnitDisplay(text, null).replace(/[()]/g, "") + " is not on this list yet" : "His number here is not known yet");
   }
 }
@@ -14427,7 +14448,10 @@ function normalizeAgencyUnit(cat, raw){
   var star = /\*$/.test(u) ? "*" : "";
   if (star) u = u.replace(/\*+$/, "").trim();
   function done(v){ return v + star; }
-  if (ownBox(cat)) return done(prefixUnit(ownBox(cat).prefix, u));
+  if (ownBox(cat)){
+    boxNames(cat).forEach(function(n){ if (u.toLowerCase().indexOf(n.toLowerCase()) === 0 && /^[\s-]+\d/.test(u.slice(n.length))) u = u.slice(n.length).replace(/^[\s-]+/, ""); });
+    return done(prefixUnit(ownBox(cat).prefix, u));
+  }
   var nyc = nycAgency(cat);
   if (nyc){
     /* a known prefix typed is kept (F-12, BSV-3, CHS-2, SI-S1);
@@ -15079,12 +15103,12 @@ function buildOrgCard(entries, entry, editing){
     otherChips(e).forEach(function(c){
       var norm = unitNorm(c.text);
       if (!editing && !sureChip(c, who)) return;
-      if (c.target && (!c.own || entries.some(function(x){ return x.key === c.target.key; })) || !/\d|-\?$/.test(c.text) || seen[norm]) return;
+      if (c.target && (!c.own || entries.some(function(x){ return x.key === c.target.key; })) || !/\d|-\?$/.test(c.text) && !c.jump || seen[norm]) return;
       /* written at one of his lines, and he has a line there already */
       if (!editing && entries.some(function(x){ return unitNorm(personUnitLabel(x) || x.unit) === norm && (!c.jump || c.jump.cat === x.cat); })) return;
       seen[norm] = 1;
       line(null, c.target ? orgLabel(c.target) : c.jump ? c.jump.cat : otherAgencyLabel(c.text) || "Other unit",
-        otherUnitDisplay(c.text, null).replace(/^\(|\)$/g, ""),
+        (namedList(c.text) || {num:otherUnitDisplay(c.text, null).replace(/^\(|\)$/g, "")}).num,
         c.target ? function(){ openOtherList(c.target); } : c.jump ? function(){ openNumber(c.jump, c.text); } : null,
         !editing ? null : function(){
           var was = entryOverlayFields(e), f = entryOverlayFields(e), left = otherTokens(e.otherUnit).filter(function(t){ return t !== c.text; });
@@ -15698,7 +15722,7 @@ function numberQuestions(entry, lines){
       function mine(v){
         if (/^\d/.test(v)) v = letters + v;
         var cat = numberBox(v, e.cat) || (unitNorm(v).indexOf(unitNorm(letters)) === 0 ? c.jump ? c.jump.cat : there && isDepartment(there.cat) ? there.cat : "" : ""), u = cat ? normalizeAgencyUnit(cat, v) : v;
-        swapNumber(e, c.text, u);
+        swapNumber(e, c.text, namedList(v) ? v : u);
         if (!cat || !/\d/.test(u) || /\?/.test(u) || allEntries.some(function(x){ return x.cat === cat && x.member && x.unit && unitNorm(x.unit) === unitNorm(u); })) return;
         var id = newAddedId();
         overlay.added.push({id:id, cat:cat, group:cat, member:true, unit:u, name:hisName(e), nameYiddish:"",
@@ -15718,7 +15742,7 @@ function numberQuestions(entry, lines){
       if (there && said === undefined && cleanMemberName(there) && !namesFit(e, there) && !twoPeople(e, there)) him(there, text);
       else if (c.doubt) ask({ask:"Was this his number before?", value:text, hint:hisName(there) ? onList(e, "it at his name, but " + hasNow(there)) : where,
         no:off, yes:function(){ crossOut(e, c.text); }, fix:mine, blank:letters + "?"});
-      else if (c.jump && !there){
+      else if (c.jump && !there && !c.jump.list){
         var square = squareLine(c.text);
         if (square && saidSame(e, square) === undefined && sameScore(sameNames(e), sameNames(square)) > 0) him(square, personUnitLabel(square));
         else ask({ask:"Is he on this list too?", value:text, hint:c.jump.cat, later:true, no:off, yes:function(){ mine(c.text); }, fix:mine, blank:letters + "?"});
