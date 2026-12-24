@@ -10569,6 +10569,15 @@ function openFilm(file){
     return film;
   }).catch(function(e){ film.close(); throw e; });
 }
+/* What it shows right now, small enough to look at; not every phone does it the short way */
+function frameOf(film){
+  var k = Math.min(1, 1280 / Math.max(film.w, film.h)), w = Math.round(film.w * k), h = Math.round(film.h * k);
+  return createImageBitmap(film.v, {resizeWidth:w, resizeHeight:h, resizeQuality:"medium"}).catch(function(){
+    var c = el("canvas"); c.width = w; c.height = h;
+    c.getContext("2d").drawImage(film.v, 0, 0, w, h);
+    return createImageBitmap(c);
+  });
+}
 /* The best moments of a video as pictures: one, and a few when there are more people in it and
    not all of them are good in one. say(how far it is, in percent, the video itself). only: "thing", nobody is looked
    for; or {faces}, what is known of the one it is about: only he counts. */
@@ -10578,10 +10587,7 @@ function bestShots(file, say, only){
     function second(i){ return film.long * (i + .5) / n; }
     /* what is there at this moment. jump: it is not the one after the last one */
     function look(t, jump){
-      return film.at(t).then(function(){
-        var k = Math.min(1, 1280 / Math.max(film.w, film.h));
-        return createImageBitmap(film.v, {resizeWidth:Math.round(film.w * k), resizeHeight:Math.round(film.h * k), resizeQuality:"medium"});
-      }).then(function(pic){
+      return film.at(t).then(function(){ return frameOf(film); }).then(function(pic){
         /* while it is looked at, the next one is looked up */
         return {seen:readFaces({pic:pic, film:id, jump:!!jump}, true).then(function(r){
           r.faces.forEach(function(f){ men[f.man] = f; f.worth = f.q * Math.min(200, f.px * film.w / r.w) * (f.near >= .85 ? 1 : .3); });
