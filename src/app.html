@@ -8554,9 +8554,64 @@ function blobToBuffer(blob){
     reader.readAsArrayBuffer(blob);
   });
 }
+/* ----- The picture just as it was picked -----
+   Everyone gets a smaller copy. The big one stays for some weeks on the phone it was
+   picked on: his face is looked at, and cut out, in that one, so it is as clear as it can be. */
+var BIG_DB = "responding-originals-v1", BIG = 4096, bigDb = null, bigIds = null, bigTidy = false;
+function bigTx(mode, fn){
+  bigDb = bigDb || new Promise(function(yes, no){
+    var req = indexedDB.open(BIG_DB, 1);
+    req.onupgradeneeded = function(){ req.result.createObjectStore("big", {keyPath:"id"}).createIndex("info", "info"); };
+    req.onsuccess = function(){ yes(req.result); };
+    req.onerror = function(){ no(req.error); };
+  });
+  return bigDb.then(function(db){
+    return new Promise(function(yes, no){
+      var tx = db.transaction("big", mode), req = fn(tx.objectStore("big"));
+      tx.oncomplete = function(){ yes(req ? req.result : undefined); };
+      tx.onerror = tx.onabort = function(){ no(tx.error); };
+    });
+  });
+}
+function bigList(){
+  return bigIds = bigIds || bigTx("readonly", function(store){ return store.getAllKeys(); }).then(function(keys){
+    return (keys || []).reduce(function(has, id){ has[id] = 1; return has; }, {});
+  }).catch(function(){ return {}; });
+}
+function keepBig(id, blob){
+  return Promise.all([bigList(), blobToBuffer(blob)]).then(function(r){
+    return bigTx("readwrite", function(store){ return store.put({id:id, buffer:r[1], type:blob.type || "image/jpeg", info:[Date.now(), r[1].byteLength]}); }).then(function(){ r[0][id] = 1; });
+  }).catch(function(){}); /* no room for it: the copy has to do */
+}
+/* The best there is of a picture on this phone */
+function bestOf(p){
+  return bigList().then(function(has){
+    return has[p.id] ? bigTx("readonly", function(store){ return store.get(p.id); }).then(function(r){ return r ? new Blob([r.buffer], {type:r.type}) : p.blob; }) : p.blob;
+  }).catch(function(){ return p.blob; });
+}
+/* They go some weeks later, a day after their picture went, and the oldest when it gets too much. */
+function tidyBig(){
+  if (bigTidy) return;
+  bigTidy = true;
+  Promise.all([photoPlaces(), bigList()]).then(function(r){
+    var all = [], sum = 0, day = 864e5;
+    return Object.keys(r[1]).length && bigTx("readonly", function(store){
+      store.index("info").openKeyCursor().onsuccess = function(ev){
+        var c = ev.target.result;
+        if (c){ all.push({id:c.primaryKey, at:c.key[0], size:c.key[1]}); c.continue(); }
+      };
+    }).then(function(){
+      var old = all.reverse().filter(function(b){
+        sum += b.size;
+        return sum > 4e8 || b.at < Date.now() - 45 * day || !(b.id in r[0]) && b.at < Date.now() - day;
+      });
+      return old.length && bigTx("readwrite", function(store){ old.forEach(function(b){ store.delete(b.id); delete r[1][b.id]; }); });
+    });
+  }).catch(function(){});
+}
 /* mark: how its id starts; "plate-" is a picture of his plate, never his face. */
 function addPhoto(entryKey, file, order, mark){
-  return preparePhotoBlob(file).then(function(blob){
+  return (CUT_PIC.test(mark || "") ? Promise.resolve(file) : preparePhotoBlob(file)).then(function(blob){
     return blobToBuffer(blob).then(function(buffer){
       return photoTx("readwrite", function(store){
         return store.put({
@@ -8569,7 +8624,7 @@ function addPhoto(entryKey, file, order, mark){
           created: Date.now() + order
         });
       });
-    });
+    }).then(function(id){ return blob.big ? keepBig(id, blob.big).then(function(){ return id; }) : id; });
   });
 }
 /* Every key whose photos belong in this entry's profile: his
@@ -8676,23 +8731,33 @@ function migrateWilliamsburgPhotos(){
 }
 migrateWilliamsburgPhotos();
 /* Shrink very large phone photos before storing so a gallery does
-   not fill the device; small photos are stored as picked. */
+   not fill the device; small photos are stored as picked. What is
+   shrunk has the big one with it, as .big */
 function preparePhotoBlob(file){
   if (!file.type || file.type.indexOf("image/") !== 0 ||
       file.type === "image/gif")
     return Promise.resolve(file);
-  function fromBitmap(bitmap){
-    var max = 2000;
-    var scale = Math.min(1, max / Math.max(bitmap.width, bitmap.height));
-    var isHeic = /heic|heif/i.test(file.type);
-    if (scale === 1 && !isHeic) return Promise.resolve(file);
-    var canvas = document.createElement("canvas");
+  function shrink(bitmap, max){
+    var scale = Math.min(1, max / Math.max(bitmap.width, bitmap.height)), canvas = document.createElement("canvas"), ctx;
     canvas.width = Math.max(1, Math.round(bitmap.width * scale));
     canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-    canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    ctx = canvas.getContext("2d"); ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
     return new Promise(function(resolve){
-      if (!canvas.toBlob){ resolve(file); return; }
-      canvas.toBlob(function(blob){ resolve(blob || file); }, "image/jpeg", 0.92);
+      if (!canvas.toBlob){ resolve(null); return; }
+      canvas.toBlob(resolve, "image/jpeg", 0.92);
+    });
+  }
+  function fromBitmap(bitmap){
+    var most = Math.max(bitmap.width, bitmap.height), isHeic = /heic|heif/i.test(file.type);
+    function done(blob){ if (bitmap.close) bitmap.close(); return blob; }
+    if (most <= 2000 && !isHeic) return Promise.resolve(done(file));
+    return shrink(bitmap, 2000).then(function(small){
+      if (!small || most <= 2000) return done(small || file);
+      return (most <= BIG && file.size < 9e6 && !isHeic ? Promise.resolve(file) : shrink(bitmap, BIG)).then(function(big){
+        if (big) small.big = big;
+        return done(small);
+      });
     });
   }
   if (window.createImageBitmap)
@@ -8725,10 +8790,11 @@ function closePhotoViewer(){
    comes out of it and goes back in. say.change: what "Change picture" does.
    say.removed: pictures may be taken off here, and what comes after; say.may(i):
    this one too. say.over: it lies over a sheet. say.ring(i): the face it is about.
-   say.other(i): what "Not him" does. say.who: ask who else is in it. */
+   say.spot: which part of the first picture the little one shows. say.other(i): what
+   "Not him" does. say.who: ask who else is in it. */
 function openPhotoViewer(photos, index, say){
   closePhotoViewer();
-  var idx = -1, urls = [], overlay = el("div", "photo-viewer"), bar = el("div", "photo-viewer-bar"), who = el("div", "photo-viewer-who"),
+  var idx = -1, urls = [], more = [], cleared = [], fine = [], overlay = el("div", "photo-viewer"), bar = el("div", "photo-viewer-bar"), who = el("div", "photo-viewer-who"),
     strip = el("div", "photo-strip"), foot = el("div", "photo-viewer-foot"), close = el("button", "photo-viewer-close", "\u00d7");
   overlay.setAttribute("role", "dialog"); overlay.setAttribute("aria-label", "Picture");
   overlay.classList.toggle("over", !!say.over);
@@ -8737,7 +8803,7 @@ function openPhotoViewer(photos, index, say){
   bar.appendChild(who); bar.appendChild(close);
   photos.forEach(function(p, i){
     var page = el("div", "photo-page"), im = el("img"); im.alt = "Picture " + (i + 1) + " of " + photos.length;
-    im.onload = function(){ ringOn(i); };
+    im.onload = function(){ clearer(i); ringOn(i); };
     page.appendChild(im); strip.appendChild(page);
   });
   function ringOn(i){
@@ -8771,8 +8837,29 @@ function openPhotoViewer(photos, index, say){
   [bar, strip, foot].forEach(function(n){ overlay.appendChild(n); });
   function load(i){
     if (!photos[i] || urls[i]) return;
-    urls[i] = URL.createObjectURL(photos[i].blob || new Blob([photos[i].buffer], {type:photos[i].type || "image/jpeg"}));
+    urls[i] = URL.createObjectURL(blobOf(i));
     strip.children[i].firstChild.src = urls[i];
+  }
+  function blobOf(i){ return photos[i].blob || new Blob([photos[i].buffer], {type:photos[i].type || "image/jpeg"}); }
+  /* A small one is blurred when it is this big: a clearer one takes its place, just as wide. */
+  function clearer(i){
+    var im = strip.children[i].firstChild, n = im.naturalWidth, k = n && im.offsetWidth * (window.devicePixelRatio || 1) / n;
+    if (cleared[i] || !k) return;
+    cleared[i] = true;
+    if (k < 1.15) return;
+    im.style.maxWidth = "min(100%," + Math.max(320, n) + "px)";
+    cutOut(blobOf(i), [{times:k, q:.93}]).then(function(l){ if (l[0]) instead(i, l[0].blob); }).catch(function(){});
+  }
+  function instead(i, blob){
+    var url = URL.createObjectURL(blob), im = new Image();
+    more.push(url); im.src = url;
+    im.decode().then(function(){ if (photoViewerEl === overlay) strip.children[i].firstChild.src = url; }, function(){});
+  }
+  /* From close by: the one as it was picked, when it is on this phone */
+  function finest(i){
+    if (fine[i]) return;
+    fine[i] = true;
+    bestOf(photos[i]).then(function(b){ if (b && b !== photos[i].blob) instead(i, b); });
   }
   function button(cls, text, go){ var b = el("button", cls, text); b.type = "button"; b.addEventListener("click", go); return b; }
   function show(i){
@@ -8812,6 +8899,7 @@ function openPhotoViewer(photos, index, say){
     im.style.transition = soft ? "transform .18s ease-out" : "none";
     im.style.transform = z > 1 ? "translate(" + zx + "px," + zy + "px) scale(" + z + ")" : "";
     strip.classList.toggle("close-up", z > 1);
+    if (z > 1) finest(idx);
   }
   function spot(px, py){ var b = strip.getBoundingClientRect(); return [px - b.left - b.width / 2, py - b.top - b.height / 2]; }
   function closer(px, py){ var p = spot(px, py); zoom(z > 1 ? 1 : 2.5, -p[0] * 1.5, -p[1] * 1.5, true); }
@@ -8876,16 +8964,18 @@ function openPhotoViewer(photos, index, say){
     var im = strip.children[index].firstChild, was = strip.style.transform || "none";
     if (noMotion() || idx !== index || !say.from || !say.from.isConnected) return null;
     strip.style.transition = strip.style.transform = im.style.transform = im.style.transition = "";
-    var a = say.from.getBoundingClientRect(), b = im.getBoundingClientRect(), d = Math.min(b.width, b.height), round = getComputedStyle(say.from).borderTopLeftRadius;
+    var a = say.from.getBoundingClientRect(), b = im.getBoundingClientRect(), d = Math.min(b.width, b.height), round = getComputedStyle(say.from).borderTopLeftRadius,
+      s = !index && say.spot, x = s ? s.x * b.width : (b.width - d) / 2, y = s ? s.y * b.height : (b.height - d) / 2;
     if (!a.width || !d || a.bottom < 0 || a.top > window.innerHeight) return null;
-    var little = {transform:"translate(" + (a.left + a.width / 2 - b.left - b.width / 2) + "px," + (a.top + a.height / 2 - b.top - b.height / 2) + "px) scale(" + a.width / d + ")",
-      clipPath:"inset(" + (b.height - d) / 2 + "px " + (b.width - d) / 2 + "px round " + (/%/.test(round) ? d / 2 : parseFloat(round) * d / a.width) + "px)"};
+    if (s) d = s.w * b.width;
+    var k = a.width / d, little = {transform:"translate(" + (a.left + a.width / 2 - b.left - b.width / 2 - (x + d / 2 - b.width / 2) * k) + "px," + (a.top + a.height / 2 - b.top - b.height / 2 - (y + d / 2 - b.height / 2) * k) + "px) scale(" + k + ")",
+      clipPath:"inset(" + y + "px " + (b.width - x - d) + "px " + (b.height - y - d) + "px " + x + "px round " + (/%/.test(round) ? d / 2 : parseFloat(round) * d / a.width) + "px)"};
     var big = {transform:back ? was : "none", clipPath:"inset(0px 0px round 0px)"};
     return im.animate(back ? [big, little] : [little, big], {duration:back ? 190 : 230, easing:"cubic-bezier(.25,.75,.25,1)", fill:back ? "forwards" : "none"});
   }
   overlay.gone = function(){
     window.removeEventListener("resize", turned);
-    urls.forEach(function(u){ URL.revokeObjectURL(u); });
+    urls.concat(more).forEach(function(u){ URL.revokeObjectURL(u); });
     var into = fly(true);
     if (noMotion()){ overlay.remove(); return; }
     overlay.classList.add("leaving");
@@ -8908,13 +8998,23 @@ function openPhotoViewer(photos, index, say){
   }
   close.focus({preventScroll:true});
 }
-/* All his pictures big, the profile one first. */
+/* All his pictures big, the profile one first: the one the round one was cut out of, never
+   both. Only when he is small in it the round one comes first. */
 function openHisPictures(entry, change, from){
   return listPhotosForKeys(photoKeysForEntry(entry)).then(function(all){
-    var face = pickProfilePhoto(entry, all);
+    var face = pickProfilePhoto(entry, all), seen = seenPhotos(all), name = nameUnit(entry), src, faces, me, page, spot = null;
     if (!face) return false;
-    var list = [face].concat(seenPhotos(all).filter(function(p){ return p.id !== face.id; })), name = nameUnit(entry);
-    openPhotoViewer(list, 0, {name:function(){ return name; }, change:change, from:from});
+    src = seen.filter(function(p){ return p.id === cropOf(face.id); })[0];
+    if (src){
+      faces = canEdit() && facesOf(src.id) || []; page = openFaceBook()[src.id];
+      me = /^part-/.test(src.id) ? middleFace(faces) : faces.length === 1 ? faces[0] : null;
+      if (me && (me.w > .17 || /^part-/.test(src.id))){
+        spot = roundFace(me, page[0], page[1], faces);
+        spot = {x:spot.x / page[0], y:spot.y / page[1], w:spot.w / page[0]};
+      } else if (/^part-/.test(src.id)) spot = {x:.09, y:.03, w:.82}; /* his face is always there */
+      if (spot) face = src;
+    }
+    openPhotoViewer([face].concat(seen.filter(function(p){ return p.id !== face.id; })), 0, {name:function(){ return name; }, change:change, from:from, spot:spot});
     return true;
   }).catch(function(){ return false; });
 }
@@ -8967,22 +9067,46 @@ function openCamera(entry, onSaved, opts){
   var shot = el("img", "camera-shot hidden");
   shot.alt = "Picture just taken";
   stage.appendChild(shot);
-  /* two fingers: closer. The page itself stays as it is, so the button is always there. */
-  var near = 1, far = 0, closer = el("button", "camera-near hidden");
+  /* two fingers: closer. The page itself stays as it is, so the button is always there. As far
+     as the camera can do it, it comes closer itself, that is much clearer; the rest is cut out. */
+  var near = 1, far = 0, lens = null, closer = el("button", "camera-near hidden");
   closer.type = "button";
   closer.addEventListener("click", function(){ zoom(1); });
   stage.appendChild(closer);
+  function findLens(){
+    var track = cameraStream && cameraStream.getVideoTracks()[0], can, one;
+    if (lens || !track) return;
+    try {
+      can = track.getCapabilities().zoom; one = track.getSettings().zoom || Math.max(1, can.min || 1);
+      if (can.max / one > 1.2) lens = {track:track, one:one, most:can.max / one, at:1, busy:false};
+    } catch (e) { /* this camera can't */ }
+  }
+  function useLens(){
+    var to = lens && Math.min(near, lens.most);
+    if (!lens || lens.busy || Math.abs(to - lens.at) < .02) return;
+    lens.busy = true;
+    lens.track.applyConstraints({advanced:[{zoom:lens.one * to}]}).then(function(){
+      setTimeout(function(){ lens.at = to; lens.busy = false; closeUp(); if (!far) useLens(); }, 130); /* it takes a moment till it is seen */
+    }, function(){ lens.busy = false; lens.most = lens.at; });
+  }
+  function rest(){ return Math.max(1, near / (lens ? lens.at : 1)); }
+  function closeUp(){
+    var k = rest();
+    video.style.transform = k > 1.01 ? "scale(" + k + ")" : "";
+    video.style.clipPath = k > 1.01 ? "inset(" + (1 - 1 / k) * 50 + "% round " + 10 / k + "px)" : "";
+  }
   function zoom(s){
-    near = Math.max(1, Math.min(6, s));
+    near = Math.max(1, Math.min(lens ? Math.max(6, Math.min(15, lens.most)) : 6, s));
     if (near < 1.05) near = 1;
-    video.style.transform = near > 1 ? "scale(" + near + ")" : "";
-    video.style.clipPath = near > 1 ? "inset(" + (1 - 1 / near) * 50 + "% round " + 10 / near + "px)" : "";
+    if (!far || lens && near < lens.at) useLens();
+    closeUp();
     closer.textContent = near.toFixed(1).replace(/\.0$/, "") + "\u00d7";
     closer.setAttribute("aria-label", "Zoom " + closer.textContent + ", tap for none");
     closer.classList.toggle("hidden", near === 1 || video.classList.contains("hidden"));
   }
   function apart(ev){ var a = ev.touches[0], b = ev.touches[1]; return Math.max(1, Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY)); }
-  overlay.addEventListener("touchstart", function(ev){ far = ev.touches.length === 2 ? apart(ev) / near : 0; }, {passive:true});
+  overlay.addEventListener("touchstart", function(ev){ findLens(); far = ev.touches.length === 2 ? apart(ev) / near : 0; }, {passive:true});
+  ["touchend", "touchcancel"].forEach(function(n){ overlay.addEventListener(n, function(ev){ if (ev.touches.length < 2){ far = 0; useLens(); } }, {passive:true}); });
   overlay.addEventListener("touchmove", function(ev){
     if (ev.cancelable) ev.preventDefault();
     if (far && ev.touches.length === 2 && !video.classList.contains("hidden")) zoom(apart(ev) / far);
@@ -9010,16 +9134,28 @@ function openCamera(entry, onSaved, opts){
       return;
     }
     /* What is on the screen: the middle of the picture, as close as he zoomed */
-    function seen(from, w, h){
+    function seen(from, w, h, k){
       var side = video.videoWidth / video.videoHeight, canvas = document.createElement("canvas");
       if ((w > h) !== (side > 1)) side = 1 / side;
-      var cw = Math.min(w, h * side) / near, ch = cw / side, scale = Math.min(1, 2400 / Math.max(cw, ch));
+      var cw = Math.min(w, h * side) / k, ch = cw / side, scale = Math.min(1, BIG / Math.max(cw, ch));
       canvas.width = Math.max(1, Math.round(cw * scale));
       canvas.height = Math.max(1, Math.round(ch * scale));
       canvas.getContext("2d").drawImage(from, (w - cw) / 2, (h - ch) / 2, cw, ch, 0, 0, canvas.width, canvas.height);
       return canvas;
     }
-    var canvas = seen(video, video.videoWidth, video.videoHeight), done = false;
+    var k = rest(), canvas = seen(video, video.videoWidth, video.videoHeight, k), done = false;
+    /* How much this one goes together with what was on the screen */
+    function same(c){
+      function grey(from){
+        var s = document.createElement("canvas"), g = s.getContext("2d"), d, out = [], mid = 0, i;
+        s.width = s.height = 24; g.imageSmoothingQuality = "high"; g.drawImage(from, 0, 0, 24, 24); d = g.getImageData(0, 0, 24, 24).data;
+        for (i = 0; i < 576; i++){ out[i] = d[i * 4] + d[i * 4 + 1] + d[i * 4 + 2]; mid += out[i] / 576; }
+        return out.map(function(v){ return v - mid; });
+      }
+      var a = grey(canvas), b = grey(c), ab = 0, aa = 1, bb = 1;
+      a.forEach(function(v, i){ ab += v * b[i]; aa += v * v; bb += b[i] * b[i]; });
+      return ab / Math.sqrt(aa * bb);
+    }
     function got(blob){
       if (done || cameraEl !== overlay) return;
       done = true;
@@ -9087,7 +9223,7 @@ function openCamera(entry, onSaved, opts){
       save.focus();
     }
     function fromVideo(){
-      if (!done) canvas.toBlob(got, "image/jpeg", 0.92);
+      if (!done) canvas.toBlob(got, "image/jpeg", 0.95);
     }
     /* Where the phone allows it (Android), a real still photo at the
        camera's full sharpness; otherwise, or when that takes too long,
@@ -9099,7 +9235,10 @@ function openCamera(entry, onSaved, opts){
         new window.ImageCapture(track).takePhoto().then(function(b){
           if (near === 1 || !b || !b.size) return b;
           return createImageBitmap(b).then(function(pic){
-            return new Promise(function(yes){ seen(pic, pic.width, pic.height).toBlob(yes, "image/jpeg", 0.92); });
+            var c = seen(pic, pic.width, pic.height, k), all = near > k + .05 && seen(pic, pic.width, pic.height, near); /* or the camera took it without its zoom */
+            if (all && same(all) > same(c) + .02) c = all;
+            pic.close();
+            return new Promise(function(yes){ c.toBlob(yes, "image/jpeg", 0.95); });
           });
         }).then(function(b){ if (b && b.size) got(b); else fromVideo(); }, fromVideo);
       } catch (e) { fromVideo(); }
@@ -9144,6 +9283,7 @@ function openCamera(entry, onSaved, opts){
     var played = video.play();
     if (played && played.catch) played.catch(function(){});
     status.textContent = "";
+    findLens();
     showSnap();
   }).catch(cameraFailed);
 }
@@ -9234,7 +9374,7 @@ function buildProfileAvatar(entry){
       if (url){ URL.revokeObjectURL(url); url = null; }
       if (photo){
         url = URL.createObjectURL(photo.blob);
-        img.src = url;
+        showClear(img, photo, url, 74);
         img.classList.remove("hidden");
         placeholder.classList.add("hidden");
         btn.setAttribute("aria-label", "See his picture");
@@ -9315,6 +9455,15 @@ document.addEventListener("click", function(ev){
   ev.preventDefault(); ev.stopPropagation();
   openHisPictures(a.entry, null, a);
 }, true);
+function rowUrl(p){
+  var url = clearDone[clearId(p, 52)] || rowPhotoUrls[p.id];
+  if (url) return url;
+  url = rowPhotoUrls[p.id] = URL.createObjectURL(p.blob);
+  clearFor(p, 52).then(function(u){
+    if (u) [].forEach.call(document.querySelectorAll(".row-avatar img"), function(im){ if (im.getAttribute("src") === url) im.src = u; });
+  });
+  return url;
+}
 function rowAvatar(entry){
   var wrap = el("span", "row-avatar");
   wrap.entry = entry;
@@ -9340,10 +9489,7 @@ function rowAvatar(entry){
       });
       var photo = pickProfilePhoto(entry, photos);
       if (photo && photo.blob){
-        if (!rowPhotoUrls[photo.id])
-          rowPhotoUrls[photo.id] = URL.createObjectURL(photo.blob);
-        if (img.getAttribute("src") !== rowPhotoUrls[photo.id])
-          img.src = rowPhotoUrls[photo.id];
+        if (img.getAttribute("src") !== rowUrl(photo)) img.src = rowUrl(photo);
         img.classList.remove("hidden");
         placeholder.classList.add("hidden");
       } else {
@@ -9566,22 +9712,18 @@ function openCropper(file, focus){
     onTap(use, function(){
       if (done || !ready) return;
       done = true;
-      /* As sharp as the photo allows, up to 1200 px. */
-      var out = Math.max(600, Math.min(1200, Math.round(V / s)));
-      var canvas = document.createElement("canvas");
-      canvas.width = canvas.height = out;
-      var ctx = canvas.getContext("2d");
-      ctx.fillStyle = "#fff";
-      ctx.fillRect(0, 0, out, out);
-      ctx.drawImage(pic, -tx / s, -ty / s, V / s, V / s, 0, 0, out, out);
-      if (!canvas.toBlob){ finish(file); return; }
-      canvas.toBlob(function(blob){
-        if (!blob){ finish(file); return; }
-        var f = blob;
-        try { f = new File([blob], "profile.jpg", {type:"image/jpeg"}); }
+      /* As sharp as the photo itself is */
+      cutOut(file, [{at:{x:-tx / s, y:-ty / s, w:V / s, h:V / s}, of:w, most:1440, q:.93}]).then(function(l){ return l[0].blob; }, function(){
+        var out = Math.min(1440, Math.round(V / s)), canvas = document.createElement("canvas");
+        canvas.width = canvas.height = out;
+        canvas.getContext("2d").drawImage(pic, -tx / s, -ty / s, V / s, V / s, 0, 0, out, out);
+        return new Promise(function(yes){ canvas.toBlob(yes, "image/jpeg", 0.93); });
+      }).then(function(blob){
+        var f = blob || file;
+        try { f = new File([f], "profile.jpg", {type:"image/jpeg"}); }
         catch (e) {}
         finish(f);
-      }, "image/jpeg", 0.93);
+      });
     });
   });
 }
@@ -9613,10 +9755,10 @@ function openProfilePhotoSheet(entry, onChange){
   /* Any picture chosen here goes through crop/zoom; the
      cropped copy is saved and becomes his profile picture. */
   function cropAndUse(photo){
-    openDesk().then(function(d){
+    Promise.all([openDesk(), bestOf(photo)]).then(function(r){
       /* which one he is, is known already */
-      var him = d.men[manId(entry)], o = him && him.faces.filter(function(o){ return o.p.id === photo.id; })[0];
-      return o ? openCropper(photo.blob, o.f) : cropOnePerson(photo.blob);
+      var him = r[0].men[manId(entry)], o = him && him.faces.filter(function(o){ return o.p.id === photo.id; })[0];
+      return o ? openCropper(r[1], o.f) : cropOnePerson(r[1]);
     }).then(function(cropped){
       if (!cropped) return;
       status.textContent = "Saving picture\u2026";
@@ -9717,7 +9859,7 @@ function openProfilePhotoSheet(entry, onChange){
       btn.setAttribute("aria-label",
         "Use picture " + (i + 1) + " as the profile picture");
       var thumb = el("img");
-      thumb.src = url;
+      showClear(thumb, photo, url, 110);
       thumb.alt = "";
       btn.appendChild(thumb);
       if (current && current.id === photo.id)
@@ -9903,7 +10045,7 @@ function buildPhotosSection(entry, editing){
         var box = el("div", "pic"), btn = el("button", "photo-thumb"), thumb = el("img");
         btn.type = "button";
         btn.setAttribute("aria-label", "View picture " + (i + 1) + " of " + photos.length);
-        thumb.src = urls[i]; thumb.alt = ""; thumb.loading = "lazy";
+        showClear(thumb, photo, urls[i], 110); thumb.alt = ""; thumb.loading = "lazy";
         btn.appendChild(thumb);
         btn.addEventListener("click", function(){ openPhotoViewer(photos, i, {name:function(){ return name; }, removed:function(){}, from:btn, who:true}); });
         box.appendChild(btn);
@@ -10310,14 +10452,15 @@ function facesOf(id){
     return {x:f[0] / 1000, y:f[1] / 1000, w:f[2] / 1000, h:f[3] / 1000, at:[Math.round(f[0] + f[2] / 2), Math.round(f[1] + f[3] / 2)], px:f[4], q:f[5], v:v,
       s:f[7] / 100, near:f[8] / 100, len:f[9] / 10, weak:f[9] < 60, clear:out < .06 && f[4] >= 32 && f[7] >= 85 && f[9] >= 80};
   });
-  if (page) facesSeen[id] = mainFaces(facesSeen[id]);
+  if (page) facesSeen[id] = mainFaces(facesSeen[id], page);
   return facesSeen[id] || null;
 }
 /* Everyone who is there to be known: what is a face from close by too (a hand is not),
-   and not tiny far behind the others */
-function mainFaces(all){
-  var real = all.filter(function(f){ return f.near >= .5; });
-  return real.filter(function(f){ return f.px >= Math.max(24, Math.min(56, real[0].px * .35)); });
+   and not tiny far behind the others. size: of the picture; the same ones when a phone has
+   the big one and another phone the copy. */
+function mainFaces(all, size){
+  var real = all.filter(function(f){ return f.near >= .5; }), k = Math.min(1, 2000 / Math.max(1, size[0], size[1]));
+  return real.filter(function(f){ return f.px * k >= Math.max(24, Math.min(56, real[0].px * k * .35)); });
 }
 var faceAsks = {}, faceTries = {};
 /* The same, read now if it was not yet */
@@ -10328,7 +10471,7 @@ function seeFaces(p, first){
     if (first) faceLine.forEach(function(j){ if (j.id === p.id) j.first = true; });
     return faceAsks[p.id];
   }
-  return faceAsks[p.id] = readFaces(p.blob, first, p.id).then(function(r){
+  return faceAsks[p.id] = bestOf(p).then(function(blob){ return readFaces(blob, first, p.id); }).then(function(r){
     delete faceAsks[p.id];
     bookPage(p.id, r.w, r.h, r.faces);
     facesRead();
@@ -10364,7 +10507,7 @@ function readPictures(){
     if (keys.length) Object.keys(book).forEach(function(id){ if (!here[id]){ delete book[id]; delete facesSeen[id]; } });
     todo.sort(function(a, b){ return (b.created || 0) - (a.created || 0); });
     return eachPhoto(todo, function(p){ return canEdit() && seeFaces(p); }).then(function(){ return todo.length; });
-  }).then(function(n){ readingPictures = null; facesRead(); if (n) readPictures(); }, function(){
+  }).then(function(n){ readingPictures = null; facesRead(); if (n) readPictures(); else tidyBig(); }, function(){
     readingPictures = null; facesRead();
     setTimeout(function(){ if (/^(photo-inbox|gallery)$/.test(navState.view)) readPictures(); }, 61000);
   });
@@ -10554,7 +10697,7 @@ function betterPictures(d){
 function photoFaceBoxes(file){
   return Promise.race([
     readFaces(file, true).then(function(r){
-      var list = mainFaces(r.faces);
+      var list = mainFaces(r.faces, [r.w, r.h]);
       list.page = r;
       return list;
     }, function(){ return []; }),
@@ -10639,7 +10782,7 @@ function aroundFace(b, W, H, size, all){
 }
 /* The square for a round picture: his face always in the middle, and big. Next to someone
    else, or at the edge of a picture, it gets smaller, till least; then it goes over the
-   edge, see onSquare. */
+   edge, and the colors of the picture go on there, soft. */
 function roundFace(b, W, H, all, size, least){
   var m = Math.max(b.w * W, b.h * H), cx = (b.x + b.w / 2) * W, cy = (b.y + b.h / 2) * H + m * .05, side = Math.min(m * (size || 2.15), 2 * Math.min(cx, cy, W - cx, H - cy));
   (all || []).forEach(function(g){
@@ -10648,42 +10791,148 @@ function roundFace(b, W, H, all, size, least){
   side = Math.max(m * (least || 1.6), side);
   return {x:cx - side / 2, y:cy - side / 2, w:side, h:side};
 }
-/* The square a of a picture on a canvas, out pixels wide. Where the picture ends its colors go on, soft. */
-function onSquare(pic, a, out){
-  var c = document.createElement("canvas"), g = c.getContext("2d"), k = out / a.w,
-    x = Math.max(0, a.x), y = Math.max(0, a.y), w = Math.min(pic.naturalWidth || pic.width, a.x + a.w) - x, h = Math.min(pic.naturalHeight || pic.height, a.y + a.h) - y;
-  c.width = c.height = out; g.imageSmoothingQuality = "high";
-  if (w < a.w - 1 || h < a.h - 1){
-    var few = document.createElement("canvas"), f = few.getContext("2d");
-    few.width = few.height = 6; f.imageSmoothingQuality = "high"; f.drawImage(pic, x, y, w, h, 0, 0, 6, 6);
-    g.drawImage(few, 0, 0, out, out);
+/* ----- Cutting out, and making clearer -----
+   It is done in a worker, so nothing on the screen waits for it; where there is none, right
+   here. What is made bigger gets blurred: its own edges are made clear again, only their light
+   and never past what is around them. Nothing is in it that was not there. */
+function cutterWork(){
+  function sheet(w, h){
+    if (self.OffscreenCanvas) return new OffscreenCanvas(w, h);
+    var c = document.createElement("canvas"); c.width = w; c.height = h;
+    return c;
   }
-  g.drawImage(pic, x, y, w, h, (x - a.x) * k, (y - a.y) * k, w * k, h * k);
-  return c;
-}
-/* Cut out of the full photo: for his page, or round, for his profile. all: everyone in it */
-function cropToFace(file, b, size, round, all){
-  return new Promise(function(resolve){
-    var url = URL.createObjectURL(file);
-    var img = new Image();
-    img.onload = function(){
-      var W = img.naturalWidth, H = img.naturalHeight, a = round ? roundFace(b, W, H, all) : aroundFace(b, W, H, size, all), k = Math.min(1, 1600 / Math.max(a.w, a.h)), c;
-      if (round) c = onSquare(img, a, Math.max(1, Math.round(a.w * k)));
-      else {
-        c = document.createElement("canvas");
-        c.width = Math.max(1, Math.round(a.w * k)); c.height = Math.max(1, Math.round(a.h * k));
-        c.getContext("2d").drawImage(img, a.x, a.y, a.w, a.h, 0, 0, c.width, c.height);
+  /* c was drawn k times as big */
+  function clearEdges(g, W, H, k){
+    var n = W * H, d = g.getImageData(0, 0, W, H), px = d.data, L = new Float32Array(n), s = Math.max(1, k * .75), i, e, f,
+      r = Math.max(1, Math.round((Math.sqrt(6 * s * s + 1) - 1) / 2)), w = Math.max(1, Math.floor(s)), much = 2.1 * Math.min(1, .55 + (k - 1) * .3);
+    for (i = 0; i < n; i++) L[i] = .299 * px[i * 4] + .587 * px[i * 4 + 1] + .114 * px[i * 4 + 2];
+    /* the mean of 2r + 1 next to each other, along the lines or down */
+    function mean(from, down){
+      var to = new Float32Array(n), A = down ? W : H, B = down ? H : W, step = down ? W : 1, a, b, at, sum, last;
+      for (a = 0; a < A; a++){
+        at = down ? a : a * W; last = at + (B - 1) * step; sum = from[at] * (r + 1);
+        for (b = 1; b <= r; b++) sum += from[Math.min(last, at + b * step)];
+        for (b = 0; b < B; b++){
+          to[at + b * step] = sum / (2 * r + 1);
+          sum += from[Math.min(last, at + (b + r + 1) * step)] - from[Math.max(at, at + (b - r) * step)];
+        }
       }
-      URL.revokeObjectURL(url);
-      c.toBlob(function(blob){
-        if (!blob){ resolve(file); return; }
-        try { resolve(new File([blob], "photo.jpg", {type:"image/jpeg"})); }
-        catch (e) { resolve(blob); }
-      }, "image/jpeg", 0.93);
+      return to;
+    }
+    /* the lightest, or the darkest, of 2w + 1 */
+    function most(from, down, light){
+      var to = new Float32Array(n), A = down ? W : H, B = down ? H : W, step = down ? W : 1, a, b, j, at, v, x, end;
+      for (a = 0; a < A; a++){
+        at = down ? a : a * W;
+        for (b = 0; b < B; b++){
+          v = from[at + b * step]; end = Math.min(B - 1, b + w);
+          for (j = Math.max(0, b - w); j <= end; j++){ x = from[at + j * step]; if (light ? x > v : x < v) v = x; }
+          to[at + b * step] = v;
+        }
+      }
+      return to;
+    }
+    var soft = mean(mean(mean(mean(L, false), true), false), true), hi = most(most(L, false, true), true, true), lo = most(most(L, false, false), true, false);
+    for (i = 0; i < n; i++){
+      e = L[i] - soft[i]; f = Math.abs(e) - 1.2;
+      if (f <= 0) continue;
+      f = Math.max(lo[i] - 3, Math.min(hi[i] + 3, L[i] + Math.min(26, f * much) * (e < 0 ? -1 : 1))) - L[i];
+      px[i * 4] += f; px[i * 4 + 1] += f; px[i * 4 + 2] += f;
+    }
+    g.putImageData(d, 0, 0);
+  }
+  /* One piece of a picture, see cutOut */
+  function piece(pic, j){
+    var W = pic.width, H = pic.height, s = j.of ? W / j.of : 1, m = Math.min(W, H), a = {x:0, y:0, w:W, h:H}, k, c, g, few, f, x, y, w, h;
+    if (j.at) a = {x:j.at.x * s, y:j.at.y * s, w:j.at.w * s, h:j.at.h * s};
+    if (j.middle) a = {x:(W - m) / 2, y:(H - m) / 2, w:m, h:m};
+    k = j.wide ? j.wide / a.w : j.most ? Math.min(1, j.most / Math.max(a.w, a.h)) : Math.min(5, j.times || j.cover / m, Math.sqrt(2.2e6 / W / H));
+    if (!j.wide && !j.most && k < 1.15) return null; /* big enough as it is */
+    c = sheet(Math.max(1, Math.round(a.w * k)), Math.max(1, Math.round(a.h * k)));
+    g = c.getContext("2d", {willReadFrequently:k > 1.15}); g.imageSmoothingQuality = "high";
+    x = Math.max(0, a.x); y = Math.max(0, a.y); w = Math.min(W, a.x + a.w) - x; h = Math.min(H, a.y + a.h) - y;
+    if (w < a.w - 1 || h < a.h - 1){ /* where the picture ends its colors go on, soft */
+      few = sheet(6, 6); f = few.getContext("2d"); f.imageSmoothingQuality = "high"; f.drawImage(pic, x, y, w, h, 0, 0, 6, 6);
+      g.drawImage(few, 0, 0, c.width, c.height);
+    }
+    g.drawImage(pic, x, y, w, h, (x - a.x) * k, (y - a.y) * k, w * k, h * k);
+    if (k > 1.15) clearEdges(g, c.width, c.height, k);
+    return c;
+  }
+  function run(blob, list){
+    return createImageBitmap(blob).then(function(pic){
+      var all = list.map(function(j){
+        var c = piece(pic, j), how = {type:"image/jpeg", quality:j.q || .9};
+        if (!c) return null;
+        return (c.convertToBlob ? c.convertToBlob(how) : new Promise(function(yes){ c.toBlob(yes, how.type, how.quality); })).then(function(b){ return {blob:b, w:c.width, h:c.height}; });
+      });
+      if (pic.close) pic.close();
+      return Promise.all(all);
+    });
+  }
+  return {run:run, listen:function(){
+    var line = Promise.resolve();
+    self.onmessage = function(ev){
+      var id = ev.data.id;
+      line = line.then(function(){ return run(ev.data.blob, ev.data.list); }).then(function(got){ self.postMessage({id:id, got:got}); }, function(){ self.postMessage({id:id}); });
     };
-    img.onerror = function(){ URL.revokeObjectURL(url); resolve(file); };
-    img.src = url;
+  }};
+}
+/* Pieces of a picture: [{at: {x, y, w, h}, of: how wide the picture is in these numbers}], or
+   {middle}, the square in the middle of it, or the whole. most: no wider or higher than this.
+   wide: just this wide. times, cover: this many times bigger, or till it fills a place that is
+   this wide. Gives [{blob, w, h}], null for one that is big enough as it is. */
+var cutter = null, cutAsks = {}, cutCount = 0, cutTimer = null, cutHere = cutterWork();
+function cutOut(blob, list){
+  if (cutter === null) try {
+    if (!window.Worker || !window.OffscreenCanvas) throw new Error("no worker");
+    cutter = new Worker(URL.createObjectURL(new Blob(["(" + cutterWork + ")().listen()"], {type:"text/javascript"})));
+    cutter.onmessage = function(ev){
+      var ask = cutAsks[ev.data.id];
+      delete cutAsks[ev.data.id];
+      if (ask){ if (ev.data.got) ask.yes(ev.data.got); else ask.no(new Error("no picture")); }
+      cutWait();
+    };
+    cutter.onerror = function(ev){ if (ev.preventDefault) ev.preventDefault(); cutBroken(); };
+  } catch (e) { cutter = false; }
+  if (!cutter) return cutHere.run(blob, list);
+  return new Promise(function(yes, no){
+    var id = ++cutCount;
+    cutAsks[id] = {blob:blob, list:list, yes:yes, no:no};
+    cutter.postMessage({id:id, blob:blob, list:list});
+    if (Object.keys(cutAsks).length === 1) cutWait();
   });
+}
+/* It rests when there is nothing to do, and when it is stuck the rest is done here. */
+function cutWait(){
+  clearTimeout(cutTimer);
+  cutTimer = Object.keys(cutAsks).length ? setTimeout(cutBroken, 30000) : setTimeout(function(){ if (cutter) cutter.terminate(); cutter = null; }, 60000);
+}
+function cutBroken(){
+  var left = Object.keys(cutAsks).map(function(id){ return cutAsks[id]; });
+  clearTimeout(cutTimer); if (cutter) cutter.terminate();
+  cutter = false; cutAsks = {};
+  left.reduce(function(chain, a){ return chain.then(function(){ return cutHere.run(a.blob, a.list).then(a.yes, a.no); }); }, Promise.resolve());
+}
+/* A picture for a place this many css pixels wide: the url of a clearer one, or null when it is big
+   enough as it is. Made once. */
+var clearOnes = {}, clearDone = {};
+function clearId(p, css){ return p.id + "@" + Math.round(css * (window.devicePixelRatio || 1)); }
+function clearFor(p, css){
+  var id = clearId(p, css), need = +id.split("@")[1];
+  if (!p.blob || p.blob.size > need * need) return Promise.resolve(null);
+  return clearOnes[id] = clearOnes[id] || cutOut(p.blob, [{cover:need}]).then(function(l){ return clearDone[id] = l[0] ? URL.createObjectURL(l[0].blob) : null; }).catch(function(){ return null; });
+}
+function showClear(img, p, url, css){
+  var done = clearDone[clearId(p, css)];
+  img.src = done || url;
+  if (!done) clearFor(p, css).then(function(u){ if (u && img.getAttribute("src") === url) img.src = u; });
+}
+/* Cut out of a picture: for his page, or round, for his profile. me: his face, all: everyone in it.
+   Gives {blob, w, h, a: what was cut out, in the numbers of its page}. */
+function cropToFace(p, me, size, round, all){
+  var page = openFaceBook()[p.id], a = round ? roundFace(me, page[0], page[1], all) : aroundFace(me, page[0], page[1], size, all);
+  return bestOf(p).then(function(blob){ return cutOut(blob, [{at:a, of:page[0], most:round ? 1080 : 1440}]); }).then(function(l){ return Object.assign(l[0], {a:a}); });
 }
 /* Profile picture: the cropped circle, and the full picture is kept in his
    Photos too. Of one with more people only the part around him is his; the
@@ -10764,19 +11013,19 @@ function dropPhoto(id, back){
 }
 /* Cuts him out of a picture and keeps that as one more picture of his; what: how its id starts */
 function keepCut(p, f, key, what, back, size){
-  var round = /^crop-/.test(what), all = facesOf(p.id) || [], me = faceAt(all, f.at);
-  return cropToFace(p.blob, me || f, size, round, all).then(function(file){
-    return addPhoto(key, file, 0, what).then(function(id){
-      var page = openFaceBook()[p.id], a, here, at;
+  var round = /^crop-/.test(what), all = facesOf(p.id) || [], me = faceAt(all, f.at), page = openFaceBook()[p.id];
+  return cropToFace(p, me || f, size, round, all).then(function(cut){
+    return addPhoto(key, cut.blob, 0, what).then(function(id){
+      var a = cut.a, here, at;
       back.push(function(){ return deletePhoto(id); });
-      if (!me || file === p.blob) return id;
+      if (!me) return id;
       /* what is seen in it is known already */
-      a = round ? roundFace(me, page[0], page[1], all) : aroundFace(me, page[0], page[1], size, all);
       here = all.map(function(g){
-        return Object.assign({}, g, {x:(g.x * page[0] - a.x) / a.w, y:(g.y * page[1] - a.y) / a.h, w:g.w * page[0] / a.w, h:g.h * page[1] / a.h, px:g.px * Math.min(1, 1600 / Math.max(a.w, a.h))});
+        var w = g.w * page[0] / a.w;
+        return Object.assign({}, g, {x:(g.x * page[0] - a.x) / a.w, y:(g.y * page[1] - a.y) / a.h, w:w, h:g.h * page[1] / a.h, px:w * cut.w});
       });
       at = here[all.indexOf(me)]; at = [Math.round((at.x + at.w / 2) * 1000), Math.round((at.y + at.h / 2) * 1000)];
-      bookPage(id, Math.round(a.w), Math.round(a.h), here.filter(function(n){ var x = n.x + n.w / 2, y = n.y + n.h / 2; return x > 0 && x < 1 && y > 0 && y < 1; }));
+      bookPage(id, cut.w, cut.h, here.filter(function(n){ var x = n.x + n.w / 2, y = n.y + n.h / 2; return x > 0 && x < 1 && y > 0 && y < 1; }));
       here = facesOf(id);
       if (here.length > 1 && middleFace(here) !== faceAt(here, at)) back.push(markPicture(id, function(m){ m.own = at; }));
       return id;
@@ -10913,7 +11162,7 @@ function firstSharp(list){
 /* How sharp a face is: its edges against its light and dark, all of them at one size.
    A small one that is blurred is about .3, a good small one .35 and more. */
 function faceSharp(o){
-  return createImageBitmap(o.p.blob).then(function(pic){
+  return bestOf(o.p).then(createImageBitmap).then(function(pic){
     var N = 48, f = o.f, w = f.w * pic.width, h = f.h * pic.height, side = Math.max(w, h), c = document.createElement("canvas"), g = c.getContext("2d"), grey = [], mid = 0, all = 0, edge = 0, i, d;
     c.width = c.height = N; g.imageSmoothingQuality = "high";
     g.drawImage(pic, f.x * pic.width + (w - side) / 2, f.y * pic.height + (h - side) / 2, side, side, 0, 0, N, N);
@@ -11048,8 +11297,7 @@ function platesFromPhotos(entry, ids){
   return eachPhoto(ids, function(id){
     var blob;
     return getPhoto(id).then(function(p){
-      blob = p && p.blob;
-      return p && seeFaces(p, true).catch(function(){ return []; }).then(function(faces){ return faces.length ? [] : readPlate(blob); });
+      return p && Promise.all([seeFaces(p, true).catch(function(){ return []; }), bestOf(p)]).then(function(r){ blob = r[1]; return r[0].length ? [] : readPlate(blob); });
     }).then(function(list){
       var e = findEntry(entry.key), sure = surePlate(list), read = !list ? [] : sure ? [sure] : list.filter(plateShape), his, had, near, other;
       if (!e || !read.length && !(list && list.cut)) return "";
@@ -11147,7 +11395,7 @@ function sayAbout(list, words){
 /* A picture with more people, picked for his profile: his part goes to him, and
    the whole one is kept for the others. Gives the id of his part. */
 function keepGroup(entry, g){
-  var page = g.page, k = Math.min(1, 2000 / Math.max(page.w, page.h)), him = g.face; /* addPhoto makes a big one smaller */
+  var page = g.page, k = Math.min(1, BIG / Math.max(page.w, page.h)), him = g.face; /* addPhoto makes a very big one smaller */
   return addPhoto(UNSORTED_KEY, g.file, 0).then(function(id){
     bookPage(id, Math.round(page.w * k), Math.round(page.h * k), page.faces.map(function(f){ return Object.assign({}, f, {px:f.px * k}); }));
     return hereAlready(id).then(function(had){ return had ? deletePhoto(id).then(function(){ return had; }) : id; });
@@ -11166,7 +11414,7 @@ function hereAlready(id){
   return photoPlaces().then(function(places){
     return Object.keys(book).filter(function(x){
       var b = book[x];
-      return x !== id && places[x] && !CUT_PIC.test(x) && Math.abs(a[0] - b[0]) < 3 && Math.abs(a[1] - b[1]) < 3 && facesOf(x).length === facesOf(id).length &&
+      return x !== id && places[x] && !CUT_PIC.test(x) && Math.abs(a[0] / a[1] - b[0] / b[1]) < .01 && facesOf(x).length === facesOf(id).length &&
         facesOf(id).every(function(f){ var g = faceAt(facesOf(x), f.at); return g && (f.weak || alike(f, g) > .95); });
     })[0];
   });
@@ -11180,8 +11428,6 @@ function takeBetter(b){
     }).then(function(cut){ chooseProfile(b.entry, cut, back); return dropSame(b.entry, [cropOf(cut)], true, back); });
   });
 }
-/* A square out of a picture, small */
-function smallCut(pic, a){ return onSquare(pic, a, 240).toDataURL("image/jpeg", .86); }
 /* go(picture) one after the other: a big one takes a lot of memory */
 var smallWork = Promise.resolve();
 function withPicture(p, go){
@@ -11193,20 +11439,23 @@ function withPicture(p, go){
   smallWork = got.catch(function(){});
   return got;
 }
-/* A small one of the whole picture and of each face in it, made once: {whole, faces} */
-var littleOnes = {};
+/* A small one of the whole picture and of each face in it, made once: {whole, faces}. As
+   many dots as the screen shows. */
+var littleOnes = {}, LITTLE = Math.round(Math.max(240, Math.min(420, 104 * (window.devicePixelRatio || 1))));
 function little(p){
-  var faces = facesOf(p.id) || [], had = littleOnes[p.id];
-  if (!had || had.n !== faces.length) had = littleOnes[p.id] = {n:faces.length, got:withPicture(p, function(pic){
-    var W = pic.width, H = pic.height, all = Math.min(W, H);
-    return {whole:smallCut(pic, {x:(W - all) / 2, y:(H - all) / 2, w:all, h:all}), faces:faces.map(function(f){ return smallCut(pic, roundFace(f, W, H, faces, 1.8, 1.35)); })};
+  var faces = facesOf(p.id) || [], had = littleOnes[p.id], page = openFaceBook()[p.id];
+  if (!had || had.n !== faces.length) had = littleOnes[p.id] = {n:faces.length, got:bestOf(p).then(function(blob){
+    return cutOut(blob, [{middle:true, wide:LITTLE}].concat(faces.map(function(f){ return {at:roundFace(f, page[0], page[1], faces, 1.8, 1.35), of:page[0], wide:LITTLE}; })));
+  }).then(function(l){
+    l = l.map(function(c){ return URL.createObjectURL(c.blob); });
+    return {whole:l[0], faces:l.slice(1)};
   }).catch(function(){ return {whole:URL.createObjectURL(p.blob), faces:[]}; })};
   return had.got;
 }
 /* How he would look as a profile picture */
 function roundUrl(p, f){
-  var all = facesOf(p.id) || [];
-  return withPicture(p, function(pic){ return smallCut(pic, roundFace(faceAt(all, f.at) || f, pic.width, pic.height, all)); });
+  var all = facesOf(p.id) || [], page = openFaceBook()[p.id];
+  return bestOf(p).then(function(blob){ return cutOut(blob, [{at:roundFace(faceAt(all, f.at) || f, page[0], page[1], all), of:page[0], wide:LITTLE}]); }).then(function(l){ return URL.createObjectURL(l[0].blob); });
 }
 /* The small one of this face, or of the whole picture when there is none */
 function littleUrl(o, l){ var faces = facesOf(o.p.id) || []; return o.f && l.faces[faces.indexOf(faceAt(faces, o.f.at))] || l.whole; }
@@ -11663,7 +11912,7 @@ function pickList(host, list, pick){
 var closeAsk = null, askKept = null, askCount = 0;
 function openAsk(about){
   if (closeAsk) closeAsk();
-  var pics = about.pics || {}, only = {}, wait = 0, count = 0, hand = !canReadFaces(), list = [], at = null, eye = null, desk = null, org = "", early = null, said = "", stall = null, tallest = 0;
+  var pics = about.pics || {}, only = {}, wait = 0, count = 0, hand = !canReadFaces(), list = [], at = null, eye = null, desk = null, org = "", early = null, said = "", stall = null, tallest = 0, turn = 0;
   var back = el("div", "quick-back ask-back"), sheet = el("div", "quick-sheet org-sheet ask-sheet"), x = el("button", "profile-sheet-close ask-x", "\u00d7"),
     row = el("div", "ask-row"), title = el("h3"), small = el("div", "ask-small"), find = el("input"), body = el("div", "org-sheet-body"), foot = el("div", "ask-foot");
   sheet.setAttribute("role", "dialog"); sheet.setAttribute("aria-label", "Who is he?"); sheet.tabIndex = -1;
@@ -11747,8 +11996,14 @@ function openAsk(about){
     list.forEach(function(q){ q.met = false; });
   }
   function refresh(){
+    var mine = ++turn;
     return openDesk().then(function(d){
-      if (!back.isConnected) return;
+      /* he is asked about when his face is there to see */
+      var from = {};
+      d.open.forEach(function(o){ if (asked(o)) from[o.p.id] = o.p; });
+      return Promise.all(Object.keys(from).map(function(id){ return little(from[id]); })).then(function(){ return d; });
+    }).then(function(d){
+      if (!back.isConnected || mine !== turn) return;
       desk = d; gather();
       var before = at, unread = hand ? [] : list.filter(function(q){ return !q.state && !q.group && !q.read; });
       unread.forEach(function(q){ seeFaces(q.p, true).catch(byHand); });
@@ -11840,7 +12095,7 @@ function openAsk(about){
   }
   /* A plate in it: a sure one is filled in, another one only when he taps it. */
   function plateLine(q){
-    if (!q.plates && !q.reading) q.reading = readPlate(q.p.blob).then(function(l){ return l || []; }, function(){ return []; }).then(function(l){
+    if (!q.plates && !q.reading) q.reading = bestOf(q.p).then(readPlate).then(function(l){ return l || []; }, function(){ return []; }).then(function(l){
       q.plates = l; q.maybe = l.filter(plateShape)[0] || ""; if (surePlate(l)) q.plate = surePlate(l);
       if (at === q && back.isConnected && !early) draw();
     });
@@ -16827,6 +17082,10 @@ function emptyCopy(){
   sync.shadow = {}; sync.rev = 0; sync.photosUp = {}; sync.photosDel = {}; sync.photosDue = {};
 }
 function dropPhotos(keep){
+  bigList().then(function(has){
+    var ids = Object.keys(has).filter(function(id){ return !keep[id]; });
+    return ids.length && bigTx("readwrite", function(store){ ids.forEach(function(id){ store.delete(id); delete has[id]; }); });
+  }).catch(function(){});
   return photoPlaces().then(function(places){
     return Promise.all(Object.keys(places).map(function(id){
       if (!keep[id]) return deletePhotoLocal(id).catch(function(){});
