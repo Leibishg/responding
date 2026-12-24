@@ -440,30 +440,23 @@ window.addEventListener("load", function(){
   .picker-help{color:var(--muted); font-size:13px; margin:0 2px 10px}
   .picker-scope{margin:7px 2px 0; font-size:12.5px; font-weight:600}
   .town-grid{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px}
+  @media (max-width:350px){ .town-grid{grid-template-columns:repeat(2,minmax(0,1fr))} }
+  @media (max-width:430px){ html.bigtext .town-grid{grid-template-columns:repeat(2,minmax(0,1fr))} }
   @media (min-width:720px){ .town-grid{grid-template-columns:repeat(5,minmax(0,1fr))} }
   .town-box{
     position:relative; text-align:left; border:1px solid var(--line);
     background:var(--card); color:var(--ink); border-radius:9px;
-    padding:8px 25px 7px 8px; min-height:54px; box-shadow:var(--shadow);
+    padding:8px 7px 7px 8px; min-height:54px; box-shadow:var(--shadow);
     display:flex; flex-direction:column; gap:1px; align-items:flex-start;
     transition:border-color .12s ease, background .12s ease;
   }
   .town-box .town-name{max-width:100%; font-size:13px; font-weight:650; line-height:1.2; overflow-wrap:anywhere; hyphens:auto; hyphenate-limit-chars:12 5 4}
+  .town-box .town-name.long{font-size:clamp(11px,3.2vw,13px)}
   .town-box .town-dept{color:var(--ocfd); font-size:11.5px; font-weight:750;
     letter-spacing:.2px; font-variant-numeric:tabular-nums}
   .town-box .town-count{color:var(--muted); font-size:11.5px; font-variant-numeric:tabular-nums}
-  .town-box .town-check{
-    position:absolute; top:5px; right:5px; width:18px; height:18px; border-radius:50%;
-    border:1.5px solid var(--line); background:var(--card); color:#fff;
-    display:grid; place-items:center; font-size:11px; font-weight:800; line-height:1;
-  }
-  .town-box.selected{border-color:var(--navy-fill); background:var(--brass-soft);
-    box-shadow:inset 0 0 0 1px var(--navy)}
-  .town-box.selected .town-check{background:var(--navy-fill); border-color:var(--navy-fill)}
   .town-box.all-box{background:var(--navy-fill); color:#fff; border-color:var(--navy-fill)}
   .town-box.all-box .town-count{color:rgba(255,255,255,.75)}
-  .town-box.all-box.selected{background:var(--navy-deep); box-shadow:inset 0 0 0 2px var(--brass-bright)}
-  .town-box.all-box.selected .town-check{background:var(--brass); border-color:var(--brass)}
   .picker-bar{
     position:sticky; bottom:calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
     z-index:15; display:flex; align-items:center; gap:10px; margin-top:14px;
@@ -531,11 +524,11 @@ window.addEventListener("load", function(){
   @media (hover:hover){.rows .row:nth-child(even):hover,.area-list .area-row:nth-child(even):hover{background:#e7e9ec}}
   .row:active,.area-row:active{background:var(--brass-soft)}
   .row-main{
-    flex:1; min-width:0; display:flex; flex-wrap:wrap; align-items:baseline; gap:3px 6px;
+    flex:1; min-width:min-content; display:flex; flex-wrap:wrap; align-items:baseline; gap:3px 6px;
   }
   .row-unit{
     font-size:13.5px; font-weight:650; line-height:1.25;
-    flex:0 1 auto; max-width:100%; min-width:46px; overflow-wrap:anywhere;
+    flex:0 1 auto; max-width:100%; min-width:46px; overflow-wrap:break-word;
   }
   /* Small round profile icon at the start of every member row,
      before the unit #: his profile photo when one is set, the
@@ -560,7 +553,7 @@ window.addEventListener("load", function(){
   .row-others{flex:1 0 100%; min-width:0; display:flex; flex-wrap:wrap; gap:0 13px}
   .row-other{
     font-size:11.5px; line-height:1.4; color:var(--muted); padding:1px 0 2px;
-    max-width:100%; min-width:0; overflow-wrap:anywhere;
+    max-width:100%; min-width:0; overflow-wrap:break-word;
   }
   .row-other b{font-size:12px; font-weight:700; color:var(--ink); font-variant-numeric:tabular-nums}
   .row-other-link{cursor:pointer}
@@ -635,7 +628,7 @@ window.addEventListener("load", function(){
   }
   /* Neighborhood/area at the right corner, next to the radio ID. */
   .row-right{
-    display:flex; flex-wrap:wrap; justify-content:flex-end; align-items:baseline; gap:2px 8px; flex:none;
+    display:flex; flex-wrap:wrap; justify-content:flex-end; align-items:baseline; gap:2px 8px; flex:0 1 auto;
     max-width:48%; min-width:0;
   }
   .row-area{
@@ -2163,7 +2156,7 @@ window.addEventListener("load", function(){
   .person-page .org-card .org-text b{font-size:14px; font-weight:500; color:var(--muted)}
   .person-page .num-pill{padding:1px 8px; border-width:1px; font-size:13.5px}
   .person-page button .num-pill{color:var(--opens)}
-  .person-page .org-card .num-pill{padding:0; border:0; font-size:15px; font-weight:650}
+  .person-page .org-card .num-pill{max-width:56%; padding:0; border:0; font-size:15px; font-weight:650; text-align:right; white-space:normal}
   .person-page .num-say{flex:none; max-width:60%; font-size:14px; color:var(--muted)}
   .person-page .num-who{flex:1; min-width:0; text-align:right; font-size:15px; color:var(--muted); overflow-wrap:anywhere}
   .person-page .num-who b{font-weight:650; color:var(--ink)}
@@ -2836,18 +2829,41 @@ function el(tag, cls, text){
 }
 function norm(s){ return (s || "").toLowerCase(); }
 function alnum(s){ return norm(s).replace(/[^a-z0-9\u0590-\u05FF]/g, ""); }
+/* What was typed, word by word: {t, a: its letters and digits}. A number is one word with
+   its letters, also typed or said with a space: "C 85" is C-85, when somebody here has a
+   number like that. It is {n: "C85", num: finds it, see: the same to mark it}. */
+var wordsMade = null, wordsFor = null, numberBook = "";
+function searchWords(q){
+  q = norm(q).trim();
+  if (wordsFor !== allEntries){ wordsFor = allEntries; wordsMade = Object.create(null); numberBook = ""; }
+  if (wordsMade[q]) return wordsMade[q];
+  var said = q.split(/\s+/).filter(Boolean), some = said.some(function(w){ return !!alnum(w); }), out = [];
+  if (some) said = said.filter(function(w){ return !!alnum(w); });
+  for (var i = 0; i < said.length; i++){
+    var two = i + 1 < said.length && /^[a-z]+$/.test(alnum(said[i])) && /^\d+[a-z]?$/.test(alnum(said[i + 1])) && numberWord(said[i] + said[i + 1]);
+    if (two) i++;
+    out.push(two || numberWord(said[i]) || {t:said[i], a:alnum(said[i])});
+  }
+  return wordsMade[q] = out;
+}
+function numberWord(text){
+  var m = /^([a-z]+)0*(\d+[a-z]?)$/.exec(alnum(text));
+  if (!m) return null;
+  if (!numberBook) numberBook = "\n" + allEntries.map(function(e){
+    return e.divider ? "" : norm([personUnitLabel(e), e.unit, e.otherUnit, e.ids, e.prevUnit].concat(e.former || []).join("\n"));
+  }).join("\n");
+  var see = m[1].split("").concat("0*" + m[2]).join("[^a-z0-9\\n]{0,3}"), num = new RegExp("(?:^|[^a-z])" + see);
+  return num.test(numberBook) ? {n:(m[1] + m[2]).toUpperCase(), num:num, see:see} : null;
+}
 /* Every word/number typed must appear somewhere in the fields,
    ignoring spaces and punctuation, so a bare number finds every
    entry whose ID or unit contains it. */
 function matches(fields, q){
-  var tokens = norm(q).trim().split(/\s+/).filter(function(t){ return t.length > 0; });
-  if (!tokens.length) return true;
-  return tokens.every(function(t){
-    var ta = alnum(t);
+  return searchWords(q).every(function(w){
     return fields.some(function(f){
       var h = norm(f);
-      if (h.indexOf(t) !== -1) return true;
-      return ta.length > 0 && alnum(h).indexOf(ta) !== -1;
+      if (w.num) return w.num.test(h);
+      return h.indexOf(w.t) !== -1 || w.a.length > 0 && alnum(h).indexOf(w.a) !== -1;
     });
   });
 }
@@ -2876,7 +2892,7 @@ function entryHay(e){
     (roleList.indexOf(ROLE_DEFS.committee) !== -1 ? " MC" : "");
   var chipAgencies = his.map(function(c){ return otherAgencyLabel(c.text); }).join(" ");
   var over = e.person && otherName(e);
-  return [e.unit, e.name, e.nameYiddish || "", over ? over.text : "", e.otherUnit, chips,
+  return [e.cat === "KJ FD" && !e.divider ? personUnitLabel(e) : "", e.unit, e.name, e.nameYiddish || "", over ? over.text : "", e.otherUnit, chips,
     chipAgencies, e.ids, e.displayNote,
     e.plate ? "license plate " + e.plate : "",
     e.phoneHome || "", e.phoneCell || "", e.address || "",
@@ -2889,18 +2905,13 @@ function entryHay(e){
 function escapeRegExp(s){ return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
 function appendHighlighted(parent, text, q){
   text = text || "";
-  var tokens = (q || "").trim().split(/\s+/).filter(function(t){ return t.length > 0; });
-  if (!tokens.length || !text){ parent.appendChild(document.createTextNode(text)); return; }
-  var pattern = tokens.map(escapeRegExp)
+  var words = q && text ? searchWords(q) : [];
+  if (!words.length){ parent.appendChild(document.createTextNode(text)); return; }
+  var pattern = words.map(function(w){ return w.see || escapeRegExp(w.t); })
     .sort(function(a,b){ return b.length - a.length; }).join("|");
-  var parts;
-  try { parts = text.split(new RegExp("(" + pattern + ")", "gi")); }
-  catch (e) { parent.appendChild(document.createTextNode(text)); return; }
-  parts.forEach(function(p){
-    if (!p) return;
-    var isMatch = tokens.some(function(t){ return norm(t) === norm(p); });
-    if (isMatch) parent.appendChild(el("mark", null, p));
-    else parent.appendChild(document.createTextNode(p));
+  /* split by what was typed: every second part is a piece of it */
+  text.split(new RegExp("(" + pattern + ")", "gi")).forEach(function(p, i){
+    if (p) parent.appendChild(i % 2 ? el("mark", null, p) : document.createTextNode(p));
   });
 }
 
@@ -4256,7 +4267,7 @@ function entryRow(e, q, list){
     }
     if (listIds){
       var ids = el("span", "row-ids");
-      appendBoldFormatted(ids, listIds, q, fmt);
+      appendBoldFormatted(ids, listIds.replace(/\/(?=\d)/g, "/\u200b"), q, fmt);
       right.appendChild(ids);
     }
     row.appendChild(right);
@@ -4875,7 +4886,7 @@ function boxHead(emblem, eyebrow, title, sub, phoneNumber, logoNode){
   head.appendChild(logo);
   var text = el("div", "box-head-text");
   if (eyebrow) text.appendChild(el("p", "box-eyebrow", eyebrow));
-  text.appendChild(el("h2", "box-title", title));
+  text.appendChild(el("h2", "box-title", title.replace(/\//g, "/\u200b")));
   var under = el("p", "box-sub", sub || "");
   if (phoneNumber){
     if (sub) under.appendChild(document.createTextNode(" \u00b7 "));
@@ -5044,6 +5055,10 @@ function branchName(d){
   var g = deptGroup(d);
   return g ? d.slice(0, -g.length - 1) : d;
 }
+/* The name on a tile: a long word is a bit smaller, so it stays in one piece */
+function tileName(name){
+  return el("span", "town-name" + (/[^\s\/-]{13}/.test(name) ? " long" : ""), name.replace(/\//g, "/\u200b"));
+}
 function renderDeptGroup(name){
   var g = DEPT_GROUPS.filter(function(x){ return x.name === name; })[0];
   var list = g ? groupDepts(name) : [], total = 0;
@@ -5066,7 +5081,7 @@ function renderDeptGroup(name){
     var lg = el("span", "town-logo" + (ownBox(d) ? "" : " town-logo-round"));
     lg.appendChild(logoImg(deptEmblem(d)));
     b.appendChild(lg);
-    b.appendChild(el("span", "town-name", branchName(d).replace("/", "/\u200b")));
+    b.appendChild(tileName(branchName(d)));
     b.appendChild(el("span", "town-count", n ? countText(n, "member", "members") : "No members yet"));
     b.addEventListener("click", function(){ navigate({view:"box", box:{kind:"dept", name:d}}); });
     grid.appendChild(b);
@@ -5365,12 +5380,12 @@ function orgPhoneLink(name, number){
   return link;
 }
 /* A tiny switch on top of a list of names: Yiddish or English. Lit is the
-   way they show now. No switch where there is nothing to turn. */
+   way they all show now. No switch where there is nothing to turn. */
 function lettersSwitch(list, entries, turn){
   var heb = 0, all = 0, can = readNameBook().any ? entries().filter(function(e){ var o = otherName(e); return o && (o.sure || HEB.test(hisName(e))); }).length : 0;
   if (can < (isDepartment(list) ? 1 : 2)) return null;
   entries().forEach(function(e){ var n = e.divider ? "" : hisName(e); if (n){ all++; if (HEB.test(n)) heb++; } });
-  var box = el("span", "letters"), now = lettersOf[list] || (heb > all * .9 ? "y" : heb < all * .1 ? "e" : "");
+  var box = el("span", "letters"), now = lettersOf[list] || (heb === all ? "y" : !heb ? "e" : "");
   box.setAttribute("role", "group"); box.setAttribute("aria-label", "Names in");
   [["y", "\u05D0", "Yiddish"], ["e", "A", "English"]].forEach(function(o){
     var b = el("button"); b.type = "button"; b.setAttribute("aria-label", o[2]);
@@ -5634,7 +5649,7 @@ function renderTownPicker(cat){
       var lg = el("span", "town-logo");
       lg.appendChild(areaLogoImg(sec.cat, sec.group));
       b.appendChild(lg);
-      b.appendChild(el("span", "town-name", groupDisplay(sec.cat, sec.group)));
+      b.appendChild(tileName(groupDisplay(sec.cat, sec.group)));
       var dept = deptLabel(sec.cat, sec.group);
       if (dept) b.appendChild(el("span", "town-dept", dept));
       b.appendChild(el("span", "town-count", String(countEntries(sec))));
@@ -6593,7 +6608,7 @@ function renderSearch(state, focus, listen){
     }
 
     /* typed search: every matching entry, grouped by area */
-    var total = 0, groups = [], elsewhere = false, q2 = orgSpelling(q), named = /\d/.test(q) ? [] : sameWords(q);
+    var total = 0, groups = [], elsewhere = false, words = searchWords(q), q2 = words.every(function(w){ return w.num; }) ? "" : orgSpelling(q), named = /\d/.test(q) ? [] : sameWords(q);
     var alike = named.length > 1 && alnum(q).length > 4 && !TALK_ASK.test(q) ? soundAlike(named, null).sure : null;
     if (alike && !alike.length) alike = null;
     function find(secs){
@@ -6613,15 +6628,35 @@ function renderSearch(state, focus, listen){
       }
     }
     find(secs);
-    /* first the organization he typed, or the one whose number it is */
+    /* First whose number it is (C-55 also for "55", KY Medic-13 for "medic 13"), in every
+       organization. Then the others: the organization he typed, who has that number in
+       another organization, and whose number starts so. */
     if (q){
-      var typedUnit = unitNorm(q), isIt = function(e){ return unitNorm(personUnitLabel(e) || e.unit) === typedUnit ? 1 : 0; };
+      var whole = numNorm(q), digits = /^\d{1,4}$/.test(q) ? q.replace(/^0+(?=\d)/, "") : "", nums = words.filter(function(w){ return w.num; }).map(function(w){ return w.n; });
+      var fits = function(e){
+        var own = numNorm(personUnitLabel(e) || e.unit);
+        if (!own) return 0;
+        if (digits) return own.replace(/^\D+/, "") === digits ? 3 : 0;
+        if (own === whole || nums.indexOf(own) !== -1) return 4;
+        if (nums.some(function(n){ return own.slice(-n.length) === n; })) return 3;
+        if (nums.length && hisNumbers(e).some(function(c){ return nums.indexOf(numNorm(c.text)) !== -1; })) return 2;
+        return nums.some(function(n){ return own.indexOf(n) === 0; }) ? 1 : 0;
+      };
+      var his = [], others = [], one = groups.length < 2;
       groups.forEach(function(g){
-        g.hits.sort(function(a, b){ return isIt(b) - isIt(a); });
-        var at = bx.map(function(b){ return b.name; }).indexOf(g.sec.cat);
-        g.top = (isIt(g.hits[0]) ? 200 : 0) + (at === -1 ? 0 : 100 - at);
+        var at = bx.map(function(b){ return b.name; }).indexOf(g.sec.cat), by = g.hits.map(function(e, i){ return {e:e, i:i, fits:fits(e)}; });
+        by.sort(function(a, b){ return b.fits - a.fits || a.i - b.i; });
+        [[his, function(x){ return !one && x.fits > 2; }], [others, function(x){ return one || x.fits < 3; }]].forEach(function(p){
+          var part = by.filter(p[1]);
+          if (part.length) p[0].push({sec:g.sec, hits:part.map(function(x){ return x.e; }), top:part[0].fits * 200 + (at === -1 ? 0 : 100 - at)});
+        });
       });
-      groups.sort(function(a, b){ return b.top - a.top; });
+      groups = [his, others].reduce(function(all, list){
+        list.sort(function(a, b){ return b.top - a.top; });
+        var last = all[all.length - 1];
+        if (last && list.length && list[0].sec === last.sec) last.hits = last.hits.concat(list.shift().hits);
+        return all.concat(list);
+      }, []);
     }
     /* asked the way one talks: the answer goes on top. The rest is for when
        nothing is written that way. */
@@ -6771,6 +6806,8 @@ function otherTokens(other){
   return out;
 }
 function unitNorm(s){ return (s || "").toUpperCase().replace(/[^A-Z0-9]/g, ""); }
+/* the same, and Svc-01 is Svc-1 */
+function numNorm(s){ return unitNorm(s).replace(/([A-Z])0+(?=\d)/g, "$1"); }
 function unitAliasNorms(norm){
   var out = [norm], m;
   if ((m = norm.match(/^KYM(\d+)$/))) out.push("KYMEDIC" + m[1]);
@@ -12828,11 +12865,11 @@ function keepPlate(entry, plate){
    the rest; of equal ones, the organization org first. Each person once, on the
    line that fits. */
 function inboxCandidates(q, most, org){
-  var typed = unitNorm(q), out = [], had = {}, digits = /^\d{1,3}$/.test(q.trim()); /* 24: a number, not a piece of a phone */
+  var typed = numNorm(q), out = [], had = {}, digits = /^\d{1,3}$/.test(q.trim()); /* 24: a number, not a piece of a phone */
   if (!q.trim()) return out;
   function fits(e){
     if (!typed) return 4;
-    var own = [unitNorm(e.unit), unitNorm(personUnitLabel(e))], also = hisNumbers(e).map(function(c){ return unitNorm(c.text); });
+    var own = [numNorm(e.unit), numNorm(personUnitLabel(e))], also = hisNumbers(e).map(function(c){ return numNorm(c.text); });
     function is(u){ return u === typed || digits && u.replace(/^\D+/, "") === typed; }
     function starts(u){ return u.indexOf(typed) === 0 || digits && u.replace(/^\D+/, "").indexOf(typed) === 0; }
     return own.some(is) ? 0 : also.some(is) ? 1 : own.some(starts) ? 2 : also.some(starts) ? 3 : digits ? 5 : 4;
