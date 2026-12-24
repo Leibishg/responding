@@ -1429,6 +1429,8 @@ window.addEventListener("load", function(){
   .open-lines .fold:not(.shut) ~ .fold .org-line{border-top:1px solid var(--line-soft)}
   .row-avatar.thing{border-radius:11px}
   .better .man-line{min-height:52px; padding-bottom:2px}
+  .better-ask{margin:0; padding:13px 14px 5px; font-size:15px; font-weight:700; color:var(--navy)}
+  .pics-card .better{margin-bottom:10px}
   .better-two{display:flex; flex-wrap:wrap; align-items:center; gap:8px 10px; padding:4px 14px 14px}
   .better-pics{display:flex; align-items:center; gap:10px}
   .better-pics span{color:var(--muted); font-size:19px}
@@ -1455,7 +1457,8 @@ window.addEventListener("load", function(){
     justify-content:space-between; max-width:480px; min-height:46px; margin:0 auto; padding:0 4px 0 16px; border-radius:12px; background:#12263f; color:#fff;
     font-size:14.5px; font-weight:600; box-shadow:0 4px 16px rgba(0,0,0,.28)}
   body:has(.ask-back,.photo-viewer) .undo-bar{z-index:205}
-  .undo-bar button{min-height:46px; padding:0 14px; border:0; background:none; color:#f0cf7e; font:inherit; font-weight:750}
+  .undo-bar button{flex:none; min-height:46px; padding:0 14px; border:0; background:none; color:#f0cf7e; font:inherit; font-weight:750}
+  .undo-bar button + button{padding-left:4px}
   @media (prefers-reduced-motion:reduce){.fold,.pair-front{transition:none}}
   .home-notice{display:flex; align-items:center; gap:10px; width:100%; min-height:52px; margin:-6px 0 18px; padding:9px 14px; border:1px solid var(--brass);
     border-radius:12px; background:var(--card); color:var(--ink); font:inherit; text-align:left}
@@ -1892,8 +1895,9 @@ window.addEventListener("load", function(){
   .photo-next{left:auto; right:14px}
   .photo-nav:disabled{opacity:.3}
   @media (hover:hover) and (pointer:fine){ .photo-nav{display:block} }
-  .photo-viewer-foot{display:flex; align-items:center; justify-content:center; min-height:48px}
-  .photo-act{min-height:46px; padding:0 20px; border:0; background:none; color:rgba(255,255,255,.85); font:inherit; font-size:15px; font-weight:650}
+  .photo-viewer-foot{display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:2px 6px; min-height:48px}
+  .photo-act{min-height:46px; padding:0 14px; border:0; background:none; color:rgba(255,255,255,.85); font:inherit; font-size:15px; font-weight:650}
+  .photo-main{padding:0 18px; border-radius:23px; background:rgba(255,255,255,.15); color:#fff}
 
   /* In-page camera: live preview, snap, retake or save. */
   .camera-overlay{
@@ -7596,13 +7600,24 @@ function closeUndoBar(){
 }
 function showUndoBar(text, undoIt){
   closeUndoBar();
-  var bar = el("div", "undo-bar"), back = el("button", null, "Undo");
-  bar.setAttribute("role", "status"); back.type = "button";
-  bar.appendChild(el("span", null, text)); bar.appendChild(back);
-  back.addEventListener("click", function(){ closeUndoBar(); undoIt(); });
+  var bar = el("div", "undo-bar"), first = null;
+  function can(text, go){
+    var b = el("button", null, text); b.type = "button";
+    b.addEventListener("click", function(){ closeUndoBar(); go(); });
+    first = bar.insertBefore(b, first);
+  }
+  bar.setAttribute("role", "status"); bar.appendChild(el("span", null, text));
+  if (undoIt) can("Undo", undoIt);
   document.body.appendChild(bar);
   undoTimer = setTimeout(closeUndoBar, 7000);
-  return function(more){ if (more && bar.isConnected) bar.firstChild.textContent = more; };
+  /* More is known: other words, and one more thing he can do, {text, go} */
+  return function(more, also){
+    if (!bar.isConnected) return;
+    if (more) bar.firstChild.textContent = more;
+    if (!also) return;
+    can(also.text, also.go);
+    clearTimeout(undoTimer); undoTimer = setTimeout(closeUndoBar, 7000);
+  };
 }
 /* Answers on a page of questions: an answered one closes up. */
 function sameDesk(after){
@@ -8685,19 +8700,17 @@ function withCrops(id){
     return Promise.all(Object.keys(places).filter(function(x){ return x === id || cropOf(x) === id; }).map(getPhoto));
   });
 }
-/* Takes a picture off at once; Undo brings it back as it was. */
+/* Takes a picture off at once; Undo brings it back as it was. Was it his profile picture,
+   the next good one of his is. */
 function removePhoto(photo, done){
-  return withCrops(photo.id).then(function(all){
-    var list = all.map(samePhoto), said = markPicture(photo.id, null);
-    return eachPhoto(list, function(p){ return deletePhoto(p.id); }).then(function(){
-      notifyPhotosChanged();
-      if (done) done();
-      showUndoBar("Picture removed", function(){
-        said();
-        eachPhoto(list, putPhoto).then(function(){ notifyPhotosChanged(); refreshMsg("Put back"); if (done) done(); });
-      });
-    });
-  }).catch(function(){ refreshMsg("Could not remove it. Try again."); });
+  var entry = findEntry(photo.entryKey), what = pictureChange([], function(back){
+    return withCrops(photo.id).then(function(all){ return eachPhoto(all, function(p){ return dropPhoto(p.id, back); }); })
+      .then(function(){ notifyPhotosChanged({}); return entry && entry.person && firstRound(entry, back); }).then(function(){ return true; });
+  });
+  return what.done.then(function(){
+    if (done) done();
+    showUndoBar("Picture removed", function(){ what.undo().then(function(){ refreshMsg("Put back"); if (done) done(); }); });
+  });
 }
 function deletePhotosForKey(entryKey){
   return listPhotos(entryKey).then(function(photos){
@@ -8787,7 +8800,8 @@ function closePhotoViewer(){
 }
 /* A picture big. Sideways with the finger is the next one, down closes it.
    say.name(i): who is on it. say.from: the little picture that was tapped, it
-   comes out of it and goes back in. say.change: what "Change picture" does.
+   comes out of it and goes back in. say.his: whose pictures these all are, and
+   say.now: the ids of his profile picture; who may edit changes that here.
    say.removed: pictures may be taken off here, and what comes after; say.may(i):
    this one too. say.over: it lies over a sheet. say.ring(i): the face it is about.
    say.spot: which part of the first picture the little one shows. say.other(i): what
@@ -8817,7 +8831,7 @@ function openPhotoViewer(photos, index, say){
     page.appendChild(ring);
   }
   /* On someone's page: who else is in it and has no name yet */
-  var ask = null, asks = "", remove = null;
+  var ask = null, asks = "", remove = null, face = null;
   function askWho(){
     var p = photos[idx];
     if (!say.who || !canEdit() || !Object.keys(openFaceBook()).length) return;
@@ -8871,6 +8885,7 @@ function openPhotoViewer(photos, index, say){
     if (photos.length > 1) who.appendChild(el("small", null, (i + 1) + " of " + photos.length));
     if (prev) { prev.disabled = !i; next.disabled = i === photos.length - 1; }
     if (remove) remove.classList.toggle("hidden", !!say.may && !say.may(i));
+    if (face){ face.textContent = say.now.indexOf(photos[i].id) !== -1 ? "Change profile picture" : "Use as profile picture"; face.classList.toggle("hidden", /^plate-/.test(photos[i].id)); }
     noAsk(); askWho();
   }
   function go(i, slow){ strip.scrollTo({left:Math.max(0, Math.min(photos.length - 1, i)) * strip.clientWidth, behavior:slow ? "smooth" : "instant"}); }
@@ -8881,9 +8896,13 @@ function openPhotoViewer(photos, index, say){
     next = button("photo-nav photo-next", "\u203a", function(){ go(idx + 1, true); }); next.setAttribute("aria-label", "Next picture");
     overlay.appendChild(prev); overlay.appendChild(next);
   }
-  if (say.change) foot.appendChild(button("photo-act", "Change picture", function(){ closePhotoViewer(); say.change(); }));
+  if (say.his && canEdit()) foot.appendChild(face = button("photo-act photo-main", "", function(){
+    var photo = photos[idx];
+    closePhotoViewer();
+    if (say.now.indexOf(photo.id) !== -1) openProfilePhotoSheet(say.his); else useAsProfile(say.his, photo);
+  }));
   if (say.other) foot.appendChild(button("photo-act", "Not him", function(){ var i = idx; closePhotoViewer(); say.other(i); }));
-  if (!say.change && say.removed && canEdit()) foot.appendChild(remove = button("photo-act", "Remove picture", function(){
+  if (say.removed && canEdit()) foot.appendChild(remove = button("photo-act", "Remove", function(){
     var photo = photos[idx];
     closePhotoViewer(); removePhoto(photo, say.removed);
   }));
@@ -9000,10 +9019,11 @@ function openPhotoViewer(photos, index, say){
 }
 /* All his pictures big, the profile one first: the one the round one was cut out of, never
    both. Only when he is small in it the round one comes first. */
-function openHisPictures(entry, change, from){
+function openHisPictures(entry, from){
   return listPhotosForKeys(photoKeysForEntry(entry)).then(function(all){
-    var face = pickProfilePhoto(entry, all), seen = seenPhotos(all), name = nameUnit(entry), src, faces, me, page, spot = null;
+    var face = pickProfilePhoto(entry, all), seen = seenPhotos(all), name = nameUnit(entry), src, faces, me, page, spot = null, round;
     if (!face) return false;
+    round = face.id;
     src = seen.filter(function(p){ return p.id === cropOf(face.id); })[0];
     if (src){
       faces = canEdit() && facesOf(src.id) || []; page = openFaceBook()[src.id];
@@ -9014,7 +9034,9 @@ function openHisPictures(entry, change, from){
       } else if (/^part-/.test(src.id)) spot = {x:.09, y:.03, w:.82}; /* his face is always there */
       if (spot) face = src;
     }
-    openPhotoViewer([face].concat(seen.filter(function(p){ return p.id !== face.id; })), 0, {name:function(){ return name; }, change:change, from:from, spot:spot});
+    all = [face].concat(seen.filter(function(p){ return p.id !== face.id; }));
+    openPhotoViewer(all, 0, {name:function(){ return name; }, his:entry, now:[round, cropOf(round)], from:from, spot:spot, removed:function(){},
+      may:function(i){ return !src || all[i].id !== round; }}); /* the round one goes with its picture */
     return true;
   }).catch(function(){ return false; });
 }
@@ -9397,8 +9419,7 @@ function buildProfileAvatar(entry){
   }
   document.addEventListener("responding-photos-changed", onPhotosChanged);
   btn.addEventListener("click", function(){
-    var change = canEdit() ? function(){ openProfilePhotoSheet(entry, refresh); } : null;
-    openHisPictures(entry, change, btn).then(function(shown){ if (!shown && change) change(); });
+    openHisPictures(entry, btn).then(function(shown){ if (!shown && canEdit()) openProfilePhotoSheet(entry, refresh); });
   });
   refresh();
   return btn;
@@ -9453,7 +9474,7 @@ document.addEventListener("click", function(ev){
   var row = ev.target.closest(".row"), a = row ? row.querySelector(".row-avatar") : ev.target.closest(".row-avatar"), box = a && a.getBoundingClientRect();
   if (!a || !a.entry || !a.querySelector("img:not(.hidden)") || row && (ev.clientX < box.left - 14 || ev.clientX > box.right + 5)) return;
   ev.preventDefault(); ev.stopPropagation();
-  openHisPictures(a.entry, null, a);
+  openHisPictures(a.entry, a);
 }, true);
 function rowUrl(p){
   var url = clearDone[clearId(p, 52)] || rowPhotoUrls[p.id];
@@ -9749,7 +9770,7 @@ function openProfilePhotoSheet(entry, onChange){
     setProfilePhoto(entry, id);
     closeProfilePhotoSheet();
     if (onChange) onChange();
-    notifyPhotosChanged({skipAvatar:true});
+    notifyPhotosChanged({skipAvatar:!!onChange});
     if (id) oneOfEach(entry, [cropOf(id) || id], true);
   }
   /* Any picture chosen here goes through crop/zoom; the
@@ -10031,11 +10052,26 @@ function buildPhotosSection(entry, editing){
   host.setAttribute("aria-label", "Pictures");
   var card = el("div", "step-menu pics-in"), grid = el("div", "photos-grid hidden"), status = el("p", "photos-status");
   status.setAttribute("role", "alert");
-  card.appendChild(grid); card.appendChild(status); host.appendChild(card);
-  var urls = [], name = nameUnit(entry);
+  card.appendChild(grid); card.appendChild(status);
+  var urls = [], name = nameUnit(entry), better = null;
+  /* The app found a better profile picture of him: asked right here */
+  function lookBetter(){
+    if (!entry.person || !canEdit()) return;
+    openDesk().then(function(d){
+      var him = d.men[manId(entry)], b, id;
+      if (!host.isConnected || !him) return;
+      if (canReadFaces() && Object.keys(openFaceBook()).length) him.pics.forEach(function(p){ if (!facesOf(p.id) && !/^plate-/.test(p.id)) seeFaces(p, true).catch(function(){}); });
+      b = betterPictures(d, him.id)[0]; id = b ? b.old.id + faceId(b) : "";
+      if (better && (better.said || better.id === id)) return;
+      if (better) better.remove();
+      better = b ? betterCard(b, el("p", "better-ask", "Better profile picture?"), lookBetter) : null;
+      if (better){ better.id = id; host.insertBefore(better, card); }
+    });
+  }
+  host.appendChild(card);
   function load(){
     listPhotosForKeys(photoKeysForEntry(entry)).then(function(list){
-      var photos = seenPhotos(list);
+      var photos = seenPhotos(list), now = pickProfilePhoto(entry, list);
       urls.forEach(function(u){ URL.revokeObjectURL(u); });
       urls = photos.map(function(p){ return URL.createObjectURL(p.blob); });
       grid.innerHTML = "";
@@ -10047,7 +10083,7 @@ function buildPhotosSection(entry, editing){
         btn.setAttribute("aria-label", "View picture " + (i + 1) + " of " + photos.length);
         showClear(thumb, photo, urls[i], 110); thumb.alt = ""; thumb.loading = "lazy";
         btn.appendChild(thumb);
-        btn.addEventListener("click", function(){ openPhotoViewer(photos, i, {name:function(){ return name; }, removed:function(){}, from:btn, who:true}); });
+        btn.addEventListener("click", function(){ openPhotoViewer(photos, i, {name:function(){ return name; }, his:!entry.vacant && entry, now:now ? [now.id, cropOf(now.id)] : [], removed:function(){}, from:btn, who:true}); });
         box.appendChild(btn);
         if (editing) box.appendChild(xButton("picture " + (i + 1), function(){ removePhoto(photo); }));
         grid.appendChild(box);
@@ -10079,6 +10115,7 @@ function buildPhotosSection(entry, editing){
     }
   });
   load();
+  whilePictures(host, lookBetter, 200); setTimeout(lookBetter, 0);
   return host;
 }
 
@@ -10673,10 +10710,11 @@ function faceGroups(open){
     return {faces:faces, say:faces.map(function(o){ return o.say; }).filter(Boolean)[0] || ""};
   }).sort(function(a, b){ return newest(b) - newest(a); });
 }
-/* A clearly better picture of him than the one he has: [{him, old, p, f}] */
-function betterPictures(d){
+/* A clearly better picture of him than the one he has: [{him, old, p, f}]. only: of this man */
+function betterPictures(d, only){
   var out = [];
   Object.keys(d.men).forEach(function(id){
+    if (only && id !== only) return;
     var him = d.men[id], choice = profilePhotoChoice(him.entry);
     if (him.entry.vacant || choice.chosen && !choice.id) return;
     var old = pickProfilePhoto(him.entry, him.pics.slice().sort(function(a, b){ return (a.created || 0) - (b.created || 0); }));
@@ -11198,7 +11236,22 @@ function oneOfEach(entry, ids, first){
     return (first ? Promise.resolve(ids) : onlyHim(entry, ids, back)).then(function(l){ ids = l; return dropSame(entry, ids, first, back); })
       .then(function(l){ gone = l; return firstRound(entry, back); }).then(function(did){ return did || !!back.length; });
   });
-  return what.done.then(function(){ if (gone.length) showUndoBar(goneText(ids, gone), what.undo); });
+  return what.done.then(function(){
+    var tell = gone.length && showUndoBar(goneText(ids, gone), what.undo);
+    return !first && asProfile(entry, ids).then(function(also){
+      if (also && !document.querySelector(".pics-card .better")) (tell || showUndoBar("Picture added"))("", also);
+    });
+  });
+}
+/* These were just added, and he has another one as his profile picture. When one of them is
+   good it can be this one: {text, go}, else null. */
+function asProfile(entry, ids){
+  var choice = profilePhotoChoice(entry);
+  if (!choice.id || choice.id === NOT_YET || ids.indexOf(cropOf(choice.id) || choice.id) !== -1) return Promise.resolve(null);
+  return openDesk().then(function(d){
+    var him = d.men[manId(entry)] || {faces:[]}, now = him.faces.filter(function(o){ return o.p.id === choice.id; })[0], least = now ? faceWorth(now.f) * .8 : 0;
+    return firstSharp(him.faces.filter(function(o){ return ids.indexOf(o.p.id) !== -1 && o.f.clear && o.f.q >= 35 && o.f.px >= 60 && faceWorth(o.f) >= least; }).sort(function(a, b){ return faceWorth(b.f) - faceWorth(a.f); }));
+  }).then(function(best){ return best && {text:"Set as profile", go:function(){ useAsProfile(entry, best.p); }}; }, function(){ return null; });
 }
 /* More people in a picture that was put on his page, and nothing tells which one he is: he says it, once. */
 function whichIsHe(entry, ids){
@@ -11241,6 +11294,7 @@ function giveFaces(list, entry){
   what.text = function(){
     return goneText(got.map(function(g){ return g.id; }), gone) || (profilePhotoChoice(entry).id === NOT_YET ? "Added to " + nameUnit(entry) + ". Not clear enough for a profile picture" : "");
   };
+  what.also = function(){ return asProfile(entry, got.map(function(g){ return g.id; })); };
   return what;
 }
 /* A picture nobody has goes when everyone in it was given to someone, or is not a member. */
@@ -11419,13 +11473,39 @@ function hereAlready(id){
     })[0];
   });
 }
+/* His profile picture is this round one from now on. The round ones he had go, they can always be cut out again. */
+function newProfile(entry, id, back){
+  chooseProfile(entry, id, back);
+  return listPhotosForKeys(photoKeysForEntry(entry)).then(function(all){
+    var has = {};
+    all.forEach(function(p){ has[p.id] = 1; });
+    return eachPhoto(all.filter(function(p){ return p.id !== id && has[cropOf(p.id)]; }), function(p){ return dropPhoto(p.id, back); });
+  });
+}
+/* "Use as profile picture": round, his face in the middle. When it is not known where he
+   is in the picture he is cut out by hand. */
+function useAsProfile(entry, p){
+  function put(cut){
+    var what = pictureChange([], function(back){ return cut(back).then(function(id){ return newProfile(entry, id, back); }); });
+    showUndoBar("New profile picture for " + nameUnit(entry), what.undo);
+  }
+  return openDesk().then(function(d){
+    var him = d.men[manId(entry)], o = him && him.faces.filter(function(o){ return o.p.id === p.id; })[0];
+    if (o) return put(function(back){ return keepCut(o.p, o.f, entry.key, "crop-" + p.id + "-", back); });
+    return bestOf(p).then(cropOnePerson).then(function(file){
+      if (file) put(function(back){
+        return addPhoto(entry.key, file, 0, "crop-" + p.id + "-").then(function(id){ back.push(function(){ return deletePhoto(id); }); return id; });
+      });
+    });
+  }).catch(function(){ refreshMsg("Could not save the picture on this device. Try again."); });
+}
 /* His new profile picture, cut out of the better one: {entry, id, p, f} */
 function takeBetter(b){
   return pictureChange([], function(back){
     var owner = findEntry(b.p.entryKey);
     return (owner && manId(owner) === b.id ? Promise.resolve(b.p.id) : keepCut(b.p, b.f, b.entry.key, partOf(b), back)).then(function(id){
       return keepCut(b.p, b.f, b.entry.key, "crop-" + id + "-", back);
-    }).then(function(cut){ chooseProfile(b.entry, cut, back); return dropSame(b.entry, [cropOf(cut)], true, back); });
+    }).then(function(cut){ return newProfile(b.entry, cut, back).then(function(){ return dropSame(b.entry, [cropOf(cut)], true, back); }); });
   });
 }
 /* go(picture) one after the other: a big one takes a lot of memory */
@@ -12148,7 +12228,7 @@ function openAsk(about){
     var tell = showUndoBar(text, function(){
       what.undo().then(function(){ if (back.isConnected){ q.state = ""; at = q; refresh().then(function(){ if (at === q) draw(true); }); } });
     });
-    if (what.text) what.done.then(function(){ tell(what.text()); });
+    if (what.text) what.done.then(function(){ tell(what.text()); return what.also && what.also(); }).then(function(also){ tell("", also); });
   }
   function give(q, e){
     var plate = !q.group && q.read ? (q.plate || "").trim().toUpperCase() : "", what;
@@ -12505,36 +12585,41 @@ function renderFaces(){
   whilePictures(grid, refresh, 150);
   refresh();
 }
-/* A clearer picture of someone than the one he has: the one now, the new one, and his answer. */
+/* A clearer picture of someone than the one he has: the one now, the new one, and his answer.
+   line: what is on top of it. after(): when it was put back. */
+function betterCard(b, line, after){
+  var box = el("div", "step-menu better"), two = el("div", "better-two"), both = el("div", "better-pics"), btns = el("div", "better-btns"), node = foldBox(box), pics = [el("img"), el("img")];
+  pics.forEach(function(im, i){
+    var t = el("button", "better-pic"); t.type = "button"; t.setAttribute("aria-label", i ? "See the new picture" : "See the picture he has"); im.alt = "";
+    (i ? roundUrl(b.p, b.f) : little(b.old).then(function(l){ return l.whole; })).then(function(url){ im.src = url; });
+    t.appendChild(im); if (i) both.appendChild(el("span", null, "\u2192")); both.appendChild(t);
+    t.addEventListener("click", function(){
+      openPhotoViewer([b.old, b.p], i, {over:true, from:im, name:function(n){ return n ? "The new one" : "The one he has"; }, ring:function(n){ return n && facesOf(b.p.id).length > 1 ? b.f : null; }});
+    });
+  });
+  function answer(cls, svg, label, text, go){
+    var a = el("button", "pair-btn " + cls); a.type = "button"; a.innerHTML = svg; a.setAttribute("aria-label", label);
+    a.addEventListener("click", function(){
+      var what = go(); node.said = true; fold(node, true);
+      showUndoBar(text, function(){ what.undo().then(function(){ node.said = false; if (node.isConnected) fold(node, false); after(); }); });
+    });
+    btns.appendChild(a);
+  }
+  answer("pair-no", CROSS_SVG, "Keep the one he has", "The one he has stays", function(){
+    return pictureChange([], function(back){ back.push(markPicture(b.old.id, function(m){ m.keep = Date.now(); })); });
+  });
+  answer("pair-yes", CHECK_SVG, "Take the new one", "New profile picture for " + nameUnit(b.entry), function(){ return takeBetter(b); });
+  two.appendChild(both); two.appendChild(btns); box.appendChild(line); box.appendChild(two);
+  return node;
+}
 function renderBetter(){
   var sub = el("p", "box-sub"), host = el("div"), cards = {};
   viewEdit.appendChild(el("h2", "box-title", "Better profile picture?")); viewEdit.appendChild(sub); viewEdit.appendChild(host);
   function card(b){
-    var box = el("div", "step-menu better"), line = manLine(b.entry), two = el("div", "better-two"), both = el("div", "better-pics"), btns = el("div", "better-btns"), node = foldBox(box), pics = [el("img"), el("img")];
+    var line = manLine(b.entry);
     line.querySelector(".row-avatar").remove();
     line.addEventListener("click", function(){ openEdit(b.entry); });
-    pics.forEach(function(im, i){
-      var t = el("button", "better-pic"); t.type = "button"; t.setAttribute("aria-label", i ? "See the new picture" : "See the picture he has"); im.alt = "";
-      (i ? roundUrl(b.p, b.f) : little(b.old).then(function(l){ return l.whole; })).then(function(url){ im.src = url; });
-      t.appendChild(im); if (i) both.appendChild(el("span", null, "\u2192")); both.appendChild(t);
-      t.addEventListener("click", function(){
-        openPhotoViewer([b.old, b.p], i, {over:true, from:im, name:function(n){ return n ? "The new one" : "The one he has"; }, ring:function(n){ return n && facesOf(b.p.id).length > 1 ? b.f : null; }});
-      });
-    });
-    function answer(cls, svg, label, text, go){
-      var a = el("button", "pair-btn " + cls); a.type = "button"; a.innerHTML = svg; a.setAttribute("aria-label", label);
-      a.addEventListener("click", function(){
-        var what = go(); node.said = true; fold(node, true);
-        showUndoBar(text, function(){ what.undo().then(function(){ node.said = false; if (node.isConnected) fold(node, false); refresh(); }); });
-      });
-      btns.appendChild(a);
-    }
-    answer("pair-no", CROSS_SVG, "Keep the one he has", "The one he has stays", function(){
-      return pictureChange([], function(back){ back.push(markPicture(b.old.id, function(m){ m.keep = Date.now(); })); });
-    });
-    answer("pair-yes", CHECK_SVG, "Take the new one", "New picture for " + nameUnit(b.entry), function(){ return takeBetter(b); });
-    two.appendChild(both); two.appendChild(btns); box.appendChild(line); box.appendChild(two);
-    return node;
+    return betterCard(b, line, refresh);
   }
   function refresh(){
     return openDesk().then(function(d){
