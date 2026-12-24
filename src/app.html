@@ -1392,7 +1392,7 @@ window.addEventListener("load", function(){
   .ask-row::-webkit-scrollbar{display:none}
   .ask-row::before,.ask-row::after{content:""; flex:none; width:calc(50% - var(--on) / 2 - 10px)}
   .ask-one{position:relative; flex:none; width:var(--one); height:var(--one); min-height:0; padding:0; border:0; border-radius:50%; background:var(--chip); opacity:.5; transition:width .22s,height .22s,opacity .22s}
-  .ask-one img,.face-cell img{display:block; width:100%; height:100%; border-radius:inherit; object-fit:cover}
+  .ask-one img,.ask-one canvas,.face-cell img{display:block; width:100%; height:100%; border-radius:inherit; object-fit:cover}
   .ask-one img:not([src]),.face-cell img:not([src]){visibility:hidden}
   .ask-one.thing{border-radius:15px}
   .ask-one.on{width:var(--on); height:var(--on); opacity:1; box-shadow:0 0 0 2px var(--bg),0 0 0 4.5px var(--brass)}
@@ -1836,6 +1836,7 @@ window.addEventListener("load", function(){
     outline:2px solid var(--brass); outline-offset:2px;
   }
   .photos-add svg{flex:none}
+  .film{position:fixed; left:0; bottom:0; width:2px; height:2px; opacity:.01; pointer-events:none; z-index:-1}
   .photos-input{
     position:absolute; inset:0; z-index:2;
     width:100%; height:100%; margin:0; padding:0;
@@ -9832,7 +9833,7 @@ function openProfilePhotoSheet(entry, onChange){
   add.appendChild(el("span", null, "From gallery"));
   var input = el("input", "photos-input");
   input.type = "file";
-  input.accept = "image/*";
+  input.accept = "image/*,video/*";
   input.setAttribute("aria-label", "From gallery");
   input.tabIndex = -1;
   add.addEventListener("click", function(){ input.click(); });
@@ -9840,7 +9841,10 @@ function openProfilePhotoSheet(entry, onChange){
     var files = Array.prototype.slice.call(input.files || []);
     input.value = "";
     if (!files.length) return;
-    cropOnePerson(files[0]).then(function(cropped){
+    hisFaces(entry).then(function(him){ return stills(files, function(text){ status.textContent = text; }, him); }).then(function(pics){
+      status.textContent = "";
+      return pics.length && document.contains(sheet) && cropOnePerson(pics[0]);
+    }).then(function(cropped){
       if (!cropped) return;
       status.textContent = "Adding picture\u2026";
       return saveProfileWithFull(entry, cropped).then(function(id){
@@ -10031,7 +10035,7 @@ function pictureButtons(take, picked, many){
   snap.innerHTML = CAMERA_SVG; snap.appendChild(el("span", null, "Take picture"));
   pick.innerHTML = GALLERY_SVG; pick.appendChild(el("span", null, "From gallery"));
   snap.addEventListener("click", take);
-  input.type = "file"; input.accept = "image/*"; input.multiple = !!many; input.tabIndex = -1;
+  input.type = "file"; input.accept = "image/*,video/*"; input.multiple = !!many; input.tabIndex = -1;
   input.setAttribute("aria-label", "From gallery");
   pick.addEventListener("click", function(){ input.click(); });
   input.addEventListener("change", function(){
@@ -10100,9 +10104,10 @@ function buildPhotosSection(entry, editing){
   }, function(files){
     status.textContent = "Saving\u2026";
     var ids = [];
-    files.reduce(function(chain, file, i){
-      return chain.then(function(){ return addPhoto(entry.key, file, i); }).then(function(id){ ids.push(id); });
-    }, Promise.resolve()).then(function(){ added(ids); }).catch(function(){
+    hisFaces(entry).then(function(him){ return stills(files, function(text){ status.textContent = text; }, him); }).then(function(pics){
+      status.textContent = pics.length ? "Saving\u2026" : "";
+      return eachPhoto(pics, function(file){ return addPhoto(entry.key, file, ids.length).then(function(id){ ids.push(id); }); });
+    }).then(function(){ if (ids.length) added(ids); }).catch(function(){
       status.textContent = "Could not save the picture on this device. Try again.";
       load();
     });
@@ -10408,7 +10413,7 @@ function putOnCounty(agency, him, line, never){
 /* What was said about this line and someone else is not so any more */
 function forgetSame(key){ overlay.added = overlay.added.filter(function(a){ return !(Array.isArray(a.same) && a.same.indexOf(key) !== -1); }); }
 /* ----- Faces -----
-   All of it runs on this phone (face/4, fetched once, the first time it is
+   All of it runs on this phone (face/5, fetched once, the first time it is
    needed); no picture leaves it for this. Each picture is read once, and what
    was seen is kept: where the faces are, how good a picture of him it is, and
    128 numbers that are close for two pictures of one man. With them his
@@ -10417,10 +10422,11 @@ function forgetSame(key){ overlay.added = overlay.added.filter(function(a){ retu
 var FACES_KEY = "responding-faces-v4";
 var faceWork = null, faceNow = null, faceLine = [], faceCount = 0, faceOff = 0, faceReady = false, faceTimer = null;
 function canReadFaces(){ return !!(window.Worker && window.OffscreenCanvas && window.createImageBitmap) && Date.now() >= faceOff; }
-/* {w, h, faces} of a picture, one picture after the other. first: before the ones that can wait. */
+/* {w, h, faces} of a picture, one picture after the other. first: before the ones that can wait.
+   Instead of a blob it can be {pic, film}, a moment of a video. */
 function readFaces(blob, first, id){
   return new Promise(function(yes, no){
-    faceLine.push({blob:blob, first:!!first, id:id || "", yes:yes, no:no});
+    faceLine.push({what:blob.pic ? blob : {blob:blob}, first:!!first, id:id || "", yes:yes, no:no});
     nextFace();
   });
 }
@@ -10433,7 +10439,7 @@ function nextFace(){
   try {
     if (!faceWork){
       faceReady = false;
-      faceWork = new Worker("face/4/faces.js");
+      faceWork = new Worker("face/5/faces.js");
       faceWork.onmessage = function(ev){
         var job = faceNow;
         if (!job || ev.data.id !== faceCount) return;
@@ -10444,7 +10450,7 @@ function nextFace(){
       };
       faceWork.onerror = function(ev){ if (ev.preventDefault) ev.preventDefault(); noFaces(); };
     }
-    faceWork.postMessage({id:++faceCount, blob:faceNow.blob});
+    faceWork.postMessage(Object.assign({id:++faceCount}, faceNow.what), faceNow.what.pic ? [faceNow.what.pic] : []);
     /* the first one waits for what has to be fetched */
     faceTimer = setTimeout(noFaces, faceReady ? 45000 : 300000);
   } catch (e) { noFaces(); }
@@ -10458,7 +10464,8 @@ function noFaces(){
   all.forEach(function(j){ var e = new Error("no faces"); e.stuck = j === stuck; j.no(e); });
 }
 /* What was seen: {picture: [width, height, [[x, y, w, h in thousandths, width in pixels, how good, the numbers,
-   how sure it is a face, how sure from close by, how much of a face it is], ...]]} */
+   how sure it is a face, how sure from close by, how much of a face it is, how far he is turned away,
+   how dark his eyes are], ...]]}. The last two are not there when it was read by an older version. */
 var faceBook = null, facesSeen = {}, bookTimer = null;
 function openFaceBook(){
   if (!faceBook){
@@ -10470,7 +10477,7 @@ function openFaceBook(){
 function bookPage(id, w, h, faces){
   openFaceBook()[id] = [w, h, faces.map(function(f){
     return [f.x * 1000, f.y * 1000, f.w * 1000, f.h * 1000, f.px, f.q].map(Math.round)
-      .concat(btoa(String.fromCharCode.apply(null, new Uint8Array(f.v.buffer, f.v.byteOffset, f.v.length))), [f.s * 100, f.near * 100, f.len * 10].map(Math.round));
+      .concat(btoa(String.fromCharCode.apply(null, new Uint8Array(f.v.buffer, f.v.byteOffset, f.v.length))), [f.s * 100, f.near * 100, f.len * 10].concat(f.turn === undefined ? [] : [f.turn * 100, f.eyes * 100]).map(Math.round));
   })];
   delete facesSeen[id];
   if (!bookTimer) bookTimer = setTimeout(function(){
@@ -10487,7 +10494,7 @@ function facesOf(id){
     for (var i = 0; i < raw.length; i++) v[i] = raw.charCodeAt(i);
     var out = Math.max(-f[0] / f[2], -f[1] / f[3], (f[0] + f[2] - 1000) / f[2], (f[1] + f[3] - 1000) / f[3]); /* how much of the face is cut off */
     return {x:f[0] / 1000, y:f[1] / 1000, w:f[2] / 1000, h:f[3] / 1000, at:[Math.round(f[0] + f[2] / 2), Math.round(f[1] + f[3] / 2)], px:f[4], q:f[5], v:v,
-      s:f[7] / 100, near:f[8] / 100, len:f[9] / 10, weak:f[9] < 60, clear:out < .06 && f[4] >= 32 && f[7] >= 85 && f[9] >= 80};
+      s:f[7] / 100, near:f[8] / 100, len:f[9] / 10, turn:f.length < 12 ? undefined : f[10] / 100, eyes:f[11] / 100, weak:f[9] < 60, clear:out < .06 && f[4] >= 32 && f[7] >= 85 && f[9] >= 80 && !(f[10] > 45)};
   });
   if (page) facesSeen[id] = mainFaces(facesSeen[id], page);
   return facesSeen[id] || null;
@@ -10501,9 +10508,9 @@ function mainFaces(all, size){
 }
 var faceAsks = {}, faceTries = {};
 /* The same, read now if it was not yet */
-function seeFaces(p, first){
+function seeFaces(p, first, anew){
   var had = facesOf(p.id);
-  if (had) return Promise.resolve(had);
+  if (had && !anew) return Promise.resolve(had);
   if (faceAsks[p.id]){
     if (first) faceLine.forEach(function(j){ if (j.id === p.id) j.first = true; });
     return faceAsks[p.id];
@@ -10520,6 +10527,152 @@ function seeFaces(p, first){
   });
 }
 function facesRead(){ try { document.dispatchEvent(new CustomEvent("responding-faces-read")); } catch (e) {} }
+/* ----- A video: its best moment as a picture -----
+   It is looked through here on the phone: where he is sharp and near, looks at the
+   camera and has his eyes open. Only that picture is kept, not the video. ----- */
+var NO_FILM = "This video can\u2019t be opened here. A screenshot of it works.", filmCount = 0;
+function isVideo(file){ return /^video\//.test(file.type) || !file.type && /\.(mp4|m4v|mov|webm|3gp|mkv)$/i.test(file.name || ""); }
+/* {v, w, h, long: in seconds, at(second): when this moment is there to see, close} */
+function openFilm(file){
+  var v = el("video", "film"), url = URL.createObjectURL(file), film = {v:v, close:function(){ v.removeAttribute("src"); v.load(); v.remove(); URL.revokeObjectURL(url); }};
+  v.muted = true; v.playsInline = true; v.preload = "auto"; v.setAttribute("aria-hidden", "true"); v.tabIndex = -1;
+  /* go() makes it happen; once more when it does not. The phone stops it while he is in another app. */
+  function when(name, go){
+    return new Promise(function(yes, no){
+      var timer = setTimeout(late, 9000), again = 0;
+      function end(){ clearTimeout(timer); v.removeEventListener(name, on); v.removeEventListener("error", off); }
+      function on(){ end(); yes(); }
+      function off(){ end(); no(new Error("no video")); }
+      function late(){
+        if (!document.hidden && ++again > 2){ off(); return; }
+        timer = setTimeout(late, 9000); if (!document.hidden) go();
+      }
+      v.addEventListener(name, on); v.addEventListener("error", off); go();
+    });
+  }
+  film.at = function(t){
+    var shown = null;
+    return when("seeked", function(){
+      if (v.requestVideoFrameCallback) shown = new Promise(function(yes){ v.requestVideoFrameCallback(yes); });
+      v.currentTime = t;
+    }).then(function(){
+      /* the picture itself is there a moment after */
+      return Promise.race([shown || new Promise(function(){}), new Promise(function(yes){ setTimeout(yes, shown ? 160 : 60); })]);
+    });
+  };
+  return when("loadedmetadata", function(){ if (!v.src){ v.src = url; document.body.appendChild(v); } }).then(function(){
+    /* some do not say how long they are */
+    return !isFinite(v.duration) && when("durationchange", function(){ v.currentTime = 1e7; });
+  }).then(function(){
+    film.long = v.duration; film.w = v.videoWidth; film.h = v.videoHeight;
+    if (!film.w || !(film.long > 0) || !isFinite(film.long)) throw new Error("no video");
+    return film;
+  }).catch(function(e){ film.close(); throw e; });
+}
+/* The best moments of a video as pictures: one, and a few when there are more people in it and
+   not all of them are good in one. say(how far it is, in percent, the video itself). only: "thing", nobody is looked
+   for; or {faces}, what is known of the one it is about: only he counts. */
+function bestShots(file, say, only){
+  return openFilm(file).then(function(film){
+    var id = ++filmCount, n = Math.max(8, Math.min(film.long > 60 ? 72 : 48, Math.round(film.long * 2.5))), seen = [], men = [], began = Date.now(), last = Promise.resolve(), step = 1;
+    function second(i){ return film.long * (i + .5) / n; }
+    /* what is there at this moment. jump: it is not the one after the last one */
+    function look(t, jump){
+      return film.at(t).then(function(){
+        var k = Math.min(1, 1280 / Math.max(film.w, film.h));
+        return createImageBitmap(film.v, {resizeWidth:Math.round(film.w * k), resizeHeight:Math.round(film.h * k), resizeQuality:"medium"});
+      }).then(function(pic){
+        /* while it is looked at, the next one is looked up */
+        return {seen:readFaces({pic:pic, film:id, jump:!!jump}, true).then(function(r){
+          r.faces.forEach(function(f){ men[f.man] = f; f.worth = f.q * Math.min(200, f.px * film.w / r.w) * (f.near >= .85 ? 1 : .3); });
+          return {t:t, faces:r.faces, sharp:r.sharp};
+        }, function(){ return {t:t, faces:[], sharp:0}; })};
+      });
+    }
+    function through(i){
+      if (i >= n || !canReadFaces()) return last;
+      return look(second(i)).then(function(r){
+        var before = last;
+        last = r.seen.then(function(m){ seen.push(m); });
+        return before;
+      }).then(function(){
+        say(Math.round(90 * Math.min(1, (i + 1) / n)), film);
+        /* a long one on a slow phone: not so close together */
+        var took = Date.now() - began;
+        if (i > 3) step = Math.max(1, Math.min(4, Math.ceil((n - i) * took / (i + 1) / Math.max(4000, 26000 - took))));
+        return through(i + step);
+      });
+    }
+    /* a little before it and after it he may be better still */
+    function finer(m){
+      var best = m, jump = true;
+      return eachPhoto([-.24, -.16, -.08, .08, .16, .24], function(d){
+        if (m.t + d < 0 || m.t + d > film.long || !m.men.length) return;
+        return look(m.t + d, jump).then(function(r){ return r.seen; }).then(function(x){ jump = false; if (momentWorth(x, m.men) > momentWorth(best, m.men) * 1.04) best = x; });
+      }).then(function(){ return film.at(best.t); }).then(function(){
+        var k = Math.min(1, BIG / Math.max(film.w, film.h)), c = el("canvas");
+        c.width = Math.round(film.w * k); c.height = Math.round(film.h * k);
+        c.getContext("2d").drawImage(film.v, 0, 0, c.width, c.height);
+        return new Promise(function(yes, no){ c.toBlob(function(b){ if (b){ b.name = "video.jpg"; yes(b); } else no(new Error("no picture")); }, "image/jpeg", .95); });
+      });
+    }
+    return through(0).then(function(){
+      var shots = [], best = seen.length ? bestMoments(seen, men, only) : [{t:film.long / 3, men:[]}];
+      return eachPhoto(best, function(m){ return finer(m).then(function(b){ shots.push(b); say(90 + Math.round(9 * shots.length / best.length), film); }); }).then(function(){ return shots; });
+    }).then(function(shots){ film.close(); return shots; }, function(e){ film.close(); throw e; });
+  });
+}
+/* How good this moment is for these men, all of them together */
+function momentWorth(m, men){
+  return men.reduce(function(sum, x){
+    return sum + m.faces.reduce(function(top, f){ return f.man === x.man ? Math.max(top, f.worth * (f.eyes > x.eyes + .1 ? .6 : 1)) : top; }, 0) / x.best;
+  }, 0);
+}
+/* The fewest moments in which everyone is good, at most four: {t, faces, men: who it is for}.
+   faces: one of each man's. */
+function bestMoments(seen, faces, only){
+  var men = [], known, left, out = [];
+  faces.forEach(function(f, man){
+    var his = [].concat.apply([], seen.map(function(m){ return m.faces.filter(function(g){ return g.man === man; }); })), eyes = his.map(function(g){ return g.eyes; }).sort(function(a, b){ return a - b; }), x = {man:man, eyes:eyes[eyes.length >> 1], best:1};
+    if (!his.length) return;
+    x.best = Math.max.apply(null, seen.map(function(m){ return momentWorth(m, [x]); })) || 1; x.all = his.reduce(function(s, g){ return s + g.worth; }, 0);
+    x.like = only && only.faces ? only.faces.reduce(function(top, g){ return Math.max(top, alike(f, g)); }, 0) : 0;
+    men.push(x);
+  });
+  if (only === "thing") men = [];
+  else if (only){
+    /* the one who looks like him, else who is most in it */
+    known = men.filter(function(x){ return x.like >= .42; }).sort(function(a, b){ return b.like - a.like; });
+    men = (known.length ? known : men.sort(function(a, b){ return b.all - a.all; })).slice(0, 1);
+  } else {
+    var top = men.reduce(function(t, x){ return Math.max(t, x.best); }, 0);
+    men = men.filter(function(x){ return x.best >= Math.max(500, top * .08); });
+  }
+  if (!men.length) return [Object.assign({}, seen.slice().sort(function(a, b){ return b.sharp - a.sharp; })[0], {men:[]})];
+  for (left = men; left.length && out.length < 4;){
+    var next = seen.map(function(m){
+      var good = left.filter(function(x){ return momentWorth(m, [x]) >= .6; });
+      return Object.assign({}, m, {men:good, sum:momentWorth(m, good) + momentWorth(m, men) / 100});
+    }).sort(function(a, b){ return b.sum - a.sum; })[0];
+    out.push(next); left = left.filter(function(x){ return next.men.indexOf(x) === -1; });
+  }
+  return out;
+}
+/* Pictures and videos were picked: the same pictures, and the best ones out of the videos. say(text) */
+function stills(files, say, only){
+  var out = [];
+  return eachPhoto(files, function(f){
+    if (!isVideo(f)){ out.push(f); return; }
+    say("Looking through the video\u2026");
+    return bestShots(f, function(n){ say("Looking through the video\u2026 " + n + "%"); }, only).then(function(l){ out = out.concat(l); }, function(){ refreshMsg(NO_FILM); });
+  }).then(function(){ return out; });
+}
+/* What is known of his face, to find him in a video; not a person: "thing" */
+function hisFaces(entry){
+  return !entry.person ? Promise.resolve("thing") : openDesk().then(function(d){
+    return {faces:(d.men[manId(entry)] || {faces:[]}).faces.map(function(o){ return o.f; })};
+  }, function(){ return {faces:[]}; });
+}
 /* go() when the pictures changed, or more is known about them, as long as this is on the screen */
 function whilePictures(node, go, wait){
   var timer = null, names = ["responding-photos-changed", "responding-faces-read"];
@@ -10536,14 +10689,19 @@ var readingPictures = null;
 function readPictures(){
   if (readingPictures || !canEdit() || !canReadFaces()) return;
   readingPictures = photosByKey().then(function(byKey){
-    var book = openFaceBook(), here = {}, todo = [], keys = Object.keys(byKey);
+    var book = openFaceBook(), here = {}, todo = [], old = [], keys = Object.keys(byKey);
     keys.forEach(function(k){ byKey[k].forEach(function(p){
       here[p.id] = 1;
-      if (!facesOf(p.id) && !/^plate-/.test(p.id)) todo.push(p);
+      if (/^plate-/.test(p.id)) return;
+      if (!facesOf(p.id)) todo.push(p);
+      else if (book[p.id][2].some(function(f){ return f.length < 12; })) old.push(p);
     }); });
     if (keys.length) Object.keys(book).forEach(function(id){ if (!here[id]){ delete book[id]; delete facesSeen[id]; } });
     todo.sort(function(a, b){ return (b.created || 0) - (a.created || 0); });
-    return eachPhoto(todo, function(p){ return canEdit() && seeFaces(p); }).then(function(){ return todo.length; });
+    return eachPhoto(todo, function(p){ return canEdit() && seeFaces(p); }).then(function(){
+      /* a few at a time, new ones come first */
+      return !todo.length && eachPhoto(old.slice(0, 8), function(p){ return canEdit() && seeFaces(p, false, true); });
+    }).then(function(){ return todo.length + old.length; });
   }).then(function(n){ readingPictures = null; facesRead(); if (n) readPictures(); else tidyBig(); }, function(){
     readingPictures = null; facesRead();
     setTimeout(function(){ if (/^(photo-inbox|gallery)$/.test(navState.view)) readPictures(); }, 61000);
@@ -10657,25 +10815,62 @@ function faceDesk(byKey){
   return d;
 }
 function openDesk(){ return photosByKey().then(faceDesk); }
+/* What all his pictures have together: the faces to go by, and the middle of them. The
+   round ones are the same faces once more. */
+function shotsOf(him){
+  if (him.shots) return him.shots;
+  var list = him.faces.filter(function(g){ return !/^crop-/.test(g.p.id) && !g.f.weak; }), sum = new Float32Array(128), all = 0;
+  if (!list.length) list = him.faces.filter(function(g){ return !g.f.weak; });
+  list.forEach(function(g){ var w = Math.max(.3, Math.min(7, g.f.len - 6)); for (var i = 0; i < 128; i++) sum[i] += g.f.v[i] * w; });
+  for (var i = 0; i < 128; i++) all += sum[i] * sum[i];
+  list.mid = {v:sum.map(function(x){ return x * 300 / (Math.sqrt(all) || 1); })};
+  return him.shots = list;
+}
+/* How much a face looks like everybody: like the 30 likest of the others, on average. of: whose it is */
+function likeAll(d, f, of, list){
+  list = list || likeEach(d, f);
+  var n = 0, s = 0;
+  for (var i = 0; i < list.length && n < 30; i++) if (list[i][1] !== of){ s += list[i][0]; n++; }
+  return (s + (30 - n) * .3) / 30;
+}
+function likeEach(d, f){
+  var out = [];
+  Object.keys(d.men).forEach(function(id){ shotsOf(d.men[id]).forEach(function(g){ if (g.f !== f) out.push([alike(f, g.f), id]); }); });
+  return out.sort(function(a, b){ return b[0] - a[0]; });
+}
+/* How likely each man is the one with this face, {id: how much}: the likest of his pictures and
+   the middle of all of them, less what he and the face have of everybody. */
+function likeWhom(d, f, not){
+  var each = likeEach(d, f), out = {}, all = each.length;
+  Object.keys(d.men).forEach(function(id){
+    var him = d.men[id], list = shotsOf(him).filter(function(g){ return g.f !== f; }), top = -1, his = 0;
+    if (not[id] || !list.length || him.entry.vacant) return;
+    list.forEach(function(g){ top = Math.max(top, alike(f, g.f)); });
+    out[id] = .6 * top + .4 * alike(f, shotsOf(him).mid) - likeAll(d, f, id, each) / 4;
+    list.forEach(function(g){
+      /* for the most of them it is clear without that */
+      if (out[id] > .32 && (!g.f.all || Math.abs(g.f.all.n - all) > 6)) g.f.all = {n:all, like:likeAll(d, g.f, id)};
+      his += (g.f.all || {like:.32}).like / list.length;
+    });
+    out[id] -= his / 4;
+  });
+  return out;
+}
 /* Who he looks like, the likeliest first; sure: it is only one, and clearly. */
 function looksLike(d, faces){
-  var not = {}, list = [];
+  var not = {}, list = [], each;
   faces.forEach(function(o){
     /* he is someone else in the same picture */
     (d.given[o.p.id] || []).forEach(function(g){ not[g[2]] = 1; });
     if (o.him && !o.guess) not[o.him.id] = 1;
   });
-  Object.keys(d.men).forEach(function(id){
-    var him = d.men[id];
-    if (not[id] || !him.faces.length || him.entry.vacant) return;
-    var best = faces.map(function(o){
-      return him.faces.reduce(function(top, g){ return g.f === o.f ? top : Math.max(top, alike(o.f, g.f)); }, -1);
-    }).sort(function(a, b){ return b - a; }).slice(0, 3);
-    var s = best.reduce(function(a, b){ return a + b; }, 0) / best.length;
-    if (s >= .46) list.push({id:id, entry:him.entry, s:s}); /* below that it is mostly someone else */
+  each = faces.filter(function(o){ return !o.f.weak; }).map(function(o){ return likeWhom(d, o.f, not); });
+  if (each.length) Object.keys(d.men).forEach(function(id){
+    var best = each.map(function(l){ return id in l ? l[id] : -1; }).sort(function(a, b){ return b - a; }).slice(0, 3), s = best.reduce(function(a, b){ return a + b; }, 0) / best.length;
+    if (s >= .29) list.push({id:id, entry:d.men[id].entry, s:s}); /* below that it is mostly someone else */
   });
   list.sort(function(a, b){ return b.s - a.s; });
-  list.sure = !!list[0] && list[0].s >= .5 && (!list[1] || list[0].s - list[1].s >= .08);
+  list.sure = !!list[0] && list[0].s >= .355 && (!list[1] || list[0].s - list[1].s >= .065);
   return list.sure ? Object.assign([list[0]], {sure:true}) : list.slice(0, 3);
 }
 /* The faces of one man together, the newest first: [{faces, say}], his best face first in each. */
@@ -10719,12 +10914,12 @@ function betterPictures(d, only){
     if (him.entry.vacant || choice.chosen && !choice.id) return;
     var old = pickProfilePhoto(him.entry, him.pics.slice().sort(function(a, b){ return (a.created || 0) - (b.created || 0); }));
     if (!old || !facesOf(old.id)) return;
-    var now = him.faces.filter(function(g){ return g.p.id === old.id; })[0], q = now ? now.f.q : (facesOf(old.id)[0] || {q:0}).q;
-    if (q > 50) return;
+    var now = him.faces.filter(function(g){ return g.p.id === old.id; })[0], f = now ? now.f : facesOf(old.id)[0] || {q:0, px:0}, worth = faceWorth(f);
+    if (f.q > 50 && f.px >= 100) return;
     var from = cropOf(old.id) || old.id, keep = (picMark(old.id) || {}).keep || 0;
     var best = him.faces.concat(d.known.filter(function(o){ return o.like === id; })).filter(function(g){
-      return !/^crop-/.test(g.p.id) && g.p.id !== from && (g.p.created || 0) > keep && g.f.clear && g.f.q >= Math.max(35, q * 1.6);
-    }).sort(function(a, b){ return b.f.q - a.f.q; })[0];
+      return !/^crop-/.test(g.p.id) && g.p.id !== from && (g.p.created || 0) > keep && g.f.clear && g.f.q >= 30 && faceWorth(g.f) >= Math.max(2000, worth * 2.2);
+    }).sort(function(a, b){ return faceWorth(b.f) - faceWorth(a.f); })[0];
     if (best) out.push({id:id, entry:him.entry, old:old, p:best.p, f:best.f});
   });
   return out;
@@ -11151,14 +11346,14 @@ function dropSame(entry, ids, first, back){
     }).then(function(){ return gone; });
   });
 }
-/* One of his goes, by is nearly the same and stays. */
+/* One of his goes. by: nearly the same, and stays; none when he has better ones. */
 function dropShot(d, entry, o, by, back){
   var part = PART_PIC.exec(o.p.id), had = picMark(o.p.id) || {}, no = [], say = [], pics = d.men[manId(entry)].pics.slice().sort(function(a, b){ return (a.created || 0) - (b.created || 0); }),
     round = pickProfilePhoto(entry, pics), his = !!round && (cropOf(round.id) || round.id) === o.p.id;
   /* in the picture he was cut out of nobody asks who he is again */
   if (part && photosRead[part[1]]) back.push(markPicture(part[1], function(m){ m.no = (m.no || []).concat([[+part[2], +part[3]]]); }));
   /* what was said about the others in it goes along */
-  facesOf(o.p.id).forEach(function(g){
+  if (by) facesOf(o.p.id).forEach(function(g){
     var same = g === o.f ? null : facesOf(by.p.id).filter(function(h){ return h !== by.f && alike(g, h) >= .4; }).sort(function(a, b){ return alike(g, b) - alike(g, a); })[0];
     if (!same) return;
     if ((had.no || []).concat(d.given[o.p.id] || []).some(function(x){ return nearFace(g, x); })) no.push(same.at);
@@ -11166,12 +11361,37 @@ function dropShot(d, entry, o, by, back){
   });
   if (no.length || say.length) back.push(markPicture(by.p.id, function(m){ m.no = (m.no || []).concat(no); m.say = (m.say || []).concat(say); }));
   /* and which one he is */
-  if (facesOf(by.p.id).length > 1 && !(picMark(by.p.id) || {}).own) back.push(markPicture(by.p.id, function(m){ m.own = by.f.at; }));
+  if (by && facesOf(by.p.id).length > 1 && !(picMark(by.p.id) || {}).own) back.push(markPicture(by.p.id, function(m){ m.own = by.f.at; }));
   return withCrops(o.p.id).then(function(all){
     return eachPhoto(all, function(p){ return dropPhoto(p.id, back); });
   }).then(function(){
     /* his round picture was cut out of it: now out of the better one */
-    return his && keepCut(by.p, by.f, entry.key, "crop-" + by.p.id + "-", back).then(function(cut){ chooseProfile(entry, cut, back); });
+    return by && his && keepCut(by.p, by.f, entry.key, "crop-" + by.p.id + "-", back).then(function(cut){ chooseProfile(entry, cut, back); });
+  });
+}
+/* A few good ones of everyone are enough: no more than four stay, and when he has a good one
+   the small and the blurred ones go too. What he was cut out of, and what he is just given, may
+   go; what was put on his page by hand stays. ids: just given. Gives the ids of what went. */
+var FEW = 4;
+function fewShots(entry, ids, back){
+  return photosAnew().then(faceDesk).then(function(d){
+    var him = d.men[manId(entry)], round = profilePhotoChoice(entry).id, blurred = {}, n = 0;
+    function worth(o){ return faceWorth(o.f) * (o.f.clear || o.f.turn > .45 ? 1 : .2); }
+    /* he may well be seen from the side in it, only not as his profile picture */
+    function straight(o){ return Math.max(.3, Math.min(1, 1 - ((o.f.turn || 0) - .15) * 1.6)); }
+    function poor(o){ return worth(o) / straight(o) < 850 || blurred[o.p.id]; }
+    var all = (him ? him.faces : []).filter(function(o){ return !/^crop-/.test(o.p.id); }).sort(function(a, b){ return worth(b) - worth(a); });
+    if (all.length < 2 || worth(all[0]) < 4000) return [];
+    return eachPhoto(all.filter(function(o){ return o.f.q / straight(o) < 25; }), function(o){
+      return faceSharp(o).then(function(s){ blurred[o.p.id] = s < .42; });
+    }).then(function(){
+      var gone = all.filter(function(o, i){
+        var stays = !i || o.p.id === (cropOf(round) || round) || !PART_PIC.test(o.p.id) && ids.indexOf(o.p.id) === -1 || n < FEW && !poor(o);
+        if (stays) n++;
+        return !stays;
+      });
+      return eachPhoto(gone, function(o){ return dropShot(d, entry, o, null, back); }).then(function(){ return gone.map(function(o){ return o.p.id; }); });
+    });
   });
 }
 /* What the bar says about it; "" when nothing went. ids: the new ones */
@@ -11272,7 +11492,7 @@ function newOnHisPage(entry, ids){
 /* These faces are him: [{p, f, him}]. A picture of him alone goes to his page, out
    of one with more people he is cut out. Gives also text(): what became of them. */
 function giveFaces(list, entry){
-  var got = [], gone = [], what = pictureChange(list.map(faceId), function(back){
+  var got = [], gone = [], poor = [], what = pictureChange(list.map(faceId), function(back){
     return openDesk().then(function(d){
       var id = manId(entry), from = {};
       return eachPhoto(list, function(o){
@@ -11288,11 +11508,12 @@ function giveFaces(list, entry){
         });
       }).then(function(){
         return dropSame(entry, got.map(function(g){ return g.id; }), false, back);
-      }).then(function(l){ gone = l; return firstRound(entry, back); }).then(function(){ return allSaid(d, from, back); });
+      }).then(function(l){ gone = l; return fewShots(entry, got.map(function(g){ return g.id; }), back); }).then(function(l){ poor = l; return firstRound(entry, back); }).then(function(){ return allSaid(d, from, back); });
     });
   });
   what.text = function(){
-    return goneText(got.map(function(g){ return g.id; }), gone) || (profilePhotoChoice(entry).id === NOT_YET ? "Added to " + nameUnit(entry) + ". Not clear enough for a profile picture" : "");
+    var ids = got.map(function(g){ return g.id; });
+    return goneText(ids, gone) || (ids.length && ids.every(function(id){ return poor.indexOf(id) !== -1; }) ? "He has better pictures already" : "") || (profilePhotoChoice(entry).id === NOT_YET ? "Added to " + nameUnit(entry) + ". Not clear enough for a profile picture" : "");
   };
   what.also = function(){ return asProfile(entry, got.map(function(g){ return g.id; })); };
   return what;
@@ -11471,6 +11692,89 @@ function hereAlready(id){
       return x !== id && places[x] && !CUT_PIC.test(x) && Math.abs(a[0] / a[1] - b[0] / b[1]) < .01 && facesOf(x).length === facesOf(id).length &&
         facesOf(id).every(function(f){ var g = faceAt(facesOf(x), f.at); return g && (f.weak || alike(f, g) > .95); });
     })[0];
+  });
+}
+/* ----- A picture that was picked before, picked once more -----
+   This one may be bigger: whoever was cut out of it is cut out of this one now, and nobody is
+   asked again. a, b: {p, f}, is it the very same picture around him? */
+function samePixels(a, b){
+  return Promise.all([aroundHim(a), aroundHim(b)]).then(function(l){
+    var n = 0, far = 0, s = [0, 0, 0, 0, 0];
+    l[0].forEach(function(x, i){
+      var y = l[1][i];
+      if (x && y) for (var k = 0; k < 3; k++){ n++; far += Math.abs(x[k] - y[k]); s[0] += x[k]; s[1] += y[k]; s[2] += x[k] * y[k]; s[3] += x[k] * x[k]; s[4] += y[k] * y[k]; }
+    });
+    return n > 300 && far / n < 9 && (s[2] - s[0] * s[1] / n) / Math.sqrt(Math.max(1, (s[3] - s[0] * s[0] / n) * (s[4] - s[1] * s[1] / n))) > .975;
+  });
+}
+/* The pictures it was before: [{src, here: it is still here, men: who was cut out of it, with his
+   face there and here}]. not: picked together with it, of these the best one stays anyway. */
+function pickedBefore(id, not){
+  var all = facesOf(id) || [], page = openFaceBook()[id];
+  function here(at, g){ return g && all.filter(function(f){ return Math.abs(f.at[0] - at[0]) < 13 && Math.abs(f.at[1] - at[1]) < 13 && alike(f, g) >= .72; })[0]; }
+  return photosAnew().then(function(byKey){
+    var by = {}, whole = {}, at = {};
+    Object.keys(byKey).forEach(function(k){ byKey[k].forEach(function(p){ at[p.id] = {p:p, key:k}; }); });
+    Object.keys(at).forEach(function(x){
+      var m = PART_PIC.exec(x), b = openFaceBook()[x], faces = facesOf(x) || [], g, f, met;
+      if (x === id || not[m ? m[1] : x] || /^(plate|crop)-/.test(x)) return;
+      if (m){
+        g = middleFace(faces); f = here([+m[2], +m[3]], g);
+        (by[m[1]] = by[m[1]] || []).push({p:at[x].p, key:at[x].key, g:g, f:f});
+        return;
+      }
+      if (!b || !faces.length || Math.abs(b[0] / b[1] - page[0] / page[1]) > .012) return;
+      met = faces.filter(function(g){ return !g.weak; }).map(function(g){ return {p:at[x].p, g:g, f:here(g.at, g)}; });
+      if (met.length && met.filter(function(o){ return o.f; }).length >= met.length * .8) whole[x] = met.filter(function(o){ return o.f; });
+    });
+    var maybe = Object.keys(Object.assign({}, by, whole)).filter(function(src){
+      return whole[src] || by[src].filter(function(o){ return o.f; }).length >= by[src].length * .6;
+    }), out = [];
+    return eachPhoto(maybe, function(src){
+      /* looked at closely around the biggest of them */
+      var look = (whole[src] || by[src].filter(function(o){ return o.f; })).sort(function(a, b){ return b.f.px - a.f.px; }).slice(0, 3), same = 0;
+      return eachPhoto(look, function(o){ return samePixels({p:at[id].p, f:o.f}, {p:o.p, f:o.g}).then(function(yes){ if (yes) same++; }); }).then(function(){
+        if (look.length && same > look.length / 2) out.push({src:src, here:whole[src] ? at[src] : null, men:(by[src] || []).filter(function(o){ return o.f; })});
+      });
+    }).then(function(){ return out; });
+  });
+}
+/* The same face in the same picture, is f a clearer one than g? */
+function bigger(f, g){ return f.px >= g.px * 1.15 && faceWorth(f) >= faceWorth(g) * 1.2; }
+/* Gives {men: how many are clearer now, src: the one that is here still}; null: it is a new one */
+function sameAgain(id, not, back){
+  return Promise.all([getPhoto(id), pickedBefore(id, not)]).then(function(r){
+    var p = r[0], n = 0, src = "";
+    if (!r[1].length) return null;
+    return eachPhoto(r[1], function(b){
+      if (b.here) src = b.src;
+      return eachPhoto(b.men, function(o){
+        var entry = findEntry(o.key);
+        if (entry && bigger(o.f, o.g)){ n++; return clearerPart(p, o, b.src, entry, back); }
+      }).then(function(){ return b.here && clearerWhole(p, b.here, back); }).then(function(did){ if (did) n++; });
+    }).then(function(){ return dropPhoto(id, back); }).then(function(){ return {men:n, src:src}; });
+  });
+}
+/* He was cut out of the smaller one, o: {p, f: his face in the bigger one}: now out of the bigger one */
+function clearerPart(p, o, src, entry, back){
+  var had = picMark(o.p.id) || {}, id = o.p.id, round = profilePhotoChoice(entry).id;
+  return keepCut(p, o.f, o.key, "part-" + src + "-" + o.f.at.join("x") + "-", back).then(function(cut){
+    if (had.no || had.say) back.push(markPicture(cut, function(m){ m.no = had.no || []; m.say = had.say || []; }));
+    return cropOf(round) === id && keepCut(p, o.f, o.key, "crop-" + cut + "-", back).then(function(c){ chooseProfile(entry, c, back); });
+  }).then(function(){ return withCrops(id); }).then(function(all){ return eachPhoto(all, function(x){ return dropPhoto(x.id, back); }); });
+}
+/* The one that is here stays, and on this phone it is as clear as this one now: faces are looked
+   at and cut out in that. s: {p, key}. Gives whether his round picture is clearer now. */
+function clearerWhole(p, s, back){
+  var book = openFaceBook(), id = s.p.id, was = book[id], entry = findEntry(s.key), round = entry && profilePhotoChoice(entry).id, had, me;
+  if (book[p.id][0] < was[0] * 1.2) return Promise.resolve(false);
+  function read(page){ book[id] = page; delete facesSeen[id]; delete littleOnes[id]; }
+  return bestOf(p).then(function(big){ return keepBig(id, big); }).then(function(){
+    read(book[p.id]); back.push(function(){ read(was); });
+    if (!round || cropOf(round) !== id) return false;
+    had = middleFace(facesOf(round) || []); me = had && facesOf(id).filter(function(f){ return alike(f, had) >= .72; })[0];
+    if (!me || !bigger(me, had)) return false;
+    return keepCut(s.p, me, entry.key, "crop-" + id + "-", back).then(function(cut){ return newProfile(entry, cut, back); }).then(function(){ return true; });
   });
 }
 /* His profile picture is this round one from now on. The round ones he had go, they can always be cut out again. */
@@ -11992,7 +12296,7 @@ function pickList(host, list, pick){
 var closeAsk = null, askKept = null, askCount = 0;
 function openAsk(about){
   if (closeAsk) closeAsk();
-  var pics = about.pics || {}, only = {}, wait = 0, count = 0, hand = !canReadFaces(), list = [], at = null, eye = null, desk = null, org = "", early = null, said = "", stall = null, tallest = 0, turn = 0;
+  var pics = about.pics || {}, only = {}, wait = 0, count = 0, hand = !canReadFaces(), film = 0, frame = el("div", "ask-one on"), fresh = {}, came = {}, had = {n:0, men:0, undo:[]}, list = [], at = null, eye = null, desk = null, org = "", early = null, said = "", stall = null, tallest = 0, turn = 0;
   var back = el("div", "quick-back ask-back"), sheet = el("div", "quick-sheet org-sheet ask-sheet"), x = el("button", "profile-sheet-close ask-x", "\u00d7"),
     row = el("div", "ask-row"), title = el("h3"), small = el("div", "ask-small"), find = el("input"), body = el("div", "org-sheet-body"), foot = el("div", "ask-foot");
   sheet.setAttribute("role", "dialog"); sheet.setAttribute("aria-label", "Who is he?"); sheet.tabIndex = -1;
@@ -12075,16 +12379,33 @@ function openAsk(about){
     list = out.concat(now.filter(function(q){ return !q.met; }).sort(function(a, b){ return a.p.id === b.p.id ? 0 : facesIn(b).length - facesIn(a).length; }));
     list.forEach(function(q){ q.met = false; });
   }
+  /* picked before already? Then nobody in it is asked about again. */
+  function again(id){
+    var got = null, what = pictureChange([], function(undo){ return sameAgain(id, came, undo).then(function(r){ got = r; return !!r; }); });
+    return what.done.then(function(){
+      delete fresh[id];
+      if (got){ delete pics[id]; if (got.src) pics[got.src] = 1; had.n++; had.men += got.men; had.undo.push(what.undo); }
+      if (!back.isConnected) sayAgain();
+    });
+  }
+  function sayAgain(){
+    var undo = had.undo;
+    if (!had.n || wait || Object.keys(fresh).length) return;
+    showUndoBar((had.n > 1 ? "Same pictures as before" : "Same picture as before") + (had.men ? ": " + countText(had.men, "person is", "people are") + " clearer now" : ""), function(){
+      undo.reverse().reduce(function(chain, f){ return chain.then(f); }, Promise.resolve());
+    });
+    had = {n:0, men:0, undo:[]};
+  }
   function refresh(){
     var mine = ++turn;
-    return openDesk().then(function(d){
+    return Promise.all(Object.keys(fresh).filter(facesOf).map(function(id){ return fresh[id]; })).then(openDesk).then(function(d){
       /* he is asked about when his face is there to see */
       var from = {};
       d.open.forEach(function(o){ if (asked(o)) from[o.p.id] = o.p; });
       return Promise.all(Object.keys(from).map(function(id){ return little(from[id]); })).then(function(){ return d; });
     }).then(function(d){
       if (!back.isConnected || mine !== turn) return;
-      desk = d; gather();
+      desk = d; gather(); sayAgain();
       var before = at, unread = hand ? [] : list.filter(function(q){ return !q.state && !q.group && !q.read; });
       unread.forEach(function(q){ seeFaces(q.p, true).catch(byHand); });
       if (wait || count > 1 && unread.length){ looking(unread[0]); return; }
@@ -12110,6 +12431,7 @@ function openAsk(about){
   /* ----- how it looks ----- */
   function pictureRow(){
     var on = eye || at;
+    if (film && !list.length && frame.firstChild){ setChildren(row, [frame]); return; }
     setChildren(row, list.map(function(q, i){
       var n = q.node, o = facesIn(q)[0], key = faceId(o);
       if (!n){
@@ -12145,15 +12467,21 @@ function openAsk(about){
     if (fresh || !find.value.trim()) results(!fresh);
   }
   function look(q){ at.typed = find.value; at = q; q.state = ""; find.blur(); draw(true); }
+  /* a video: what is looked at right now */
+  function inFilm(now){
+    var c = frame.firstChild, side = Math.min(now.w, now.h);
+    if (!c){ c = frame.appendChild(el("canvas")); c.width = c.height = 208; }
+    try { c.getContext("2d").drawImage(now.v, (now.w - side) / 2, (now.h - side) / 2, side, side, 0, 0, 208, 208); } catch (e) {}
+  }
   /* several at once: first all of them are looked at */
   function looking(q){
     if (q && q !== eye){ eye = q; clearTimeout(stall); stall = setTimeout(byHand, 15000); }
     pictureRow(); centre();
     sheet.classList.add("looking"); title.textContent = "Looking\u2026";
-    line(count > 1 ? Math.min(count, 1 + list.filter(function(o){ return o.group || o.read; }).length) + " of " + count : "");
+    line(film ? "Video " + film + "%" : count > 1 ? Math.min(count, 1 + list.filter(function(o){ return o.group || o.read; }).length) + " of " + count : "");
   }
   /* The faces can't be read, or not now: picture by picture */
-  function byHand(){ hand = true; if (back.isConnected) refresh(); }
+  function byHand(){ hand = true; fresh = {}; if (back.isConnected) refresh(); }
   /* who it could be, or who fits what he types */
   function results(same){
     var typed = find.value.trim(), like = typed && typed !== sayOf(at) ? [] : likely(), found = like.length ? [] : inboxCandidates(typed, 2000, org), key = [at.id, desk.left].concat(like.map(function(e){ return e.key; })).join();
@@ -12279,14 +12607,25 @@ function openAsk(about){
   }
   /* New pictures: each is kept at once, so nothing is lost if he goes on to something else. */
   function take(files){
+    var n = 0;
     count = wait = files.length; looking();
-    files.reduce(function(chain, f, i){
-      return chain.then(function(){
-        return pictureJob(function(){ return addPhoto(UNSORTED_KEY, f, i).then(getPhoto); });
-      }).then(function(p){
-        return little(p).then(function(){ pics[p.id] = 1; wait--; notifyPhotosChanged({}); });
-      }).catch(function(){ wait--; count--; refreshMsg("Could not save the picture on this device. Try again."); return refresh(); });
-    }, Promise.resolve());
+    function keep(f){
+      return pictureJob(function(){ return addPhoto(UNSORTED_KEY, f, n++).then(getPhoto); }).then(function(p){
+        return little(p).then(function(){
+          pics[p.id] = came[p.id] = 1; wait--;
+          if (!hand) fresh[p.id] = seeFaces(p, true).then(function(){ return again(p.id); }).catch(function(){ delete fresh[p.id]; });
+          notifyPhotosChanged({});
+        });
+      }).catch(function(){ return without("Could not save the picture on this device. Try again."); });
+    }
+    function without(why){ wait--; count--; refreshMsg(why); return refresh(); }
+    /* out of a video come its best moments */
+    eachPhoto(files, function(f){
+      return !isVideo(f) ? keep(f) : bestShots(f, function(part, now){ film = part; if (back.isConnected && wait){ inFilm(now); looking(); } }).then(function(shots){
+        film = 0; count += shots.length - 1; wait += shots.length - 1;
+        return eachPhoto(shots, keep);
+      }, function(){ film = 0; return without(NO_FILM); });
+    });
   }
   start();
   if (about.files) take(about.files); else refresh();
@@ -16431,8 +16770,9 @@ function unlock(at){
     noticeAt = open[1];
   }
 }
-/* Photos shared from the gallery (Share -> Responding) wait in the
-   service worker's cache; once logged in, they go to Pictures. */
+/* Pictures and videos shared from the gallery (Share -> Responding) wait in the
+   service worker's cache; once logged in, they go to Pictures. shared=0: only a
+   link came, or it was too big. */
 function takeSharedPhotos(){
   if (!canEdit() || !("caches" in window)) return;
   caches.open("responding-shared-photos").then(function(cache){
@@ -16457,9 +16797,12 @@ function takeSharedPhotos(){
       });
     });
   }).catch(function(){});
-  if (/[?&]shared=1/.test(location.search)){
-    try { history.replaceState(history.state, "", location.pathname); } catch (e) {}
-  }
+  var shared = /[?&]shared=(\d)/.exec(location.search);
+  if (!shared) return;
+  try { history.replaceState(history.state, "", location.pathname); } catch (e) {}
+  if (shared[1] === "1") return;
+  navigate({view:"photo-inbox"});
+  whenSettled(function(){ refreshMsg("It did not come along. Tap From gallery and pick it there."); });
 }
 function lock(){
   listDraft = null; lastImport = null;

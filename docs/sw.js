@@ -17,13 +17,14 @@ self.addEventListener("activate", e => {
     if (old.length) for (const c of await self.clients.matchAll({type: "window"})) c.navigate(c.url).catch(() => {});
   })());
 });
-// Photos shared to the app from the phone's gallery (Share -> Responding):
+// Pictures and videos shared to the app from the phone's gallery (Share -> Responding):
 // keep them until the app opens, then the app moves them into Add photos.
 const SHARE_CACHE = "responding-shared-photos";
 self.addEventListener("fetch", e => {
   const req = e.request;
   if (req.method === "POST" && new URL(req.url).pathname.endsWith("/share-photos")) {
     e.respondWith((async () => {
+      let came = 0;
       try {
         const form = await req.formData();
         const files = form.getAll("photos").filter(f => f && typeof f !== "string");
@@ -32,8 +33,9 @@ self.addEventListener("fetch", e => {
         await Promise.all(files.map((f, i) => cache.put("./shared-photo/" + stamp + "-" + i,
           new Response(f, {headers: {"Content-Type": f.type || "image/jpeg",
             "X-File-Name": encodeURIComponent(f.name || ("photo-" + i + ".jpg"))}}))));
+        came = files.length;
       } catch (err) {}
-      return Response.redirect("./?shared=1", 303);
+      return Response.redirect("./?shared=" + (came ? 1 : 0), 303);
     })());
     return;
   }
