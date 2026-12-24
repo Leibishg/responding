@@ -2002,6 +2002,35 @@ window.addEventListener("load", function(){
     font-variant-numeric:tabular-nums}
   .admin-code-hint{font-size:12.5px; color:var(--muted); margin-bottom:8px}
   .admin-share{border:0; background:#157337; color:#fff; border-radius:9px; padding:9px 18px; font-weight:700}
+  /* locked: everything stays as he left it, behind this one page */
+  html.is-locked body > :not(#login){display:none !important}
+  #locked-card{max-width:340px; text-align:center}
+  #locked-card h2{margin-bottom:18px; overflow-wrap:anywhere}
+  #locked-card .primary-btn{display:flex; align-items:center; justify-content:center; gap:10px; margin-top:0}
+  #locked-card .primary-btn svg{width:25px; height:25px}
+  #login.at-lock .logo-mark{width:72px; height:72px; border-radius:18px}
+  #login.at-lock .logo-mark svg{width:54px; height:54px}
+  #login.at-lock h1{font-size:29px; margin-top:14px}
+  #login.at-lock .sub{margin:6px 0 18px}
+  #login.at-lock #install-hint{display:none}
+  html.night #login{background:linear-gradient(172deg,#111a24,#0d141c)}
+  html.night .login-card{border-color:var(--line); border-top-color:var(--brass-bright); box-shadow:0 18px 44px rgba(0,0,0,.4)}
+  .pin-say{color:var(--err); font-size:15px; font-weight:600; line-height:20px; text-align:center}
+  #locked-card .pin-say{margin:12px 0 0; color:var(--err); font-size:15px}
+  #locked-card .pin-say:empty{display:none}
+  #login .pin-dots + .pin-say,.pin-dots + .pin-say{display:block !important; min-height:20px; margin:9px 0 9px !important}
+  html.night .pin-say,html.night #locked-card .pin-say{color:#ff9b93}
+  .pin-dots{display:flex; justify-content:center; gap:16px}
+  .pin-dots i{width:14px; height:14px; border:1.6px solid var(--brass); border-radius:50%}
+  .pin-dots i.on{background:var(--brass)}
+  .pin-dots.no{animation:pin-no .3s}
+  @keyframes pin-no{25%{transform:translateX(-8px)} 75%{transform:translateX(8px)}}
+  .pin-pad{display:grid; grid-template-columns:repeat(3,1fr); gap:10px; max-width:290px; margin:0 auto}
+  .pin-pad button{min-height:58px; border:1px solid var(--line); border-radius:14px; background:var(--bg); color:var(--ink); font-size:24px; font-weight:600; font-variant-numeric:tabular-nums; touch-action:manipulation}
+  .pin-pad button:active{background:var(--brass-soft)}
+  .pin-pad .pin-del{border-color:transparent; background:none; color:var(--muted); font-size:21px}
+  .pin-sheet .pin-dots{margin-top:12px}
+  .pin-sheet .pin-pad{padding-bottom:6px}
   #login-first{margin-top:8px}
   .fp-btn{display:flex; align-items:center; justify-content:center; gap:9px; width:100%; min-height:52px; margin:0 0 10px;
     border:1.5px solid var(--navy); border-radius:12px; background:var(--card); color:var(--navy); font-weight:750; font-size:16.5px}
@@ -2172,6 +2201,7 @@ window.addEventListener("load", function(){
   .form-sheet .form-error{margin:12px 2px 0}
   .form-sheet .form-error:empty{display:none}
   .form-sheet .save-btn{margin-top:14px}
+  .form-sheet > .form-top:last-child{margin-bottom:8px}
   .form-sheet .delete-btn{margin-top:4px; border:0; background:none}
   .merge-btn{color:var(--navy); font:inherit; font-size:15px; font-weight:700}
   .merge-btn + .delete-btn{margin-top:0}
@@ -2219,6 +2249,7 @@ window.addEventListener("load", function(){
     <button class="login-back" id="login-first" type="button">First time? I have a code</button>
     <button class="login-back hidden" id="login-back" type="button">Back to login</button>
   </form>
+  <div class="login-card hidden" id="locked-card"></div>
   <div class="login-card hidden" id="apple-first">
     <h2>Save the App first</h2>
     <p>On iPhone, add Responding to your Home Screen, then log in from the new icon:</p>
@@ -4541,6 +4572,10 @@ function goBackBy(n){
 window.addEventListener("popstate", function(ev){
   var st = ev.state && ev.state.view ? ev.state : {view:"home", depth:0}, had = extraSteps;
   extraSteps = st.extra || 0;
+  if (!settling && isLocked()){ /* which page it is, is looked at once it is open again */
+    if (canOpen()) renderLocked(false);
+    return;
+  }
   if (settling){
     /* a step of an earlier page can be in between: go on until it is the one */
     var more = (st.depth || 0) - settling.depth || (st.extra || 0) - settling.extra;
@@ -4553,8 +4588,6 @@ window.addEventListener("popstate", function(ev){
     return;
   }
   if (had > extraSteps && (st.depth || 0) === (navState.depth || 0)){ history.go(-extraSteps - 1); return; }
-  var app = document.getElementById("app");
-  if (app && app.classList.contains("hidden")) return; /* locked */
   var menu = st.menu; delete st.menu;
   renderState(st, {scroll: st.scroll || 0});
   if (menu && extraSteps) (menu.ask ? askAgain : openMenu)(menu);
@@ -5709,7 +5742,7 @@ function pastRow(x, where){
 }
 /* A small form in a sheet from the bottom. o: {title, fields, save (the word on the button),
    go(say): saves it, say(text, options) tells him what is not right or asks [[what, a small line,
-   what it does]]; top: [[what, is it this one now, what it does]], to choose instead of typing;
+   what it does]]; top: [[what, is it this one now, what it does, a small line]], to choose instead of typing;
    off: [a red word under it, what it does]} */
 function formSheet(o){
   var back = el("div", "quick-back"), sheet = el("form", "quick-sheet plate-ask form-sheet"), head = el("div", "org-sheet-head"), x = el("button", "profile-sheet-close", "\u00d7"),
@@ -5721,13 +5754,14 @@ function formSheet(o){
     var lines = el("div", "step-menu form-top");
     o.top.forEach(function(q){
       var b = el("button", "org-line"), s = el("span", "org-text"), l = el("b", null, q[0]); b.type = "button"; l.setAttribute("dir", "auto"); s.appendChild(l); b.appendChild(s);
+      if (q[3]) s.appendChild(el("span", null, q[3]));
       if (q[1]){ var on = el("span", "form-on"); on.innerHTML = CHECK_SVG; b.appendChild(on); b.setAttribute("aria-pressed", "true"); }
       b.addEventListener("click", function(){ close(); q[2](); }); lines.appendChild(b);
     });
     sheet.appendChild(lines);
   }
   o.fields.forEach(function(f){ sheet.appendChild(f.wrap); });
-  [error, more, yes].forEach(function(n){ sheet.appendChild(n); });
+  if (o.go) [error, more, yes].forEach(function(n){ sheet.appendChild(n); });
   if (o.off){
     var off = el("button", "delete-btn", o.off[0]); off.type = "button"; sheet.appendChild(off);
     off.addEventListener("click", function(){ close(); o.off[1](); });
@@ -5745,10 +5779,10 @@ function formSheet(o){
   back.addEventListener("click", function(ev){ if (ev.target === back) close(); });
   back.addEventListener("touchmove", function(ev){ if (sheet.scrollHeight <= sheet.clientHeight) ev.preventDefault(); }, {passive:false});
   sheet.addEventListener("input", function(){ say(""); });
-  sheet.addEventListener("submit", function(ev){ ev.preventDefault(); say(""); o.go(say, close); });
+  sheet.addEventListener("submit", function(ev){ ev.preventDefault(); say(""); if (o.go) o.go(say, close); });
   slidesDown(sheet, close, back); back.appendChild(sheet);
   document.body.appendChild(back); layerOpen(close); stop = overKeyboard(back);
-  var empty = !(o.top && o.top.length) && o.fields.filter(function(f){ return !f.input.value; })[0];
+  var empty = !(o.top && o.top.length) && o.fields.filter(function(f){ return f.input && !f.input.value; })[0];
   if (empty) empty.input.focus();
   return close;
 }
@@ -17560,15 +17594,15 @@ function errorText(err){
   })[err.message] || "Something went wrong. Try again.";
 }
 
-/* ---------- fingerprint login (optional) ----------
-   Turned on in More, for this phone and this login only. The phone
-   itself checks the fingerprint (or face); the app only hears yes
-   or no. With it on, Lock keeps this phone's login so a fingerprint
-   can open the app again. The password always works too, and the
-   admin can still release or block the phone. */
-var FP_KEY = "responding-fingerprint-v1";
-var fpSupported = false, fpBusy = false;
-function fpName(){ return isAppleDevice() ? "Face ID / fingerprint" : "fingerprint"; }
+/* ---------- the lock ----------
+   Lock keeps him logged in: the phone only asks who it is, the way he opens the phone itself
+   (finger, face, its PIN or pattern: the phone looks, the app only hears yes or no), or with a
+   PIN of four numbers for the app. Which one he picks the first time, for this phone and this
+   login only. The password always opens it too, and a founder can still take the phone off. */
+var FP_KEY = "responding-fingerprint-v1", LOCK_KEY = "responding-lock-v1", AWAY_KEY = "responding-away-v1", AWAY = 300000;
+var fpSupported = false, fpBusy = false, drawn = false;
+var FINGER_SVG = document.querySelector("#login-fp svg").outerHTML;
+function isLocked(){ return appEl.classList.contains("hidden"); }
 function fpRecord(){
   try {
     var r = JSON.parse(localStorage.getItem(FP_KEY) || "null");
@@ -17576,8 +17610,26 @@ function fpRecord(){
     return r && r.id && rec && r.user === rec.username ? r : null;
   } catch (e) { return null; }
 }
+/* {user, salt, pin: not the PIN, only what can be checked against it, miss, wait, auto} */
+function lockRecord(){
+  try {
+    var r = JSON.parse(localStorage.getItem(LOCK_KEY) || "null"), rec = storedAccount();
+    return r && rec && r.user === rec.username ? r : {};
+  } catch (e) { return {}; }
+}
+function setLock(change){
+  try { localStorage.setItem(LOCK_KEY, JSON.stringify(Object.assign(lockRecord(), change, {user:storedAccount().username}))); return true; }
+  catch (e) { return false; }
+}
+function opensWith(){ return lockRecord().pin ? "pin" : fpRecord() ? "phone" : ""; }
+function canOpen(){ return hasData() && !!opensWith(); }
 function randomBytes(n){ return window.crypto.getRandomValues(new Uint8Array(n)); }
-function fpTurnOn(){
+function pinHash(pin, salt){
+  return crypto.subtle.importKey("raw", new TextEncoder().encode(pin), "PBKDF2", false, ["deriveBits"]).then(function(k){
+    return crypto.subtle.deriveBits({name:"PBKDF2", hash:"SHA-256", salt:base64ToBuffer(salt), iterations:120000}, k, 256);
+  }).then(bufferToBase64);
+}
+function phoneWayOn(then){
   var rec = storedAccount();
   if (!rec || fpBusy) return;
   fpBusy = true;
@@ -17592,27 +17644,121 @@ function fpTurnOn(){
   }}).then(function(cred){
     if (!cred) throw new Error("none");
     localStorage.setItem(FP_KEY, JSON.stringify({user: rec.username, id: bufferToBase64(cred.rawId)}));
-    alert("Done. After you tap Lock, you can open the app with your " + fpName() + ".");
+    setLock({pin:"", salt:"", miss:0, wait:0});
+    fpBusy = false; then();
   }).catch(function(err){
-    alert(err && err.name === "NotAllowedError" ? "Not turned on. You can try again any time."
-      : "This phone could not turn it on. Check that a screen lock is set up on the phone.");
-  }).then(function(){ fpBusy = false; });
+    fpBusy = false;
+    refreshMsg(err && err.name === "NotAllowedError" ? "Not set. Tap Lock to try again, or choose a PIN." : "This phone can\u2019t do that. Choose a PIN.");
+  });
 }
-function fpTurnOff(){
-  try { localStorage.removeItem(FP_KEY); } catch (e) {}
-  alert("Turned off. After Lock you log in with your password.");
+/* Four dots and the numbers. full(what he typed, again): again() for the next try, again(true)
+   when it was wrong. */
+function pinPad(full){
+  var node = el("div"), dots = el("div", "pin-dots"), error = el("p", "pin-say"), pad = el("div", "pin-pad"), typed = "", still = false;
+  error.setAttribute("role", "alert"); node.say = function(text){ error.textContent = text; };
+  function paint(){ [].forEach.call(dots.children, function(d, i){ d.classList.toggle("on", i < typed.length); }); }
+  function again(wrong){
+    typed = ""; still = false; paint(); dots.classList.remove("no");
+    if (!wrong) return;
+    void dots.offsetWidth; dots.classList.add("no");
+    if (navigator.vibrate) try { navigator.vibrate(60); } catch (e) {}
+  }
+  function press(k){
+    if (still) return;
+    typed = k === "del" ? typed.slice(0, -1) : typed + k; paint();
+    if (typed.length === 4){ still = true; setTimeout(function(){ full(typed, again); }, 120); }
+  }
+  for (var i = 0; i < 4; i++) dots.appendChild(el("i"));
+  ["1","2","3","4","5","6","7","8","9","","0","del"].forEach(function(k){
+    var b = el(k ? "button" : "span", k === "del" ? "pin-del" : "", k === "del" ? "\u232b" : k); pad.appendChild(b);
+    if (!k) return;
+    b.type = "button"; if (k === "del") b.setAttribute("aria-label", "Take the last one off");
+    b.addEventListener("click", function(){ press(k); });
+  });
+  document.addEventListener("keydown", function key(ev){
+    if (!node.isConnected){ document.removeEventListener("keydown", key); return; }
+    if (node.offsetParent && /^(\d|Backspace)$/.test(ev.key)) press(ev.key === "Backspace" ? "del" : ev.key);
+  });
+  [dots, error, pad].forEach(function(n){ node.appendChild(n); });
+  return node;
 }
+function pinWayOn(then){
+  var first = "", close, pad = pinPad(function(pin, again){
+    if (!first){ first = pin; pad.say(""); title("Once more"); again(); return; }
+    if (pin !== first){ first = ""; title("Choose 4 numbers"); pad.say("Not the same. Try again."); again(true); return; }
+    var salt = bufferToBase64(randomBytes(16).buffer);
+    pinHash(pin, salt).then(function(h){
+      if (!setLock({pin:h, salt:salt, miss:0, wait:0})) throw new Error("full");
+      close(); then();
+    }).catch(function(){ close(); refreshMsg("Could not save on this device. Try again."); });
+  });
+  function title(text){ var s = pad.closest(".quick-sheet"); s.querySelector("h3").textContent = text; s.setAttribute("aria-label", text); }
+  close = formSheet({title:"Choose 4 numbers", fields:[{wrap:pad}]});
+  pad.closest(".quick-sheet").classList.add("pin-sheet");
+}
+/* then: he wants to lock it now, and picks how it opens; without it, to change that */
+function openLockSheet(then){
+  var now = opensWith(), auto = !!lockRecord().auto;
+  function done(){ if (then) then(); else refreshMsg("Saved"); }
+  formSheet({title:then ? "How do you want to open it?" : "Lock settings", fields:[], top:[
+    fpSupported && ["Same as my phone", now === "phone", function(){ phoneWayOn(done); }, isAppleDevice() ? "Face ID, finger or passcode" : "Finger, face, PIN or pattern"],
+    window.crypto && crypto.subtle && ["A PIN for the app", now === "pin", function(){ pinWayOn(done); }, "4 numbers"],
+    !then && ["Lock by itself", auto, function(){ setLock({auto:!auto}); refreshMsg(auto ? "It locks only when you tap Lock" : "It locks 5 minutes after you leave the app"); }, "5 minutes after I leave the app"]
+  ].filter(Boolean), off:["Log out of this phone", askLogOut]});
+}
+function askLogOut(){
+  formSheet({title:"Log out of this phone?", fields:[], top:[
+    ["Log out", false, logOut, "You need your password to get back in"], ["Stay logged in", false, function(){}]]});
+}
+function logOut(){
+  var rec = storedAccount();
+  if (rec){ rpc("r_logout", {p_token: rec.token, p_device: deviceId()}).catch(function(){}); saveAccount({username: rec.username}); }
+  hideApp(); setupLogin(false);
+}
+/* Back to the lock from the page with the password */
 function updateFpButton(){
-  var b = document.getElementById("login-fp");
-  b.lastChild.textContent = "Log in with " + fpName();
-  b.classList.toggle("hidden", !(fpSupported && loginStep === "login" &&
-    fpRecord() && hasData()));
+  var b = document.getElementById("login-fp"), way = opensWith();
+  b.lastChild.textContent = way === "pin" ? "Use my PIN" : "Open without the password";
+  b.firstChild.classList.toggle("hidden", way === "pin");
+  b.classList.toggle("hidden", !(loginStep === "login" && canOpen()));
 }
 document.getElementById("login-fp").addEventListener("click", function(){
-  var r = fpRecord(), b = this;
-  if (!r || fpBusy || loginBusy) return;
-  fpBusy = true; b.disabled = true;
-  loginError.textContent = "";
+  if (loginBusy) return;
+  if (opensWith() === "phone") askPhone(null);
+  history.back();
+});
+/* The password instead: Back is the lock again */
+function askPassword(){
+  whenSettled(function(){
+    var st = Object.assign({}, history.state); st.extra = extraSteps = (st.extra || 0) + 1;
+    try { history.pushState(st, ""); } catch (e) {}
+    setupLogin(true);
+  });
+}
+/* ask: he came back, or wants to open it: the phone may ask right away */
+function renderLocked(ask){
+  var card = document.getElementById("locked-card"), rec = storedAccount(), way = opensWith(), word = el("button", "login-back", "Use my password");
+  document.getElementById("login-form").classList.add("hidden");
+  document.getElementById("apple-first").classList.add("hidden");
+  document.getElementById("login-sub").textContent = "Locked";
+  card.innerHTML = ""; card.classList.remove("hidden"); loginEl.classList.add("at-lock"); applyNight();
+  if (rec && rec.name) card.appendChild(el("h2", null, rec.name));
+  if (way === "pin"){
+    var pad = pinPad(function(pin, again){ tryPin(pin, again, pad.say); }); card.appendChild(pad);
+  } else {
+    var open = el("button", "primary-btn"), error = el("p", "pin-say"); open.type = "button"; open.innerHTML = FINGER_SVG; open.appendChild(el("span", null, "Open"));
+    open.addEventListener("click", function(){ askPhone(function(text){ error.textContent = text; }); });
+    error.setAttribute("role", "alert"); card.appendChild(open); card.appendChild(error);
+  }
+  word.type = "button"; card.appendChild(word);
+  word.addEventListener("click", askPassword);
+  if (ask && way === "phone") askPhone(null);
+}
+/* say: where to tell him when it did not work; without it he did not ask for it himself */
+function askPhone(say){
+  var r = fpRecord();
+  if (!r || fpBusy || loginBusy || !window.PublicKeyCredential) return;
+  fpBusy = true; if (say) say("");
   navigator.credentials.get({publicKey: {
     challenge: randomBytes(32),
     allowCredentials: [{type: "public-key", id: base64ToBuffer(r.id), transports: ["internal"]}],
@@ -17622,17 +17768,66 @@ document.getElementById("login-fp").addEventListener("click", function(){
     var flags = new Uint8Array(cred.response.authenticatorData)[32];
     if (!(flags & 4)) throw new Error("not_verified");
     /* a password login may have finished, or the login ended, meanwhile */
-    if (loginBusy || !fpRecord()) return;
-    unlock();
+    if (!loginBusy && fpRecord() && isLocked()) openLocked();
   }).catch(function(){
-    loginError.textContent = "That didn\u2019t work. Try again, or use your password.";
-  }).then(function(){ fpBusy = false; b.disabled = false; });
+    if (say) say("That didn\u2019t work. Try again, or use your password.");
+  }).then(function(){ fpBusy = false; });
+}
+function tryPin(pin, again, say){
+  var r = lockRecord(), stop = "Too many tries. Wait a minute.";
+  if ((r.wait || 0) > Date.now()){ again(true); say(stop); return; }
+  pinHash(pin, r.salt).then(function(h){
+    if (!isLocked()) return;
+    if (h === r.pin){ say(""); setLock({miss:0, wait:0}); openLocked(); return; }
+    var miss = (r.miss || 0) + 1, five = miss % 5 === 0;
+    setLock({miss:miss, wait:five ? Date.now() + 60000 : 0});
+    again(true); say(five ? stop : "Wrong PIN");
+  }).catch(function(){ again(); say("That didn\u2019t work. Use your password."); });
+}
+/* It is him: the app is there again just as he left it. He pressed Back meanwhile, or the
+   phone had closed the app: the page that belongs to that step. */
+function openLocked(){
+  var st = history.state && history.state.view ? history.state : {view:"home", depth:0};
+  extraSteps = st.extra || 0;
+  unlock(history.state, drawn && (st.depth || 0) === (navState.depth || 0) && extraSteps >= layers.length);
+  setTimeout(tidySteps, 50);
+}
+function lock(){
+  var way = opensWith();
+  if (way === "pin" || way && fpSupported) lockNow(); else openLockSheet(function(){ lockNow(); });
+}
+/* back: he comes back to it, so the phone asks right away */
+function lockNow(back){
+  if (isLocked()) return;
+  closeCamera();
+  navState.scroll = window.scrollY || 0; if (!settling) putState(navState);
+  document.documentElement.classList.add("is-locked");
+  hideApp(); setupLogin(false); renderLocked(back);
+}
+function hideApp(){
+  document.getElementById("update-bar").classList.add("hidden");
+  updateWatermark(false);
+  setStaysLoggedIn(false);
+  if (document.activeElement) document.activeElement.blur();
+  appEl.classList.add("hidden");
+  loginEl.classList.remove("hidden"); loginEl.scrollTop = 0;
+  updateTabbar(navState);
+  if (typeof applyNight === "function") applyNight();
+}
+/* By itself, when he wants that: five minutes after he left the app */
+function leftAt(at){
+  try { if (at === undefined) return +localStorage.getItem(AWAY_KEY) || 0; if (at) localStorage.setItem(AWAY_KEY, at); else localStorage.removeItem(AWAY_KEY); } catch (e) {}
+  return 0;
+}
+function longAway(){ var at = leftAt(); return !!at && !!lockRecord().auto && !!opensWith() && Date.now() - at > AWAY; }
+document.addEventListener("visibilitychange", function(){
+  if (isLocked()) return;
+  if (document.hidden) leftAt(Date.now());
+  else { if (longAway()) lockNow(true); leftAt(0); }
 });
 if (window.PublicKeyCredential && navigator.credentials &&
     PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable)
-  PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().then(function(ok){
-    fpSupported = !!ok; updateFpButton();
-  }).catch(function(){});
+  PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().then(function(ok){ fpSupported = !!ok; }).catch(function(){});
 
 /* ---------- login screen ---------- */
 function renderLoginStep(focus){
@@ -17667,6 +17862,7 @@ function renderLoginStep(focus){
     pw1.setAttribute("autocomplete", "current-password");
   }
   updateFpButton();
+  document.getElementById("locked-card").classList.add("hidden"); loginEl.classList.remove("at-lock");
   var appleTab = isAppleBrowserTab();
   document.getElementById("apple-first").classList.toggle("hidden", !appleTab);
   document.getElementById("login-form").classList.toggle("hidden", appleTab);
@@ -17677,6 +17873,7 @@ function renderLoginStep(focus){
   }
 }
 function setupLogin(focus){
+  usernameInput.value = "";
   pendingUsername = "";
   loginStep = "login";
   renderLoginStep(focus);
@@ -17694,11 +17891,15 @@ document.addEventListener("visibilitychange", function(){
   if (!document.hidden || settling || appEl.classList.contains("hidden")) return;
   navState.scroll = window.scrollY || 0; putState(navState);
 });
-function unlock(at){
+/* same: nothing changed since it was locked, so nothing is drawn anew */
+function unlock(at, same){
   /* Render first, reveal second: if rendering ever throws, the login
      screen stays up instead of leaving a blank page. */
-  var again = openAgain(at);
+  if (!same && drawn){ while (layers.length) layers.pop()(); closePhotoViewer(); closeAdmin(); }
+  var again = same || openAgain(at);
   if (!again) navResetHome();
+  drawn = true; leftAt(0);
+  document.documentElement.classList.remove("is-locked");
   setStaysLoggedIn(true);
   loginEl.classList.add("hidden");
   appEl.classList.remove("hidden");
@@ -17750,24 +17951,6 @@ function takeSharedPhotos(){
   navigate({view:"photo-inbox"});
   whenSettled(function(){ refreshMsg("It did not come along. Tap From gallery and pick it there."); });
 }
-function lock(){
-  listDraft = null; lastImport = null;
-  document.getElementById("update-bar").classList.add("hidden");
-  var rec = storedAccount();
-  var keep = fpSupported && !!fpRecord(); /* a fingerprint opens it again */
-  if (rec && !keep) rpc("r_logout", {p_token: rec.token, p_device: deviceId()}).catch(function(){});
-  updateWatermark(false);
-  closePhotoViewer();
-  closeAdmin();
-  setStaysLoggedIn(false);
-  if (rec && !keep) saveAccount({username: rec.username});
-  appEl.classList.add("hidden");
-  loginEl.classList.remove("hidden");
-  updateTabbar(navState);
-  if (typeof applyNight === "function") applyNight();
-  /* no keyboard over the fingerprint button */
-  setupLogin(!keep);
-}
 /* The server said this phone may not stay in: wipe the downloaded
    data and go back to the login screen. */
 function forceSignOut(reason){
@@ -17781,9 +17964,8 @@ function forceSignOut(reason){
     ? "This login is being used on another phone. Ask the admin to release it."
     : "You were logged out. Log in again.";
   try { closeAdmin(); closePhotoViewer(); } catch (e) {}
-  appEl.classList.add("hidden");
-  loginEl.classList.remove("hidden");
-  setupLogin(false);
+  document.documentElement.classList.remove("is-locked");
+  hideApp(); setupLogin(false);
 }
 loginBack.addEventListener("click", function(){
   pendingUsername = usernameInput.value.trim();
@@ -17842,13 +18024,11 @@ var openMenu = (function(){
     item(nightMode() ? "Day mode" : "Night mode",
       nightMode() ? "Light colors" : "Dark colors for night calls", toggleNight);
     if (!isStandaloneApp()) item("Save the App", "Add to Home Screen", openSaveApp, true);
-    if (fpSupported){
-      var fpOn = !!fpRecord(), fpLabel = isAppleDevice() ? "Face ID / fingerprint login" : "Fingerprint login";
-      item(fpLabel, fpOn ? "On \u2013 tap to turn off" : "Off \u2013 tap to turn on", fpOn ? fpTurnOff : fpTurnOn);
-    }
     /* Access (who is signed up, logins, codes): admins only. */
     if (isAdmin()) item("Access", "People & logins", openAdmin, true);
-    item("Lock", "Lock the app", lock);
+    var way = opensWith();
+    if (way) item("Lock settings", way === "pin" ? "Opens with your PIN" : "Opens the way you open your phone", function(){ openLockSheet(); }, true);
+    item("Lock", "You stay logged in", lock);
     [menu, shade].forEach(function(n){ n.classList.remove("hidden"); n.classList.toggle("still", !!back); });
     menu.scrollTop = back ? back.top : 0;
     btn.setAttribute("aria-expanded", "true");
@@ -18103,8 +18283,8 @@ function updateTabbar(state){
 var NIGHT_KEY = "responding-night-v1";
 function nightMode(){ try { return localStorage.getItem(NIGHT_KEY) === "1"; } catch (e) { return false; } }
 function applyNight(){
-  /* the login screen always stays in day colors */
-  var on = nightMode() && !appEl.classList.contains("hidden");
+  /* the login screen always stays in day colors, the lock does not */
+  var on = nightMode() && (!isLocked() || canOpen());
   document.documentElement.classList.toggle("night", on);
   var m = document.querySelector('meta[name="theme-color"]');
   if (m) m.setAttribute("content", on ? "#0d141c" : "#f8f6f1");
@@ -18126,7 +18306,8 @@ document.querySelectorAll(".pw-toggle").forEach(function(btn){
   });
 });
 function loggedIn(res){
-  var scope = res.admin ? null : res.scope || null;
+  var scope = res.admin ? null : res.scope || null, before = storedAccount();
+  if (before && before.username !== res.email) rpc("r_logout", {p_token: before.token, p_device: deviceId()}).catch(function(){});
   saveAccount({username: res.email, name: res.name || "", admin: !!res.admin,
     edit: res.edit !== false, scope: scope, token: res.token});
   /* This phone's copy was for someone who sees other things: it goes. */
@@ -18138,6 +18319,7 @@ function loggedIn(res){
     dropPhotos({}).catch(function(){});
   }
   try { localStorage.removeItem("kj-first-response-lock-v1"); } catch (e) {}
+  if (lockRecord().pin) setLock({pin:"", salt:"", miss:0, wait:0});
   /* First login on this phone: download the directory, then open. */
   loginBtn.textContent = "Loading…";
   /* A slow or dropped connection gets two more tries. If it still
@@ -18153,9 +18335,10 @@ function loggedIn(res){
   }
   partsGot = "";
   partSeen = function(part){ loginBtn.textContent = "Loading\u2026 " + Math.round(part * 100) + "%"; };
-  return attempt(0).then(function(){ partSeen = null; unlock(); }, function(err){
+  var open = before && before.username === res.email ? openLocked : unlock; /* he only had it locked */
+  return attempt(0).then(function(){ partSeen = null; open(); }, function(err){
     partSeen = null;
-    if (hasData()) unlock();
+    if (hasData()) open();
     else {
       loginBusy = false;
       var why = (err && err.message ? String(err.message).slice(0, 80) : "unknown") + (partsGot ? ", " + partsGot : "");
@@ -19006,8 +19189,11 @@ window.addEventListener("appinstalled", function(){
 /* Stay logged in across opens until Lock is tapped (or the admin
    releases this phone). Any failure falls back to the login screen. */
 try {
-  if (storedAccount() && staysLoggedIn() && hasData()) unlock(history.state);
-  else setupLogin(false);
+  if (storedAccount() && staysLoggedIn() && hasData() && !longAway()) unlock(history.state);
+  else {
+    setupLogin(false);
+    if (canOpen()){ setStaysLoggedIn(false); renderLocked(true); }
+  }
 } catch (e) {
   try {
     appEl.classList.add("hidden");
