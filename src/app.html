@@ -516,8 +516,8 @@ window.addEventListener("load", function(){
      One line when it fits; what does not fit goes to a second line, so no
      name or number is ever cut off. */
   .row,.area-row{
-    width:100%; display:flex; align-items:center; gap:7px; padding:3px 10px;
-    min-height:34px;
+    width:100%; display:flex; align-items:center; gap:8px; padding:2px 10px;
+    min-height:36px;
     border:0; border-bottom:1px solid var(--line-soft); background:transparent;
     color:var(--ink); text-align:left;
     transition:background .12s ease;
@@ -541,7 +541,7 @@ window.addEventListener("load", function(){
      before the unit #: his profile photo when one is set, the
      person outline when not — the same as in his profile. */
   .row-avatar{
-    position:relative; width:26px; height:26px; border-radius:50%;
+    position:relative; width:34px; height:34px; border-radius:50%;
     flex:none; align-self:center; overflow:hidden;
     border:1px solid rgba(156,122,51,.55);
     background:linear-gradient(180deg,#f6f2e7,#e9e2d0);
@@ -549,32 +549,23 @@ window.addEventListener("load", function(){
     display:grid; place-items:center;
   }
   .row-avatar>span{display:grid; place-items:center}
-  .row-avatar .avatar-placeholder{width:17px; height:17px; display:block}
+  .row-avatar .avatar-placeholder{width:21px; height:21px; display:block}
   .row-avatar img{
     position:absolute; inset:0; width:100%; height:100%;
     border-radius:50%; object-fit:cover; display:block;
   }
-  .person-row .row-avatar{width:32px; height:32px}
-  .person-row .row-avatar .avatar-placeholder{width:21px; height:21px}
-  /* The other unit sits after the member's name as a small chip,
-     in parentheses, so it reads from outside the row without
-     coming between his current unit and his name. Every chip shows
-     whole; chips that do not fit go to the next line. */
+  /* His numbers in other organizations: a small line under his name,
+     every number with whose it is, C-55 Catskills Hatzalah. The ones in
+     blue have their list here, and a tap goes to him in it. */
+  .row-others{flex:1 0 100%; min-width:0; display:flex; flex-wrap:wrap; gap:0 13px}
   .row-other{
-    font-size:11.5px; font-weight:700; line-height:1.35; color:var(--navy);
-    background:var(--brass-soft); border-radius:999px; padding:1px 7px;
-    flex:0 1 auto; max-width:100%; min-width:0;
-    overflow-wrap:anywhere; font-variant-numeric:tabular-nums;
+    font-size:11.5px; line-height:1.4; color:var(--muted); padding:1px 0 2px;
+    max-width:100%; min-width:0; overflow-wrap:anywhere;
   }
-  /* An other unit that exists in another agency's list: tapping the
-     chip jumps to that member inside that list. The ring and chevron
-     mark it as tappable; a plain chip has no list to jump to (yet). */
-  .row-other-link{
-    box-shadow:inset 0 0 0 1px rgba(156,122,51,.6); cursor:pointer;
-  }
-  .row-other-link:active{background:var(--navy-fill); color:#fff}
-  .row-other-chev{margin-left:3px; color:var(--brass); font-weight:800}
-  .row-other-link:active .row-other-chev{color:var(--brass-bright)}
+  .row-other b{font-size:12px; font-weight:700; color:var(--ink); font-variant-numeric:tabular-nums}
+  .row-other-link{cursor:pointer}
+  .row-other-link b{color:var(--opens)}
+  .row-other-link:active,.row-other-link:active b{color:var(--navy2)}
   /* The member a cross-agency jump landed on, highlighted in its list. */
   .row-focus{background:var(--brass-soft); box-shadow:inset 0 0 0 2px var(--brass-bright)}
   @media (hover:hover){.row-focus:hover{background:var(--brass-soft)}}
@@ -599,7 +590,6 @@ window.addEventListener("load", function(){
      crossed out stays crossed out, bold stays bold, a star stays. */
   .fmt-bold{font-weight:900}
   .row-fmt-bold .row-unit{font-weight:850}
-  .row-fmt-bold .row-other{font-weight:850}
   .row-fmt-bold .row-name{font-weight:750}
   .row-fmt-bold .row-note{font-weight:700; color:var(--ink)}
   .row-fmt-bold .row-ids{font-weight:900}
@@ -2088,8 +2078,8 @@ window.addEventListener("load", function(){
   .person-page .edit-top{margin:0 0 6px}
   .person-page .edit-top .box-title{font-size:21px; margin:0}
   .edit-right{display:flex; align-items:center; gap:4px}
-  .person-page,.details-pop{--opens:#1c5fa5}
-  html.night .person-page,html.night .details-pop{--opens:#8fbcf0}
+  .person-page,.details-pop,.row-others{--opens:#1c5fa5}
+  html.night .person-page,html.night .details-pop,html.night .row-others{--opens:#8fbcf0}
   html.night .details-pop{box-shadow:0 0 0 1px var(--line),0 12px 36px rgba(0,0,0,.5)}
   html.night .details-pop button .num-pill{color:var(--opens)}
   .person-page .edit-go{min-height:40px; padding:0 4px 0 10px; border:0; background:none; color:var(--opens); font-size:15.5px}
@@ -2104,6 +2094,7 @@ window.addEventListener("load", function(){
   .person-page .profile-agency{font-size:14px}
   .person-page .profile-main .role-line{margin:3px 0 0; font-size:13.5px}
   .person-page .profile-avatar{width:58px; height:58px; min-height:58px; border-width:1.5px; box-shadow:none}
+  .person-page .profile-avatar.has-pic{width:84px; height:84px}
   .person-page .profile-avatar .avatar-placeholder{width:36px; height:36px}
   .person-page .avatar-camera{width:22px; height:22px}
   .person-page .avatar-camera svg{width:12px; height:12px}
@@ -3954,6 +3945,15 @@ function otherAgencyLabel(token){
   if (said && said.name) return said.name;
   return "";
 }
+/* A number of his in another organization, and whose it is: C-55, Catskills
+   Hatzalah. KJFD 17 says it already. */
+function otherWords(c){
+  var t = c.target, org = t ? (fdDept(t.cat, t.group) ? groupDisplay(t.cat, t.group) + " FD" : isDepartment(t.cat) ? catDisplay(t.cat) : groupDisplay(t.cat, t.group))
+    : c.jump ? c.jump.cat : otherAgencyLabel(c.text);
+  var num = t ? personUnitLabel(t) : otherUnitDisplay(c.text).replace(/^\((.*)\)$/, "$1"), a = alnum(org), n = alnum(num);
+  if (n === a) num = "";
+  return {num:num, org:num && a && n.indexOf(a) === 0 ? "" : org};
+}
 /* A Catskills place name written with the other unit is the
    member's neighborhood/area, not a second agency: it shows
    at the right of the row, next to the radio ID, and never
@@ -4079,7 +4079,7 @@ function entryRow(e, q, list){
   var chips = fmt.crossAll ? [] : hisNumbers(e);
   row.setAttribute("aria-label", "Edit " + (listUnit || listName || e.group) +
     (chips.length
-      ? ", other unit " + chips.map(function(c){ return c.text; }).join(", ")
+      ? ", other unit " + chips.map(function(c){ var n = otherWords(c); return [n.num, n.org].filter(Boolean).join(" "); }).join(", ")
       : (noteToken ? ", other unit " + noteToken : "")) +
     (e.prevUnit ? ", previous unit " + e.prevUnit : "") +
     (e.prevHeldBy ? ", unit previously held by " + e.prevHeldBy : "") +
@@ -4129,13 +4129,17 @@ function entryRow(e, q, list){
           : r.key === "sarCoordinator" ? " sar-coord-label" : ""),
         r.label));
   });
-  /* The other unit comes after the member's name, never
-     between his current unit and his name, and always in
-     parentheses, like (RD-46) for KY-70, so it reads from
-     outside the row without opening the member. A member with
-     two sub-agencies, like KY-58 (C-53) (OC-137M), gets one
-     chip per other unit; a plain chip has no list here to
-     jump to (yet). */
+  /* No license plate on the row: it is in the arrow's
+     details popup and in his profile. */
+  if (listNote){
+    var note = el("span", "row-note");
+    note.setAttribute("dir", "auto");
+    appendBoldFormatted(note, listNote, q, fmt);
+    main.appendChild(note);
+  }
+  /* Small profile icon before the unit #, outside the profile. */
+  /* His numbers in other organizations. Tapping one goes to him in that
+     list; one without a list here is only said. */
   var rowChips = chips.filter(function(chip){
     return !(chip.sameUnit && chip.target);
   });
@@ -4150,35 +4154,27 @@ function entryRow(e, q, list){
        corner (a bus's leftover 3131 is ID-3131 on the right). */
     rowChips.unshift({text:listOther, target:null});
   }
-  rowChips.forEach(function(chip){
-    var target = chip.target || null, jump = !target && chip.jump || null;
-    var other = el("span", "row-other" + (target || jump ? " row-other-link" : ""));
-    appendBoldFormatted(other, otherUnitDisplay(chip.text, target), q, fmt);
-    if (target || jump){
-      var chipChev = el("span", "row-other-chev", "\u203a");
-      chipChev.setAttribute("aria-hidden", "true");
-      other.appendChild(chipChev);
-      other.title = "Open " + chip.text + " in the " +
-        (jump ? jump.cat : isDepartment(target.cat) ? target.cat
-          : target.group + " \u00b7 " + catDisplay(target.cat)) + " list";
-      other.addEventListener("click", function(ev){
+  if (rowChips.length){
+    var others = el("span", "row-others");
+    rowChips.forEach(function(chip){
+      var target = chip.target || null, jump = !target && chip.jump || null, said = otherWords(chip);
+      var other = el("span", "row-other" + (target || jump ? " row-other-link" : ""));
+      if (said.num){
+        var num = el("b");
+        appendHighlighted(num, said.num, q);
+        other.appendChild(num);
+      }
+      if (said.org) other.appendChild(document.createTextNode((said.num ? " " : "") + said.org));
+      if (target || jump) other.addEventListener("click", function(ev){
         ev.stopPropagation();
         ev.preventDefault();
         if (jump) openNumber(jump, chip.text);
         else openOtherList(target);
       });
-    }
-    main.appendChild(other);
-  });
-  /* No license plate on the row: it is in the arrow's
-     details popup and in his profile. */
-  if (listNote){
-    var note = el("span", "row-note");
-    note.setAttribute("dir", "auto");
-    appendBoldFormatted(note, listNote, q, fmt);
-    main.appendChild(note);
+      others.appendChild(other);
+    });
+    main.appendChild(others);
   }
-  /* Small profile icon before the unit #, outside the profile. */
   row.appendChild(rowAvatar(e));
   row.appendChild(main);
   /* Right corner: neighborhood/area next to the radio ID. */
@@ -9587,14 +9583,17 @@ function buildProfileAvatar(entry){
   badge.setAttribute("aria-hidden", "true");
   badge.innerHTML = AVATAR_CAMERA_SVG;
   btn.appendChild(badge);
-  var url = null;
+  var url = null, keys = photoKeysForEntry(entry);
+  /* with a picture the circle is bigger, from the start */
+  btn.classList.toggle("has-pic", !!pickProfilePhoto(entry, Object.keys(photosRead).map(function(id){ return photosRead[id]; }).filter(function(p){ return keys.indexOf(p.entryKey) !== -1; })));
   function refresh(){
     listPhotosForKeys(photoKeysForEntry(entry)).then(function(photos){
       var photo = pickProfilePhoto(entry, photos);
+      btn.classList.toggle("has-pic", !!photo);
       if (url){ URL.revokeObjectURL(url); url = null; }
       if (photo){
         url = URL.createObjectURL(photo.blob);
-        showClear(img, photo, url, 74);
+        showClear(img, photo, url, 84);
         img.classList.remove("hidden");
         placeholder.classList.add("hidden");
         btn.setAttribute("aria-label", "See his picture");
@@ -9674,12 +9673,13 @@ document.addEventListener("click", function(ev){
   ev.preventDefault(); ev.stopPropagation();
   openHisPictures(a.entry, a);
 }, true);
-function rowUrl(p){
-  var url = clearDone[clearId(p, 52)] || rowPhotoUrls[p.id];
+/* For a round place this wide: one made for it, and till it is there the picture as it is */
+function rowUrl(p, css){
+  var url = clearDone[clearId(p, css)];
   if (url) return url;
-  url = rowPhotoUrls[p.id] = URL.createObjectURL(p.blob);
-  clearFor(p, 52).then(function(u){
-    if (u) [].forEach.call(document.querySelectorAll(".row-avatar img"), function(im){ if (im.getAttribute("src") === url) im.src = u; });
+  url = rowPhotoUrls[p.id] = rowPhotoUrls[p.id] || URL.createObjectURL(p.blob);
+  clearFor(p, css).then(function(u){
+    if (u) [].forEach.call(document.querySelectorAll(".row-avatar img"), function(im){ if (im.getAttribute("src") === url && im.parentNode.clientWidth === css) im.src = u; });
   });
   return url;
 }
@@ -9708,7 +9708,8 @@ function rowAvatar(entry){
       });
       var photo = pickProfilePhoto(entry, photos);
       if (photo && photo.blob){
-        if (img.getAttribute("src") !== rowUrl(photo)) img.src = rowUrl(photo);
+        var url = rowUrl(photo, wrap.clientWidth || 32);
+        if (img.getAttribute("src") !== url) img.src = url;
         img.classList.remove("hidden");
         placeholder.classList.add("hidden");
       } else {
@@ -11289,13 +11290,50 @@ function cutterWork(){
     }
     g.putImageData(d, 0, 0);
   }
+  /* c made smaller, w by h, and as crisp as it can be: a phone that draws a big picture in a
+     small place makes it soft */
+  function small(c, w, h){
+    var W = c.width, H = c.height, half, g, d, s, m, X, Y, L, i, j, x, y, a, l, o, v, r, gr, b;
+    while (W >= w * 2.5 && H >= h * 2.5){
+      half = sheet(W >> 1, H >> 1); g = half.getContext("2d"); g.imageSmoothingQuality = "medium";
+      g.drawImage(c, 0, 0, W, H, 0, 0, W >> 1, H >> 1); c = half; W >>= 1; H >>= 1;
+    }
+    /* how much of which old points is in every new one */
+    function parts(n, N){
+      var by = N / n, f = Math.max(1, by), all = [], i, j, mid, from, to, x, v, sum, l;
+      for (i = 0; i < n; i++){
+        mid = (i + .5) * by; from = Math.max(0, Math.ceil(mid - 3 * f - .5)); to = Math.min(N - 1, Math.floor(mid + 3 * f - .5)); l = []; sum = 0;
+        for (j = from; j <= to; j++){ x = Math.PI * (j + .5 - mid) / f; v = x ? 3 * Math.sin(x) * Math.sin(x / 3) / x / x : 1; l.push(v); sum += v; }
+        all.push([from, Float32Array.from(l, function(v){ return v / sum; })]);
+      }
+      return all;
+    }
+    X = parts(w, W); Y = parts(h, H); m = new Float32Array(w * H * 3); s = c.getContext("2d").getImageData(0, 0, W, H).data;
+    for (x = 0; x < w; x++) for (a = X[x][0] * 4, l = X[x][1], y = 0; y < H; y++){
+      for (r = gr = b = 0, i = y * W * 4 + a, j = 0; j < l.length; j++, i += 4){ v = l[j]; r += s[i] * v; gr += s[i + 1] * v; b += s[i + 2] * v; }
+      o = (y * w + x) * 3; m[o] = r; m[o + 1] = gr; m[o + 2] = b;
+    }
+    half = sheet(w, h); g = half.getContext("2d"); d = g.createImageData(w, h); s = d.data; L = new Float32Array(w * h);
+    for (y = 0; y < h; y++) for (a = Y[y][0] * w, l = Y[y][1], x = 0; x < w; x++){
+      for (r = gr = b = 0, i = (a + x) * 3, j = 0; j < l.length; j++, i += w * 3){ v = l[j]; r += m[i] * v; gr += m[i + 1] * v; b += m[i + 2] * v; }
+      o = y * w + x; L[o] = .299 * r + .587 * gr + .114 * b; o *= 4; s[o] = r; s[o + 1] = gr; s[o + 2] = b; s[o + 3] = 255;
+    }
+    for (y = 1; y < h - 1; y++) for (x = 1; x < w - 1; x++){
+      i = y * w + x; o = i * 4;
+      v = (L[i] - (4 * L[i] + 2 * (L[i - 1] + L[i + 1] + L[i - w] + L[i + w]) + L[i - w - 1] + L[i - w + 1] + L[i + w - 1] + L[i + w + 1]) / 16) * .6;
+      s[o] += v; s[o + 1] += v; s[o + 2] += v;
+    }
+    g.putImageData(d, 0, 0);
+    return half;
+  }
   /* One piece of a picture, see cutOut */
   function piece(pic, j){
-    var W = pic.width, H = pic.height, s = j.of ? W / j.of : 1, m = Math.min(W, H), a = {x:0, y:0, w:W, h:H}, k, c, g, few, f, x, y, w, h;
+    var W = pic.width, H = pic.height, s = j.of ? W / j.of : 1, m = Math.min(W, H), a = {x:0, y:0, w:W, h:H}, k, less, c, g, few, f, x, y, w, h;
     if (j.at) a = {x:j.at.x * s, y:j.at.y * s, w:j.at.w * s, h:j.at.h * s};
     if (j.middle) a = {x:(W - m) / 2, y:(H - m) / 2, w:m, h:m};
     k = j.wide ? j.wide / a.w : j.most ? Math.min(1, j.most / Math.max(a.w, a.h)) : Math.min(5, j.times || j.cover / m, Math.sqrt(2.2e6 / W / H));
-    if (!j.wide && !j.most && k < 1.15) return null; /* big enough as it is */
+    if (!j.wide && !j.most && k < 1.15 && (k > .95 || !j.cover)) return null; /* just right as it is */
+    if (k < .95 && Math.min(a.w, a.h) * k >= 8){ less = k; k = 1; }
     c = sheet(Math.max(1, Math.round(a.w * k)), Math.max(1, Math.round(a.h * k)));
     g = c.getContext("2d", {willReadFrequently:k > 1.15}); g.imageSmoothingQuality = "high";
     x = Math.max(0, a.x); y = Math.max(0, a.y); w = Math.min(W, a.x + a.w) - x; h = Math.min(H, a.y + a.h) - y;
@@ -11305,12 +11343,12 @@ function cutterWork(){
     }
     g.drawImage(pic, x, y, w, h, (x - a.x) * k, (y - a.y) * k, w * k, h * k);
     if (k > 1.15) clearEdges(g, c.width, c.height, k);
-    return c;
+    return less ? small(c, Math.max(1, Math.round(a.w * less)), Math.max(1, Math.round(a.h * less))) : c;
   }
   function run(blob, list){
     return createImageBitmap(blob).then(function(pic){
       var all = list.map(function(j){
-        var c = piece(pic, j), how = {type:"image/jpeg", quality:j.q || .9};
+        var c = piece(pic, j), how = c && j.cover && c.width * c.height < 9e4 ? {type:"image/png"} : {type:"image/jpeg", quality:j.q || .92};
         if (!c) return null;
         return (c.convertToBlob ? c.convertToBlob(how) : new Promise(function(yes){ c.toBlob(yes, how.type, how.quality); })).then(function(b){ return {blob:b, w:c.width, h:c.height}; });
       });
@@ -11328,8 +11366,8 @@ function cutterWork(){
 }
 /* Pieces of a picture: [{at: {x, y, w, h}, of: how wide the picture is in these numbers}], or
    {middle}, the square in the middle of it, or the whole. most: no wider or higher than this.
-   wide: just this wide. times, cover: this many times bigger, or till it fills a place that is
-   this wide. Gives [{blob, w, h}], null for one that is big enough as it is. */
+   wide: just this wide. times: this many times bigger. cover: just big enough for a place that is
+   this wide. Gives [{blob, w, h}], null for one that is right as it is. */
 var cutter = null, cutAsks = {}, cutCount = 0, cutTimer = null, cutHere = cutterWork();
 function cutOut(blob, list){
   if (cutter === null) try {
@@ -11362,19 +11400,24 @@ function cutBroken(){
   cutter = false; cutAsks = {};
   left.reduce(function(chain, a){ return chain.then(function(){ return cutHere.run(a.blob, a.list).then(a.yes, a.no); }); }, Promise.resolve());
 }
-/* A picture for a place this many css pixels wide: the url of a clearer one, or null when it is big
-   enough as it is. Made once. */
-var clearOnes = {}, clearDone = {};
+/* A picture for a place this many css pixels wide: the url of one made for it, or null when it is
+   right as it is. Made once. */
+var clearOnes = {}, clearDone = {}, wideNow = {};
 function clearId(p, css){ return p.id + "@" + Math.round(css * (window.devicePixelRatio || 1)); }
 function clearFor(p, css){
   var id = clearId(p, css), need = +id.split("@")[1];
-  if (!p.blob || p.blob.size > need * need) return Promise.resolve(null);
+  if (!p.blob) return Promise.resolve(null);
   return clearOnes[id] = clearOnes[id] || cutOut(p.blob, [{cover:need}]).then(function(l){ return clearDone[id] = l[0] ? URL.createObjectURL(l[0].blob) : null; }).catch(function(){ return null; });
 }
 function showClear(img, p, url, css){
-  var done = clearDone[clearId(p, css)];
+  /* how wide that place is on this phone is known once one of them is on the screen */
+  var wide = wideNow[css] || css, done = clearDone[clearId(p, wide)];
   img.src = done || url;
-  if (!done) clearFor(p, css).then(function(u){ if (u && img.getAttribute("src") === url) img.src = u; });
+  requestAnimationFrame(function(){
+    var box = img.parentNode && Math.max(img.parentNode.clientWidth, img.parentNode.clientHeight);
+    if (box) wide = wideNow[css] = box;
+    if (!done || box) clearFor(p, wide).then(function(u){ if (u && [done, url].indexOf(img.getAttribute("src")) !== -1) img.src = u; });
+  });
 }
 /* Cut out of a picture: for his page, or round, for his profile. me: his face, all: everyone in it.
    Gives {blob, w, h, a: what was cut out, in the numbers of its page}. */
