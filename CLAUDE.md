@@ -6,7 +6,8 @@ on their own phones, often on the way to a call. Two people run it, and both of 
 ## The rules, for every change
 
 1. **Nobody is ever logged out.** The web address, the storage names on the phone (`kj-first-response-…`, `responding-…`),
-   the name of the cache in `docs/sw.js` and the login tables stay as they are.
+   the name of the cache in `docs/sw.js` and the login tables stay as they are. A phone that is logged in never shows the
+   login page, not for a moment and not with bad internet.
 2. **As simple and neat as it can be.** Only what is needed on a screen, in plain lines. A lot of things are a list with
    one line for each, and the details are inside after a tap. No extra logos, no example text in empty boxes, nothing
    that jumps while someone presses. Before adding something, look for what can go.
@@ -17,6 +18,8 @@ on their own phones, often on the way to a call. Two people run it, and both of 
 5. **The same name is not the same person.** Lines are put together only when somebody said so.
 6. **Crossed out in a list means he used to be.** It is kept as an old number, never as the number he has now. Each
    organization's own list decides about its numbers. A full list that is sent in is an update of that organization.
+   Pasted in the app it goes in right away, without a question: the newest list decides, what changed is told after it, and
+   Undo takes it back.
 7. **Names stay as they were written.** Yiddish is only added next to the English. It is spelled right, or it is a question.
 8. **Every option on one organization is on all of them.** A new organization gets its logo and its phone number right away.
    In a fire department the chiefs are on top of the list. Who is on a list without a number gets it right there.
