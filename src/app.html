@@ -18428,6 +18428,15 @@ function agoText(t){
   return m < 3 ? "now" : m < 60 ? m + " min ago" : !days ? d.toLocaleTimeString("en-US", {hour:"numeric", minute:"2-digit"})
     : days === 1 ? "yesterday" : d.toLocaleDateString("en-US", {month:"short", day:"numeric"});
 }
+/* The same in full, with the day and the time */
+function whenText(t){
+  var d = new Date(t), now = new Date(), short = agoText(t);
+  if (short === "now") return "Now";
+  if (/ago$/.test(short)) return short;
+  var day = short === "yesterday" ? "Yesterday" : d.toDateString() === now.toDateString() ? "Today"
+    : d.toLocaleDateString("en-US", {weekday:"short", month:"short", day:"numeric", year:d.getFullYear() === now.getFullYear() ? undefined : "numeric"});
+  return day + ", " + d.toLocaleTimeString("en-US", {hour:"numeric", minute:"2-digit"});
+}
 function isAppleBrowserTab(){
   var ua = navigator.userAgent || "";
   var apple = /iPhone|iPad|iPod/.test(ua) ||
@@ -20385,6 +20394,7 @@ function renderAdmin(note){
     line("Name", u.name || "Not written yet", function(){ openProfile(u, load); });
     if (u.name) line("Email", u.email);
     var may = line("He may", rightsText(u), u.admin ? null : function(){ swap(may, mayForm(u, may)); });
+    line("Last in the app", u.lastSeen ? whenText(u.lastSeen) : "Not yet");
     (u.devices || []).forEach(function(d){
       line(phoneWord(d.label), d.here ? "this phone" : d["in"] ? agoText(d.seen) : "logged out", null, d.here ? null : function(l){
         sure(l, "Log him out on this " + phoneWord(d.label) + "?", "Log out there", function(){ authed("r_admin_release", {p_user:u.id, p_which:d.id}).then(load, failed); });
