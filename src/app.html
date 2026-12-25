@@ -548,6 +548,11 @@ window.__kjBooted = false;
   .row-other-link::after{content:""; position:absolute; inset:-1px -2px -5px}
   .row-other-link b{color:var(--opens)}
   .row-other-link:active{background:#cfdff1}
+  /* why the search found him, when his line does not show it: his street, his plate, his phone */
+  .row-why{
+    max-width:100%; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; unicode-bidi:plaintext;
+    color:var(--muted); font-size:12px; line-height:1.45;
+  }
   html.night .row-other{background:#26323f}
   html.night .row-other-link{background:#1c314a; color:#a3b6cb}
   html.night .row-other-link:active{background:#274465}
@@ -2781,12 +2786,23 @@ function searchWords(q){
   if (wordsMade[q]) return wordsMade[q];
   var said = q.split(/\s+/).filter(Boolean), some = said.some(function(w){ return !!alnum(w); }), out = [];
   if (some) said = said.filter(function(w){ return !!alnum(w); });
+  /* a phone number is one word, also typed in pieces or with the 1 in front */
+  var phone = /^[\s\d()+.\-]+$/.test(q) && q.replace(/\D/g, "").replace(/^1(?=\d{10}$)/, "");
+  if (phone && phone.length > (said.length > 1 ? 5 : 3) && phoneBook().indexOf(phone) !== -1) said = [phone];
   for (var i = 0; i < said.length; i++){
     var two = i + 1 < said.length && /^[a-z]+$/.test(alnum(said[i])) && /^\d+[a-z]?$/.test(alnum(said[i + 1])) && numberWord(said[i] + said[i + 1]);
     if (two) i++;
     out.push(two || numberWord(said[i]) || {t:said[i], a:alnum(said[i])});
   }
   return wordsMade[q] = out;
+}
+var phonesMade = "", phonesFor = null;
+function phoneBook(){
+  if (phonesFor !== allEntries){
+    phonesFor = allEntries;
+    phonesMade = allEntries.map(function(e){ return [e.phoneCell, e.phoneHome].map(function(p){ return (p || "").replace(/\D/g, ""); }).join("\n"); }).join("\n");
+  }
+  return phonesMade;
 }
 function numberWord(text){
   var m = /^([a-z]+)0*(\d+[a-z]?)$/.exec(alnum(text));
@@ -2797,17 +2813,101 @@ function numberWord(text){
   var see = m[1].split("").concat("0*" + m[2]).join("[^a-z0-9\\n]{0,3}"), num = new RegExp("(?:^|[^a-z])" + see);
   return num.test(numberBook) ? {n:(m[1] + m[2]).toUpperCase(), num:num, see:see} : null;
 }
+/* Fields as the search reads them: h as they are written, a only their letters and digits */
+function hayText(fields){ return {h:fields.map(norm).join("\n"), a:fields.map(alnum).join("\n")}; }
+/* Emails and "Please check" reminders are read in the profile; on the row they would push the name out. */
+var MAIL_IN = /[^\s@;,]+@[^\s@;,]+\.[a-z]{2,}/gi;
+function rowNote(note){ return String(note || "").replace(/\bPlease check:.*$/i, "").replace(MAIL_IN, "").replace(/^[\s;,]+|[\s;,]+$/g, ""); }
+/* What stands on his line in a list: without what is crossed out there. A vacant number has only the
+   number, who held it before is inside. */
+function lineText(e){
+  var fmt = e.fmt || parseNoteFmt(e.note), all = fmt.crossAll;
+  function left(text){ return all ? "" : stripCrossedText(text, fmt); }
+  var other = left(e.otherUnit), ids = all ? e.ids : fmt.crossIds ? "" : left(e.ids);
+  /* His other numbers are tags. An equipment remainder stands as it is written, never the ID again: that
+     already sits in the right corner (a bus's leftover 3131 is ID-3131 there). And never a number he used
+     to have. */
+  if (other && (effectiveOtherTokens(e).length || /^\(?ID-?\d+\)?$/i.test(other) ||
+      ids && /^\d+$/.test(other) && ids.replace(/\D/g, "") === other ||
+      oldTokens(e).some(function(o){ return alnum(o.num) === alnum(other); }))) other = "";
+  return {unit:all ? e.unit : fmt.crossUnit ? "" : left(e.unit), name:left(e.name), other:other, ids:ids, note:rowNote(stripCrossedText(fmt.displayNote, fmt))};
+}
+function hayHas(hay, w){
+  return w.num ? w.num.test(hay.h) : hay.h.indexOf(w.t) !== -1 || w.a.length > 0 && hay.a.indexOf(w.a) !== -1;
+}
 /* Every word/number typed must appear somewhere in the fields,
    ignoring spaces and punctuation, so a bare number finds every
    entry whose ID or unit contains it. */
 function matches(fields, q){
-  return searchWords(q).every(function(w){
-    return fields.some(function(f){
-      var h = norm(f);
-      if (w.num) return w.num.test(h);
-      return h.indexOf(w.t) !== -1 || w.a.length > 0 && alnum(h).indexOf(w.a) !== -1;
-    });
+  var hay = hayText(fields);
+  return searchWords(q).every(function(w){ return hayHas(hay, w); });
+}
+/* The same for a line of the lists, made once for the lists as they are now. more: what is looked
+   at too, though his line does not show it. */
+var hayMade = null, hayFor = null;
+function hayOf(e){
+  if (hayFor !== allEntries){ hayFor = allEntries; hayMade = Object.create(null); }
+  return hayMade[e.key] || (hayMade[e.key] = Object.assign(hayText(entryHay(e)), {more:unseen(e)}));
+}
+/* Made a few at a time while the keyboard comes up, so the first letter is not slow */
+function readAhead(at){
+  for (var until = performance.now() + 8; at < allEntries.length && performance.now() < until; at++) if (!allEntries[at].divider) hayOf(allEntries[at]);
+  if (at < allEntries.length) setTimeout(readAhead, 12, at);
+}
+/* Where he lives, his plate, his phone, his number from before: {say: the words in front, text,
+   fits: a word that was typed is there, his: it is his in every organization}. A short number is not
+   looked for in a phone number: half of them have a 55. */
+function unseen(e){
+  var out = [], place = placeText(e.address), words = " " + norm(place).replace(/[^a-z0-9]+/g, " "), had = heldNames(e.prevHeldBy).join(", ");
+  function put(say, text, his, fits){ if (text) out.push({say:say, text:text, his:his, fits:fits}); }
+  function has(text, w, least){ return w.num ? w.num.test(norm(text)) : w.a.length > least && alnum(text).indexOf(w.a) !== -1; }
+  put("", place, true, function(w){ return !w.num && w.a.length > 2 && !/^\d+$/.test(w.a) && words.indexOf(" " + w.a) !== -1; });
+  put("Plate", e.plate, true, function(w){ return /^(?:license|plates?)$/.test(w.t) || has(e.plate, w, 2); });
+  [e.phoneCell, e.phoneHome].forEach(function(p){ put("", phoneDisplay(p), true, function(w){ return /^\d{4,}$/.test(w.a) && has(p, w, 3); }); });
+  (String(e.displayNote || "").match(MAIL_IN) || []).forEach(function(m){ put("", m, true, function(w){ return !w.num && /\D/.test(w.a) && has(/[@.]/.test(w.t) ? m : m.split("@")[0], w, 2); }); });
+  oldTokens(e).forEach(function(o){
+    put("Used to be", o.num, false, function(w){ return w.num ? has(o.num, w) : /^\d+$/.test(w.a) ? o.num.replace(/^\D+/, "") === w.a : w.a.length > 1 && alnum(o.num).indexOf(w.a) === 0; });
   });
+  put(e.vacant ? "Had it last:" : "Before him:", had, false, function(w){ return !w.num && has(had, w, 1); });
+  /* what else is crossed out there, or to be checked: found, but not told as a fact */
+  var rest = norm([String(e.displayNote || "").replace(MAIL_IN, "").replace(/\d+/g, " "), e.otherUnit, e.prevUnit, e.prevHeldBy, e.fmt.crossAll ? e.name + " " + (e.nameYiddish || "") : ""].concat(e.former || []).join("\n")), parts = rest.split(/[^a-z0-9\u0590-\u05FF]+/).filter(Boolean);
+  if (parts.length) out.push({text:"", fits:function(w){ return w.num ? w.num.test(rest) : !!w.a && parts.some(function(x){ return /^\d+$/.test(w.a) ? x === w.a : x.indexOf(w.a) === 0; }); }});
+  return out;
+}
+/* "12 Main St, Town", without the state */
+function placeText(address){ return String(address || "").replace(/[\s,]+(?:NY|N\.Y\.)?[\s,]*\d{5}(?:-\d+)?\s*$|[\s,]+(?:NY|N\.Y\.)\s*$/i, "").trim(); }
+/* What counts for him. all: also what is only written at another organization of his */
+function moreOf(e, all){
+  return !all ? hayOf(e).more : linesOf(e).reduce(function(list, x){
+    return list.concat(hayOf(x).more.filter(function(m){ return x === e || m.his; }));
+  }, []);
+}
+/* Who fits what was typed: 2 when it is all on his line, 1 when some of it is only in what the line
+   does not show, 0 when not */
+function fitsTyped(e, q, all){ return fitsHay(hayOf(e), function(){ return moreOf(e, all); }, q); }
+function fitsHay(hay, more, q){
+  var left = searchWords(q).filter(function(w){ return !hayHas(hay, w); });
+  if (!left.length) return 2;
+  more = more();
+  return left.every(function(w){ return more.some(function(m){ return m.fits(w); }); }) ? 1 : 0;
+}
+/* And why, when his line does not show it: [{say, text, q: what to mark in it}] */
+function whyFound(hay, more, q){
+  var out = [], left = searchWords(q).filter(function(w){ return !hayHas(hay, w); });
+  if (left.length) more = more();
+  left.forEach(function(w){
+    var m = more.filter(function(m){ return m.text && m.fits(w); })[0];
+    if (m && out.indexOf(m) === -1) out.push(m);
+  });
+  return out.map(function(m){ return {say:m.say, text:m.text, q:q}; });
+}
+function whyLine(w){
+  var line = el("span", "row-why"), house = w.house && /^\s*(\d+)(?=\D)/.exec(w.text);
+  line.setAttribute("dir", "auto"); line.title = w.text;
+  if (w.say) line.appendChild(document.createTextNode(w.say + " "));
+  if (house && +house[1] === w.house) line.appendChild(el("mark", null, house[1])); else house = null;
+  appendHighlighted(line, house ? w.text.slice(house[0].length) : w.text, w.q, true);
+  return line;
 }
 function entryHay(e){
   /* The other-unit chips shown on the row are searchable too,
@@ -2833,23 +2933,20 @@ function entryHay(e){
     }) ? " Dispatchers" : "") +
     (roleList.indexOf(ROLE_DEFS.committee) !== -1 ? " MC" : "");
   var chipAgencies = his.map(function(c){ return otherAgencyLabel(c.text); }).join(" ");
-  var over = e.person && otherName(e);
-  return [e.cat === "KJ FD" && !e.divider ? personUnitLabel(e) : "", e.unit, e.name, e.nameYiddish || "", over ? over.text : "", e.otherUnit, chips,
-    chipAgencies, e.ids, e.displayNote,
-    e.plate ? "license plate " + e.plate : "",
-    e.phoneHome || "", e.phoneCell || "", e.address || "",
-    e.area || "", roles, e.prevUnit || "", e.prevHeldBy || "",
-    (e.former || []).join(" "), e.group, groupDisplay(e.cat, e.group),
+  var shows = lineText(e), gone = e.fmt && e.fmt.crossAll, over = !gone && e.person && otherName(e);
+  return [e.cat === "KJ FD" && !e.divider ? personUnitLabel(e) : "", shows.unit, shows.name, !gone && e.nameYiddish || "", over ? over.text : "", shows.other, chips,
+    chipAgencies, shows.ids, shows.note, e.area || "", roles, e.group, groupDisplay(e.cat, e.group),
     deptSearch(e.cat, e.group), e.cat, catDisplay(e.cat)];
 }
 
 /* highlight the typed words/numbers inside text, appended to parent */
 function escapeRegExp(s){ return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
-function appendHighlighted(parent, text, q){
+function appendHighlighted(parent, text, q, loose){
   text = text || "";
   var words = q && text ? searchWords(q) : [];
   if (!words.length){ parent.appendChild(document.createTextNode(text)); return; }
-  var pattern = words.map(function(w){ return w.see || escapeRegExp(w.t); })
+  /* loose: also with a dash or a space in it, as in a phone number */
+  var pattern = words.map(function(w){ return w.see || (loose && w.a ? w.a.split("").join("[^a-z0-9]{0,3}") : escapeRegExp(w.t)); })
     .sort(function(a,b){ return b.length - a.length; }).join("|");
   /* split by what was typed: every second part is a piece of it */
   text.split(new RegExp("(" + pattern + ")", "gi")).forEach(function(p, i){
@@ -4033,8 +4130,9 @@ function stripAreaFromOther(otherUnit){
    current line) is omitted from the list altogether in buildData;
    only a member the user added himself can still show clean here.
    Tapping an other-unit chip instead jumps to that same member
-   inside the other agency's list. */
-function entryRow(e, q, list){
+   inside the other agency's list. why: what the search found him
+   by, when the line does not show it (whyFound). */
+function entryRow(e, q, list, why){
   var fmt = e.fmt || parseNoteFmt(e.note);
   var roles = memberRoles(e);
   var catskills = e.cat === "Catskills Hatzalah" ||
@@ -4059,22 +4157,7 @@ function entryRow(e, q, list){
   row.type = "button";
   row._entry = e;
   if (focused) row.setAttribute("aria-current", "true");
-  var listUnit = fmt.crossUnit ? "" : stripCrossedText(e.unit, fmt);
-  var listName = stripCrossedText(e.name, fmt);
-  var listOther = stripCrossedText(e.otherUnit, fmt);
-  var listIds = fmt.crossIds ? "" : stripCrossedText(e.ids, fmt);
-  var listNote = stripCrossedText(fmt.displayNote, fmt);
-  /* Emails and "Please check" reminders are read in the profile;
-     on the row they would push the name out. */
-  listNote = listNote.replace(/\bPlease check:.*$/i, "")
-    .replace(/[^\s@;,]+@[^\s@;,]+\.[a-z]{2,}/gi, "")
-    .replace(/^[\s;,]+|[\s;,]+$/g, "");
-  if (fmt.crossAll){
-    /* A vacant number: the unit shows, the main name is empty,
-       and who held it before is inside the profile. */
-    listUnit = e.unit; listName = "";
-    listOther = ""; listIds = e.ids;
-  }
+  var shows = lineText(e), listUnit = shows.unit, listName = shows.name, listOther = shows.other, listIds = shows.ids, listNote = shows.note;
   var said = nameShown(e, list);
   if (listName ? said.turned : !e.vacant && listUnit) listName = said.big;
   /* KJ FD: the "FD" written after each unit in the notes is not
@@ -4122,7 +4205,8 @@ function entryRow(e, q, list){
         fmt.boldAll && fmt.star ? " (bold, starred)" :
         fmt.boldAll ? " (bold)" : fmt.star ? " (starred)" : "") +
     (e.plate ? ", license plate " + e.plate : "") +
-    (e.area ? ", area " + e.area : ""));
+    (e.area ? ", area " + e.area : "") +
+    (why || []).map(function(w){ return ", " + (w.say ? w.say + " " : "") + w.text; }).join(""));
   var main = el("span", "row-main");
   var unitText = listUnit || listName || "";
   if (coordinator || catskills || explicitRoles)
@@ -4167,22 +4251,15 @@ function entryRow(e, q, list){
   var rowChips = chips.filter(function(chip){
     return !(chip.sameUnit && chip.target);
   });
-  if (fmt.crossAll){
-    rowChips = [];
-  } else if (listOther && !effectiveOtherTokens(e).length &&
-      !/^\(?ID-?\d+\)?$/i.test(listOther) &&
-      !(listIds && /^\d+$/.test(listOther) &&
-        listIds.replace(/\D/g, "") === listOther)){
-    /* "?" or an equipment remainder: shown as written, plain.
-       Never the ID again: that already sits in the right
-       corner (a bus's leftover 3131 is ID-3131 on the right). */
-    rowChips.unshift({text:listOther, target:null});
-  }
+  if (/[a-z0-9]/i.test(listOther) && !/\?/.test(listOther)) rowChips.unshift({text:listOther, target:null});
+  /* one line under the name: why he was found, instead of his other numbers */
+  if (fmt.crossAll || why && why.length) rowChips = [];
   var line = row, others = null;
   row.appendChild(rowAvatar(e));
-  if (rowChips.length){
+  if (rowChips.length || why && why.length){
     var body = row.appendChild(el("span", "row-body"));
     line = body.appendChild(el("span", "row-line")); others = body.appendChild(el("span", "row-others"));
+    (why || []).forEach(function(w){ others.appendChild(whyLine(w)); });
     rowChips.forEach(function(chip){
       var target = chip.target || null, jump = !target && chip.jump || null, said = otherWords(chip), org = shortOrg(said);
       var other = el("span", "row-other" + (target || jump ? " row-other-link" : ""));
@@ -4970,7 +5047,7 @@ function homeTop(){
   top.appendChild(el("p", "home-date", homeDate()));
   var field = el("div", "home-search"); top.appendChild(field);
   var find = field.appendChild(searchButton("Search everything", {kind:"all"}));
-  find.className = "search-btn"; find.lastChild.remove(); /* a field, nothing written in it */
+  find.className = "search-btn"; find.id = "home-find"; find.lastChild.remove(); /* a field, nothing written in it */
   if (canListen()){
     var mic = el("button", "mic-btn"); mic.type = "button"; mic.innerHTML = MIC_SVG; mic.setAttribute("aria-label", "Say who you are looking for");
     mic.addEventListener("click", function(){ navigate({view:"search", scope:{kind:"all"}, q:""}, {listen:true}); });
@@ -6200,6 +6277,67 @@ function talkPlaces(words){
   }
   return talkLists.filter(function(l){ return words.every(function(w){ return l.words.indexOf(w) !== -1; }); }).map(function(l){ return l.sec; });
 }
+/* ----- streets -----
+   "Main", "12 Main St", "who lives on Main Street": who lives there. */
+var STREET_END = /^(?:st|street|rd|road|dr|drive|ave?|avenue|ct|court|pl|place|plz|plaza|ln|lane|blvd|boulevard|way|pkwy|parkway|cir|circle|ter|terrace|hwy|highway|pass|passage|trl|trail|loop|sq|square)$/;
+var STREET_ASK = /\bliv(?:es?|ing)\b|\bneighbou?rs?\b/, STREET_EXTRA = /^(?:lives?|living|neighbou?rs?|near|next|close|around|people|guys?|anyone|anybody|someone|somebody|there|address|house|apt|apartment|corner)$/;
+/* The words of its name: "Main St." is main, but "Court St" keeps both */
+function streetWords(text){
+  var all = norm(text).split(/[^a-z0-9]+/).filter(function(w){ return w.length > 1 && !/^\d/.test(w); });
+  var name = all.filter(function(w){ return !STREET_END.test(w); });
+  return name.length ? name : all;
+}
+var streetsMade = null, streetsFor = null;
+function streets(){
+  if (streetsFor !== allEntries){
+    var names = Object.create(null);
+    streetsFor = allEntries; streetsMade = [];
+    allEntries.forEach(function(e){
+      var text = e.divider || e.vacant ? "" : placeText(e.address), m = /^\s*(\d+)\s*[a-z]?\b([^,#]*)(.*)$/i.exec(text);
+      if (!m) return;
+      /* "12 Main St Town": after the St comes the town */
+      var way = m[2].replace(/\b(?:unit|apt|suite|ste)\b.*$/i, "").trim().split(/\s+/), end = way.map(function(w, i){ return i > 0 && STREET_END.test(alnum(w)); }).indexOf(true) + 1 || way.length;
+      var words = streetWords(way.slice(0, end).join(" ")), sound = talkSound(words.join(""));
+      /* name: one for a street, however it is spelled */
+      if (words.length) streetsMade.push({e:e, no:+m[1], text:text, words:words, town:streetWords(way.slice(end).join(" ") + " " + m[3]), sound:sound, name:names[sound] = names[sound] || words.join(" ")});
+    });
+  }
+  return streetsMade;
+}
+/* Who lives on the street in q: {hits: [{e, why}], the nearest house to the one he said first, or else by the
+   house numbers, sure: it is written so, or it sounds just like it, asks: he asked who lives there, meant: it
+   is said as an address}, or null. sounds: nothing else was found, so also a street that only sounds like it */
+function onStreet(q, sounds){
+  var said = norm(q).replace(/[\u2019`]/g, "'").replace(/'s\b/g, ""), asks = STREET_ASK.test(said), all = said.split(/[^a-z0-9']+/).filter(Boolean);
+  var house = +(all.filter(function(w){ return /^\d+[a-z]?$/.test(w); })[0] || "").replace(/\D/g, "") || 0;
+  var kept = all.filter(function(w){ return !TALK_EXTRA.test(w) && !STREET_EXTRA.test(w); }), words = streetWords(kept.join(" ")), name = words.join("");
+  var book = streets(), hits, mark = words.join(" "), out = {hits:[], sure:true, asks:asks, meant:asks || house > 0 || kept.length > words.length};
+  if (name.length < 3 || !book.length) return asks ? out : null;
+  function begins(list, w){ return list.some(function(x){ return x.indexOf(w) === 0; }); }
+  hits = book.filter(function(s){
+    return s.words.join("").indexOf(name) === 0 || words.some(function(w){ return begins(s.words, w); }) && words.every(function(w){ return begins(s.words, w) || begins(s.town, w); });
+  });
+  if (hits.length){
+    /* and where it is spelled in another way */
+    var same = hits.map(function(s){ return s.sound; }).filter(function(x, i, l){ return l.indexOf(x) === i; });
+    hits = hits.concat(book.filter(function(s){ return hits.indexOf(s) === -1 && same.some(function(x){ return talkLike(x, s.sound) > .9; }); }));
+  }
+  /* "who lives in" a town */
+  if (asks) hits = hits.concat(book.filter(function(s){ return hits.indexOf(s) === -1 && words.every(function(w){ return begins(s.town, w); }); }));
+  if (!hits.length && name.length > 3 && sounds){
+    var sound = talkSound(name), like = book.map(function(s){
+      return Math.max.apply(null, [talkLike(sound, s.sound)].concat(s.words.length > 1 ? s.words.filter(function(w){ return w.length > 3; }).map(function(w){ return talkLike(sound, talkSound(w)); }) : []));
+    }), best = Math.max.apply(null, like);
+    mark = ""; out.sure = best > .92;
+    hits = best > .84 ? book.filter(function(s, i){ return like[i] > Math.max(.84, best - .06); }) : [];
+  }
+  out.hits = hits.map(function(s, i){
+    return {i:i, s:s, e:s.e, why:{say:"", text:s.text, q:mark && words.some(function(w){ return norm(s.text).replace(/[^a-z0-9]/g, "").indexOf(w) !== -1; }) ? mark : s.words.join(" "), house:house}};
+  }).sort(function(a, b){
+    return (house ? Math.abs(a.s.no - house) - Math.abs(b.s.no - house) : 0) || (a.s.name < b.s.name ? -1 : a.s.name > b.s.name ? 1 : 0) || a.s.no - b.s.no || a.i - b.i;
+  });
+  return out;
+}
 /* Who has this number in these lists. Only a number, 55, is C-55 in the
    Catskills and W-55 in Williamsburg. */
 function whoHasNumber(secs, u, asked){
@@ -6236,13 +6374,13 @@ function plainTalk(q, scope){
   function keysOf(list){ var k = Object.create(null); list.forEach(function(s){ s.entries.forEach(function(e){ k[e.key] = true; }); }); return k; }
   function named(words, list){
     var a = soundAlike(words, keysOf(list)), text = words.join(" "), out = a.sure;
-    if (!out.length) list.forEach(function(s){ out = out.concat(s.entries.filter(function(e){ return !e.divider && matches(entryHay(e), text); })); });
+    if (!out.length) list.forEach(function(s){ out = out.concat(s.entries.filter(function(e){ return !e.divider && fitsTyped(e, text); })); });
     if (!out.length){ out = a.near; near = near || out.length > 0; }
     return out;
   }
   if (role && !units.length) secs.forEach(function(s){
     var k = names[0] === "medic" ? "paramedic" : names[0] === "dispatcher" ? "dispatchers" : names[0];
-    people = people.concat(s.entries.filter(function(e){ return !e.divider && (hasRole(e, k) || !ROLE_DEFS[names[0]] && k !== "paramedic" && matches(entryHay(e), k)); }));
+    people = people.concat(s.entries.filter(function(e){ return !e.divider && (hasRole(e, k) || !ROLE_DEFS[names[0]] && k !== "paramedic" && fitsTyped(e, k) === 2); }));
   });
   else if (units.length) people = whoHasNumber(orgs.length || scope.kind !== "all" ? secs : secs.filter(function(s){ return isDepartment(s.cat) || /^[A-Z]/.test(units[0]); }), units[0], orgs.length > 0);
   else if (names.length){
@@ -6280,9 +6418,10 @@ function talkAnswer(a){
 }
 /* Of the ways the phone could have written it: 2 finds it, 1 something near */
 function howSure(q, scope){
-  var a = plainTalk(q, scope);
+  var street = onStreet(q, true), a = plainTalk(q, scope);
+  if (street && street.meant && street.hits.length && !(a && a.exact)) return street.sure ? 2 : 1;
   if (a && !a.say || boxesForSearch(q, scope, false).length) return 2;
-  return scopeSections(scope).some(function(s){ return s.entries.some(function(e){ return !e.divider && matches(entryHay(e), q); }); }) ? 2 : a ? 1 : 0;
+  return scopeSections(scope).some(function(s){ return s.entries.some(function(e){ return !e.divider && fitsTyped(e, q); }); }) ? 2 : a ? 1 : 0;
 }
 var MIC_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>';
 function canListen(){ return window.SpeechRecognition || window.webkitSpeechRecognition; }
@@ -6592,27 +6731,38 @@ function renderSearch(state, focus, listen){
     var total = 0, groups = [], elsewhere = false, words = searchWords(q), q2 = words.every(function(w){ return w.num; }) ? "" : orgSpelling(q), named = /\d/.test(q) ? [] : sameWords(q);
     var alike = named.length > 1 && alnum(q).length > 4 && !TALK_ASK.test(q) ? soundAlike(named, null).sure : null;
     if (alike && !alike.length) alike = null;
-    function find(secs){
-      total = 0; groups = [];
+    /* wide: in all the lists, there everybody is found where it is written. In one organization also by what
+       is only written at another one of his. how: what was found of him (fitsTyped), place: the street he lives
+       on, only: nothing but the street, or nothing but a plate or a phone number */
+    var street = q ? onStreet(q) : null, asked = TALK_ASK.test(q), wide = scope.kind === "all", how = null, place = null, typed = q;
+    function find(secs, only){
+      total = 0; groups = []; how = Object.create(null); place = Object.create(null);
+      if (street && (!only || only === "street")) street.hits.forEach(function(h, i){
+        (wide ? [h.e] : linesOf(h.e)).forEach(function(x){ place[x.key] = place[x.key] || {at:i + 1, why:[h.why]}; });
+      });
       secs.forEach(function(sec){
         var hits = sec.entries.filter(function(e){
-          return !e.divider && (matches(entryHay(e), q) || (q2 && matches(entryHay(e), q2)));
+          if (e.divider) return false;
+          var fit = only === "street" ? 0 : fitsTyped(e, typed, !wide);
+          if (fit < 2 && q2 && !only && fitsTyped(e, q2) === 2) fit = 2;
+          how[e.key] = fit = fit || (place[e.key] ? 1 : 0);
+          return only ? fit === 1 : fit > 0;
         });
-        if (hits.length || alike){ groups.push({sec:sec, hits:hits}); total += hits.length; }
+        if (hits.length || alike && !only){ groups.push({sec:sec, hits:hits}); total += hits.length; }
       });
       /* a whole name finds him in any spelling: Joel Weiss, Yoel Weisz */
-      if (alike){
+      if (alike && !only){
         if (total) groups.forEach(function(g){
           g.sec.entries.forEach(function(e){ if (alike.indexOf(e) !== -1 && g.hits.indexOf(e) === -1){ g.hits.push(e); total++; } });
         });
         groups = groups.filter(function(g){ return g.hits.length; });
       }
+      if (q) order();
     }
-    find(secs);
     /* First whose number it is (C-55 also for "55", KY Medic-13 for "medic 13"), in every
        organization. Then the others: the organization he typed, who has that number in
        another organization, and whose number starts so. */
-    if (q){
+    function order(){
       var whole = numNorm(q), digits = /^\d{1,4}$/.test(q) ? q.replace(/^0+(?=\d)/, "") : "", nums = words.filter(function(w){ return w.num; }).map(function(w){ return w.n; });
       var fits = function(e){
         var own = numNorm(personUnitLabel(e) || e.unit);
@@ -6625,11 +6775,13 @@ function renderSearch(state, focus, listen){
       };
       var his = [], others = [], one = groups.length < 2;
       groups.forEach(function(g){
-        var at = bx.map(function(b){ return b.name; }).indexOf(g.sec.cat), by = g.hits.map(function(e, i){ return {e:e, i:i, fits:fits(e)}; });
-        by.sort(function(a, b){ return b.fits - a.fits || a.i - b.i; });
+        var at = bx.map(function(b){ return b.name; }).indexOf(g.sec.cat);
+        /* seen: it is there on his line, before who only lives there or has it in his phone number */
+        var by = g.hits.map(function(e, i){ return {e:e, i:i, fits:fits(e), seen:how[e.key] === 1 ? 0 : 1, at:place[e.key] ? place[e.key].at : 0}; });
+        by.sort(function(a, b){ return b.fits - a.fits || b.seen - a.seen || a.at - b.at || a.i - b.i; });
         [[his, function(x){ return !one && x.fits > 2; }], [others, function(x){ return one || x.fits < 3; }]].forEach(function(p){
           var part = by.filter(p[1]);
-          if (part.length) p[0].push({sec:g.sec, hits:part.map(function(x){ return x.e; }), top:part[0].fits * 200 + (at === -1 ? 0 : 100 - at)});
+          if (part.length) p[0].push({sec:g.sec, hits:part.map(function(x){ return x.e; }), top:part[0].fits * 200 + (at === -1 ? 0 : 100 - at) + part[0].seen});
         });
       });
       groups = [his, others].reduce(function(all, list){
@@ -6639,10 +6791,26 @@ function renderSearch(state, focus, listen){
         return all.concat(list);
       }, []);
     }
+    function look(secs){
+      find(secs);
+      /* "whose plate is ABC 1234", "who has 845-555-0100" */
+      if (!total && asked && /\b(?:license|plates?)\b|\d{3}\D*\d{4}/i.test(q)){
+        typed = q.split(/\s+/).filter(function(w){ return !TALK_EXTRA.test(norm(w).replace(/[^a-z']/g, "") || "0"); }).join(" ");
+        find(secs, "plate");
+        if (!total) typed = q;
+      }
+    }
+    look(secs);
     /* asked the way one talks: the answer goes on top. The rest is for when
        nothing is written that way. */
-    var asked = TALK_ASK.test(q), talk = q && (!total && !bx.length && !townHits || asked || /\d/.test(q) && /[a-z]{3}/i.test(q)) ? plainTalk(q, scope) : null;
+    var lives = street && street.hits.length && total && (street.meant || groups.every(function(g){ return g.hits.every(function(e){ return place[e.key]; }); }));
+    var talk = q && !lives && !(street && street.asks) && (!total && !bx.length && !townHits || asked || /\d/.test(q) && /[a-z]{3}/i.test(q)) ? plainTalk(q, scope) : null;
     if (talk && total && (talk.say || !asked && !talk.exact)) talk = null;
+    /* nothing is written that way: maybe a street that is spelled a little differently here */
+    if (!total && street && !bx.length && !townHits && !(talk && (talk.exact || !talk.say && !street.meant))){
+      var heard = onStreet(q, true);
+      if (heard.sure || heard.meant || !talk){ street = heard; find(secs, "street"); if (total) talk = null; }
+    }
     if (talk && talk.people.length > 12){
       /* too many for an answer: the usual list of them */
       if (talk.say) host.appendChild(el("p", "talk-say", talk.say));
@@ -6659,7 +6827,7 @@ function renderSearch(state, focus, listen){
       if (!total) return;
     }
     if (!total && q && scope.kind !== "all" && !bx.length && !townHits){
-      find(orderedSections()); elsewhere = total > 0;
+      wide = true; look(orderedSections()); elsewhere = total > 0;
       if (elsewhere) host.appendChild(el("p", "results-count", "Not in " + (picks.length ? "the " + tnoun + " you picked" : scopeTitle(scope).split(" \u00b7 ")[0]) + ", but here:"));
     } else if (total && (q || !canPickArea)){
       var count = el("p", "results-count");
@@ -6668,6 +6836,7 @@ function renderSearch(state, focus, listen){
         (talk ? " more" : "") + (total === 1 ? " result" : " results")));
       host.appendChild(count);
     }
+    if (total && street && street.hits.length && !street.sure) host.insertBefore(el("p", "talk-say", "Did you mean"), host.lastChild);
     if (!total && alnum(q).length > 6 && !bx.length && !townHits){
       bx = boxesForSearch(q, scope, true);
       if (bx.length) host.insertBefore(boxLines(bx), host.firstChild);
@@ -6683,6 +6852,11 @@ function renderSearch(state, focus, listen){
     }
     var list = elsewhere || scope.kind === "all" || scope.kind === "box" && scope.box.kind === "group" ? "-" : "", at = 0, card = null;
     var into = el("div"); host.appendChild(into);
+    /* found by his street: nothing is marked on his line itself */
+    function rowFor(e){
+      var home = how[e.key] === 1 && place[e.key];
+      return entryRow(e, home ? " " : typed, list, home ? home.why : how[e.key] === 1 ? whyFound(hayOf(e), function(){ return moreOf(e, !wide); }, typed) : null);
+    }
     lineUp([].concat.apply([], groups.map(function(g){ return g.hits; })));
     if (was.length) host.appendChild(pastFound(was)); /* after everyone who is there now */
     longList(into, function(){
@@ -6692,7 +6866,7 @@ function renderSearch(state, focus, listen){
           if (elsewhere || scope.kind !== "area") into.appendChild(groupHead(groups[0].sec, elsewhere || scope.kind === "all", true));
           into.appendChild(card = el("div", "rows"));
         }
-        for (; at < hits.length && n < 60; at++, n++) card.appendChild(entryRow(hits[at], q, list));
+        for (; at < hits.length && n < 60; at++, n++) card.appendChild(rowFor(hits[at]));
         if (at >= hits.length){ groups.shift(); at = 0; }
       }
       return groups.length;
@@ -6715,6 +6889,7 @@ function renderSearch(state, focus, listen){
   });
   if (townPick) drawPicks();
   update();
+  setTimeout(readAhead, 200, 0);
   if (listen && mic) mic.click();
   else if (focus) setTimeout(function(){ input.focus(); }, 60);
 }
@@ -8672,12 +8847,15 @@ function personHay(p){
   p.entries.forEach(function(e){
     var over = otherName(e);
     if (over) hay.push(over.text);
-    hay.push(personUnitLabel(e), orgLabel(e), catDisplay(e.cat), e.unit,
-      e.plate ? "license plate " + e.plate : "",
-      e.phoneHome || "", e.phoneCell || "", e.address || "");
+    hay.push(personUnitLabel(e), orgLabel(e), catDisplay(e.cat), e.unit);
   });
   return hay;
 }
+function personMore(p){
+  return p.entries.reduce(function(list, e){ return list.concat(hayOf(e).more.filter(function(m){ return m.his; })); }, []);
+}
+/* does he fit what was typed; and on his row, what he was found by when the row does not show it */
+function personFits(p, q){ return fitsHay(p.hay = p.hay || hayText(personHay(p)), personMore.bind(null, p), q) > 0; }
 var namesQuery = "";
 var abcOrder = new Intl.Collator(["he", "en"]).compare, numberOrder = new Intl.Collator(["he", "en"], {numeric:true}).compare;
 /* Everyone from A to Z by the name that nameOf gives, Yiddish first. The
@@ -8716,6 +8894,7 @@ function personRow(p, q){
   units.setAttribute("dir", "auto");
   appendHighlighted(units, personUnitsLine(p), q);
   main.appendChild(units);
+  if (q) whyFound(p.hay, personMore.bind(null, p), q).forEach(function(w){ main.appendChild(whyLine(w)); });
   if (p.entries && p.entries.length)
     row.appendChild(rowAvatar(p.entries[0]));
   row.appendChild(main);
@@ -8768,9 +8947,7 @@ function renderNames(){
     namesQuery = input.value;
     clear.classList.toggle("hidden", !input.value);
     var q = input.value.trim();
-    var hits = persons.filter(function(p){
-      return matches(personHay(p), q);
-    });
+    var hits = !q ? persons.slice() : persons.filter(function(p){ return personFits(p, q); });
     longList(null);
     host.innerHTML = "";
     var bx = q ? boxesForSearch(q, {kind:"names"}, !hits.length && alnum(q).length > 6) : [];
@@ -13130,7 +13307,7 @@ function inboxCandidates(q, most, org){
     return own.some(is) ? 0 : also.some(is) ? 1 : own.some(starts) ? 2 : also.some(starts) ? 3 : digits ? 5 : 4;
   }
   allEntries.forEach(function(e, i){
-    if (e.divider || e.vacant || !matches(entryHay(e), q)) return;
+    if (e.divider || e.vacant || !fitsTyped(e, q)) return;
     var rank = fits(e);
     if (rank < 5) out.push({e:e, at:i, rank:rank * 2 + (cleanMemberName(e) ? 0 : 1)});
   });
@@ -13862,7 +14039,7 @@ function renderEveryone(edit){
     rows = [];
     people.forEach(function(g){
       /* the number of his he looks for */
-      var e = !term ? g.entry : [g.entry].concat(linesOf(g.entry)).filter(function(x){ return matches(entryHay(x), term); })[0];
+      var e = !term ? g.entry : [g.entry].concat(linesOf(g.entry)).filter(function(x){ return fitsTyped(x, term); })[0];
       if (!e) return;
       if (orgLabel(g.entry) !== head) rows.push({id:"in|" + (head = orgLabel(g.entry)), head:head});
       rows.push({id:g.id + e.key, g:g, e:e});
@@ -19095,6 +19272,7 @@ function renderStats(){
 var TIPS = [
   ["me", "me-chip", "Tap here to change your name or picture"],
   ["home", "logo-btn", "Tap here to go to the home page"],
+  ["street", "home-find", "Type a street, and see who lives there. A plate or a phone number works too", function(){ return streets().length > 0; }],
   ["list", "more-tab", "An updated list? Tap here, then Paste a list", function(){ return canEdit() && !myScope(); }],
   ["finger", "me-chip", "Tap here to log in with your " + phoneWay() + " next time", function(){ return fpSupported && !keyRecord(); }]
 ], TIPS_KEY = "responding-tips-v1", tipTimer = null;
