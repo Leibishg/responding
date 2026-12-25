@@ -41,7 +41,7 @@ async function sent(req: Request) {
 Deno.serve(async (req: Request) => {
   const last = new URL(req.url).pathname.split("/").pop() || "", key = last.replace(/[^0-9a-f]/g, "");
   // The first version of the app asked here for the Shortcut itself.
-  if (req.method !== "POST") return say(last.endsWith(".shortcut") ? "Close this page and Responding, open Responding again, and tap Set it up once more." : "Paste this link in the Shortcut.");
+  if (req.method !== "POST") return say(last.endsWith(".shortcut") ? "Close this page. In Responding tap the round arrow on top, then tap Set it up once more." : "Paste this link in the Shortcut.");
   if (Number(req.headers.get("content-length")) > MOST * 4) return say(WHY.big);
   try {
     const all = (await sent(req)).filter((b) => b.byteLength);
