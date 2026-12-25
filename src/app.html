@@ -1429,6 +1429,7 @@ window.__kjBooted = false;
   body:has(.ask-back,.photo-viewer) .undo-bar,body.admin-open .undo-bar,#app:has(#app-menu:not(.hidden)) ~ .undo-bar{z-index:205}
   body:has(.ask-back) .undo-bar{top:calc(12px + env(safe-area-inset-top,0px)); bottom:auto}
   body:has(.ask-sheet.typing) .undo-bar{display:none}
+  body:has(.undo-bar) #update-bar{visibility:hidden} /* one bar at a time, both are at the bottom */
   .undo-bar button{flex:none; min-height:46px; padding:0 14px; border:0; background:none; color:#f0cf7e; font:inherit; font-weight:750}
   .undo-bar button + button{padding-left:4px}
   @media (prefers-reduced-motion:reduce){.fold,.pair-front{transition:none}}
@@ -11541,16 +11542,16 @@ function faceDesk(byKey){
       var faces = facesOf(p.id), m = marks[p.id] || {};
       d.all++; if (!faces) d.left++;
       if (!e){
-        if (faces && faces.length) unsaid(p, faces).forEach(function(f){ d.open.push({p:p, f:f, say:words(p, f)}); });
-        else if (!facesDone[faceId({p:p})]) d.blank.push({p:p, read:!!faces, say:words(p)});
+        if (faces && faces.length) unsaid(p, faces).forEach(function(f){ d.open.push({p:p, f:f, unit:m.unit, say:words(p, f) || faces.length < 2 && m.unit || ""}); });
+        else if (!facesDone[faceId({p:p})]) d.blank.push({p:p, read:!!faces, say:words(p) || m.unit || ""});
         return;
       }
       if (!him){ var id = manId(e); him = d.men[id] = d.men[id] || {id:id, entry:e, pics:[], faces:[]}; }
       him.pics.push(p);
       if (!faces || !faces.length) return;
-      var own = m.own ? faceAt(faces, m.own) : CUT_PIC.test(p.id) ? middleFace(faces) : faces.length === 1 ? faces[0] : null;
+      var truck = isTruck(e), own = truck ? null : m.own ? faceAt(faces, m.own) : CUT_PIC.test(p.id) ? middleFace(faces) : faces.length === 1 ? faces[0] : null;
       if (own) him.faces.push({p:p, f:own});
-      if (faces.length > 1) more.push({p:p, him:him, faces:faces, own:own});
+      if (faces.length > 1 || truck) more.push({p:p, him:him, faces:faces, own:own, truck:truck});
     });
   });
   /* The organization's own pictures stay as they are. Who is in one is known from there too. */
@@ -11571,9 +11572,9 @@ function faceDesk(byKey){
   more.forEach(function(x){
     var best = .42, page = openFaceBook()[x.p.id] || [0, 0], mid = middleFace(x.faces);
     if (!x.own) x.him.faces.slice().forEach(function(g){ x.faces.forEach(function(f){ var s = alike(f, g.f); if (s > best){ best = s; x.own = f; } }); });
-    if (!x.own && Math.abs(page[0] - page[1]) < 3 && Math.abs(mid.at[0] - 500) < 120 && Math.abs(mid.at[1] - 420) < 140) x.own = mid;
+    if (!x.own && !x.truck && Math.abs(page[0] - page[1]) < 3 && Math.abs(mid.at[0] - 500) < 120 && Math.abs(mid.at[1] - 420) < 140) x.own = mid;
     if (x.own && !x.him.faces.some(function(g){ return g.f === x.own; })) x.him.faces.push({p:x.p, f:x.own});
-    if ((x.guess = !x.own)) d.unsure.push(x); /* all of them are asked about, he too */
+    if ((x.guess = !x.own) && !x.truck) d.unsure.push(x); /* all of them are asked about, he too */
   });
   more.forEach(function(x){
     if (CUT_PIC.test(x.p.id)) return;
@@ -11652,7 +11653,7 @@ function faceGroups(open){
   function link(x, y){
     var a = groups[x], b = groups[y], s = 0;
     for (var i = 0; i < a.length; i++) for (var j = 0; j < b.length; j++){
-      if (a[i].p.id === b[j].p.id || facesApart[faceId(a[i])] || facesApart[faceId(b[j])]) return;
+      if (a[i].p.id === b[j].p.id || a[i].unit !== b[j].unit || facesApart[faceId(a[i])] || facesApart[faceId(b[j])]) return;
       s += alike(a[i].f, b[j].f);
     }
     s /= a.length * b.length;
@@ -12351,7 +12352,7 @@ function giveFaces(list, entry){
       return eachPhoto(list, function(o){
         var faces = facesOf(o.p.id) || [o.f], owner = findEntry(o.p.entryKey);
         function his(id){ got.push({id:id, o:o}); }
-        if (o.say) back.push(markPicture(o.p.id, function(m){ m.say = (m.say || []).filter(function(x){ return !nearFace(o.f, x); }); }));
+        if (o.say || o.unit) back.push(markPicture(o.p.id, function(m){ m.say = (m.say || []).filter(function(x){ return !nearFace(o.f, x); }); delete m.unit; }));
         if (SCENE.test(o.p.entryKey)){
           /* it stays the organization's, and he gets a picture out of it only when it is a good one */
           if (o.f.clear && faceWorth(o.f) >= 2000) return hisPart(o, entry, back).then(his);
@@ -13330,6 +13331,14 @@ function inboxCandidates(q, most, org){
     return !had[id] && (had[id] = true);
   }).slice(0, most || 8).map(function(x){ return x.e; });
 }
+/* The only one who has this very number (C-55). null when more than one has it, or nobody */
+function onlyOne(q){
+  var typed = numNorm(q), digits = typed.replace(/\D/g, ""), had = {}, got = !/^[A-Z]+\d/.test(typed) ? [] : allEntries.filter(function(e){
+    return !e.divider && !e.vacant && String(e.unit || "").replace(/\D/g, "").indexOf(digits) !== -1 &&
+      aliasIntersects(numbersOf(typed), numbersOf(personUnitLabel(e))) && !had[manId(e)] && (had[manId(e)] = true);
+  });
+  return got.length === 1 ? got[0] : null;
+}
 /* One man in a line: his picture, his whole name, and under it his number and organization
    (here: they are all of one list, so it is not said) */
 function manLine(e, here){
@@ -13384,6 +13393,8 @@ function pickList(host, list, pick){
    here. about.at: everyone without a name, one after the other, from this face on.
    about.join: these faces are one man. about.done(): he answered. about.desk:
    what is known already. about.known: also who is very likely known already.
+   A new picture that came with a number (f.unit, from the Share list of an iPhone): the one who has it is
+   in it. The number stays with the picture (unit in its mark) till somebody in it has a name.
    about.plain: it came out of the big picture. Who gets no name now stays in Pictures.
    about.org: only the pictures of this organization. about.first: with this face it begins.
    about.one: just this one, {p, f}. */
@@ -13392,7 +13403,7 @@ var closeAsk = null, askKept = {}, askCount = 0;
 function keepOpen(open){ askKept[++askCount] = open; delete askKept[askCount - 12]; return {ask:askCount}; }
 function openAsk(about){
   if (closeAsk) closeAsk();
-  var pics = about.pics || {}, only = {}, join = about.join, wait = 0, count = 0, hand = !canReadFaces(), film = 0, frame = el("div", "ask-one on"), fresh = {}, came = {}, had = {n:0, men:0, full:0, undo:[]}, list = [], at = null, eye = null, desk = null, org = "", early = null, said = "", stall = null, tallest = 0, turn = 0,
+  var pics = about.pics || {}, only = {}, join = about.join, wait = 0, count = 0, hand = !canReadFaces(), film = 0, frame = el("div", "ask-one on"), fresh = {}, came = {}, units = {}, tried = {}, had = {n:0, men:0, full:0, undo:[]}, list = [], at = null, eye = null, desk = null, org = "", early = null, said = "", stall = null, tallest = 0, turn = 0,
     stepped = 0, swipes = false, touches = false, rest = null, growing = false, bigOnes = {};
   var back = el("div", "quick-back ask-back"), sheet = el("div", "quick-sheet org-sheet ask-sheet"), x = el("button", "profile-sheet-close ask-x", "\u00d7"),
     row = el("div", "ask-row"), title = el("h3"), small = el("div", "ask-small"), find = el("input"), body = el("div", "org-sheet-body"), foot = el("div", "ask-foot");
@@ -13517,10 +13528,10 @@ function openAsk(about){
   }
   /* picked before already? Then nobody in it is asked about again. */
   function again(id){
-    var got = null, what = pictureChange([], function(undo){ return sameAgain(id, came, undo).then(function(r){ got = r; return !!r; }); });
+    var got = null, unit = cameWith(id), what = pictureChange([], function(undo){ return sameAgain(id, came, undo).then(function(r){ got = r; return !!r; }); });
     return what.done.then(function(){
       delete fresh[id];
-      if (got){ delete pics[id]; if (got.src) pics[got.src] = 1; had.n++; had.men += got.men; had.full += got.full; had.undo.push(what.undo); }
+      if (got){ delete pics[id]; if (got.src){ pics[got.src] = 1; if (unit) units[got.src] = unit; } had.n++; had.men += got.men; had.full += got.full; had.undo.push(what.undo); }
       if (!back.isConnected) sayAgain();
     });
   }
@@ -13544,14 +13555,51 @@ function openAsk(about){
       desk = d; gather(); sayAgain();
       var before = at, unread = hand ? [] : list.filter(function(q){ return !q.state && !q.group && !q.read; });
       if (!about.at) unread.forEach(function(q){ seeFaces(q.p, true).catch(byHand); });
-      if (wait || count > 1 && unread.length){ looking(unread[0]); return; }
+      if (wait || unread.length && (count > 1 || about.files && onlyOne(cameWith(unread[0].p.id)))){ looking(unread[0]); return; }
       count = Math.min(count, 1); eye = null;
-      if (early){ settle(); return; }
-      clearTimeout(stall);
-      if (!at || at.state || list.indexOf(at) === -1) at = before ? next() : first();
-      if (!at){ close(); return; }
-      draw(at !== before);
+      var tell = early ? null : byNumber();
+      if (early || askWhich()) settle();
+      else {
+        clearTimeout(stall);
+        if (!at || at.state || list.indexOf(at) === -1) at = before ? next() : first();
+        if (at) draw(at !== before); else close();
+      }
+      if (tell) tell();
     });
+  }
+  /* ----- a number that was typed as the picture was shared ----- */
+  function cameWith(id){ return id in units ? units[id] : (picMark(id) || {}).unit || ""; }
+  /* the new pictures that nobody in them has a name yet, and the one man with that number */
+  function numbered(){
+    var by = {};
+    if (about.files) list.forEach(function(q){ facesIn(q).forEach(function(o){ (by[o.p.id] = by[o.p.id] || {p:o.p, men:[]}).men.push(q); }); });
+    return Object.keys(by).map(function(id){ return by[id]; }).filter(function(c){
+      return !tried[c.p.id] && !c.men.some(function(q){ return q.state; }) && (c.e = onlyOne(cameWith(c.p.id)));
+    });
+  }
+  /* Alone in it: that is him, and nothing is asked. What it says about it comes after. */
+  function byNumber(){
+    var gave = [], to = [], n = 0, what = null;
+    numbered().forEach(function(c){
+      var q = c.men[0], truck = isTruck(c.e) && q.group, pics = truck ? [c] : facesIn(q), now;
+      if (q.state || c.men.length > 1 && !truck) return;
+      now = truck ? whole(c.p, c.e) : giving(q, c.e); what = what ? bothChanges(what, now) : now;
+      c.men.forEach(function(q){ q.state = "yes"; gave.push(q); });
+      pics.forEach(function(o){ tried[o.p.id] = 1; n++; });
+      if (!to.some(function(e){ return manId(e) === manId(c.e); })) to.push(c.e);
+    });
+    if (!n) return null;
+    return function(){
+      var names = to.map(to.length > 1 ? function(e){ return personUnitLabel(e) || e.unit; } : nameUnit), last = names.pop();
+      canUndo(gave, (n > 1 ? n + " pictures added to " : "Added to ") + (names.length ? names.join(", ") + " and " : "") + last, gave.length > 1 ? {done:what.done, undo:what.undo} : what);
+    };
+  }
+  /* More people in it: which one is he? */
+  function askWhich(){
+    var c = numbered()[0];
+    if (!c) return false;
+    tried[c.p.id] = 1; early = {e:c.e, id:c.p.id, shows:""};
+    return true;
   }
   /* who is most in them, and of one picture the biggest */
   function first(){
@@ -13574,7 +13622,7 @@ function openAsk(about){
       var n = q.node, o = facesIn(q)[0], key = faceId(o);
       if (!n){
         n = q.node = el("button", "ask-one"); n.type = "button";
-        n.addEventListener("click", function(){ if (eye || early) return; if (q === at) big(); else if (!q.state || q.state === "later") look(q); });
+        n.addEventListener("click", function(){ if (eye || early || !at) return; if (q === at) big(); else if (!q.state || q.state === "later") look(q); });
       }
       if (q === on || q === then) bigOne(o).then(function(u){ var im = n.firstChild; if (u && n.shows === key && im) im.src = u; });
       if (n.shows !== key){
@@ -13602,7 +13650,7 @@ function openAsk(about){
     if (i !== -1) row.scrollTo({left:i * (parseFloat(css.getPropertyValue("--one")) + parseFloat(css.columnGap)), behavior:slow && !noMotion() ? "smooth" : "instant"});
   }
   function line(text){ if (small.shows !== "=" + text){ small.shows = "=" + text; small.textContent = text; } }
-  function sayOf(q){ return (q.group ? q.group.say : q.say) || ""; }
+  function sayOf(q){ return (q.group ? q.group.say : q.say) || cameWith(facesIn(q)[0].p.id); }
   function draw(fresh){ grow(function(){ drawIt(fresh); }); }
   function drawIt(fresh){
     var thing = !at.group && at.read, n = facesIn(at).length;
@@ -13633,7 +13681,7 @@ function openAsk(about){
   /* who it could be, or who fits what he types */
   function results(same){
     if (!at) return;
-    var typed = find.value.trim(), like = typed && typed !== sayOf(at) ? [] : likely(), found = like.length ? [] : inboxCandidates(typed, 2000, org), key = [at.id, desk.left].concat(like.map(function(e){ return e.key; })).join();
+    var typed = find.value.trim(), found = inboxCandidates(typed, 2000, org), like = found.length || typed && typed !== sayOf(at) ? [] : likely(), key = [at.id, desk.left].concat(like.map(function(e){ return e.key; })).join();
     if (same && key === said) return;
     said = typed ? "" : key;
     function menu(cls){ return body.appendChild(el("div", "step-menu picks-in" + cls)); }
@@ -13702,26 +13750,39 @@ function openAsk(about){
     stepped = performance.now(); find.blur(); at = next();
     if (!at){ close(); if (about.done) about.done(); return; }
     if (!back.isConnected) start();
-    draw(true);
+    if (askWhich()) settle(); else draw(true);
   }
   function later(){ note(at); at.typed = ""; at.state = "later"; find.value = ""; step(); }
   function change(q, state, text, what){
     q.state = state; q.typed = find.value = ""; at = q;
     step();
-    var tell = showUndoBar(text, function(){
-      what.undo().then(function(){ if (back.isConnected){ q.state = ""; at = q; refresh().then(function(){ if (at === q) draw(true); }); } });
+    canUndo([q], text, what);
+  }
+  function canUndo(men, text, what){
+    var q = men[0], tell = showUndoBar(text, function(){
+      what.undo().then(function(){
+        men.forEach(function(q){ facesIn(q).forEach(function(o){ delete units[o.p.id]; }); if (back.isConnected) q.state = ""; });
+        if (back.isConnected){ at = q; refresh().then(function(){ if (at === q) draw(true); }); }
+      });
     });
     if (what.text) what.done.then(function(){ tell(what.text()); return what.also && what.also(); }).then(function(also){ tell("", also); });
   }
-  function give(q, e){
-    var plate = !q.group && q.read ? (q.plate || "").trim().toUpperCase() : "", what;
-    org = e.cat;
-    what = q.group ? giveFaces(q.group.faces, e) : giveWhole(q.p, e, plate);
+  function plateOf(q){ return !q.group && q.read ? (q.plate || "").trim().toUpperCase() : ""; }
+  function giving(q, e){
+    var what = q.group ? giveFaces(q.group.faces, e) : giveWhole(q.p, e, plateOf(q));
     /* its plate was not read yet, or not for sure: that comes after */
     var cars = !q.group && (!q.plates || q.plate === undefined && (q.maybe || q.plates.cut)) ? [q.p.id] : [];
     (q.more || []).forEach(function(o){ what = bothChanges(what, giveWhole(o.p, e, "")); cars.push(o.p.id); });
-    change(q, "yes", plate ? "Plate " + plate + " saved for " + (personUnitLabel(e) || e.unit) : (about.org ? "This is " : "Added to ") + nameUnit(e), what);
+    facesIn(q).forEach(function(o){ units[o.p.id] = ""; });
     if (cars.length) what.done.then(function(){ platesFromPhotos(e, cars); });
+    return what;
+  }
+  /* It is a picture of his, but nobody of those in it is him: they are asked about */
+  function whole(p, e){ units[p.id] = ""; return giveWhole(p, e, ""); }
+  function give(q, e){
+    var plate = plateOf(q);
+    org = e.cat;
+    change(q, "yes", plate ? "Plate " + plate + " saved for " + (personUnitLabel(e) || e.unit) : (about.org ? "This is " : "Added to ") + nameUnit(e), giving(q, e));
   }
   function notHe(){
     var q = at;
@@ -13742,14 +13803,20 @@ function openAsk(about){
     /* more people in it */
     var key = here.map(function(q){ return q.id; }).join(), grid = el("div", "face-grid");
     if (early.shows === key) return;
-    early.shows = key; sheet.classList.add("which"); longList(null, null, true); body.innerHTML = "";
-    title.textContent = "Which one is " + (cleanMemberName(e) || personUnitLabel(e) || e.unit) + "?"; line("");
+    early.shows = key; sheet.classList.remove("looking"); sheet.classList.add("which"); longList(null, null, true); body.innerHTML = "";
+    title.textContent = "Which one is " + (personUnitLabel(e) || e.unit || "he") + "?"; line(cleanMemberName(e));
     here.forEach(function(q){
       var b = faceCell(facesIn(q)[0]);
       b.addEventListener("click", function(){ early = null; give(q, e); });
       grid.appendChild(b);
     });
     body.appendChild(grid);
+    var none = el("button", "quiet-link", "None of them"); none.type = "button";
+    none.addEventListener("click", function(){
+      var p = facesIn(here[0]).filter(function(o){ return o.p.id === early.id; })[0].p;
+      early = null; change(here[0], "yes", "Added to " + nameUnit(e), whole(p, e));
+    });
+    body.appendChild(none);
   }
   /* The page to add someone, with his picture and what was typed; after it, on with the others. */
   function newPerson(){
@@ -13768,6 +13835,7 @@ function openAsk(about){
     count = wait = files.length; looking();
     function keep(f){
       return pictureJob(function(){ return addPhoto(UNSORTED_KEY, f, n++).then(getPhoto); }).then(function(p){
+        if (f.unit){ units[p.id] = f.unit; try { markPicture(p.id, function(m){ m.unit = f.unit; }); } catch (e) { /* no room for it: it is known here */ } }
         return little(p).then(function(){
           pics[p.id] = came[p.id] = 1; wait--;
           if (!hand) fresh[p.id] = seeFaces(p, true).then(function(){ return again(p.id); }).catch(function(){ delete fresh[p.id]; });
@@ -13781,7 +13849,7 @@ function openAsk(about){
     eachPhoto(files, function(f){
       return (!isVideo(f) ? keep(f) : bestShots(f, function(part, now){ film = part; if (back.isConnected && wait){ inFilm(now); looking(); } }).then(function(shots){
         film = 0; count += shots.length - 1; wait += shots.length - 1;
-        return eachPhoto(shots, keep);
+        return eachPhoto(shots, function(s){ s.unit = f.unit; return keep(s); });
       }, function(){ film = 0; return without(NO_FILM); })).then(function(ok){ if (ok && f.kept) f.kept(); });
     });
   }
@@ -18458,7 +18526,7 @@ function rpc(name, args){
 /* Some filters let a short answer through and cut off a long one: he is logged in, and
    the list never comes. Then the same answer is asked for piece by piece, in smaller and
    smaller pieces until they come through, and for a week this phone goes on that way. */
-var PARTS_KEY = "responding-parts-v1", LONG = {r_base:"p_have", r_pull:"p_since", r_photo_get:"p_id", r_profile_photo:"p_user", r_share_get:"p_id"};
+var PARTS_KEY = "responding-parts-v1", LONG = {r_base:"p_have", r_pull:"p_since", r_photo_get:"p_id", r_profile_photo:"p_user", r_share_get:"p_id", r_share_box:"p_id"};
 var inParts = false, partSize = 48000, partTop = 2e5, partsFine = 0, partSeen = null, partsGot = "";
 try { inParts = +localStorage.getItem(PARTS_KEY) > Date.now() - 6048e5; } catch (e) {}
 function rpcParts(name, args){
@@ -18984,13 +19052,21 @@ function takeSharedPhotos(){
 }
 /* ---------- The Share list of an iPhone ----------
    It does not let a web app in, only a Shortcut. His sends what he shares to a link of his own on the
-   server (supabase/014_share.sql). There it waits, and comes in when he opens the app. */
-var waiting = [], taking = 0, took = {}; /* took: 1 while they are put in, 2 when this phone has them */
-function waitNow(ids){
+   server (supabase/functions/share). There it waits, and comes in when he opens the app. With the number he
+   typed there (waitUnits) it goes to the member who has it. */
+var waiting = [], waitUnits = {}, taking = 0, took = {}; /* took: 1 while they are put in, 2 when this phone has them */
+function waitNow(ids, units){
   var had = ids.filter(function(id){ return took[id] === 2; });
+  if (units) waitUnits = units;
   if (had.length) authed("r_share_done", {p_ids:had}).catch(function(){});
   waiting = isAppleDevice() && canEdit() ? ids.filter(function(id){ return !took[id]; }) : [];
   drawBar();
+}
+/* The number they all came with, when it is the same one */
+function typedNumber(list){ return list.every(function(u){ return u === list[0]; }) && list[0] || ""; }
+function waitWords(){
+  var n = waiting.length, unit = typedNumber(waiting.map(function(id){ return waitUnits[id]; })), e = onlyOne(unit);
+  return (n > 1 ? n + " pictures " : "A picture ") + (unit ? "for " + (e ? personUnitLabel(e) : unit) : "you shared");
 }
 function takeWaiting(){
   var ids = waiting, files = [];
@@ -19001,40 +19077,32 @@ function takeWaiting(){
     return authed("r_share_get", {p_id:id}).then(function(t){
       if (!t) return; /* another phone of his has it */
       var at = t.indexOf(","), f = new File([base64ToBuffer(t.slice(at + 1))], "shared-" + id, {type:t.slice(0, at)});
+      f.unit = waitUnits[id];
       f.kept = function(){ took[id] = 2; waitNow([id].concat(waiting)); };
       files.push(f);
     });
   }).then(function(){
     ids.forEach(function(id){ took[id] = 1; }); waitNow(waiting);
     if (!files.length) return;
-    if (navState.view !== "photo-inbox") navigate({view:"photo-inbox"});
+    var e = onlyOne(typedNumber(files.map(function(f){ return f.unit; })));
+    if (e && !(navState.view === "edit" && navState.entryKey === e.key)) openEdit(e);
+    else if (!e && navState.view !== "photo-inbox") navigate({view:"photo-inbox"});
     whenSettled(function(){ addPictures(files); });
   }).catch(function(err){ refreshMsg(errorText(err)); }).then(function(){ taking = 0; drawBar(); });
 }
-/* He sets it up once. The Shortcut (src/Responding.shortcut) is in the page itself, the build puts it in here: an
-   internet filter holds back a file like that. It asks for his link when he adds it. */
-var SHORTCUT = "", SHARE_URL = SERVER_URL + "/functions/v1/share/";
+/* He sets it up once, and gets a Shortcut of his own: where his pictures go is in it already (supabase/016_share_box.sql) */
 function openShareWay(){
-  var steps = el("ol", "save-steps"), key = "";
+  var steps = el("ol", "save-steps"), file = null;
   ["Tap Set it up, then Save to Files, and save it.",
-   "Open the Files app, tap Responding, then Add Shortcut. It asks for your link: just paste, it is copied already.",
-   "Now hold a picture in WhatsApp, tap Share, View More, then Responding. The first time, tap Always Allow."].forEach(function(s){ steps.appendChild(el("li", null, s)); });
-  function ask(){ authed("r_share_link").then(function(r){ key = r.key; }).catch(function(){}); }
-  ask();
+   "Open the Files app, tap Responding, then Add Shortcut.",
+   "Now hold a picture in WhatsApp, tap Share, View More, then Responding. Type his unit number, or leave it empty. The first time, tap Always Allow."].forEach(function(s){ steps.appendChild(el("li", null, s)); });
+  function get(){ return authed("r_share_box").then(function(t){ if (t) file = new File([base64ToBuffer(t)], "Responding.shortcut"); return "It is not ready yet. Try again later."; }, errorText); }
+  var asked = get();
   formSheet({title:"Share from WhatsApp", save:"Set it up", fields:[{wrap:el("p", "save-intro", "Puts Responding in your Share list. You do this once.")}, {wrap:steps}], go:function(say){
-    if (!key){ ask(); say("No internet connection. Try again."); return; }
-    if (!copyNow(SHARE_URL + key)){ say("Could not copy the link. Try again."); return; }
-    navigator.share({files:[new File([base64ToBuffer(SHORTCUT)], "Responding.shortcut")]}).catch(function(e){ if (e.name !== "AbortError") say("Could not open it. Try again."); });
+    /* the iPhone opens its list only right at a tap */
+    if (!file){ say("One moment\u2026"); asked.then(function(no){ say(file ? "Ready. Tap Set it up." : no); if (!file) asked = get(); }); return; }
+    navigator.share({files:[file]}).catch(function(e){ if (e.name !== "AbortError") say("Could not open it. Try again."); });
   }});
-}
-/* Right at the tap, before something else opens */
-function copyNow(text){
-  var box = el("textarea"), ok = false;
-  box.value = text; box.readOnly = true; box.style.cssText = "position:fixed;top:0;left:0;opacity:0;font-size:16px";
-  document.body.appendChild(box); box.select(); box.setSelectionRange(0, text.length);
-  try { ok = document.execCommand("copy"); } catch (e) {}
-  box.remove();
-  return ok;
 }
 /* The server said this phone may not stay in: wipe the downloaded
    data and go back to the login screen. */
@@ -20060,7 +20128,7 @@ function syncNow(){
       if (!rec || !me) return;
       loginNews = me.logins || 0;
       told = me.told ? {on:!!me.phone, news:me.shares || 0} : null;
-      tellCheck(); waitNow(me.waiting || []);
+      tellCheck(); waitNow(me.waiting || [], me.units || {});
       if (noticeAt) openNotice(noticeAt);
       var scope = me.admin ? null : me.scope || null, edit = me.edit !== false;
       if (before !== meSaved){ me.name = rec.name; me.photo = rec.photo; } /* he changed it in that very second */
@@ -20109,7 +20177,7 @@ function checkUpdate(){
    contact that was shared (when it does not come as a notification), or notifications to turn on. */
 var loginNews = 0, loginNewsSeen = 0, barGo = null;
 function drawBar(){
-  var bar = document.getElementById("update-bar"), n = waiting.length, now = n ? [n > 1 ? n + " pictures you shared" : "A picture you shared", taking ? taking + " of " + n : "Open", takeWaiting]
+  var bar = document.getElementById("update-bar"), n = waiting.length, now = n ? [waitWords(), taking ? taking + " of " + n : "Open", takeWaiting]
     : updateReady ? ["A new version is ready", "Refresh", refreshApp]
     : isAdmin() && loginNews > loginNewsSeen ? [loginNews > 1 ? loginNews + " logins to check" : "A login to check", "See", openAdmin]
     : tellCan() ? ["Get a notification when a contact is shared", "Turn on", tellOn]
