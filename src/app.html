@@ -19011,21 +19011,23 @@ function takeWaiting(){
     whenSettled(function(){ addPictures(files); });
   }).catch(function(err){ refreshMsg(errorText(err)); }).then(function(){ taking = 0; drawBar(); });
 }
-/* He sets it up once: the Shortcut asks for his link when he adds it */
+/* He sets it up once. The Shortcut (src/Responding.shortcut) is in the page itself, the build puts it in here: an
+   internet filter holds back a file like that. It asks for his link when he adds it. */
+var SHORTCUT = "", SHARE_URL = SERVER_URL + "/functions/v1/share/";
 function openShareWay(){
   var steps = el("ol", "save-steps"), key = "";
-  ["Tap Set it up. A file comes. Open it in Shortcuts, and tap Add Shortcut.",
-   "It asks for your link. That is copied already, just paste it.",
-   "Now hold a picture in WhatsApp, tap Share, and scroll down to Responding. The first time, tap Always Allow."].forEach(function(s){ steps.appendChild(el("li", null, s)); });
-  authed("r_share_link").then(function(r){ key = r.key; }).catch(function(){});
+  ["Tap Set it up, then Save to Files, and save it.",
+   "Open the Files app, tap Responding, then Add Shortcut. It asks for your link: just paste, it is copied already.",
+   "Now hold a picture in WhatsApp, tap Share, View More, then Responding. The first time, tap Always Allow."].forEach(function(s){ steps.appendChild(el("li", null, s)); });
+  function ask(){ authed("r_share_link").then(function(r){ key = r.key; }).catch(function(){}); }
+  ask();
   formSheet({title:"Share from WhatsApp", save:"Set it up", fields:[{wrap:el("p", "save-intro", "Puts Responding in your Share list. You do this once.")}, {wrap:steps}], go:function(say){
-    if (!key){ say("No internet connection. Try again."); return; }
+    if (!key){ ask(); say("No internet connection. Try again."); return; }
     if (!copyNow(SHARE_URL + key)){ say("Could not copy the link. Try again."); return; }
-    window.open(SHARE_URL + "Responding.shortcut", "_blank");
+    navigator.share({files:[new File([base64ToBuffer(SHORTCUT)], "Responding.shortcut")]}).catch(function(e){ if (e.name !== "AbortError") say("Could not open it. Try again."); });
   }});
 }
-var SHARE_URL = SERVER_URL + "/functions/v1/share/";
-/* Right at the tap, before another page opens */
+/* Right at the tap, before something else opens */
 function copyNow(text){
   var box = el("textarea"), ok = false;
   box.value = text; box.readOnly = true; box.style.cssText = "position:fixed;top:0;left:0;opacity:0;font-size:16px";

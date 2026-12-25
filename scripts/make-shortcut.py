@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Makes the Shortcut that stands in the Share list of an iPhone (docs/Responding.shortcut).
+"""Makes the Shortcut that stands in the Share list of an iPhone (src/Responding.shortcut).
 
 An iPhone does not let a web app into that list (WebKit bug 194593), only a Shortcut. This one sends every
 picture that is shared to the link of the one who shares it (supabase/functions/share), and his app takes them
@@ -9,9 +9,9 @@ put in then).
     python3 scripts/make-shortcut.py unsigned.shortcut
 
 An iPhone only takes a signed one. On a Mac:
-    shortcuts sign --mode anyone --input unsigned.shortcut --output docs/Responding.shortcut
-Without a Mac (docs/Responding.shortcut was done this way, on Dec 25, 2026):
-    curl -F file=@unsigned.shortcut -o docs/Responding.shortcut https://sign.shortcuty.app/api/v1/sign
+    shortcuts sign --mode anyone --input unsigned.shortcut --output src/Responding.shortcut
+Without a Mac (src/Responding.shortcut was done this way, on Dec 25, 2026):
+    curl -F file=@unsigned.shortcut -o src/Responding.shortcut https://sign.shortcuty.app/api/v1/sign
 The name of the file is the name it gets on the iPhone. The one there now can be added till January 2028, then it
 has to be signed again. What is on a phone already goes on.
 """

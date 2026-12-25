@@ -1,9 +1,8 @@
 // Pictures out of the Share list of an iPhone. The Shortcut there sends each one to the link of its owner,
 // .../functions/v1/share/<his key>. It waits in the database till he opens the app (014_share.sql).
-// What is answered here he reads on his phone. The Shortcut itself comes from here too: out of the pages of
-// the app an iPhone would open it inside the app, with no way back.
+// What is answered here he reads on his phone.
 const SERVER = Deno.env.get("SUPABASE_URL") || "", KEY = Deno.env.get("SUPABASE_ANON_KEY") || "";
-const MOST = 10_000_000, FILE = "Responding.shortcut";
+const MOST = 10_000_000;
 const WHY: Record<string, string> = {
   link: "This link is not right. Copy it again in Responding: tap your name on top, then Share from WhatsApp.",
   type: "Only pictures and videos can go in.",
@@ -23,10 +22,6 @@ function kind(b: Uint8Array) {
   const brand = String.fromCharCode(...b.subarray(8, 12));
   return /^(hei|hev|mif|msf)/.test(brand) ? "image/heic" : /^avi/.test(brand) ? "image/avif" : brand === "qt  " ? "video/quicktime" : "video/mp4";
 }
-async function shortcut() {
-  const r = await fetch("https://leibishg.github.io/responding/" + FILE);
-  return r.ok ? new Response(r.body, { headers: { "Content-Type": "application/octet-stream" } }) : say("It is not here yet. Try again later.");
-}
 async function keep(key: string, body: ArrayBuffer): Promise<{ n?: number; error?: string }> {
   const type = kind(new Uint8Array(body));
   if (!type) return { error: "type" };
@@ -45,7 +40,8 @@ async function sent(req: Request) {
 
 Deno.serve(async (req: Request) => {
   const last = new URL(req.url).pathname.split("/").pop() || "", key = last.replace(/[^0-9a-f]/g, "");
-  if (req.method !== "POST") return last === FILE ? shortcut() : say("Paste this link in the Shortcut.");
+  // The first version of the app asked here for the Shortcut itself.
+  if (req.method !== "POST") return say(last.endsWith(".shortcut") ? "Close this page and Responding, open Responding again, and tap Set it up once more." : "Paste this link in the Shortcut.");
   if (Number(req.headers.get("content-length")) > MOST * 4) return say(WHY.big);
   try {
     const all = (await sent(req)).filter((b) => b.byteLength);
