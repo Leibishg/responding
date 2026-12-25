@@ -5023,12 +5023,25 @@ setInterval(function(){ /* re-fit once the home screen is actually showing */
   for (var i = 0; i < ns.length; i++)
     if (ns[i].clientWidth && ns[i].scrollWidth > ns[i].clientWidth + 0.5){ fitBoxNames(); return; }
 }, 700);
-/* Today, with the Jewish date beside it. */
+/* When the sun goes down in Orange County on that day, to a minute or two. A phone that is
+   somewhere else: at the end of the day. */
+function sunset(day){
+  var noon = new Date(day.getFullYear(), day.getMonth(), day.getDate(), 12), rad = Math.PI / 180, zone = "";
+  try { zone = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch (e) {}
+  if (zone !== "America/New_York") return noon.setHours(24, 0, 0, 0);
+  function sin(x){ return Math.sin(x * rad); }
+  function cos(x){ return Math.cos(x * rad); }
+  var n = Math.round(noon / 864e5 - 10957.5 - .206) + .206, m = 357.5291 + .98560028 * n;
+  var sun = m + 1.9148 * sin(m) + .02 * sin(2 * m) + 282.9372, high = sin(sun) * sin(23.4397), low = Math.sqrt(1 - high * high);
+  var half = Math.acos((sin(-.833) - sin(41.34) * high) / (cos(41.34) * low)) / rad;
+  return (n + .0053 * sin(m) - .0069 * sin(2 * sun) + half / 360 + 10957.5) * 864e5;
+}
+/* Today, with the Jewish date beside it, which goes from evening to evening. */
 function homeDate(){
   var now = new Date(), date = "";
   try {
     date = now.toLocaleDateString("en-US", {weekday:"short", month:"short", day:"numeric"});
-    var heb = new Intl.DateTimeFormat("en-u-ca-hebrew", {day:"numeric", month:"long"}).format(now);
+    var heb = new Intl.DateTimeFormat("en-u-ca-hebrew", {day:"numeric", month:"long"}).format(now < sunset(now) ? now : new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 12));
     if (heb && !/^\d+\/\d+/.test(heb)) date += " \u00b7 " + heb;
   } catch (e) {}
   return date;
@@ -5038,8 +5051,8 @@ function homeDate(){
 function homeTop(){
   var top = el("section", "home-top"), now = new Date(), hour = now.getHours(), day = now.getDay(), rec = storedAccount();
   var first = ((rec && rec.name) || "").trim().split(/\s+/)[0];
-  var words = day === 5 && hour >= 12 || day === 6 && hour < 18 ? "Good Shabbos"
-    : day === 6 && hour >= 21 ? "Good week"
+  var words = day === 5 && hour >= 12 || day === 6 && now - sunset(now) < 432e4 ? "Good Shabbos" /* till 72 minutes after */
+    : day === 6 ? "Good week"
     : hour >= 5 && hour < 12 ? "Good morning" : hour >= 12 && hour < 18 ? "Good afternoon" : "Good evening";
   var hello = el("h2", "home-hello", words + (first ? ", " : ""));
   if (first) hello.appendChild(el("bdi", null, first));
@@ -13748,7 +13761,8 @@ function openAsk(about){
       navigate({view:"add-multi", pic:n, cat:about.org, typed:[number ? "" : words, "", number ? words : "", "", ""]}, {focusFirst:true});
     });
   }
-  /* New pictures: each is kept at once, so nothing is lost if he goes on to something else. */
+  /* New pictures: each is kept at once, so nothing is lost if he goes on to something else.
+     f.kept: told when this one is on the phone. */
   function take(files){
     var n = 0;
     count = wait = files.length; looking();
@@ -13758,16 +13772,17 @@ function openAsk(about){
           pics[p.id] = came[p.id] = 1; wait--;
           if (!hand) fresh[p.id] = seeFaces(p, true).then(function(){ return again(p.id); }).catch(function(){ delete fresh[p.id]; });
           notifyPhotosChanged({});
+          return true;
         });
       }).catch(function(){ return without("Could not save the picture on this device. Try again."); });
     }
     function without(why){ wait--; count--; refreshMsg(why); return refresh(); }
     /* out of a video come its best moments */
     eachPhoto(files, function(f){
-      return !isVideo(f) ? keep(f) : bestShots(f, function(part, now){ film = part; if (back.isConnected && wait){ inFilm(now); looking(); } }).then(function(shots){
+      return (!isVideo(f) ? keep(f) : bestShots(f, function(part, now){ film = part; if (back.isConnected && wait){ inFilm(now); looking(); } }).then(function(shots){
         film = 0; count += shots.length - 1; wait += shots.length - 1;
         return eachPhoto(shots, keep);
-      }, function(){ film = 0; return without(NO_FILM); });
+      }, function(){ film = 0; return without(NO_FILM); })).then(function(ok){ if (ok && f.kept) f.kept(); });
     });
   }
   start();
@@ -18443,7 +18458,7 @@ function rpc(name, args){
 /* Some filters let a short answer through and cut off a long one: he is logged in, and
    the list never comes. Then the same answer is asked for piece by piece, in smaller and
    smaller pieces until they come through, and for a week this phone goes on that way. */
-var PARTS_KEY = "responding-parts-v1", LONG = {r_base:"p_have", r_pull:"p_since", r_photo_get:"p_id", r_profile_photo:"p_user"};
+var PARTS_KEY = "responding-parts-v1", LONG = {r_base:"p_have", r_pull:"p_since", r_photo_get:"p_id", r_profile_photo:"p_user", r_share_get:"p_id"};
 var inParts = false, partSize = 48000, partTop = 2e5, partsFine = 0, partSeen = null, partsGot = "";
 try { inParts = +localStorage.getItem(PARTS_KEY) > Date.now() - 6048e5; } catch (e) {}
 function rpcParts(name, args){
@@ -18967,6 +18982,58 @@ function takeSharedPhotos(){
   navigate({view:"photo-inbox"});
   whenSettled(function(){ refreshMsg("It did not come along. Tap From gallery and pick it there."); });
 }
+/* ---------- The Share list of an iPhone ----------
+   It does not let a web app in, only a Shortcut. His sends what he shares to a link of his own on the
+   server (supabase/014_share.sql). There it waits, and comes in when he opens the app. */
+var waiting = [], taking = 0, took = {}; /* took: 1 while they are put in, 2 when this phone has them */
+function waitNow(ids){
+  var had = ids.filter(function(id){ return took[id] === 2; });
+  if (had.length) authed("r_share_done", {p_ids:had}).catch(function(){});
+  waiting = isAppleDevice() && canEdit() ? ids.filter(function(id){ return !took[id]; }) : [];
+  drawBar();
+}
+function takeWaiting(){
+  var ids = waiting, files = [];
+  if (taking) return;
+  if (unsavedWork()){ refreshMsg("Save this page first."); return; }
+  eachPhoto(ids, function(id){
+    taking++; drawBar();
+    return authed("r_share_get", {p_id:id}).then(function(t){
+      if (!t) return; /* another phone of his has it */
+      var at = t.indexOf(","), f = new File([base64ToBuffer(t.slice(at + 1))], "shared-" + id, {type:t.slice(0, at)});
+      f.kept = function(){ took[id] = 2; waitNow([id].concat(waiting)); };
+      files.push(f);
+    });
+  }).then(function(){
+    ids.forEach(function(id){ took[id] = 1; }); waitNow(waiting);
+    if (!files.length) return;
+    if (navState.view !== "photo-inbox") navigate({view:"photo-inbox"});
+    whenSettled(function(){ addPictures(files); });
+  }).catch(function(err){ refreshMsg(errorText(err)); }).then(function(){ taking = 0; drawBar(); });
+}
+/* He sets it up once: the Shortcut asks for his link when he adds it */
+function openShareWay(){
+  var steps = el("ol", "save-steps"), key = "";
+  ["Tap Set it up. A file comes. Open it in Shortcuts, and tap Add Shortcut.",
+   "It asks for your link. That is copied already, just paste it.",
+   "Now hold a picture in WhatsApp, tap Share, and scroll down to Responding. The first time, tap Always Allow."].forEach(function(s){ steps.appendChild(el("li", null, s)); });
+  authed("r_share_link").then(function(r){ key = r.key; }).catch(function(){});
+  formSheet({title:"Share from WhatsApp", save:"Set it up", fields:[{wrap:el("p", "save-intro", "Puts Responding in your Share list. You do this once.")}, {wrap:steps}], go:function(say){
+    if (!key){ say("No internet connection. Try again."); return; }
+    if (!copyNow(SHARE_URL + key)){ say("Could not copy the link. Try again."); return; }
+    window.open(SHARE_URL + "Responding.shortcut", "_blank");
+  }});
+}
+var SHARE_URL = SERVER_URL + "/functions/v1/share/";
+/* Right at the tap, before another page opens */
+function copyNow(text){
+  var box = el("textarea"), ok = false;
+  box.value = text; box.readOnly = true; box.style.cssText = "position:fixed;top:0;left:0;opacity:0;font-size:16px";
+  document.body.appendChild(box); box.select(); box.setSelectionRange(0, text.length);
+  try { ok = document.execCommand("copy"); } catch (e) {}
+  box.remove();
+  return ok;
+}
 /* The server said this phone may not stay in: wipe the downloaded
    data and go back to the login screen. */
 function forceSignOut(reason){
@@ -19274,7 +19341,8 @@ var TIPS = [
   ["home", "logo-btn", "Tap here to go to the home page"],
   ["street", "home-find", "Type a street, and see who lives there. A plate or a phone number works too", function(){ return streets().length > 0; }],
   ["list", "more-tab", "An updated list? Tap here, then Paste a list", function(){ return canEdit() && !myScope(); }],
-  ["finger", "me-chip", "Tap here to log in with your " + phoneWay() + " next time", function(){ return fpSupported && !keyRecord(); }]
+  ["finger", "me-chip", "Tap here to log in with your " + phoneWay() + " next time", function(){ return fpSupported && !keyRecord(); }],
+  ["share", "me-chip", "Pictures from WhatsApp can go right into the app. Tap here to set it up", function(){ return isAppleDevice() && canEdit(); }]
 ], TIPS_KEY = "responding-tips-v1", tipTimer = null;
 function tipsSeen(){ try { return (localStorage.getItem(TIPS_KEY) || "").split(" "); } catch (e) { return TIPS.map(function(t){ return t[0]; }); } }
 function tipsSoon(){ clearTimeout(tipTimer); tipTimer = setTimeout(showTips, 1200); }
@@ -19429,7 +19497,8 @@ function openProfile(u, after){
     }).catch(function(err){ refreshMsg(errorText(err)); });
   }
   close = formSheet({title:mine ? "My profile" : "His profile", fields:[{wrap:top}, name],
-    under:mine && fpSupported ? [["Log in with my " + phoneWay(), !!(keyRecord() || {}).id, (keyRecord() || {}).id ? keyOff : keyOn, "Instead of the password"]] : null, off:u.photo ? ["Remove photo", takeOff] : null, go:function(say, close){
+    under:!mine ? null : (fpSupported ? [["Log in with my " + phoneWay(), !!(keyRecord() || {}).id, (keyRecord() || {}).id ? keyOff : keyOn, "Instead of the password"]] : [])
+      .concat(isAppleDevice() && canEdit() ? [["Share from WhatsApp", false, openShareWay, "Pictures go right into the app"]] : []), off:u.photo ? ["Remove photo", takeOff] : null, go:function(say, close){
     if (busy) return;
     if (!typed()){ say("Type a name."); name.input.focus(); }
     else if (typed() === u.name) close();
@@ -19989,7 +20058,7 @@ function syncNow(){
       if (!rec || !me) return;
       loginNews = me.logins || 0;
       told = me.told ? {on:!!me.phone, news:me.shares || 0} : null;
-      tellCheck(); drawBar();
+      tellCheck(); waitNow(me.waiting || []);
       if (noticeAt) openNotice(noticeAt);
       var scope = me.admin ? null : me.scope || null, edit = me.edit !== false;
       if (before !== meSaved){ me.name = rec.name; me.photo = rec.photo; } /* he changed it in that very second */
@@ -20034,11 +20103,12 @@ function checkUpdate(){
     return updateReady;
   });
 }
-/* The bar over the bottom: a newer version, a login a founder should see, a contact that
-   was shared (when it does not come as a notification), or notifications to turn on. */
+/* The bar over the bottom: pictures he shared to the app, a newer version, a login a founder should see, a
+   contact that was shared (when it does not come as a notification), or notifications to turn on. */
 var loginNews = 0, loginNewsSeen = 0, barGo = null;
 function drawBar(){
-  var bar = document.getElementById("update-bar"), now = updateReady ? ["A new version is ready", "Refresh", refreshApp]
+  var bar = document.getElementById("update-bar"), n = waiting.length, now = n ? [n > 1 ? n + " pictures you shared" : "A picture you shared", taking ? taking + " of " + n : "Open", takeWaiting]
+    : updateReady ? ["A new version is ready", "Refresh", refreshApp]
     : isAdmin() && loginNews > loginNewsSeen ? [loginNews > 1 ? loginNews + " logins to check" : "A login to check", "See", openAdmin]
     : tellCan() ? ["Get a notification when a contact is shared", "Turn on", tellOn]
     : told && !told.on && told.news ? [told.news > 1 ? told.news + " contacts were shared" : "A contact was shared", "See", function(){ openAdmin("shares"); }] : null;
