@@ -194,7 +194,7 @@ window.__kjBooted = false;
   /* ---------- Header (light) ---------- */
   header{
     position:sticky; top:0; z-index:20;
-    background:rgba(255,255,255,.97);
+    background:var(--card);
     color:var(--ink); border-bottom:1px solid var(--brass-bright);
     box-shadow:0 1px 10px rgba(58,48,28,.06);
   }
@@ -1079,7 +1079,7 @@ window.__kjBooted = false;
     --shadow-lift:0 2px 4px rgba(0,0,0,.4),0 12px 28px rgba(0,0,0,.35);
   }
   html.night input, html.night textarea, html.night select{background:var(--card); color:var(--ink); border-color:var(--line)}
-  html.night #app-header{background:rgba(13,20,28,.94) !important; border-color:var(--line) !important}
+  html.night #app-header{background:var(--bg) !important; border-color:var(--line) !important}
   html.night #lock-btn svg path{stroke:var(--navy)} html.night #lock-btn svg rect{fill:var(--navy)}
   html.night #menu-btn svg circle{fill:var(--navy)}
   html.night .logo-mark path{stroke:var(--navy)}
@@ -1489,10 +1489,9 @@ window.__kjBooted = false;
   }
   /* ===== Bottom tab bar ===== */
   #tabbar{position:fixed; left:0; right:0; bottom:0; z-index:80; display:flex; justify-content:space-around;
-    background:rgba(255,255,255,.96); border-top:1px solid var(--line);
-    padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px));
-    -webkit-backdrop-filter:saturate(1.4) blur(10px); backdrop-filter:saturate(1.4) blur(10px)}
-  html.night #tabbar{background:rgba(16,24,33,.96)}
+    background:var(--card); border-top:1px solid var(--line);
+    padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px))}
+  html.night #tabbar{background:#101821}
   #tabbar button{flex:1; display:flex; flex-direction:column; align-items:center; gap:2px; border:0; background:none;
     color:var(--muted); font-size:11px; font-weight:650; padding:4px 0; min-height:48px; border-radius:12px}
   #tabbar button svg{width:23px; height:23px}
