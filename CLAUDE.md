@@ -36,6 +36,9 @@ on their own phones, often on the way to a call. Two people run it, and both of 
 - `docs/` on the branch `main` **is the live app** (GitHub Pages). Phones get it a minute or two after a push.
 - `docs/sw.js` keeps the whole page on the phone, so the app opens with bad internet too. It only takes a page that came in
   full: it looks for `window.__kjBooted=true`, which is there once in the source.
+- One look everywhere: white cards with one soft shadow (`--shadow`) and no lines around them, `.row` for a line of a list,
+  `.org-act` for a button on top of an organization, `.role-badge` and `.role-tag` for what someone is. Something new is made of
+  these parts, with the same sizes and colors, in light and in dark.
 - Something new that people should know about gets one line in `TIPS`: it is circled once on every phone, with a few words.
 - `docs/face/<number>/` never changes once it is live, phones keep it for good. A changed file goes into a new number.
 - `supabase/` is what runs on the server. Data on the server is live for everybody the moment it is changed: look before
