@@ -31,6 +31,8 @@ on their own phones, often on the way to a call. Two people run it, and both of 
 10. **Pictures:** the profile picture shows only him, head and shoulders, not too close. In his gallery a picture opens in
     full, with everyone who is in it, so the full picture is never thrown away. One good picture, not five that are nearly
     the same. No profile picture until there is a clear one. Faces are read on the phone, no picture is sent anywhere for it.
+    Whoever scans his own pictures keeps what was found on his phone: only a picture in which he named somebody goes into
+    the app. Over a big picture lies the watermark of who is logged in.
 11. **This repository is public.** No member's name, number, picture or address, and no key or password, in the code, in a
     test, in a commit message or in an issue. The data is on the server, and comes to a phone only after a login.
 
@@ -47,6 +49,8 @@ on their own phones, often on the way to a call. Two people run it, and both of 
 - There is one microphone, `openTalk`, for every place where one can talk. A second press turns it off at once, and so does
   everything else that closes its sheet. Nothing else starts one.
 - Something new that people should know about gets one line in `TIPS`: it is circled once on every phone, with a few words.
+- `Scan my pictures` (`goHunting`) keeps what it found in IndexedDB `responding-found-v1`, never with the pictures of the app.
+  All pictures together have an end, `PICTURE_ROOM`: with a full server nobody could change anything any more.
 - `docs/face/<number>/` never changes once it is live, phones keep it for good. A changed file goes into a new number.
 - `supabase/` is what runs on the server. Data on the server is live for everybody the moment it is changed: look before
   changing it, change it in one transaction, and keep what is replaced. What a line of `app.overlay` was before a

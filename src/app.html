@@ -1440,8 +1440,8 @@ window.__kjBooted = false;
   .pick-bar button:first-child{border-color:transparent; background:var(--navy-fill); color:#fff}
   .face-grid.picking{padding-bottom:72px}
   .open-lines{margin-top:14px; margin-bottom:0}
-  .scan-card{margin-top:14px; margin-bottom:0}
-  .scan-card + .open-lines{margin-top:10px}
+  .scan-mark{display:grid; place-items:center; border:0; background:var(--bg); color:var(--navy)}
+  .scan-mark svg{width:22px; height:22px}
   .hunt{margin-bottom:10px}
   .hunt .lost-btn{margin:10px 0 0}
   .open-lines .fold:not(.shut) ~ .fold .org-line{border-top:1px solid var(--line-soft)}
@@ -2309,7 +2309,7 @@ window.__kjBooted = false;
   <button type="button" data-tab="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 11 12 4l8.5 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/></svg>Home</button>
   <button type="button" data-tab="search" id="search-tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 20.5 20.5"/></svg>Search</button>
   <button type="button" data-tab="add" class="tab-add" aria-label="Add a member"><span class="tab-add-circle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span>Add</button>
-  <button type="button" data-tab="photos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h2.5l2-2.5h7L17.5 8H20a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13.5" r="3.4"/></svg>Pictures</button>
+  <button type="button" data-tab="photos" id="photos-tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h2.5l2-2.5h7L17.5 8H20a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13.5" r="3.4"/></svg>Pictures</button>
   <button type="button" data-tab="more" id="more-tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>More</button>
 </nav>
 
@@ -9490,8 +9490,19 @@ function tidyBig(){
   }).catch(function(){});
 }
 /* mark: how its id starts; "plate-" is a picture of his plate, never his face. */
+/* All the pictures are on the server and on everybody's phone. The server must never be full: then nobody could change
+   anything any more. So there is an end to it, in MB. */
+var PICTURE_ROOM = 215;
+function roomForMore(){
+  return photosByKey().then(function(){
+    return Object.keys(photosRead).reduce(function(n, id){ var b = photosRead[id].blob; return n + (b ? b.size : 36e4); }, 0);
+  }, function(){ return 0; }).then(function(n){ if (n > PICTURE_ROOM * 1e6) throw new Error("no room"); });
+}
+function notSaved(e){
+  return e && e.message === "no room" ? "There is no more room for pictures. Take out some that you don\u2019t need first." : "Could not save the picture on this device. Try again.";
+}
 function addPhoto(entryKey, file, order, mark, wide){
-  return (CUT_PIC.test(mark || "") ? Promise.resolve(file) : onlyPhoto(file).then(function(f){ return preparePhotoBlob(f, wide); })).then(function(blob){
+  return (CUT_PIC.test(mark || "") ? Promise.resolve(file) : roomForMore().then(function(){ return onlyPhoto(file); }).then(function(f){ return preparePhotoBlob(f, wide); })).then(function(blob){
     return blobToBuffer(blob).then(function(buffer){
       return photoTx("readwrite", function(store){
         return store.put({
@@ -10223,11 +10234,10 @@ function openCamera(entry, onSaved, opts){
             closeCamera();
             if (onSaved) onSaved(id, chosen);
           });
-        }).catch(function(){
+        }).catch(function(e){
           save.disabled = false;
           retake.disabled = false;
-          status.textContent =
-            "Could not save the picture on this device. Try again.";
+          status.textContent = notSaved(e);
         });
       });
       foot.appendChild(retake);
@@ -10790,10 +10800,7 @@ function openProfilePhotoSheet(entry, onChange){
       if (!cropped) return;
       status.textContent = "Saving picture\u2026";
       return saveProfileWithFull(entry, cropped, photo).then(done);
-    }).catch(function(){
-      status.textContent =
-        "Could not save the picture on this device. Try again.";
-    });
+    }).catch(function(e){ status.textContent = notSaved(e); });
   }
   /* Take photo: the same in-page camera as Photos below. */
   var takeWrap = el("div", "photos-add-wrap");
@@ -10855,10 +10862,7 @@ function openProfilePhotoSheet(entry, onChange){
       return saveProfileWithFull(entry, cropped).then(function(id){
         done(id);
       });
-    }).catch(function(){
-      status.textContent =
-        "Could not save the picture on this device. Try again.";
-    });
+    }).catch(function(e){ status.textContent = notSaved(e); });
   });
   addWrap.appendChild(add);
   addWrap.appendChild(input);
@@ -12404,12 +12408,13 @@ function pictureChange(flags, go){
   function undoAll(){ return back.splice(0).reverse().reduce(function(chain, f){ return chain.then(f); }, Promise.resolve()); }
   flag(true);
   /* the faces are asked about again only when the pictures were read anew */
-  function news(){ notifyPhotosChanged({}); return photosByKey().then(function(){ flag(false); facesRead(); }); }
+  function news(){ notifyPhotosChanged({}); return photosByKey().then(function(){ flag(false); facesRead(); return true; }); }
+  /* done tells whether it is there now */
   var job = pictureJob(function(){
     return Promise.resolve().then(function(){ return go(back); }).then(function(did){ return did !== false && allSaid(back).then(function(){ return true; }); })
-      .then(function(did){ return did ? news() : flag(false); }, function(){
+      .then(function(did){ return did ? news() : !!flag(false); }, function(){
       refreshMsg("Could not save it. Try again.");
-      return undoAll().catch(function(){}).then(news);
+      return undoAll().catch(function(){}).then(news).then(function(){ return false; });
     });
   });
   return {done:job, undo:function(){
@@ -13279,16 +13284,17 @@ function lookForFull(file, work){
       /* it was cut in another way, maybe: its faces tell */
       return was.length ? was : seeFaces(p, true).then(function(){ return pickedBefore(p, {}); });
     }).then(function(was){
+      var got = null;
       delete openFaceBook()[p.id]; delete facesSeen[p.id];
       return was.some(function(b){ return !b.here; }) && pictureChange([], function(back){
         return addPhoto(UNSORTED_KEY, file, n).then(getPhoto).then(function(p){
           back.push(function(){ return deletePhoto(p.id); });
           return seeFaces(p, true).then(function(){ return sameAgain(p.id, {}, back); }).then(function(r){
+            got = r;
             if (!r) return dropPhoto(p.id, back);
-            work.full += r.full; Object.assign(work.now, r.now);
           });
         });
-      }).done;
+      }).done.then(function(did){ if (did && got){ work.full += got.full; Object.assign(work.now, got.now); } });
     });
 }
 /* ----- All the pictures on the phone -----
@@ -13297,7 +13303,7 @@ function lookForFull(file, work){
    nobody else sees them, till he says who it is. What was looked at once is not looked at again. */
 var FOUND = /^found-/, FOLDER_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 7a1.5 1.5 0 0 1 1.5-1.5h4.2l2 2.3H19A1.5 1.5 0 0 1 20.5 9.3V17a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 17z"/></svg>';
 var FOLDERS = !isAppleDevice() && (window.showDirectoryPicker || "webkitdirectory" in document.createElement("input"));
-var foundDb = null, foundLoad = null, foundAll = null, foundLikes = {}, hunt = null, huntLast = null;
+var foundDb = null, foundFiles = {}, foundLoad = null, foundAll = null, foundLikes = {}, hunt = null, huntLast = null;
 /* pics: a line for each picture that is kept, {id, blob, file: the one in the folder, shots: [[where his face is, which man, when]],
    with: the members who are in it, now: its id in the app, when it is there already}. info: "no", the faces of who is no
    member; "nots", [his face, the line of the one he is not]; "done", what was looked at; "dir", the folder. */
@@ -13358,10 +13364,11 @@ function offFound(faces){
 }
 function foundNews(){ try { document.dispatchEvent(new CustomEvent("responding-found")); } catch (e) {} }
 function whileHunting(node, go, wait){
-  var timer = null;
+  var timer = null, slow = false;
   document.addEventListener("responding-found", function on(){
     if (!document.contains(node)){ document.removeEventListener("responding-found", on); return; }
-    if (!timer) timer = setTimeout(function(){ timer = null; if (document.contains(node)) go(); }, wait);
+    if (timer && slow && !hunt){ clearTimeout(timer); timer = null; } /* it is done: the last ones right away */
+    if (!timer){ slow = !!hunt; timer = setTimeout(function(){ timer = null; if (document.contains(node)) go(); }, slow ? wait : 40); }
   });
 }
 /* What he said on this phone about a face in a folder: "Not him" */
@@ -13407,10 +13414,10 @@ function manGroups(open){
   });
   return out;
 }
-/* The picture as it is in the folder, when that is still open; else the smaller one that was kept */
+/* The picture as it was, out of the folder or as he picked it, when that is still open; else the smaller one that was kept */
 function foundFile(p){
   function read(){ return p.file.getFile(); }
-  if (!p.file) return Promise.resolve(p.blob);
+  if (!p.file) return Promise.resolve(foundFiles[p.id] || p.blob);
   return p.file.queryPermission({mode:"read"}).then(function(s){ return s === "granted" ? read() : p.file.requestPermission({mode:"read"}).then(function(s){ return s === "granted" ? read() : p.blob; }); })
     .catch(function(){ return p.blob; });
 }
@@ -13420,7 +13427,8 @@ function bringIn(faces){
   return eachPhoto(faces, function(o){
     var p = foundAll.pics[o.p.id] || o.p;
     return (p.now ? getPhoto(p.now) : Promise.resolve(null)).then(function(x){
-      return x || foundFile(p).then(function(file){ return pictureJob(function(){ return addPhoto(UNSORTED_KEY, file, out.length, "", 1600); }); })
+      function add(file){ return pictureJob(function(){ return addPhoto(UNSORTED_KEY, file, out.length, "", 1600); }); }
+      return x || foundFile(p).then(function(file){ return add(file).catch(function(e){ if (file === p.blob || e && e.message === "no room") throw e; return add(p.blob); }); })
         .then(function(id){ p.now = id; return saveFound(p).catch(function(){}).then(function(){ return getPhoto(id); }); });
     }).then(function(x){
       return seeFaces(x, true).then(function(l){
@@ -13433,8 +13441,8 @@ function foundFlags(faces, on){ faces.forEach(function(o){ if (on) facesDone[fac
 function giveFound(faces, entry){
   var what = null, back = null, came = [];
   foundFlags(faces, true); foundNews();
-  var done = bringIn(faces).then(function(l){ came = l; what = giveFaces(l, entry); return what.done; }).then(function(){ back = offFound(faces); foundFlags(faces, false); foundNews(); }, function(){
-    foundFlags(faces, false); foundNews(); refreshMsg("Could not save the picture on this device. Try again.");
+  var done = bringIn(faces).then(function(l){ came = l; what = giveFaces(l, entry); return what.done; }).then(function(){ back = offFound(faces); foundFlags(faces, false); foundNews(); }, function(e){
+    foundFlags(faces, false); foundNews(); refreshMsg(notSaved(e));
   });
   return {done:done, text:function(){ return what ? what.text() : ""; }, also:function(){ return what && what.also(); }, undo:function(){
     return done.then(function(){ return what && what.undo(); }).then(function(){
@@ -13491,9 +13499,10 @@ function sizeOf(file){
     return null;
   }).catch(function(){ return null; });
 }
-/* All pictures in a folder and in the folders in it, the newest first by their names: [{name, path, handle}] */
-function folderPictures(dir){
-  var out = [], open = [{it:dir.values(), path:dir.name + "/"}];
+/* All pictures in a folder and in the folders in it, the newest first by their names: [{name, path, handle}].
+   say(how many there are so far) */
+function folderPictures(dir, say){
+  var out = [], open = [{it:dir.values(), path:dir.name + "/"}], said = 0;
   return new Promise(function(yes, no){
     function next(){
       var top = open[open.length - 1];
@@ -13504,8 +13513,9 @@ function folderPictures(dir){
         else if (/^\./.test(h.name)) h = null;
         else if (h.kind === "directory"){ if (!/screenshot|sticker|thumbnail/i.test(h.name)) open.push({it:h.values(), path:top.path + h.name + "/"}); }
         else if (/\.(jpe?g|png|webp|heic|heif|avif)$/i.test(h.name) && !/screenshot/i.test(h.name)) out.push({name:h.name, path:top.path + h.name, handle:h});
+        if (out.length - said >= 250) say(said = out.length);
         next();
-      }, no);
+      }, function(e){ if (open.length < 2 && !out.length) no(e); else { open.pop(); next(); } });
     }
     next();
   });
@@ -13527,7 +13537,7 @@ function chooseFolder(begun){
 function huntIn(dir){
   var h = hunt = {files:[], n:0, full:0, bad:0, lists:true};
   foundNews(); stayAwake(true);
-  folderPictures(dir).then(function(list){ if (hunt === h) goHunting(list, h); }, function(){ hunt = null; stayAwake(false); foundNews(); refreshMsg("This folder can\u2019t be opened. Try another one, like DCIM or Pictures."); });
+  folderPictures(dir, function(n){ h.seen = n; foundNews(); }).then(function(list){ if (hunt === h) goHunting(list, h); }, function(){ hunt = null; stayAwake(false); foundNews(); refreshMsg("This folder can\u2019t be opened. Try another one, like DCIM or Pictures."); });
 }
 /* A pile that he picked or shared */
 function huntFiles(files){
@@ -13546,8 +13556,8 @@ function maybeFull(o, l){
   return false;
 }
 function goHunting(files, h){
-  var all, desk, strangers, lost, lostFaces, whole, men, fresh = 0, stale = false, now = {}, px = 0, busy = 0, at = 0, tries = {};
-  h = hunt = Object.assign(h || {n:0, full:0, bad:0}, {files:files, lists:false, since:performance.now(), begun:0});
+  var all, desk, strangers, lost, lostFaces, whole, men, fresh = 0, stale = false, now = {}, px = 0, queue = [], busy = 0, at = 0, tries = {};
+  h = hunt = Object.assign(h || {n:0, full:0, bad:0}, {files:files, lists:false, now:{}, since:performance.now(), begun:0});
   function changed(){ stale = true; }
   /* two times it was in the middle of this one when the app was gone: not again */
   try { tries = JSON.parse(localStorage.getItem(HUNT_KEY)) || {}; } catch (e) {}
@@ -13587,7 +13597,7 @@ function goHunting(files, h){
       /* he has this one already, or enough that are as good */
       if (his.some(function(g){ return alike(g.f, f) >= .9 && worth < faceWorth(g.f) * 1.3; })) return 0;
       if (his.filter(function(g){ return g.f.clear && faceWorth(g.f) >= 4000; }).length >= FEW) return 0;
-    }
+    } else if (f.q < 55 || f.px < 140 && f.w < .12) return 0; /* nobody the app knows: only a face that he can know well */
     men.forEach(function(m){
       if (like.sure ? m.his === like[0].id : !m.his && (mine = Math.max.apply(null, m.shots.map(function(s){ return alike(s.f, f); }))) >= best){ man = m; best = mine || best; }
     });
@@ -13609,7 +13619,7 @@ function goHunting(files, h){
       return (maybe ? lookForFull(file, h) : Promise.resolve()).then(function(){
         /* in the app already? */
         var here = whole.some(function(w){
-          return Math.abs(w.r - r.w / r.h) < .012 && facesOf(w.id).some(function(g){ return faces.some(function(f){ return Math.abs(f.at[0] - g.at[0]) < 16 && Math.abs(f.at[1] - g.at[1]) < 16 && alike(f, g) >= .8; }); });
+          return Math.abs(w.r - r.w / r.h) < .012 && facesOf(w.id).some(function(g){ return faces.some(function(f){ return Math.abs(f.at[0] - g.at[0]) < Math.max(16, f.w * 350) && Math.abs(f.at[1] - g.at[1]) < Math.max(16, f.h * 350) && alike(f, g) >= SAME_MAN; }); });
         });
         if (!here) faces.forEach(function(f){ var m = keeps(f, time, together, gone); if (m) shots.push([f, m]); });
         if (!shots.length){ off(); return; }
@@ -13617,6 +13627,7 @@ function goHunting(files, h){
           var p = {id:id, name:x.name, created:time || file.lastModified || 0, file:x.handle || null, blob:blob, page:openFaceBook()[id], with:Object.keys(together),
             shots:shots.map(function(s){ return [s[0].at, s[1].no, time]; })};
           shots.forEach(function(s, i){ s[1].shots.push({p:p, x:p.shots[i], f:s[0]}); });
+          if (!x.handle) foundFiles[id] = file;
           offFound(gone);
           return saveFound(p).then(fewer);
         });
@@ -13626,22 +13637,29 @@ function goHunting(files, h){
   /* Not more than he can look through: who is with no member, and least clear, goes first */
   function fewer(){
     var list = men.filter(function(m){ return !m.his && m.shots.length; });
-    if (list.length < 260) return;
+    if (list.length < 160) return;
     list.map(function(m){
       var w = {}, best = 0;
       m.shots.forEach(function(s){ s.p.with.forEach(function(id){ w[id] = 1; }); best = Math.max(best, faceWorth(s.f)); });
       return {m:m, w:Math.min(2, Object.keys(w).length) * 1e5 + best};
-    }).sort(function(a, b){ return a.w - b.w; }).slice(0, 40).forEach(function(o){ offFound(o.m.shots); o.m.shots = []; });
+    }).sort(function(a, b){ return a.w - b.w; }).slice(0, 30).forEach(function(o){ offFound(o.m.shots); o.m.shots = []; });
     men = men.filter(function(m){ return m.shots.length; });
   }
+  function film(x){
+    return bestShots(x.file, function(){}).then(function(l){ return eachPhoto(l, function(f){ return createImageBitmap(f).then(function(pic){ return look(pic, f, x); }); }); }, function(){ h.bad++; });
+  }
+  /* only as many are open at once as the phone can hold; a very big one is alone */
+  function room(x, n){ return new Promise(function(yes){ queue.push([x, n, yes]); letIn(); }); }
+  function letIn(){ while (queue.length && (!px || px + queue[0][1] <= 4e7)){ var q = queue.shift(); px += q[0].px = q[1]; q[2](); } }
+  function out(x){ px -= x.px || 0; x.px = 0; letIn(); }
   function one(x, key){
     var file;
-    return (x.handle ? x.handle.getFile() : Promise.resolve(x.file)).then(function(f){ file = f; return f.size < 4e4 ? 0 : sizeOf(f); }).then(function(s){
+    return (x.handle ? x.handle.getFile() : Promise.resolve(x.file)).then(function(f){ file = f; return isVideo(f) ? "film" : f.size < 4e4 ? 0 : sizeOf(f); }).then(function(s){
+      if (s === "film") return film(x);
       if (s === 0 || s && (Math.min(s[0], s[1]) < 480 || s[0] * s[1] > 8e7 || Math.max(s[0], s[1]) / Math.min(s[0], s[1]) > 1.95)) return;
-      x.px = s ? s[0] * s[1] : 12e6; px += x.px;
-      return createImageBitmap(file).then(function(pic){ return Math.min(pic.width, pic.height) < 480 ? pic.close() : look(pic, file, x); }, function(){ h.bad++; });
-    }, function(){ h.bad++; }).then(function(){ px -= x.px || 0; if (file && file.kept) file.kept(); }, function(e){
-      px -= x.px || 0;
+      return room(x, s ? s[0] * s[1] : 12e6).then(function(){ return createImageBitmap(file); }).then(function(pic){ return Math.min(pic.width, pic.height) < 480 ? pic.close() : look(pic, file, x); }, function(){ h.bad++; });
+    }, function(){ h.bad++; }).then(function(){ out(x); if (file && file.kept) file.kept(); }, function(e){
+      out(x);
       if (e && e.message === "no faces" && !e.stuck) throw e; /* the reader stopped, not because of this one */
     }).then(function(){ if (key) all.done.add(key); });
   }
@@ -13650,26 +13668,28 @@ function goHunting(files, h){
     if (!busy && (h.stop || at >= h.files.length)){ finish(); return; }
     if (stale && !busy && performance.now() - fresh > 15000){ learn().then(step, broken); return; }
     if (stale && performance.now() - fresh > 15000) return;
-    while (!h.stop && at < h.files.length && busy < 3 && px < 4e7) begin(h.files[at++]);
+    while (!h.stop && at < h.files.length && busy < 3) begin(h.files[at++]);
+    if (!busy) finish(); /* all the others were looked at before */
   }
   function begin(x){
     var key = x.path && nameNumber(x.path);
-    if (key && (all.done.has(key) || tries[key] > 2)){ h.n++; h.begun++; if (!busy) setTimeout(step, 0); return; }
+    if (key && (all.done.has(key) || tries[key] > 2)){ h.n++; h.begun++; return; }
     busy++; if (key){ now[key] = tries[key] || 1; remember(); }
     one(x, key).then(function(){ h.n++; }, function(){ at--; h.files.splice(at, 0, x); h.wait = true; }).then(function(){
       busy--; if (key){ delete now[key]; remember(); }
-      if (h.n % 200 === 0) saveDone();
+      if (h.n % 100 === 0) saveDone();
       foundNews();
       if (h.wait && !busy){ h.wait = false; setTimeout(step, 61000); } else if (!h.wait) step();
     });
   }
   function saveDone(){ return foundInfo("done", Float64Array.from(all.done)).catch(function(){}); }
+  function hidden(){ if (document.hidden) saveDone(); }
   function finish(){
-    document.removeEventListener("responding-photos-changed", changed);
-    h.left = h.files.length - at; huntLast = h; hunt = null; stayAwake(false); saveDone(); foundNews();
+    document.removeEventListener("responding-photos-changed", changed); document.removeEventListener("visibilitychange", hidden);
+    h.all = h.files.length; h.left = h.all - at; h.files = []; huntLast = h; hunt = null; stayAwake(false); saveDone(); foundNews();
   }
   function broken(){ hunt = null; stayAwake(false); foundNews(); refreshMsg("Could not save on this device. Try again."); }
-  document.addEventListener("responding-photos-changed", changed);
+  document.addEventListener("responding-photos-changed", changed); document.addEventListener("visibilitychange", hidden);
   stayAwake(true); foundNews();
   return h.done = learn().then(function(){
     var by = {};
@@ -13699,14 +13719,14 @@ function huntBox(){
     other.classList.toggle("hidden", !!h || !FOLDERS);
     if (h){
       time = h.n - h.begun > 30 ? (performance.now() - h.since) / (h.n - h.begun) * (h.files.length - h.n) / 6e4 : 0;
-      say.textContent = (h.lists ? "Opening the folder\u2026" : h.stop ? "One moment\u2026" : "Looked at " + many(h.n) + " of " + many(h.files.length) + " pictures"
+      say.textContent = (h.lists ? "Opening the folder\u2026" + (h.seen ? " " + many(h.seen) + " pictures" : "") : h.stop ? "One moment\u2026" : "Looked at " + many(h.n) + " of " + many(h.files.length) + " pictures"
         + (time >= 90 ? " \u00b7 about " + Math.round(time / 60) + " hours left" : time ? " \u00b7 about " + countText(Math.max(1, Math.round(time)), "minute", "minutes") + " left" : ""))
         + ". Leave the app open, the screen stays on.";
       text.textContent = "Stop"; go = function(){ h.stop = true; if (h.lists){ hunt = null; stayAwake(false); } draw(); };
     } else {
       back = last && last.full ? " " + countText(last.full, "full picture is", "full pictures are") + " back." : "";
-      say.textContent = last ? (last.left ? "Stopped. " + many(last.left) + " pictures are left." : "All " + many(last.files.length) + " pictures were looked at.") + back + (last.bad ? " " + many(last.bad) + " could not be opened." : "")
-        : FOLDERS ? "Choose a folder. The phone goes through all its pictures by itself and keeps only the clear faces. Nothing is sent till you say who it is."
+      say.textContent = last ? (last.left ? "Stopped. " + many(last.left) + " pictures are left." : "All " + many(last.all) + " pictures were looked at.") + back + (last.bad ? " " + many(last.bad) + " could not be opened." : "")
+        : FOLDERS ? "Choose a folder, your camera\u2019s pictures are in DCIM. The phone goes through all of them by itself and keeps only the clear faces. Nothing is sent till you say who it is."
         : "Choose as many pictures as you want. The phone keeps only the clear faces. Nothing is sent till you say who it is.";
       if (FOLDERS && dir && dir.requestPermission && (!last || last.left)){ text.textContent = "Go on with " + dir.name; go = goOn; other.textContent = "Another folder"; also = function(){ chooseFolder(); }; }
       else if (FOLDERS){ text.textContent = "Choose a folder"; go = function(){ chooseFolder(); }; other.textContent = "Choose pictures instead"; also = pick; }
@@ -14717,7 +14737,7 @@ function openAsk(about){
           notifyPhotosChanged({});
           return true;
         });
-      }).catch(function(){ return without("Could not save the picture on this device. Try again."); });
+      }).catch(function(e){ return without(notSaved(e)); });
     }
     function without(why){ wait--; count--; refreshMsg(why); return refresh(); }
     /* out of a video come its best moments */
@@ -14738,7 +14758,7 @@ function askAgain(menu){ if (askKept[menu.ask]) askKept[menu.ask](); }
 function addPictures(files){
   if (!canEdit() || !files.length) return;
   /* a whole pile: only the good faces out of it */
-  if (files.length > 24 && canReadFaces() && !files.some(isVideo)){ huntFiles(files); return; }
+  if (files.length > 24 && canReadFaces()){ huntFiles(files); return; }
   openAsk({files:files});
 }
 /* One face to tap, with a word under it: say(text, how many pictures) */
@@ -14910,9 +14930,10 @@ function countLine(line, who){
   line.count = function(n){ num.textContent = n; };
   return line;
 }
-/* What is still open, a line each, only when there is something. {node, show([[how many, of whom], ...])} */
-function openLines(all){
+/* What is still open, a line each, only when there is something. first: a line that is always there. {node, show([[how many, of whom], ...])} */
+function openLines(all, first){
   var card = el("div", "step-menu open-lines"), node = foldBox(card), drawn = false;
+  if (first) card.appendChild(foldBox(first));
   var lines = all.map(function(x){
     var line = el("button", "org-line man-line"), pic = el("span", "row-avatar"), t = el("span", "org-text"), box = foldBox(line);
     line.type = "button";
@@ -14923,11 +14944,12 @@ function openLines(all){
       if (pic.shows !== faceId(o)){ pic.shows = faceId(o); pic.replaceChildren(littleImg(o)); pic.classList.toggle("thing", !o.f); }
     }};
   });
-  [node].concat(lines.map(function(l){ return l.box; })).forEach(function(b){ b.classList.add("shut"); b.style.display = "none"; });
+  (first ? [] : [node]).concat(lines.map(function(l){ return l.box; })).forEach(function(b){ b.classList.add("shut"); b.style.display = "none"; });
   return {node:node, show:function(now){
     var any = now.some(function(x){ return x[0]; }), was = !node.classList.contains("shut");
     if (any) now.forEach(function(x, i){ if (x[0]) lines[i].show(x[0], x[1]); softly(lines[i].box, !x[0], !was); });
-    softly(node, !any, !drawn); drawn = true;
+    if (!first) softly(node, !any, !drawn);
+    drawn = true;
   }};
 }
 /* Opens or closes a part of a page. When he is further down already it is done
@@ -14979,17 +15001,20 @@ function manCell(e){
 }
 function renderEveryone(edit){
   viewEdit.appendChild(el("h2", "box-title", "Pictures"));
-  var open = !edit ? null : openLines([["Unregistered faces", "Tap to say who they are", "?"], ["Better profile picture?", "The app found a clearer one", "+"], ["Full pictures missing", "Only the face is here", "="]]), scan;
+  var open, scan;
   if (edit && canReadFaces()){
-    scan = el("button", "org-line scan-line"); scan.type = "button"; scan.id = "scan-line";
-    var scanText = el("span", "org-text"); scanText.appendChild(el("b", null, "Scan my pictures")); scanText.appendChild(el("span", null, "Finds the members in a whole folder"));
-    scan.appendChild(scanText); countLine(scan, {view:"gallery", who:"*"});
+    scan = el("button", "org-line man-line"); scan.type = "button"; scan.id = "scan-line";
+    var mark = el("span", "row-avatar scan-mark"), scanText = el("span", "org-text"), goes = el("span"); mark.innerHTML = FOLDER_SVG;
+    scanText.appendChild(el("b", null, "Scan my pictures")); scanText.appendChild(goes);
+    scan.appendChild(mark); scan.appendChild(scanText); countLine(scan, {view:"gallery", who:"*"});
+    var howFar = function(){ goes.textContent = hunt && !hunt.lists ? hunt.n.toLocaleString("en-US") + " of " + hunt.files.length.toLocaleString("en-US") + " looked at" : FOLDERS ? "Finds members in a folder" : "Finds the members in them"; };
+    howFar(); whileHunting(scan, howFar, 1000);
   }
+  if (edit) open = openLines([["Unregistered faces", "Tap to say who they are", "?"], ["Better profile picture?", "The app found a clearer one", "+"], ["Full pictures missing", "Only the face is here", "="]], scan);
   if (edit){
     viewEdit.appendChild(pictureButtons(function(){
       openCamera({key:"inbox"}, function(file){ if (file) addPictures([file]); }, {returnShot:true});
     }, addPictures, true));
-    if (scan){ var scanCard = el("div", "step-menu scan-card"); scanCard.appendChild(scan); viewEdit.appendChild(scanCard); }
     viewEdit.appendChild(open.node);
   }
   var into = el("div", "gallery-in"), find = el("input"), wrap = findField(find, "Find in pictures"), sub = el("p", "box-sub", "Loading\u2026"),
@@ -15130,7 +15155,7 @@ function addScenes(org, files, say){
       say(pics.length > 1 ? "Saving " + (ids.length + 1) + " of " + pics.length : "Saving\u2026");
       return pictureJob(function(){ return addPhoto(key, f, ids.length); }).then(function(id){ ids.push(id); notifyPhotosChanged({}); });
     });
-  }).then(function(){ say(""); }, function(){ say("Could not save the picture on this device. Try again."); }).then(function(){
+  }).then(function(){ say(""); }, function(e){ say(notSaved(e)); }).then(function(){
     return eachPhoto(ids, function(id){ return sceneBefore(id, key); });
   });
 }
@@ -15368,7 +15393,7 @@ function renderFaces(org, strangers, scans){
   function facesPicked(){ return chosen().reduce(function(l, c){ return l.concat(c.faces); }, []); }
   function say(){
     var n = chosen().length, faces = facesPicked().filter(function(o){ return o.f; }).length;
-    sub.textContent = picked ? (n ? n + " selected" : "Tap the ones you want.") : scans ? (now.length ? countText(now.length, "person", "people") + ". Tap one to say who he is." : "")
+    sub.textContent = picked ? (n ? n + " selected" : "Tap the ones you want.") : scans ? (now.length ? countText(now.length, "person", "people") + ". Tap one to say who he is." : huntLast && !hunt && !huntLast.left && huntLast.all ? "Nobody new was found." : "")
       : desk && (org ? desk.sceneLeft["o|" + org] : desk.left) && canReadFaces() ? "Looking at the pictures\u2026"
       : strangers ? (now.length ? "Tap one for the options." : "Nobody is in here.") : now.length ? "Tap one to say who he is." : "Everyone has a name.";
     pick.textContent = picked ? "Cancel" : "Select"; pick.classList.toggle("hidden", !picked && now.length < 2);
@@ -20591,6 +20616,7 @@ var TIPS = [
   ["list", "more-tab", "An updated list? Tap here, then Paste a list", function(){ return canEdit() && !myScope(); }],
   ["finger", "me-chip", "Tap here to log in with your " + phoneWay() + " next time", function(){ return fpSupported && !keyRecord(); }],
   ["share", "me-chip", "Pictures from WhatsApp can go right into the app. Tap here to set it up", function(){ return isAppleDevice() && canEdit(); }],
+  ["scan", "photos-tab", "Scan my pictures: " + (FOLDERS ? "choose a folder, and the phone finds the members in it" : "the phone finds the members in as many as you want"), function(){ return canEdit() && !myScope() && canReadFaces(); }],
   ["talk", "search-tab", "Hold it and talk, like on your radio. Let go, and there he is", canListen],
   ["org", "org-edit", "Tap here to change its name, logo, box and roles", function(){ return navState.view === "area" || navState.box.kind === "dept"; }, "org"]
 ], TIPS_KEY = "responding-tips-v1", tipTimer = null;
