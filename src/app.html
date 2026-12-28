@@ -1035,8 +1035,12 @@ window.__kjBooted = false;
   
   .picks-in{margin:0}
   .pick-one + .pick-one{border-top:1px solid var(--line-soft)}
-  .pick-top{display:flex; align-items:center; padding-right:9px}
-  .pick-top .org-line{flex:1; min-width:0; width:auto}
+  .pick-top{display:flex; flex-wrap:wrap; justify-content:flex-end; align-items:center; padding-right:9px}
+  .pick-top .org-line,.pick-top .better-ask{flex:1 1 160px; min-width:0; width:auto}
+  .pick-btns{flex:none; display:flex; align-items:center; padding:3px 0}
+  .not-this{flex:none; min-height:44px; margin-right:9px; padding:0 13px; border:1px solid var(--line); border-radius:22px; background:var(--card); color:var(--muted); font:inherit; font-size:14.5px; font-weight:700; white-space:nowrap}
+  .not-this:last-child{margin-right:0}
+  .not-this:active{background:var(--chip)}
   .man-line .row-avatar{width:42px; height:42px}
   .man-line .row-avatar .avatar-placeholder{width:26px; height:26px}
   .man-line .org-text b{text-align:left}
@@ -1342,13 +1346,29 @@ window.__kjBooted = false;
   .org-sheet-body .org-line.picked .org-text b::after{content:"\2713"; margin-left:8px; color:var(--navy)}
   .same-end{height:1px}
   /* ===== Who is he? ===== */
-  .ask-back{bottom:auto; height:100%}
-  .ask-sheet{--one:56px; --on:150px; position:relative; height:auto; max-height:94%; padding-top:16px}
-  .ask-sheet.typing,.ask-sheet.full{height:94%}
+  .ask-back{bottom:auto; height:100%; flex-direction:column; align-items:center; justify-content:flex-end; transition:background-color .2s}
+  .ask-back.shows{background:#060c14}
+  .ask-back.going .ask-stage{opacity:0; transition:opacity .2s}
+  .ask-stage{position:relative; flex:1 1 0; min-height:0; width:100%; box-sizing:border-box; padding-top:env(safe-area-inset-top,0px); touch-action:pan-x; animation:fadein .2s ease-out}
+  .ask-back:has(.ask-sheet.typing,.ask-sheet.full) .ask-stage{visibility:hidden}
+  .ask-strip{display:flex; height:100%; overflow-x:auto; overflow-y:hidden; overscroll-behavior-x:contain; scroll-snap-type:x mandatory; scrollbar-width:none}
+  .ask-strip::-webkit-scrollbar{display:none}
+  .ask-strip:not(:last-child){height:calc(100% - 22px)}
+  .ask-shot{flex:none; display:grid; place-items:center; width:100%; height:100%; container-type:size; scroll-snap-align:center; scroll-snap-stop:always}
+  .ask-pic{position:relative; width:min(100cqw,calc(100cqh * var(--wide,1))); min-height:0; aspect-ratio:var(--wide,1); padding:0; border:0; background:none; opacity:0; transition:opacity .16s}
+  .ask-pic.here{opacity:1}
+  .ask-pic img{display:block; width:100%; height:100%}
+  .ask-pic .photo-ring{box-sizing:border-box; aspect-ratio:1; transform:translate(-50%,-50%)}
+  .ask-dots{display:flex; align-items:center; justify-content:center; gap:7px; height:22px}
+  .ask-dots i{width:6px; height:6px; border-radius:50%; background:#fff; opacity:.35}
+  .ask-dots .on{opacity:1}
+  .ask-sheet{--one:48px; --on:104px; position:relative; flex:none; height:auto; max-height:calc(100% - 200px); padding-top:14px}
+  .ask-sheet.typing,.ask-sheet.full{height:94%; max-height:94%}
   .ask-sheet .org-sheet-body{flex:0 1 auto; padding-bottom:6px}
   .ask-sheet.typing .org-sheet-body,.ask-sheet.full .org-sheet-body{flex:1}
-  @media (max-height:640px){.ask-sheet{--on:108px}}
-  @media (min-width:600px) and (min-height:800px){.ask-sheet{--one:72px; --on:196px}}
+  @media (max-height:640px){.ask-sheet{--on:76px; max-height:calc(100% - 130px)}}
+  @media (max-height:460px){.ask-stage{visibility:hidden} .ask-sheet{max-height:94%}}
+  @media (min-width:600px) and (min-height:800px){.ask-sheet{--one:60px; --on:132px}}
   .ask-sheet:focus{outline:none}
   .ask-x{position:absolute; top:12px; right:12px; z-index:1}
   .ask-row{flex:none; display:flex; align-items:center; column-gap:10px; height:calc(var(--on) + 14px); margin:0 -14px; overflow-x:auto; overflow-y:hidden; overscroll-behavior-x:contain; touch-action:pan-x; scrollbar-width:none;
@@ -1364,6 +1384,7 @@ window.__kjBooted = false;
   .ask-one.no::after{content:"\00d7"; background:var(--muted)}
   .ask-one.yes,.ask-one.no{opacity:.75}
   .ask-sheet h3{margin:10px 0 0; font-family:var(--serif); font-size:21px; line-height:1.25; text-align:center; color:var(--navy)}
+  .ask-small:empty{display:none}
   .ask-small{flex:none; min-height:21px; margin-top:1px; font-size:14px; line-height:21px; text-align:center; color:var(--muted)}
   .ask-sheet .org-sheet-find{margin:11px 0 12px}
   .ask-none{margin:14px 10px; font-size:14px; text-align:center; color:var(--muted)}
@@ -1851,7 +1872,9 @@ window.__kjBooted = false;
   .photo-viewer.asks .photo-viewer-foot{padding:0 8px}
   .asks .photo-off{margin-left:auto}
   .asks .not-him,.asks .photo-main{margin-right:auto}
-  .not-him:not(.hidden) ~ .photo-main{display:none}
+  .not-him:not(.hidden,.mine) ~ .photo-main{display:none}
+  .not-him.mine{order:1}
+  .not-him.mine ~ .photo-off{order:2}
   body:has(.photo-viewer.asks):not(:has(.ask-back)) .undo-bar{bottom:calc(126px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
   .leaving .photo-tip,.leaving>.photo-ring{opacity:0; display:none}
   .scene-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(clamp(86px,17vw,150px),1fr)); gap:7px; margin-top:12px}
@@ -4338,9 +4361,7 @@ function entryRow(e, q, list, why){
   /* Small profile icon before the unit #, outside the profile. */
   /* His numbers in other organizations. Tapping one goes to him in that
      list; one without a list here is only said. */
-  var rowChips = chips.filter(function(chip){
-    return !(chip.sameUnit && chip.target);
-  });
+  var rowChips = chips.slice();
   if (/[a-z0-9]/i.test(listOther) && !/\?/.test(listOther)) rowChips.unshift({text:listOther, target:null});
   /* one line under the name: why he was found, instead of his other numbers */
   if (fmt.crossAll || why && why.length) rowChips = [];
@@ -4707,9 +4728,9 @@ function slidesDown(sheet, close, shade){
     var from = last[0], quick = (down - from.down) / Math.max(1, ev.timeStamp - from.at);
     if (ev.type === "touchcancel" || quick < 0 || down < 90 && !(down > 16 && quick > .25)){ look("", true); return; }
     look("100%", true);
-    if (shade){ shade.style.transition = "background-color .2s ease-out"; shade.style.backgroundColor = "transparent"; }
+    if (shade){ shade.style.transition = "background-color .2s ease-out"; shade.style.backgroundColor = "transparent"; shade.classList.add("going"); }
     clearTimeout(timer);
-    timer = setTimeout(function(){ close(); [sheet, shade].forEach(function(n){ if (n) n.removeAttribute("style"); }); }, 200);
+    timer = setTimeout(function(){ close(); [sheet, shade].forEach(function(n){ if (n){ n.removeAttribute("style"); n.classList.remove("going"); } }); }, 200);
   }
   sheet.addEventListener("touchend", end);
   sheet.addEventListener("touchcancel", end);
@@ -7423,19 +7444,23 @@ function findOtherTarget(token, current){
    under a newer number; same only when the name fits too. A number that
    someone else has now still opens there, but never makes them one person. */
 var boxLetters = null, boxLettersFor = null, listNames = null, listNamesFor = null;
-/* "Bethel 12", "Monroe EMS": the name of a list here is written out.
-   {cat, group, num}; a county list goes by its name alone. */
+/* "Bethel 12", "Monroe EMS", "Catskills Chaverim C-5": the name of a list here is written out, Chaverim or
+   Chaveirim. {cat, group, num}; a county list goes by its name alone. */
 function namedList(token){
   if (!listNames || listNamesFor !== allEntries){
     listNames = Object.create(null); listNamesFor = allEntries;
-    var put = function(name, to){ name = name.toLowerCase(); listNames[name] = name in listNames ? null : to; };
+    var put = function(name, to){ name = plain(name); listNames[name] = name in listNames ? null : to; };
     agencyOptions().forEach(function(a){
       if (ownBox(a.cat)) boxNames(a.cat).forEach(function(n){ put(n, a); });
       else if (isCounty(a.cat)) put(a.group.replace(/ EMS$/, "") + " " + a.cat, a);
     });
   }
-  var m = /^\(*([a-z].*?[a-z])(?:[\s-]+(\d[^()]*))?\)*$/i.exec(String(token || "").trim()), a = m && listNames[m[1].toLowerCase()];
-  return a && !(m[2] && isCounty(a.cat)) ? {cat:a.cat, group:a.group, num:m[2] || ""} : null;
+  function plain(name){ return name.replace(KIND_WORD, function(w, before){ return before + kindWord(w); }).toLowerCase(); }
+  function read(how){
+    var m = how.exec(String(token || "").trim()), a = m && listNames[plain(m[1])];
+    return a && !(m[2] && isCounty(a.cat)) ? {cat:a.cat, group:a.group, num:m[2] || ""} : null;
+  }
+  return read(/^\(*([a-z].*?[a-z])(?:[\s-]+(\d[^()]*))?\)*$/i) || read(/^\(*([a-z].*?[a-z])[\s-]+([a-z]{1,5}-?\d[^()]*)\)*$/i);
 }
 /* Bethel EMS is just Bethel too. A town can have a Hatzalah and a Shomrim, so those go by their whole name. */
 function boxNames(cat){
@@ -7467,7 +7492,7 @@ function numberJump(token, e){
   if (named && !named.num) return named.cat === e.cat && named.group === e.group ? null :
     {cat:isCounty(named.cat) ? named.group : named.cat, list:named, entry:null, same:false};
   if (!cat || cat === e.cat || !isDepartment(cat)) return null;
-  var unit = unitNorm(normalizeAgencyUnit(cat, String(token).replace(/^[^\d?]*/, "")));
+  var unit = unitNorm(normalizeAgencyUnit(cat, named && named.num || String(token).replace(/^[^\d?]*/, "")));
   var mine = sameNames(e), there = null, moved = null;
   allEntries.forEach(function(x){
     if (x.cat !== cat || !x.member || x.fmt.crossAll || x.vacant) return;
@@ -7665,9 +7690,7 @@ function buildChipsCache(){
     if (hasChipTo(e, source)) return;
     var text = (source.unit || "").replace(/\*+$/, "").trim();
     if (!text || hasChipText(e, text)) return;
-    chipsCache[e.key].push({text:text, rowText:text, target:source,
-      derived:true,
-      sameUnit: unitNorm(text) === unitNorm(e.unit)});
+    chipsCache[e.key].push({text:text, rowText:text, target:source, derived:true});
   }
   /* The other list points at him: derived chip back to it,
      unless that entry already identifies a different member of
@@ -7794,8 +7817,13 @@ function ownNumber(e){
 /* RH-142 on his line, and Rockland has him as RH-342 by now: that one. The
    same for B-33 on a Shomrim line, which is BSSP-33 on its own list. */
 function asThere(c, p){
-  var j = c.jump, was = unitNorm(c.text), t = c.target;
+  var j = c.jump, was = unitNorm(c.text), t = c.target, there;
   if (!t && j && j.entry && p && p.entries.indexOf(j.entry) !== -1) return {text:c.text, rowText:c.rowText, target:j.entry, own:c.own, byBox:true};
+  /* his one line in that organization has another number by now */
+  if (!t && j && p && !p.unsure[(j.entry || {}).key]){
+    there = p.entries.filter(function(x){ return !p.unsure[x.key] && (j.list && isCounty(j.list.cat) ? x.cat === j.list.cat && x.group === j.list.group : x.cat === j.cat); });
+    if (there.length === 1) return {text:sameUnitText(there[0]), rowText:sameUnitText(there[0]), target:there[0], own:c.own, byBox:true};
+  }
   if (!t || was === unitNorm(t.unit) || was === unitNorm(sameUnitText(t)) || !c.byBox && unitAliasNorms(was).indexOf(unitNorm(t.unit)) === -1 && !String(t.prevUnit || "").split(/,\s*/).some(function(u){ return unitNorm(u) === was; })) return c;
   return {text:sameUnitText(t), rowText:sameUnitText(t), target:t, own:c.own, byBox:c.byBox};
 }
@@ -7808,18 +7836,16 @@ function sureChip(c, p){
    written on it, then the rest. KY-82 says ES-27, and ES-27 is WSPU-67 too:
    each of the three shows the other two. */
 function hisNumbers(e){
-  var p = e.divider || e.fmt.crossAll ? null : personOf(e.key), had = [];
+  var p = e.divider || e.fmt.crossAll ? null : personOf(e.key);
   var list = otherChips(e).filter(function(c){ return sureChip(c, p); }).map(function(c){ return asThere(c, p); });
+  /* one line of his is one number, however often it is written */
+  list = list.filter(function(c, i){ return !c.target || !list.slice(0, i).some(function(k){ return k.target === c.target; }); });
   if (!p || p.entries.length < 2) return list;
-  function know(unit, line){ had.push({a:unitAliasNorms(unitNorm(unit)).filter(Boolean), line:line}); }
-  know(e.unit, e);
-  list.forEach(function(c){ know(c.text, c.target); if (c.target) know(c.target.unit, c.target); });
+  function norms(unit){ return unitAliasNorms(unitNorm(unit)).filter(Boolean); }
+  /* the very same number in another organization is one more: C-5 is C-5 there too. Only a number
+     without a line here is not said twice. */
   return list.concat(linesOf(e).filter(function(x){
-    if (x.cat === e.cat || !x.unit || had.some(function(h){
-      return h.line === x || aliasIntersects(unitAliasNorms(unitNorm(x.unit)), h.a) && !(h.line && ownNumber(h.line) && ownNumber(x));
-    })) return false;
-    know(x.unit, x);
-    return true;
+    return orgId(x) !== orgId(e) && !list.some(function(c){ return c.target ? c.target === x : aliasIntersects(norms(c.text), norms(x.unit)); });
   }).map(function(x){
     var text = sameUnitText(x);
     return {text:text, rowText:text, target:x, derived:true, linked:true};
@@ -9686,7 +9712,7 @@ function openPhotoViewer(photos, index, say){
   }));
   strip.addEventListener("scroll", function(){ show(at()); }, {passive:true});
   strip.addEventListener("click", function(ev){ if (ev.target.tagName !== "IMG") shut(); else if (people) people.tap(ev.clientX, ev.clientY); });
-  var people = say.who ? peopleOn({host:overlay, foot:foot, his:say.his, img:function(){ return strip.children[idx].firstChild; }, now:function(){ return photos[idx]; },
+  var people = say.who ? peopleOn({host:overlay, foot:foot, his:say.his, img:function(){ return strip.children[idx].firstChild; }, now:function(){ return photos[idx]; }, piece:piece,
     full:say.anew && function(now){ var i = idx; if (overlay.shuts || !now[piece().id]) return false; shut(); say.anew(i, now); return true; }}) : null;
   /* a page was opened out of it: Back shows it again */
   shut.again = (people || say.gallery) && function(){
@@ -11338,7 +11364,7 @@ function facesOf(id){
     var raw = atob(f[6]), v = new Int8Array(raw.length);
     for (var i = 0; i < raw.length; i++) v[i] = raw.charCodeAt(i);
     var out = Math.max(-f[0] / f[2], -f[1] / f[3], (f[0] + f[2] - 1000) / f[2], (f[1] + f[3] - 1000) / f[3]); /* how much of the face is cut off */
-    return {x:f[0] / 1000, y:f[1] / 1000, w:f[2] / 1000, h:f[3] / 1000, at:[Math.round(f[0] + f[2] / 2), Math.round(f[1] + f[3] / 2)], px:f[4], q:f[5], v:v,
+    return {pic:id, x:f[0] / 1000, y:f[1] / 1000, w:f[2] / 1000, h:f[3] / 1000, at:[Math.round(f[0] + f[2] / 2), Math.round(f[1] + f[3] / 2)], px:f[4], q:f[5], v:v,
       s:f[7] / 100, near:f[8] / 100, len:f[9] / 10, turn:f.length < 12 ? undefined : f[10] / 100, eyes:f[11] / 100, weak:f[9] < 60, clear:out < .06 && f[4] >= 32 && f[7] >= 85 && f[9] >= 80 && !(f[10] > 45)};
   });
   if (page) facesSeen[id] = mainFaces(facesSeen[id], page);
@@ -11580,8 +11606,12 @@ function faceAt(faces, at){
   if (at) faces.forEach(function(f){ var d = faceFrom(f, at); if (d < far){ far = d; best = f; } });
   return best;
 }
-/* Is x, [place, place, ...], about this face? 0, 0: about the picture, from before its faces were seen */
-function nearFace(f, x){ return !x[0] && !x[1] || !!f && faceFrom(f, x) < Infinity; }
+/* Is x, [place, place, ...], about this face? Of two that are close together it is about the nearer one.
+   0, 0: about the picture, from before its faces were seen */
+function nearFace(f, x){
+  var d = f ? faceFrom(f, x) : Infinity, by = d < Infinity && f.pic && faceAt(facesOf(f.pic) || [], x);
+  return !x[0] && !x[1] || d < Infinity && (!by || d <= faceFrom(by, x));
+}
 /* Whom a cut-out was made for */
 function middleFace(faces){
   function off(f){ return Math.abs(f.at[0] - 500) + Math.abs(f.at[1] - 430) - f.w * 1000; }
@@ -11591,6 +11621,8 @@ function middleFace(faces){
    no: the places of who is not a member. say: what he typed about someone, [x, y, words].
    own: whose page it is on is here. keep: his profile picture stays, asked at this time.
    who: in a picture with more people, who is there, [x, y, how wide his face is, his line].
+   not: whom somebody there is not, [x, y, that man's line, 1: he only said that he is no member]. off: the places of who is no member
+   and is not shown under Not members any more either.
    out: the day since when nobody in it is a member. It is not shown any more, and a month later it goes. */
 function picMark(id){ return overlay.added.filter(function(a){ return a && a.id === "pic-" + id; })[0] || null; }
 function putMark(id, now){
@@ -11612,7 +11644,7 @@ function markPicture(id, change){
   var was = picMark(id), now = change ? JSON.parse(JSON.stringify(was || {id:"pic-" + id, pic:id})) : null;
   if (!change && !was) return function(){};
   if (change) change(now);
-  ["no", "say", "who"].forEach(function(k){ if (now && now[k] && !now[k].length) delete now[k]; });
+  ["no", "say", "who", "not", "off"].forEach(function(k){ if (now && now[k] && !now[k].length) delete now[k]; });
   if (now && (!now.no || now.who)) delete now.out;
   if (!putMark(id, now && Object.keys(now).length > 2 ? now : null)){ putMark(id, was); throw new Error("not saved"); }
   return function(){ putMark(id, was); };
@@ -11631,9 +11663,10 @@ var facesDone = {}, facesApart = {};
    blank: pictures nobody has with no face in them, or not read yet.
    scene: the faces without a name in pictures of an organization. sceneLeft: how many of its pictures are not read yet.
    unsure: pictures on someone's page, and it is not known which one he is.
-   out: who is no member, and the same men wherever else they are: nobody is asked about them again. */
+   out: who is no member, and the same men wherever else they are: nobody is asked about them again.
+   off: he is not shown there either. nots: whom somebody is not, {f, id}. */
 function faceDesk(byKey){
-  var d = {men:{}, open:[], known:[], blank:[], unsure:[], scene:[], sceneLeft:{}, given:{}, out:[], left:0, all:0}, marks = {}, entries = {}, more = [];
+  var d = {men:{}, open:[], known:[], blank:[], unsure:[], scene:[], sceneLeft:{}, given:{}, out:[], nots:[], left:0, all:0}, marks = {}, entries = {}, more = [];
   overlay.added.forEach(function(a){ if (a && a.pic) marks[a.pic] = a; });
   allEntries.forEach(function(e){ if (!e.divider) entries[e.key] = e; });
   Object.keys(byKey).forEach(function(k){ byKey[k].forEach(function(p){
@@ -11644,8 +11677,11 @@ function faceDesk(byKey){
     if (entries[x[3]]) (d.given[id] = d.given[id] || []).push([x[0], x[1], manId(entries[x[3]])]);
   }); });
   Object.keys(byKey).forEach(function(k){ byKey[k].forEach(function(p){
-    var no = (marks[p.id] || {}).no, faces = no && facesOf(p.id);
-    if (faces) faces.forEach(function(f){ if (no.some(function(at){ return faceAt(faces, at) === f; }) && !facesDone[faceId({p:p, f:f})]) d.out.push({p:p, f:f}); });
+    var m = marks[p.id] || {}, faces = (m.no || m.not) && facesOf(p.id);
+    if (!faces) return;
+    function is(f){ return function(at){ return faceAt(faces, at) === f; }; }
+    (m.not || []).forEach(function(x){ var e = entries[x[2]], f = e && faceAt(faces, x); if (f) d.nots.push({f:f, id:manId(e), soft:!!x[3]}); });
+    faces.forEach(function(f){ if ((m.no || []).some(is(f)) && !facesDone[faceId({p:p, f:f})]) d.out.push({p:p, f:f, off:(m.off || []).some(is(f))}); });
   }); });
   function unsaid(p, faces){
     var m = marks[p.id] || {}, gone = (d.given[p.id] || []).concat(m.no || []).map(function(at){ return faceAt(faces, at); });
@@ -11692,8 +11728,9 @@ function faceDesk(byKey){
   /* More people in a picture of his: he is the one like his others, or in the middle of what was cut out for him. */
   more.forEach(function(x){
     var best = .42, page = openFaceBook()[x.p.id] || [0, 0], mid = middleFace(x.faces);
-    if (!x.own) x.him.faces.slice().forEach(function(g){ x.faces.forEach(function(f){ var s = alike(f, g.f); if (s > best){ best = s; x.own = f; } }); });
-    if (!x.own && Math.abs(page[0] - page[1]) < 3 && Math.abs(mid.at[0] - 500) < 120 && Math.abs(mid.at[1] - 420) < 140) x.own = mid;
+    function can(f){ return !d.nots.some(function(n){ return n.f === f && n.id === x.him.id; }); }
+    if (!x.own) x.him.faces.slice().forEach(function(g){ x.faces.forEach(function(f){ var s = alike(f, g.f); if (s > best && can(f)){ best = s; x.own = f; } }); });
+    if (!x.own && can(mid) && Math.abs(page[0] - page[1]) < 3 && Math.abs(mid.at[0] - 500) < 120 && Math.abs(mid.at[1] - 420) < 140) x.own = mid;
     if (x.own && !x.him.faces.some(function(g){ return g.f === x.own; })) x.him.faces.push({p:x.p, f:x.own});
     if ((x.guess = !x.own)) d.unsure.push(x); /* all of them are asked about, he too */
   });
@@ -11710,19 +11747,32 @@ function faceDesk(byKey){
   var strangers = d.out.filter(function(o){ return !o.f.weak && !isHis(d, o.f); });
   if (strangers.length) ["open", "known", "scene"].forEach(function(k){
     d[k] = d[k].filter(function(o){
-      var out = strangers.some(function(x){ return alike(o.f, x.f) >= SAME_MAN; });
-      if (out) d.out.push(o);
-      return !out;
+      var like = 0;
+      strangers.forEach(function(x){ var s = alike(o.f, x.f); if (s > like){ like = s; o.by = x; } });
+      if (like < SAME_MAN || like <= memberLike(d, o.f)) return true;
+      d.out.push(o);
     });
   });
   return d;
 }
-/* Does some member look just like this face? */
-function isHis(d, f){
-  var ids = Object.keys(d.men), n = ids.reduce(function(s, id){ return s + d.men[id].pics.length; }, 0);
-  if (!f.his || f.his.n !== n) f.his = {n:n, is:ids.some(function(id){ return shotsOf(d.men[id]).some(function(g){ return alike(g.f, f) >= SAME_MAN; }); })};
-  return f.his.is;
+/* Whom this face is not: he said so, here or about the same man in another picture. hard: about that one member */
+function notThem(d, f, hard){
+  var out = {};
+  d.nots.forEach(function(n){
+    if (hard && n.soft) return;
+    var s = n.f === f ? 2 : alike(n.f, f);
+    if (s >= SAME_MAN && !(s < 2 && d.men[n.id] && shotsOf(d.men[n.id]).some(function(g){ return alike(g.f, f) >= s; }))) out[n.id] = 1;
+  });
+  return out;
 }
+/* How much he is like the member he is most like. From SAME_MAN on it is surely him. */
+function memberLike(d, f, hard){
+  var not = notThem(d, f, hard);
+  return Object.keys(d.men).reduce(function(top, id){
+    return not[id] ? top : shotsOf(d.men[id]).reduce(function(s, g){ return g.f === f ? s : Math.max(s, alike(g.f, f)); }, top);
+  }, 0);
+}
+function isHis(d, f){ return memberLike(d, f) >= SAME_MAN; }
 function openDesk(){ return photosByKey().then(faceDesk); }
 /* What all his pictures have together: the faces to go by, and the middle of them. The
    round ones are the same faces once more. */
@@ -11765,13 +11815,14 @@ function likeWhom(d, f, not){
   });
   return out;
 }
-/* Who he looks like, the likeliest first; sure: it is only one, and clearly. */
-function looksLike(d, faces){
+/* Who he looks like, the likeliest first; sure: it is only one, and clearly. hard: see notThem */
+function looksLike(d, faces, hard){
   var not = {}, list = [], each;
   faces.forEach(function(o){
     /* he is someone else in the same picture */
     (d.given[o.p.id] || []).forEach(function(g){ not[g[2]] = 1; });
     if (o.him && !o.guess) not[o.him.id] = 1;
+    Object.assign(not, notThem(d, o.f, hard));
   });
   each = faces.filter(function(o){ return !o.f.weak; }).map(function(o){ return likeWhom(d, o.f, not); });
   if (each.length) Object.keys(d.men).forEach(function(id){
@@ -12070,9 +12121,10 @@ function cutterWork(){
 /* Pieces of a picture: [{at: {x, y, w, h}, of: how wide the picture is in these numbers}], or
    {middle}, the square in the middle of it, or the whole. most: no wider or higher than this.
    wide: just this wide. times: this many times bigger. cover: just big enough for a place that is
-   this wide. Gives [{blob, w, h}], null for one that is right as it is. */
-var cutter = null, cutAsks = {}, cutCount = 0, cutTimer = null, cutHere = cutterWork();
-function cutOut(blob, list){
+   this wide. Gives [{blob, w, h}], null for one that is right as it is. how: {now:true}, before
+   all that wait; it gets its number in the line, for cutFirst. */
+var cutter = null, cutAsks = {}, cutCount = 0, cutLine = [], cutTimer = null, cutHere = cutterWork();
+function cutOut(blob, list, how){
   if (cutter === null) try {
     if (!window.Worker || !window.OffscreenCanvas) throw new Error("no worker");
     cutter = new Worker(URL.createObjectURL(new Blob(["(" + cutterWork + ")().listen()"], {type:"text/javascript"})));
@@ -12080,17 +12132,29 @@ function cutOut(blob, list){
       var ask = cutAsks[ev.data.id];
       delete cutAsks[ev.data.id];
       if (ask){ if (ev.data.got) ask.yes(ev.data.got); else ask.no(new Error("no picture")); }
-      cutWait();
+      cutNext(); cutWait();
     };
     cutter.onerror = function(ev){ if (ev.preventDefault) ev.preventDefault(); cutBroken(); };
   } catch (e) { cutter = false; }
   if (!cutter) return cutHere.run(blob, list);
   return new Promise(function(yes, no){
     var id = ++cutCount;
-    cutAsks[id] = {blob:blob, list:list, yes:yes, no:no};
-    cutter.postMessage({id:id, blob:blob, list:list});
+    cutAsks[id] = {blob:blob, list:list, yes:yes, no:no}; cutLine.push(id);
+    if (how){ how.nr = id; if (how.now) cutFirst(how); }
+    cutNext();
     if (Object.keys(cutAsks).length === 1) cutWait();
   });
+}
+function cutNext(){
+  while (cutLine.length && Object.keys(cutAsks).length - cutLine.length < 2){
+    var id = cutLine.shift(), ask = cutAsks[id];
+    if (ask){ ask.sent = true; cutter.postMessage({id:id, blob:ask.blob, list:ask.list}); }
+  }
+}
+function cutFirst(how){
+  var i = cutLine.indexOf(how.nr);
+  how.now = true;
+  if (i > 0) cutLine.unshift(cutLine.splice(i, 1)[0]);
 }
 /* It rests when there is nothing to do, and when it is stuck the rest is done here. */
 function cutWait(){
@@ -12100,7 +12164,7 @@ function cutWait(){
 function cutBroken(){
   var left = Object.keys(cutAsks).map(function(id){ return cutAsks[id]; });
   clearTimeout(cutTimer); if (cutter) cutter.terminate();
-  cutter = false; cutAsks = {};
+  cutter = false; cutAsks = {}; cutLine = [];
   left.reduce(function(chain, a){ return chain.then(function(){ return cutHere.run(a.blob, a.list).then(a.yes, a.no); }); }, Promise.resolve());
 }
 /* A picture for a place this many css pixels wide: the url of one made for it, or null when it is
@@ -12479,6 +12543,15 @@ function newOnHisPage(entry, ids){
     return getPhoto(id).then(function(p){ return p && canReadFaces() && seeFaces(p, true).catch(function(){}); });
   }).then(function(){ return whichIsHe(entry, ids); }).then(function(){ return oneOfEach(entry, ids); }).then(function(){ return platesFromPhotos(entry, ids); });
 }
+/* What was said about this face till now is over: id is who he is */
+function nowHim(o, id, back){
+  var m = picMark(o.p.id);
+  function other(x){ return !nearFace(o.f, x); }
+  if (m && (m.say || m.no || m.not)) back.push(markPicture(o.p.id, function(m){
+    ["say", "no", "off"].forEach(function(k){ if (m[k]) m[k] = m[k].filter(other); });
+    m.not = (m.not || []).filter(function(x){ var e = findEntry(x[2]); return other(x) || e && manId(e) !== id; });
+  }));
+}
 /* These faces are him: [{p, f, him}]. A picture of him alone goes to his page, out
    of one with more people he is cut out. Gives also text(): what became of them. */
 function giveFaces(list, entry){
@@ -12488,7 +12561,7 @@ function giveFaces(list, entry){
       return eachPhoto(list, function(o){
         var faces = facesOf(o.p.id) || [o.f], owner = findEntry(o.p.entryKey);
         function his(id){ got.push({id:id, o:o}); }
-        if (o.say) back.push(markPicture(o.p.id, function(m){ m.say = (m.say || []).filter(function(x){ return !nearFace(o.f, x); }); }));
+        nowHim(o, id, back);
         if (SCENE.test(o.p.entryKey)){
           /* it stays the organization's, and he gets a picture out of it only when it is a good one */
           if (o.f.clear && faceWorth(o.f) >= 2000) return hisPart(o, entry, back).then(his);
@@ -12539,33 +12612,82 @@ function onlyStrangers(p, no){
   var faces = facesOf(p.id) || [];
   return !!faces.length && !whoIn(p.id).length && (!SCENE.test(p.entryKey) || faces[0].w >= .1) && !findEntry(p.entryKey) && faces.every(function(f){ return no.some(function(at){ return faceAt(faces, at) === f; }); });
 }
-/* The faces are no members; a picture with no face in it goes. */
+/* The faces are no members, so none of those they look like either; a picture with no face in it goes. */
 function notMembers(list){
-  return pictureChange(list.map(faceId), function(back){
+  return pictureChange(list.map(faceId), function(back){ return openDesk().then(function(d){
     var of = {};
     list.forEach(function(o){ if (o.f) (of[o.p.id] = of[o.p.id] || []).push(o); });
     Object.keys(of).forEach(function(id){
+      var not = [];
+      of[id].forEach(function(o){ looksLike(d, [o]).forEach(function(x){ not.push([o.f.at[0], o.f.at[1], x.entry.key, 1]); }); });
       back.push(markPicture(id, function(m){
+        m.not = (m.not || []).concat(not);
         m.no = (m.no || []).concat(of[id].map(function(o){ return o.f.at; }).filter(function(at){ return !(m.no || []).some(function(x){ return x[0] === at[0] && x[1] === at[1]; }); }));
         m.say = (m.say || []).filter(function(x){ return !of[id].some(function(o){ return nearFace(o.f, x); }); });
         if (onlyStrangers(of[id][0].p, m.no)) m.out = Math.floor(Date.now() / 864e5);
       }));
     });
     return eachPhoto(list.filter(function(o){ return !o.f; }), function(o){ return dropPhoto(o.p.id, back); });
-  });
+  }); });
 }
 /* He is one after all: he is asked about again, wherever he is */
 function backAgain(list){
+  list = list.concat(list.map(function(o){ return o.by; }).filter(Boolean)); /* and where it was said */
   return pictureChange(list.map(faceId), function(back){
     var of = {};
     list.forEach(function(o){ if ((picMark(o.p.id) || {}).no) (of[o.p.id] = of[o.p.id] || []).push(o.f); });
     Object.keys(of).forEach(function(id){
+      function other(at){ return !of[id].some(function(f){ return nearFace(f, at); }); }
       back.push(markPicture(id, function(m){
-        m.no = m.no.filter(function(at){ return !of[id].some(function(f){ return faceFrom(f, at) < Infinity; }); });
+        ["no", "off"].forEach(function(k){ if (m[k]) m[k] = m[k].filter(other); });
+        m.not = (m.not || []).filter(function(x){ return !x[3] || other(x); });
         delete m.out;
       }));
     });
   });
+}
+/* These faces are not him: the app never takes this man for him again. His name goes off the face, his piece of
+   the picture goes, and one that was his alone waits for who it really is. all: also his picture with more people. */
+function notThisOne(list, entry, all){
+  var id = manId(entry), gone = false;
+  function his(key){ var e = findEntry(key); return !!e && manId(e) === id; }
+  return pictureChange([], function(back){
+    return photoPlaces().then(function(places){ return eachPhoto(list, function(o){
+      var m = PART_PIC.exec(o.p.id), src = m && places[m[1]] && m[1], pic = src || o.p.id, at = src ? [+m[2], +m[3]] : o.f && o.f.at,
+        f = src ? faceAt(facesOf(src) || [], at) || {at:at, w:.09, h:.09} : o.f, out = [], own = !src && his(places[pic]) && (all || m || (facesOf(pic) || []).length < 2);
+      if (f){
+        if (((picMark(pic) || {}).who || []).some(function(x){ return his(x[3]) && nearFace(f, x); })) back.push(tagFace(pic, f, ""));
+        back.push(markPicture(pic, function(k){
+          k.not = (k.not || []).filter(function(x){ return x[2] !== entry.key || x[0] !== f.at[0] || x[1] !== f.at[1]; }).concat([[f.at[0], f.at[1], entry.key]]);
+          if (k.own && nearFace(f, k.own)) delete k.own;
+        }));
+        out = Object.keys(places).filter(function(x){ var n = PART_PIC.exec(x); return n && n[1] === pic && his(places[x]) && Math.abs(n[2] - f.at[0]) < 30 && Math.abs(n[3] - f.at[1]) < 30; });
+      }
+      if (own) out.push(pic);
+      if (out.length) gone = true;
+      return eachPhoto(out, function(x){ return withCrops(x).then(function(l){ return eachPhoto(l, function(c){ return c.id === pic ? movePhoto(pic, UNSORTED_KEY, back) : dropPhoto(c.id, back); }); }); });
+    }); }).then(function(){
+      back.whole = null; /* the picture stays: now comes who he is */
+      if (gone) notifyPhotosChanged({});
+      return gone && entry.person && firstRound(entry, back);
+    }).then(function(){ return true; });
+  });
+}
+/* No members, and not wanted in the app at all: the picture goes. One with a member in it, or with someone
+   who has no name yet, stays, and only he is not shown any more. */
+function takeOut(list){
+  var stays = 0, what = pictureChange(list.map(faceId), function(back){
+    return eachPhoto(list, function(o){
+      if (!photosRead[o.p.id]) return; /* it went with somebody else in it */
+      var no = (picMark(o.p.id) || {}).no || [];
+      if (!no.some(function(at){ return nearFace(o.f, at); })) no = no.concat([o.f.at]);
+      if (onlyStrangers(o.p, no)) return dropPhoto(o.p.id, back);
+      stays++;
+      back.push(markPicture(o.p.id, function(m){ m.no = no; m.off = (m.off || []).concat([o.f.at]); }));
+    });
+  });
+  what.text = function(){ return stays ? "Removed. " + (stays > 1 ? "Pictures" : "The picture") + " with other people in " + (stays > 1 ? "them stay" : "it stays") : ""; };
+  return what;
 }
 /* The pictures of men who are no members, a month later */
 function dropStrangers(){
@@ -13076,14 +13198,17 @@ function withPicture(p, go){
 /* A small one of the whole picture and of each face in it, made once: {whole, faces}. As
    many dots as the screen shows. */
 var littleOnes = {}, LITTLE = Math.round(Math.max(240, Math.min(420, 104 * (window.devicePixelRatio || 1))));
-function little(p){
+function little(p, now){
   var faces = facesOf(p.id) || [], had = littleOnes[p.id], page = openFaceBook()[p.id];
-  if (!had || had.n !== faces.length) had = littleOnes[p.id] = {n:faces.length, got:bestOf(p).then(function(blob){
-    return cutOut(blob, [{middle:true, wide:LITTLE}].concat(faces.map(function(f){ return {at:roundFace(f, page[0], page[1], faces, 1.8, 1.35), of:page[0], wide:LITTLE}; })));
-  }).then(function(l){
-    l = l.map(function(c){ return URL.createObjectURL(c.blob); });
-    return {whole:l[0], faces:l.slice(1)};
-  }).catch(function(){ return photoBlob(p).then(function(b){ return {whole:b ? URL.createObjectURL(b) : "", faces:[]}; }); })};
+  if (!had || had.n !== faces.length){
+    had = littleOnes[p.id] = {n:faces.length, now:now};
+    had.got = bestOf(p).then(function(blob){
+      return cutOut(blob, [{middle:true, wide:LITTLE}].concat(faces.map(function(f){ return {at:roundFace(f, page[0], page[1], faces, 1.8, 1.35), of:page[0], wide:LITTLE}; })), had);
+    }).then(function(l){
+      l = l.map(function(c){ return URL.createObjectURL(c.blob); });
+      return {whole:l[0], faces:l.slice(1)};
+    }).catch(function(){ return photoBlob(p).then(function(b){ return {whole:b ? URL.createObjectURL(b) : "", faces:[]}; }); });
+  } else if (now) cutFirst(had);
   return had.got;
 }
 /* How he would look as a profile picture */
@@ -13093,10 +13218,10 @@ function roundUrl(p, f){
 }
 /* The small one of this face, or of the whole picture when there is none */
 function littleUrl(o, l){ var faces = facesOf(o.p.id) || []; return o.f && l.faces[faces.indexOf(faceAt(faces, o.f.at))] || l.whole; }
-function littleImg(o){
+function littleImg(o, now){
   var im = el("img"); im.alt = "";
   (o.f && o.f.hand ? bestOf(o.p).then(function(blob){ return cutOut(blob, [{at:roundFace(o.f, o.f.hand[0], o.f.hand[1], [], 1.8, 1.35), of:o.f.hand[0], wide:LITTLE}]); }).then(function(l){ return URL.createObjectURL(l[0].blob); })
-    : little(o.p).then(function(l){ return littleUrl(o, l); })).then(function(url){ im.src = url; });
+    : little(o.p, now).then(function(l){ return littleUrl(o, l); })).then(function(url){ im.src = url; });
   return im;
 }
 /* ----- Plate reading: on this phone, with the free Tesseract reader
@@ -13502,9 +13627,10 @@ function manLine(e, here){
   line.appendChild(rowAvatar(e)); t.appendChild(n); t.appendChild(under); line.appendChild(t);
   return line;
 }
-/* Someone to pick. A tap on the line opens it with more about him, the check picks him. */
-function pickLine(e, pick){
-  var box = el("div", "pick-one"), top = el("div", "pick-top"), line = manLine(e), yes = el("button", "pair-btn pair-yes"), more = null;
+/* Someone to pick. A tap on the line opens it with more about him, the check picks him. not: it is only
+   a guess, and he can say that it is not him. */
+function pickLine(e, pick, not){
+  var box = el("div", "pick-one"), top = el("div", "pick-top"), btns = el("div", "pick-btns"), line = manLine(e), yes = el("button", "pair-btn pair-yes"), more = null;
   yes.type = "button"; line.setAttribute("aria-expanded", "false");
   line.addEventListener("click", function(){
     if (more){ more.remove(); more = null; } else box.appendChild(more = pickMore(e));
@@ -13512,7 +13638,12 @@ function pickLine(e, pick){
   });
   yes.innerHTML = CHECK_SVG; yes.setAttribute("aria-label", "It is " + nameUnit(e));
   yes.addEventListener("click", function(){ pick(e); });
-  top.appendChild(line); top.appendChild(yes); box.appendChild(top);
+  top.appendChild(line);
+  if (not){
+    var no = el("button", "not-this", "Not him"); no.type = "button"; no.setAttribute("aria-label", "It is not " + nameUnit(e));
+    no.addEventListener("click", function(){ not(e); }); btns.appendChild(no);
+  }
+  btns.appendChild(yes); top.appendChild(btns); box.appendChild(top);
   return box;
 }
 function pickMore(e){
@@ -13539,15 +13670,60 @@ function pickList(host, list, pick){
     return at < list.length;
   }, true);
 }
+/* The whole pictures of these faces, as big as there is room, with a ring around him where there are more
+   people: one next to the other, to swipe. tap(i, image): one was tapped. show(list), and free() after it. */
+function wholePictures(tap){
+  var host = el("div", "ask-stage"), urls = {}, shows = "", strip = null;
+  function ring(pic, o){
+    var f = o.f, size = f && (f.hand || openFaceBook()[o.p.id]), r = pic.querySelector(".photo-ring");
+    if (!size || !f.hand && (facesOf(o.p.id) || []).length < 2){ if (r) r.remove(); return; }
+    r = r || pic.appendChild(el("i", "photo-ring"));
+    r.style.width = Math.max(f.w, f.h * size[1] / size[0]) * 130 + "%"; r.style.left = (f.x + f.w / 2) * 100 + "%"; r.style.top = (f.y + f.h / 2) * 100 + "%";
+  }
+  host.show = function(list){
+    var id = list.map(function(o){ return o.p.id; }).join(), mine, dots;
+    if (id !== shows){
+      shows = id; mine = strip = el("div", "ask-strip"); dots = el("div", "ask-dots");
+      list.forEach(function(o, i){
+        var page = el("div", "ask-shot"), pic = el("button", "ask-pic"), im = el("img");
+        pic.type = "button"; pic.setAttribute("aria-label", "See the picture"); im.alt = "";
+        pic.addEventListener("click", function(){ tap(i, im); });
+        page.load = function(){
+          return page.got = page.got || (urls[o.p.id] = urls[o.p.id] || photoBlob(o.p).then(function(b){ return URL.createObjectURL(b); })).then(function(u){ im.src = u; return im.decode(); })
+            .then(function(){ pic.style.setProperty("--wide", im.naturalWidth / im.naturalHeight); pic.classList.add("here"); }, function(){});
+        };
+        pic.appendChild(im); page.appendChild(pic); mine.appendChild(page); dots.appendChild(el("i", i ? "" : "on"));
+      });
+      mine.addEventListener("scroll", function(){
+        var at = Math.round(mine.scrollLeft / Math.max(1, mine.clientWidth));
+        [at, at + 1].forEach(function(i){ if (mine.children[i]) mine.children[i].load(); });
+        [].forEach.call(dots.children, function(d, i){ d.classList.toggle("on", i === at); });
+      }, {passive:true});
+      /* the one before stays till this one is there */
+      (list.length ? mine.firstChild.load() : Promise.resolve()).then(function(){
+        if (strip !== mine) return;
+        host.replaceChildren.apply(host, list.length > 1 && list.length < 16 ? [mine, dots] : list.length ? [mine] : []);
+        if (list.length > 1) mine.children[1].load();
+      });
+    }
+    list.forEach(function(o, i){ ring(strip.children[i].firstChild, o); });
+  };
+  host.free = function(){
+    Object.keys(urls).forEach(function(k){ urls[k].then(function(u){ URL.revokeObjectURL(u); }, function(){}); });
+    urls = {}; shows = ""; strip = null; host.replaceChildren();
+  };
+  return host;
+}
 /* ----- Who is he? -----
    A sheet with one question for each man, however many pictures of him there
-   are. about.files: new pictures, or about.pics: the ids of pictures that are
+   are, and over it the whole picture. about.files: new pictures, or about.pics: the ids of pictures that are
    here. about.at: everyone without a name, one after the other, from this face on.
    about.join: these faces are one man. about.done(): he answered. about.desk:
    what is known already. about.known: also who is very likely known already.
    about.plain: it came out of the big picture. Who gets no name now stays in Pictures.
    about.org: only the pictures of this organization. about.first: with this face it begins.
-   about.one: just this one, {p, f}. */
+   about.one: just this one, {p, f}. about.out: he is marked as no member. Who he is after all, back to
+   the others, or out of the app. */
 var closeAsk = null, askKept = {}, askCount = 0;
 /* A page opened out of a sheet, or a big picture: Back opens that again */
 function keepOpen(open){ askKept[++askCount] = open; delete askKept[askCount - 12]; return {ask:askCount}; }
@@ -13555,22 +13731,22 @@ function openAsk(about){
   if (closeAsk) closeAsk();
   var pics = about.pics || {}, only = {}, join = about.join, wait = 0, count = 0, hand = !canReadFaces(), film = 0, frame = el("div", "ask-one on"), fresh = {}, came = {}, had = {n:0, men:0, full:0, undo:[]}, list = [], at = null, eye = null, desk = null, org = "", early = null, said = "", stall = null, tallest = 0, turn = 0,
     stepped = 0, swipes = false, touches = false, rest = null, growing = false, bigOnes = {};
-  var back = el("div", "quick-back ask-back"), sheet = el("div", "quick-sheet org-sheet ask-sheet"), x = el("button", "profile-sheet-close ask-x", "\u00d7"),
+  var back = el("div", "quick-back ask-back"), stage = wholePictures(big), sheet = el("div", "quick-sheet org-sheet ask-sheet"), x = el("button", "profile-sheet-close ask-x", "\u00d7"),
     row = el("div", "ask-row"), title = el("h3"), small = el("div", "ask-small"), find = el("input"), body = el("div", "org-sheet-body"), foot = el("div", "ask-foot");
   sheet.setAttribute("role", "dialog"); sheet.setAttribute("aria-label", "Who is he?"); sheet.tabIndex = -1;
   x.type = "button"; x.setAttribute("aria-label", "Close"); find.setAttribute("dir", "auto");
   [x, row, title, small, findField(find, "Name or number", "org-sheet-find"), body, foot].forEach(function(n){ sheet.appendChild(n); });
-  back.appendChild(sheet);
+  back.appendChild(stage); back.appendChild(sheet);
   title.textContent = "Who is he?"; row.appendChild(frame);
   /* a second tap is not for the next one: he did not see him yet */
   function button(text, go){ var b = el("button", null, text); b.type = "button"; b.addEventListener("click", function(){ if (at && !early && !swipes && performance.now() - stepped > 350) go(); }); foot.appendChild(b); return b; }
-  button("Later", later);
-  var not = button("Not a member", notHe);
-  button("New person", newPerson);
+  var not = null;
+  if (about.out){ button("Move to Unregistered", putBack); button("Remove fully", takeAway); }
+  else { button("Later", later); not = button("Not a member", notHe); button("New person", newPerson); }
   x.addEventListener("click", close);
-  back.addEventListener("click", function(ev){ if (ev.target === back) close(); });
+  back.addEventListener("click", function(ev){ if (ev.target === back || stage.contains(ev.target) && !ev.target.closest(".ask-pic")) close(); });
   /* the page under it stays where it is */
-  back.addEventListener("touchmove", function(ev){ if (!body.contains(ev.target) && !row.contains(ev.target)) ev.preventDefault(); }, {passive:false});
+  back.addEventListener("touchmove", function(ev){ if (!body.contains(ev.target) && !row.contains(ev.target) && !stage.contains(ev.target)) ev.preventDefault(); }, {passive:false});
   body.addEventListener("scroll", fillLongList, {passive:true});
   find.addEventListener("input", function(){ fit(); results(); });
   find.addEventListener("focus", fit); find.addEventListener("blur", function(){ setTimeout(fit, 60); });
@@ -13625,9 +13801,9 @@ function openAsk(about){
   }
   function close(){
     if (!back.isConnected) return;
-    if (at && find.value.trim() && !inboxCandidates(find.value, 1).length) note(at); /* words that fit nobody are about him */
+    if (at && !about.out && find.value.trim() && !inboxCandidates(find.value, 1).length) note(at); /* words that fit nobody are about him */
     clearTimeout(stall); clearTimeout(rest); longList(null, null, true);
-    back.remove(); closeAsk = null; listen("removeEventListener"); layerGone(close);
+    back.remove(); closeAsk = null; listen("removeEventListener"); layerGone(close); stage.free();
     Object.keys(bigOnes).forEach(function(k){ bigOnes[k].then(function(u){ if (u) URL.revokeObjectURL(u); }); });
     bigOnes = {}; list.forEach(function(q){ q.node = null; }); setChildren(row, [frame]);
   }
@@ -13637,7 +13813,7 @@ function openAsk(about){
   };
 
   /* ----- what there is to ask ----- */
-  function openIn(d){ return about.org ? d.scene.filter(function(o){ return o.p.entryKey === "o|" + about.org; }) : d.open.concat(about.known ? d.known.filter(function(o){ return pics[o.p.id]; }) : []); }
+  function openIn(d){ return about.out ? d.out.filter(function(o){ return !o.off; }) : about.org ? d.scene.filter(function(o){ return o.p.entryKey === "o|" + about.org; }) : d.open.concat(about.known ? d.known.filter(function(o){ return pics[o.p.id]; }) : []); }
   function asked(o){ return about.at || only[faceId(o)] || pics[o.p.id]; }
   /* all the pictures it is about; first the ones with his face */
   function facesIn(q){ return (q.group ? q.group.faces : [{p:q.p}]).concat(q.more || []); }
@@ -13655,7 +13831,7 @@ function openAsk(about){
       faceGroups(open).forEach(function(g){
         if (g.faces.some(asked)) now.push({id:faceId(g.faces[0]), p:g.faces[0].p, group:g, state:""});
       });
-      if (!about.org) desk.blank.forEach(function(b){ if (asked(b)) now.push({id:faceId(b), p:b.p, read:b.read, say:b.say, state:""}); });
+      if (!about.org && !about.out) desk.blank.forEach(function(b){ if (asked(b)) now.push({id:faceId(b), p:b.p, read:b.read, say:b.say, state:""}); });
     }
     /* as they stand in the picture, or on the page */
     if (!about.at) now.sort(function(a, b){ return a.group && b.group && a.p.id === b.p.id ? a.group.faces[0].f.x - b.group.faces[0].f.x : 0; });
@@ -13740,7 +13916,7 @@ function openAsk(about){
       if (q === on || q === then) bigOne(o).then(function(u){ var im = n.firstChild; if (u && n.shows === key && im) im.src = u; });
       if (n.shows !== key){
         /* the one before stays till this one is there */
-        var im = littleImg(o); n.shows = key;
+        var im = littleImg(o, q === on); n.shows = key;
         if (n.firstChild) im.addEventListener("load", function(){ if (n.shows === key) n.replaceChildren(im); }); else n.appendChild(im);
       }
       n.classList.toggle("thing", !q.group); n.classList.toggle("on", q === on);
@@ -13753,8 +13929,8 @@ function openAsk(about){
   function bigOne(o){
     var id = faceId(o), need = Math.min(720, Math.round((parseFloat(getComputedStyle(sheet).getPropertyValue("--on")) || 150) * (window.devicePixelRatio || 1))), page = openFaceBook()[o.p.id], all = facesOf(o.p.id) || [];
     if (need < LITTLE * 1.15) return Promise.resolve("");
-    return bigOnes[id] = bigOnes[id] || little(o.p).then(function(){ return bestOf(o.p); }).then(function(blob){
-      return cutOut(blob, [o.f ? {at:roundFace(faceAt(all, o.f.at) || o.f, page[0], page[1], all, 1.8, 1.35), of:page[0], wide:need} : {middle:true, wide:need}]);
+    return bigOnes[id] = bigOnes[id] || little(o.p, true).then(function(){ return bestOf(o.p); }).then(function(blob){
+      return cutOut(blob, [o.f ? {at:roundFace(faceAt(all, o.f.at) || o.f, page[0], page[1], all, 1.8, 1.35), of:page[0], wide:need} : {middle:true, wide:need}], {now:true});
     }).then(function(l){ return URL.createObjectURL(l[0].blob); }).catch(function(){ return ""; });
   }
   /* the one it is about in the middle; all the others are of one size */
@@ -13765,14 +13941,15 @@ function openAsk(about){
   function line(text){ if (small.shows !== "=" + text){ small.shows = "=" + text; small.textContent = text; } }
   function sayOf(q){ return (q.group ? q.group.say : q.say) || ""; }
   function draw(fresh){ grow(function(){ drawIt(fresh); }); }
+  function over(faces){ back.classList.toggle("shows", !!faces.length); stage.show(faces); }
   function drawIt(fresh){
     var thing = !at.group && at.read, n = facesIn(at).length;
-    pictureRow();
+    pictureRow(); over(facesIn(at));
     sheet.classList.remove("looking", "which");
     title.textContent = thing ? "Whose is it?" : "Who is he?";
-    not.textContent = at.group ? "Not a member" : "Remove"; not.classList.toggle("hidden", byTap(at));
+    if (not){ not.textContent = at.group ? "Not a member" : "Remove"; not.classList.toggle("hidden", byTap(at)); }
     if (fresh){ find.value = !row.shown && find.value || at.typed || sayOf(at); small.shows = ""; centre(!!row.shown); row.shown = true; }
-    if (thing) plateLine(at); else line(n > 1 ? n + " pictures" : at.group || hand ? "" : "Looking\u2026");
+    if (thing) plateLine(at); else line([about.out ? "Not a member" : "", n > 1 ? n + " pictures" : at.group || hand ? "" : "Looking\u2026"].filter(Boolean).join(" \u00b7 "));
     if (fresh || !find.value.trim()) results(!fresh);
   }
   function look(q){ swipes = false; clearTimeout(rest); at.typed = find.value; at = q; q.state = ""; find.blur(); draw(true); }
@@ -13785,7 +13962,7 @@ function openAsk(about){
   /* several at once: first all of them are looked at */
   function looking(q){
     if (q && q !== eye){ eye = q; clearTimeout(stall); stall = setTimeout(byHand, 15000); }
-    pictureRow(); centre();
+    pictureRow(); centre(); over([]);
     sheet.classList.add("looking"); title.textContent = "Looking\u2026";
     line(film ? "Video " + film + "%" : count > 1 ? Math.min(count, 1 + list.filter(function(o){ return o.group || o.read; }).length) + " of " + count : "");
   }
@@ -13804,14 +13981,16 @@ function openAsk(about){
       if (like.length){
         body.appendChild(el("h4", null, at.group ? "Looks like" : "Has this plate"));
         var host = menu("");
-        like.forEach(function(e){ host.appendChild(pickLine(e, pick)); });
+        like.forEach(function(e){ host.appendChild(pickLine(e, pick, at.group && notThis)); });
       } else if (found.length) pickList(menu(" ask-found"), found, pick);
-      else if (typed) body.appendChild(el("p", "ask-none", "No one found. Tap Later to keep it with the picture."));
+      else if (typed) body.appendChild(el("p", "ask-none", "No one found." + (about.out ? "" : " Tap Later to keep it with the picture.")));
     });
   }
   /* by his face, or by his plate when that is known already */
   function likely(){
-    if (at.group) return looksLike(desk, at.group.faces).map(function(l){ return l.entry; });
+    /* who is no member is taken for one only when he surely looks like him */
+    if (about.out && !at.group.faces.some(function(o){ return !o.f.weak && memberLike(desk, o.f, true) >= SAME_MAN; })) return [];
+    if (at.group) return looksLike(desk, at.group.faces, about.out).map(function(l){ return l.entry; });
     return whoHasPlate(at.plate || at.maybe);
   }
   /* A plate in it: a sure one is filled in, another one only when he taps it. */
@@ -13835,11 +14014,12 @@ function openAsk(about){
       small.appendChild(b);
     }
   }
-  function big(){
-    if (about.plain) return;
+  function big(i, im){
+    if (about.plain && im){ close(); return; } /* it is the big picture under this one */
+    if (about.plain || !at || eye || early) return;
     var all = facesIn(at);
     find.blur();
-    openPhotoViewer(all.map(function(o){ return o.p; }), 0, {over:true, from:at.node.firstChild,
+    openPhotoViewer(all.map(function(o){ return o.p; }), i || 0, {over:true, from:im || at.node.firstChild,
       name:function(i){ var k = all[i].p.entryKey, e = findEntry(k); return e ? "Picture of " + nameUnit(e) : SCENE.test(k) ? listName(k.slice(2)) : ""; },
       ring:function(i){ return (facesOf(all[i].p.id) || []).length > 1 ? all[i].f : null; }, may:function(i){ return all[i].p.entryKey === UNSORTED_KEY; }, removed:function(){},
       other:all.length > 1 ? function(i){
@@ -13884,6 +14064,17 @@ function openAsk(about){
     change(q, "yes", plate ? "Plate " + plate + " saved for " + (personUnitLabel(e) || e.unit) : (about.org ? "This is " : "Added to ") + nameUnit(e), what);
     if (cars.length) what.done.then(function(){ platesFromPhotos(e, cars); });
   }
+  /* it is somebody else: the app never says it of him again */
+  function notThis(e){
+    var q = at, what;
+    if (!q || early || swipes) return;
+    what = notThisOne(facesIn(q), e);
+    facesIn(q).forEach(function(o){ if (o.f) desk.nots.push({f:o.f, id:manId(e)}); });
+    results(true);
+    showUndoBar("Not " + nameUnit(e), what.undo);
+  }
+  function putBack(){ change(at, "yes", "He is under Unregistered faces again", backAgain(facesIn(at))); }
+  function takeAway(){ change(at, "no", "Removed", takeOut(facesIn(at))); }
   function notHe(){
     var q = at;
     change(q, "no", q.group ? "Not a member" : "Picture removed", notMembers(facesIn(q)));
@@ -13903,7 +14094,7 @@ function openAsk(about){
     /* more people in it */
     var key = here.map(function(q){ return q.id; }).join(), grid = el("div", "face-grid");
     if (early.shows === key) return;
-    early.shows = key; sheet.classList.add("which"); longList(null, null, true); body.innerHTML = "";
+    early.shows = key; sheet.classList.add("which"); over([{p:facesIn(here[0])[0].p}]); longList(null, null, true); body.innerHTML = "";
     title.textContent = "Which one is " + (cleanMemberName(e) || personUnitLabel(e) || e.unit) + "?"; line("");
     here.forEach(function(q){
       var b = faceCell(facesIn(q)[0]);
@@ -14097,7 +14288,7 @@ function renderPictures(state){
   else if (edit && state.who === "?") renderFaces(state.org || "");
   else if (edit && state.who === "+") renderBetter();
   else if (edit && state.who === "=") renderLost();
-  else if (edit && state.who === "-") renderStrangers();
+  else if (edit && state.who === "-") renderFaces("", true);
   else renderEveryone(edit);
 }
 /* These and no others in host, in this order; what is there already stays as it is. */
@@ -14374,27 +14565,16 @@ function tagFace(id, f, key){
     if (key) m.who.push([f.at[0], f.at[1], Math.round(f.w * 1000), key]);
   });
 }
-/* It is not him: his name goes off the face, and the picture he got out of it goes off his page */
-function notHere(p, t){
-  return pictureChange([], function(back){
-    back.push(tagFace(p.id, {at:t.at, w:t.w / 1000, h:t.w / 1000}, ""));
-    return photoPlaces().then(function(places){
-      return eachPhoto(Object.keys(places).filter(function(x){
-        var m = PART_PIC.exec(x), e = m && findEntry(places[x]);
-        return m && m[1] === p.id && e && manId(e) === manId(t.entry) && Math.abs(m[2] - t.at[0]) < 30 && Math.abs(m[3] - t.at[1]) < 30;
-      }), function(x){ return withCrops(x).then(function(all){ return eachPhoto(all, function(c){ return dropPhoto(c.id, back); }); }); });
-    }).then(function(){ back.whole = null; }); /* the picture stays: now comes who he is */
-  });
-}
 /* A line that goes: who was in a picture by that line is there by the one that stays, or his name is kept with
    the face. Gives back how to undo it. */
 function moveTags(lines, stay){
   var was = {}, now = {};
   lines.forEach(function(e){ now[e.key] = e; });
   overlay.added.forEach(function(a){
-    if (!a || !a.pic || !(a.who || []).some(function(x){ return now[x[3]]; })) return;
+    if (!a || !a.pic || !(a.who || []).some(function(x){ return now[x[3]]; }) && !(a.not || []).some(function(x){ return now[x[2]]; })) return;
     was[a.pic] = JSON.stringify(a);
-    a.who = a.who.map(function(x){
+    if (a.not) a.not = a.not.map(function(x){ return !now[x[2]] ? x : stay && x.slice(0, 2).concat([stay.key], x.slice(3)); }).filter(Boolean);
+    a.who = (a.who || []).map(function(x){
       if (!now[x[3]]) return x;
       if (stay) return x.slice(0, 3).concat([stay.key]);
       if (cleanMemberName(now[x[3]])) a.say = (a.say || []).concat([[x[0], x[1], nameUnit(now[x[3]])]]);
@@ -14417,15 +14597,26 @@ function peopleOn(v){
     notHim = el("button", "photo-act not-him hidden", "Not him"); notHim.type = "button"; v.foot.insertBefore(notHim, v.foot.firstChild); v.host.classList.add("asks");
     notHim.addEventListener("click", function(){
       var p = v.now(), t = one, f = t && face(t);
+      if (mine()){ notMine(v.piece(), v.his); return; }
       if (!t || !t.entry) return;
       off(); if (v.his && manId(v.his) === manId(t.entry)) closePhotoViewer(); /* it is in his gallery no more */
-      notHere(p, t).done.then(function(){ ask({one:{p:p, f:f}}, p); });
+      notThisOne([{p:p, f:f}], t.entry).done.then(function(){ ask({one:{p:p, f:f}}, p); });
     });
   }
   /* the organization whose picture it is */
   function org(p){ var k = (p || v.now()).entryKey; return SCENE.test(k) ? k.slice(2) : ""; }
   /* somebody's own: there is nobody else to tap */
   function own(){ return !!findEntry(v.now().entryKey); }
+  function mine(){ return !!v.his && own() && !/^plate-/.test(v.piece().id); }
+  /* a picture on his page is of somebody else: who is it? */
+  function notMine(p, him){
+    closePhotoViewer();
+    openDesk().then(function(d){
+      var o = d.men[manId(him)] && d.men[manId(him)].faces.filter(function(o){ return o.p.id === p.id; })[0], what = notThisOne([{p:p, f:o ? o.f : null}], him, true), pics = {};
+      pics[p.id] = 1;
+      what.done.then(function(){ openAsk({pics:pics, known:true}); showUndoBar("Not " + nameUnit(him), what.undo); });
+    });
+  }
   function ask(what, p){ openAsk(Object.assign({org:org(p) || undefined, known:!org(p), plain:true}, what)); }
   function only(p){ var pics = {}; pics[p.id] = 1; return pics; }
   function everyone(){
@@ -14483,12 +14674,12 @@ function peopleOn(v){
   }
   function draw(){
     var p = v.now(), t = one, e = t && t.entry, o = org(), line, words, him, f;
-    if (notHim) notHim.classList.toggle("hidden", !e);
+    if (notHim){ notHim.classList.toggle("hidden", !e && !mine()); notHim.classList.toggle("mine", !e); }
     if (!t){ show(); return; }
     f = face(t);
     if (!e){
       say(p.id + t.at.join() + (t.no ? "no" : "?"), pill("", [{p:p, f:f}], el("span", null, t.no ? "Not a member" : "Who is he?"), function(){
-        ask(t.f && !t.no ? {pics:only(p), first:faceId({p:p, f:t.f})} : {one:{p:p, f:f}});
+        ask(t.f && !t.no ? {pics:only(p), first:faceId({p:p, f:t.f})} : {one:{p:p, f:f}, out:t.no});
       }));
       return;
     }
@@ -14551,24 +14742,26 @@ function peopleOn(v){
 /* The faces nobody gave a name yet: a tap says who he is, and then come the others. What
    he typed about someone is under it, or whom he looks like, as a question. Select, or a
    long press: a few of them at once, one man or not members. org: only in the pictures of
-   this organization, else in all the others. */
-function renderFaces(org){
+   this organization, else in all the others. strangers: who is no member instead, and a tap
+   says who he is after all, puts him back to the others, or takes him out of the app. */
+function renderFaces(org, strangers){
   var top = el("div", "faces-top"), sub = el("p", "box-sub"), all = el("button", "hidden", "All"), pick = el("button", "hidden", "Select"), grid = el("div", "face-grid many"),
     bar = el("div", "pick-bar"), one = el("button"), not = el("button"), cells = {}, now = [], desk = null, picked = null, held = false, hold = null, x = 0, y = 0,
-    out = openLines([["Not members", "To put someone back", "-"]]);
+    out = openLines([["Not members", "Put back or remove", "-"]]);
   [all, pick, one, not].forEach(function(b){ b.type = "button"; });
   [sub, all, pick].forEach(function(n){ top.appendChild(n); }); bar.appendChild(one); bar.appendChild(not);
-  viewEdit.appendChild(el("h2", "box-title", "Unregistered faces")); viewEdit.appendChild(top); viewEdit.appendChild(grid); viewEdit.appendChild(out.node);
+  viewEdit.appendChild(el("h2", "box-title", strangers ? "Not members" : "Unregistered faces")); viewEdit.appendChild(top); viewEdit.appendChild(grid); if (!strangers) viewEdit.appendChild(out.node);
   function idOf(c){ return faceId(c.faces[0]); }
   function chosen(){ return now.filter(function(c){ return picked && picked[idOf(c)]; }); }
   function facesPicked(){ return chosen().reduce(function(l, c){ return l.concat(c.faces); }, []); }
   function say(){
     var n = chosen().length, faces = facesPicked().filter(function(o){ return o.f; }).length;
-    sub.textContent = picked ? (n ? n + " selected" : "Tap the ones you want.") : desk && (org ? desk.sceneLeft["o|" + org] : desk.left) && canReadFaces() ? "Looking at the pictures\u2026" : now.length ? "Tap one to say who he is." : "Everyone has a name.";
+    sub.textContent = picked ? (n ? n + " selected" : "Tap the ones you want.") : desk && (org ? desk.sceneLeft["o|" + org] : desk.left) && canReadFaces() ? "Looking at the pictures\u2026"
+      : strangers ? (now.length ? "Tap one for the options." : "Nobody is in here.") : now.length ? "Tap one to say who he is." : "Everyone has a name.";
     pick.textContent = picked ? "Cancel" : "Select"; pick.classList.toggle("hidden", !picked && now.length < 2);
     all.classList.toggle("hidden", !picked || n === now.length);
-    one.textContent = n > 1 ? "Same person" : faces ? "Who is he?" : "Whose is it?";
-    not.textContent = !faces ? "Remove" : n > 1 ? "Not members" : "Not a member";
+    one.textContent = strangers ? "Move to Unregistered" : n > 1 ? "Same person" : faces ? "Who is he?" : "Whose is it?";
+    not.textContent = strangers ? "Remove fully" : !faces ? "Remove" : n > 1 ? "Not members" : "Not a member";
     if (n) viewEdit.appendChild(bar); else bar.remove();
     now.forEach(function(c){
       var b = cells[idOf(c)], on = !!(picked && picked[idOf(c)]);
@@ -14581,22 +14774,29 @@ function renderFaces(org){
     if (!picked) return;
     picked = null; grid.classList.remove("picking"); layerGone(end); say();
   }
+  function ids(faces){ var l = {}; faces.forEach(function(o){ l[faceId(o)] = 1; }); return l; }
   function tapped(id){
-    if (!picked){ openAsk({at:id, desk:desk, org:org}); return; }
+    if (!picked){ openAsk(strangers ? {join:ids(now.filter(function(c){ return idOf(c) === id; })[0].faces), desk:desk, out:true} : {at:id, desk:desk, org:org}); return; }
     if (picked[id]) delete picked[id]; else picked[id] = 1;
     say();
   }
   pick.addEventListener("click", function(){ if (picked) end(); else begin(); });
   all.addEventListener("click", function(){ now.forEach(function(c){ picked[idOf(c)] = 1; }); say(); });
+  /* one answer for all of them */
+  function answer(go, one, more){
+    var n = chosen().length, what = go(facesPicked()), tell;
+    end(); refresh();
+    tell = showUndoBar(n > 1 ? n + more : one, what.undo);
+    if (what.text) what.done.then(function(){ tell(what.text()); });
+  }
   one.addEventListener("click", function(){
-    var join = {};
-    facesPicked().forEach(function(o){ join[faceId(o)] = 1; });
-    openAsk({join:join, desk:desk, org:org, done:end});
+    if (strangers) answer(backAgain, "He is under Unregistered faces again", " people are under Unregistered faces again");
+    else openAsk({join:ids(facesPicked()), desk:desk, org:org, done:end});
   });
   not.addEventListener("click", function(){
-    var n = chosen().length, list = facesPicked(), what = notMembers(list);
-    end(); refresh();
-    showUndoBar(!list.some(function(o){ return o.f; }) ? (n > 1 ? "Pictures" : "Picture") + " removed" : n > 1 ? n + " people: not members" : "Not a member", what.undo);
+    if (strangers) answer(takeOut, "Removed", " people removed");
+    else if (facesPicked().some(function(o){ return o.f; })) answer(notMembers, "Not a member", " people: not members");
+    else answer(notMembers, "Picture removed", " pictures removed");
   });
   /* a long press picks the first one */
   function letGo(){ clearTimeout(hold); }
@@ -14616,10 +14816,13 @@ function renderFaces(org){
     return openDesk().then(function(d){
       if (!grid.isConnected) return;
       desk = d;
-      now = faceGroups(org ? d.scene.filter(function(o){ return o.p.entryKey === "o|" + org; }) : d.open).map(function(g){
-        var like = g.say ? null : looksLike(d, g.faces)[0];
-        return {faces:g.faces, text:g.say || (like ? (personUnitLabel(like.entry) || like.entry.unit || cleanMemberName(like.entry)) + "?" : "")};
-      }).concat((org ? [] : d.blank).map(function(b){ return {faces:[b], text:b.say}; }));
+      now = faceGroups(strangers ? d.out.filter(function(o){ return !o.off; }) : org ? d.scene.filter(function(o){ return o.p.entryKey === "o|" + org; }) : d.open).map(function(g){
+        /* someone who is no member, only when he surely looks like one */
+        var said = !strangers && g.say, like = said || strangers && !g.faces.some(function(o){ return !o.f.weak && isHis(d, o.f); }) ? null : looksLike(d, g.faces)[0];
+        return {faces:g.faces, text:said || (like ? (personUnitLabel(like.entry) || like.entry.unit || cleanMemberName(like.entry)) + "?" : "")};
+      }).concat((org || strangers ? [] : d.blank).map(function(b){ return {faces:[b], text:b.say}; }));
+      /* that may be a mistake: first */
+      if (strangers) now = now.filter(function(c){ return c.text; }).concat(now.filter(function(c){ return !c.text; }));
       setChildren(grid, now.map(function(c){
         var id = idOf(c), b = cells[id];
         if (!b){
@@ -14630,46 +14833,18 @@ function renderFaces(org){
         return b;
       }));
       say(); readPictures();
-      var gone = faceGroups(d.out);
+      if (strangers) return;
+      var gone = faceGroups(d.out.filter(function(o){ return !o.off; }));
       out.show([[gone.length, gone.length && gone[0].faces[0]]]);
     });
   }
   whilePictures(grid, refresh, 150);
   refresh();
 }
-/* Who is no member, the newest first: a tap puts him back under Unregistered faces */
-function renderStrangers(){
-  var sub = el("p", "box-sub"), grid = el("div", "face-grid many"), cells = {};
-  viewEdit.appendChild(el("h2", "box-title", "Not members")); viewEdit.appendChild(sub); viewEdit.appendChild(grid);
-  function refresh(){
-    return openDesk().then(function(d){
-      if (!grid.isConnected) return;
-      var now = faceGroups(d.out);
-      /* first who looks like a member, that may be a mistake */
-      now.forEach(function(g){ var like = g.faces.some(function(o){ return !o.f.weak && isHis(d, o.f); }) && looksLike(d, g.faces)[0]; g.text = like ? (personUnitLabel(like.entry) || like.entry.unit || cleanMemberName(like.entry)) + "?" : ""; });
-      now = now.filter(function(g){ return g.text; }).concat(now.filter(function(g){ return !g.text; }));
-      sub.textContent = now.length ? "Tap one to put him back." : "Nobody is in here.";
-      setChildren(grid, now.map(function(g){
-        var id = faceId(g.faces[0]), b = cells[id];
-        if (!b){
-          b = cells[id] = faceCell(g.faces[0]);
-          b.addEventListener("click", function(){
-            var what = backAgain(b.faces);
-            refresh(); showUndoBar("He is under Unregistered faces again", what.undo);
-          });
-        }
-        b.faces = g.faces; b.say(g.text, g.faces.length); b.setAttribute("aria-label", "Put him back");
-        return b;
-      }));
-    });
-  }
-  whilePictures(grid, refresh, 150);
-  refresh();
-}
 /* A clearer picture of someone than the one he has: the one now, the new one, and his answer.
-   line: what is on top of it. after(): when it was put back. */
+   line: what is on top of it, and that the new one is not him. after(): when it was put back. */
 function betterCard(b, line, after){
-  var box = el("div", "step-menu better"), two = el("div", "better-two"), both = el("div", "better-pics"), btns = el("div", "better-btns"), node = foldBox(box), pics = [el("img"), el("img")];
+  var box = el("div", "step-menu better"), top = el("div", "pick-top"), two = el("div", "better-two"), both = el("div", "better-pics"), btns = el("div", "better-btns"), node = foldBox(box), pics = [el("img"), el("img")];
   pics.forEach(function(im, i){
     var t = el("button", "better-pic"); t.type = "button"; t.setAttribute("aria-label", i ? "See the new picture" : "See the picture he has"); im.alt = "";
     (i ? roundUrl(b.p, b.f) : little(b.old).then(function(l){ return l.whole; })).then(function(url){ im.src = url; });
@@ -14679,18 +14854,20 @@ function betterCard(b, line, after){
     });
   });
   function answer(cls, svg, label, text, go){
-    var a = el("button", "pair-btn " + cls); a.type = "button"; a.innerHTML = svg; a.setAttribute("aria-label", label);
+    var a = el("button", svg ? "pair-btn " + cls : cls, svg ? null : "Not him"); a.type = "button"; if (svg) a.innerHTML = svg; a.setAttribute("aria-label", label);
     a.addEventListener("click", function(){
       var what = go(); node.said = true; fold(node, true);
       showUndoBar(text, function(){ what.undo().then(function(){ node.said = false; if (node.isConnected) fold(node, false); after(); }); });
     });
-    btns.appendChild(a);
+    return btns.appendChild(a);
   }
   answer("pair-no", CROSS_SVG, "Keep the one he has", "The one he has stays", function(){
     return pictureChange([], function(back){ back.push(markPicture(b.old.id, function(m){ m.keep = Date.now(); })); });
   });
   answer("pair-yes", CHECK_SVG, "Take the new one", "New profile picture for " + nameUnit(b.entry), function(){ return takeBetter(b); });
-  two.appendChild(both); two.appendChild(btns); box.appendChild(line); box.appendChild(two);
+  top.appendChild(line);
+  top.appendChild(answer("not-this", "", "The new one is not " + nameUnit(b.entry), "Not " + nameUnit(b.entry), function(){ return notThisOne([b], b.entry); }));
+  two.appendChild(both); two.appendChild(btns); box.appendChild(top); box.appendChild(two);
   return node;
 }
 function renderBetter(){
@@ -15413,21 +15590,25 @@ function openListBox(at, over){
     else { navState = st.view ? st : {view:"home", depth:0}; navigate(target); }
   });
 }
-/* The list goes in right away. at: the organization he picked, when the list does not say it. */
+/* The list goes in right away. On the page of an organization it is of that organization, whatever its
+   numbers look like. Else the list says whose it is. at: the one he picked, when it does not. */
 function takeList(say, at){
   var d = listDraft, sure = !!at, first = at || agencyById(d.at), nums = null, found = null, plan = null, from = navState.from || 1, none = "I could not find any names or unit numbers in that.";
   if (navState.fresh) at = {id:d.name, cat:d.name, group:d.name, fresh:true};
   else nums = numberList(d.text, first);
+  /* "131: Medic 10" on their own page: that goes to the list of these numbers */
+  if (nums && first && nums.at.id !== first.id && !nums.rows.some(function(r){ return r.man && orgId(r.man) === first.id; })) nums = null;
   if (nums) { at = nums.at; plan = planNumbers(nums); }
   else {
     found = readList(d.text);
     if (!found.rows.length && d.text.trim()){ say(none); return; }
-    at = at || (myScope() ? first : listHome(found, first));
+    at = at || first || listHome(found);
     if (at) plan = planList(at.fresh ? found : readList(d.text, unitsAt(at)), at);
     if (plan && plan.nobody){ say(none); return; }
   }
-  /* nobody on it is known, or many numbers would go to someone else: only he knows whose it is */
-  if (!at || !sure && plan.moved > 4 && plan.moved > plan.rows.length * .3){
+  /* nobody on it is known, or many numbers would go to someone else, and here it is the list of another
+     organization: only he knows whose it is */
+  if (!at || !sure && plan.moved > 4 && plan.moved > plan.rows.length * .3 && !(first && found && (listHome(found) || first).id === first.id)){
     var picked = function(a){
       if (a.id !== NEW_ORG){ takeList(say, a); return; }
       d.name = a.name || (found.title && !boxNameProblem(found.title) ? found.title : "");
@@ -15449,9 +15630,8 @@ function takeList(say, at){
   openListBox(at, from);
 }
 /* Whose list it is: where its numbers have these names already, or these phones. What the title or
-   the letters of the numbers say counts, and the page he pasted it on (first) most of all. null: it
-   does not say. */
-function listHome(found, first){
+   the letters of the numbers say counts too. null: it does not say. */
+function listHome(found){
   var rows = found.rows.filter(function(r){ return r.name || r.phoneCell || r.ids; }), step = Math.ceil(rows.length / 80) || 1, fits = {}, by = {}, letters = mainLettersByBox();
   function last(u){ var m = /(\d+)[A-Za-z]?\W*$/.exec(u || ""); return m ? "n" + +m[1] : ""; }
   function phones(x){ return [x.phoneCell, x.phoneHome].map(digitsOf).filter(Boolean); }
@@ -15475,10 +15655,7 @@ function listHome(found, first){
   });
   var ids = Object.keys(fits).sort(function(a, b){ return fits[b] - fits[a]; }), best = ids[0], much = fits[best] || 0, pre = found.prefix.toLowerCase();
   var said = listAgencies(found.title, letters);
-  if (first && said.indexOf(first.id) !== -1) return first;
   if (said.length !== 1 && pre) said = departments.filter(function(c){ return alnum(unitLetters(c)) === pre || letters[c] === pre; });
-  var others = first && !fits[first.id] && said.length && said.indexOf(first.id) === -1;
-  if (first && !others && (best === first.id || much < Math.max(2, rows.length * .3) || much < 3 * (fits[first.id] || 0))) return first;
   if (said.length === 1 && 2 * (fits[said[0]] || 0) >= much) return agencyById(said[0]);
   return much >= Math.max(1, rows.length * .25) && much >= 2 * (fits[ids[1]] || 0) ? agencyById(best) : null;
 }
@@ -15524,8 +15701,9 @@ function manyChanges(){
    The same name on another number is him only when the list has everybody, or gives his old number away.
    In a county list a line is the number, also when somebody else has it now (other). */
 function planList(found, at){
-  var county = isCounty(at.cat), here = linesAt(at), norms = here.map(function(e){ return numbersOf(e.unit); }), his = {}, firsts = {}, own = ["phoneCell", "phoneHome", "address", "plate"];
-  function names(e){ return [hisName(e), e.nameYiddish]; }
+  var county = isCounty(at.cat), here = linesAt(at), norms = here.map(function(e){ return numbersOf(e.unit); }), his = {}, firsts = {}, called = {}, own = ["phoneCell", "phoneHome", "address", "plate"];
+  /* all his names: Muchy here can be Jacob on another line of his */
+  function names(e){ return called[e.key] = called[e.key] || linesOf(e).reduce(function(l, x){ return l.concat(hisName(x), x.nameYiddish); }, []).filter(function(n, i, all){ return n && all.indexOf(n) === i; }); }
   /* the list says something else first: "Some Fund - John Smith 12" */
   function inNote(r, name){ return r.note.split(/[;&]/).some(function(w){ return !/\b(?:was|prev|former|ex|old|used|before|instead|replac)/i.test(w) && anyLike([w], [name]); }); }
   function isHim(r, e){ return anyLike(r.said, names(e), true) || inNote(r, hisName(e)); }
