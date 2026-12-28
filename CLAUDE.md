@@ -44,10 +44,15 @@ on their own phones, often on the way to a call. Two people run it, and both of 
 - `docs/sw.js` keeps the whole page on the phone, so the app opens with bad internet too. It only takes a page that came in
   full: it looks for `window.__kjBooted=true`, which is there once in the source.
 - One look everywhere: white cards with one soft shadow (`--shadow`) and no lines around them, `.row` for a line of a list,
-  `.org-act` for a button on top of an organization, `.role-badge` and `.role-tag` for what someone is, `searchLine` for the thin
-  line to search with on top of a list. Something new is made of these parts, with the same sizes and colors, in light and in dark.
-- There is one microphone, `openTalk`, for every place where one can talk. A second press turns it off at once, and so does
-  everything else that closes its sheet. Nothing else starts one.
+  `.role-badge` and `.role-tag` for what someone is. Something new is made of these parts, with the same sizes and colors, in
+  light and in dark.
+- An organization starts with one card (logo, name, small round buttons, `.head-act`) and one thin line to search with
+  (`searchLine`); the roles are inside the small button at its end (`.role-pick`). Then comes the list, as high as it can be.
+  Nothing is there twice: adding is the + at the bottom, for the organization that is open, and there is no Search at the bottom.
+- There is one microphone, `openTalk`, for every place where one can talk, and one button for it, `micButton`. A second press
+  turns it off at once, and so does everything else that closes its sheet. Held, it is like a radio. Nothing else starts one.
+- Whatever shows a member as a line or as a round face has him in `_entry`: then he comes up when a finger is held on it
+  (`holdOn`), and so do the others when it slides on.
 - Something new that people should know about gets one line in `TIPS`: it is circled once on every phone, with a few words.
 - `Scan my pictures` (`goHunting`) keeps what it found in IndexedDB `responding-found-v1`, never with the pictures of the app.
   All pictures together have an end, `PICTURE_ROOM`: with a full server nobody could change anything any more.

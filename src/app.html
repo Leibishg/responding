@@ -398,9 +398,8 @@ window.__kjBooted = false;
   .box-eyebrow{color:var(--brass); font-weight:700; font-size:13.5px; margin:2px 0 0}
   .box-title{font-family:var(--serif); font-weight:700; font-size:25px; line-height:1.2; margin:2px 0 2px}
   .box-sub{color:var(--muted); margin:0 0 14px; font-size:14.5px}
-  /* One neat card at the top of an organization: logo and name,
-     phone on the right, then small search/add half-and-half and
-     the small filter pills — everything together, nothing big. */
+  /* One neat card at the top of an organization: logo and name, and
+     its round buttons on the right. Nothing big, so the list starts high. */
   .org-panel{background:var(--card); border-radius:14px; box-shadow:var(--shadow); padding:13px 12px 12px; margin-bottom:12px}
   .org-panel .search-wrap{margin-top:10px}
   .org-panel .search-wrap input{min-height:44px; font-size:15px; background:var(--bg); box-shadow:none}
@@ -412,24 +411,35 @@ window.__kjBooted = false;
   .box-head-logo img{width:100%; height:100%; display:block; object-fit:cover}
   .box-head-text{flex:1; min-width:0}
   .box-head .box-title{margin:0; font-size:clamp(17px,5.2vw,21px); line-height:1.15; overflow-wrap:break-word}
+  .box-head .box-title.long{font-size:clamp(16px,4.3vw,17.5px); line-height:1.2}
   @media (max-width:374px){
     .box-head{gap:8px}
   }
   .box-head .box-sub{margin:1px 0 0; font-size:13px; line-height:1.35}
   .box-phone{white-space:nowrap}
   .box-head .box-eyebrow{margin:0}
-  /* What can be done here: one line of equal buttons, the icon over its word */
-  .org-actions{display:flex; gap:7px; margin:12px 0 0}
-  .org-actions:empty{display:none}
-  .org-act{position:relative; flex:1 1 0; min-width:0; max-width:300px; display:flex; align-items:center; justify-content:center; gap:7px; min-height:36px; padding:4px 6px; border:0; border-radius:10px;
-    background:var(--bg); color:var(--navy); font-size:13px; font-weight:650; line-height:1.2; white-space:nowrap}
-  .org-act::after{content:""; position:absolute; inset:-5px 0 -4px}
-  .org-act svg{flex:none; width:18px; height:18px}
-  .org-act:active{background:var(--brass-soft)}
+  .head-act{flex:none; display:grid; place-items:center; width:44px; height:44px; margin:0 -8px 0 -4px; padding:0; border:0; background:none}
+  .head-act i{display:grid; place-items:center; width:36px; height:36px; border-radius:50%; background:var(--bg); color:var(--navy)}
+  .head-act svg{width:18px; height:18px}
+  .head-act:active i{background:var(--brass-soft)}
   /* The search: one thin line between the card and the list, with the microphone at its end. It stays under the
      top bar, the list goes by behind it. */
   .find-line{position:sticky; top:63px; z-index:6; margin:0 0 12px}
   .find-line::before{content:""; position:absolute; z-index:-1; inset:-8px -14px -6px; background:var(--bg)}
+  .find-line{display:flex; gap:8px}
+  .find-field{position:relative; flex:1 1 0; min-width:0}
+  /* Who is on the list: one small button at the end of the search, the roles are inside */
+  .role-pick{position:relative; flex:0 0 auto; max-width:62%; display:flex; align-items:center; gap:6px; min-height:38px; padding:0 11px 0 15px; border:0; border-radius:19px; background:var(--card); box-shadow:var(--shadow);
+    color:var(--navy); font-size:14px; font-weight:650; white-space:nowrap}
+  .role-pick::after{content:""; position:absolute; inset:-4px 0}
+  .role-pick span{min-width:0; overflow:hidden; text-overflow:ellipsis}
+  .role-pick svg{flex:none; width:15px; height:15px; opacity:.6}
+  .role-pick:active{background:var(--brass-soft)}
+  .role-pick.on{background:var(--navy-fill); color:#fff}
+  .show-line .org-text b{font-weight:600}
+  .show-line .role-badge{flex:none; width:auto; min-width:24px; height:24px; font-size:12.5px; margin:0}
+  .show-line .role-mark{flex:none; display:grid; place-items:center; width:34px}
+  .show-line .n{margin-left:auto; color:var(--muted); font-size:14px}
   .find-line .search-btn{min-height:38px; padding:0 14px; border:0; border-radius:19px}
   .find-line .search-btn::after{content:""; position:absolute; inset:-4px 0}
   .find-line .search-btn svg{width:17px; height:17px}
@@ -613,7 +623,6 @@ window.__kjBooted = false;
   .role-service{background:#c7ddf5; color:#1d4e79}
   .role-dispatcher,.role-dispatchers{background:#e3d7f5; color:#4b2e83}
   .role-badge.role-committee{padding:0 4px; background:#cfeae8; color:#0f5552; font-size:9.5px}
-  .role-filter .role-badge.role-committee{margin:0 -2px; padding:0 2px; font-size:8px}
   .role-line{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:2px 0 10px;
     font-size:13.5px; font-weight:700; color:var(--muted)}
   /* What he is, his neighborhood and the radio ID, at the right */
@@ -637,50 +646,12 @@ window.__kjBooted = false;
   .role-toggle.selected{
     background:var(--navy-fill); border-color:var(--navy-fill); color:#fff;
   }
-  /* Role filters (All, Observers, Paramedics, Coordinators,
-     Service, Dispatchers, Apparatus, …): small and neat, lined
-     up in a stack — equal-width columns, one right above the
-     other, every edge in line. Two across on a phone (three,
-     then four, as the screen gets wider), never ragged pills
-     of different widths wrapping wherever they happen to fit. */
-  .role-filters{
-    display:grid; grid-template-columns:repeat(2,minmax(0,1fr));
-    gap:4px 7px; margin:12px 0 0;
-  }
-  @media (min-width:640px){
-    .role-filters{grid-template-columns:repeat(3,minmax(0,1fr))}
-  }
-  @media (min-width:900px){
-    .role-filters{grid-template-columns:repeat(4,minmax(0,1fr))}
-  }
-  @media (max-width:370px){ html.bigtext .role-filters{grid-template-columns:1fr} }
-  .role-filter{
-    display:flex; align-items:baseline; gap:5px; min-height:28px;
-    width:100%; min-width:0; white-space:nowrap;
-    padding:6px 8px 6px 6px; border:0; border-radius:8px;
-    background:var(--bg); color:var(--navy); font-size:clamp(11.5px,3.4vw,12.5px); font-weight:650;
-    line-height:1.2; text-align:left;
-  }
-  .role-filter.none{color:var(--muted); font-weight:500}
-  .role-filter.none .role-badge{opacity:.55}
-  .role-filter .role-badge{min-width:16px; height:16px; padding:0; font-size:9.5px}
-  /* All / Apparatus / Equipment have no letter badge: an empty
-     spacer the same size keeps their labels in line with the
-     labels above and below them in the stack. */
-  .role-filter .role-badge-empty{visibility:hidden}
-  .role-filter .role-filter-label{
-    min-width:0; overflow:hidden; text-overflow:ellipsis;
-  }
   .role-toggle .role-badge{min-width:16px; height:16px; font-size:10px}
-  /* Counts sit at the right edge of every filter, so they line
-     up in their own column down the stack too. */
-  .role-filter .role-count{color:var(--muted); font-size:12px; font-weight:500; margin-left:auto}
-  .role-filter.selected{background:var(--navy-fill); color:#fff}
-  .role-filter.selected .role-count{color:rgba(255,255,255,.75)}
   .choose-line{display:flex; align-items:center; gap:8px; width:100%; min-height:44px; margin:0 0 10px; padding:5px 14px; border:0; border-radius:12px;
     background:var(--card); color:var(--brass); font-size:15px; text-align:left; box-shadow:0 1px 3px rgba(40,34,20,.07)}
   .choose-line .org-plus{width:auto; height:auto; margin:0; background:none; color:inherit; font-size:20px}
   .choose-line b{font-weight:600}
+  .empty + .choose-line{margin-top:10px}
   .pick-say{margin:-6px 0 10px; font-size:14px; color:var(--muted)}
   .pick-tick{flex:none; display:grid; place-items:center; width:24px; height:24px; border:1.5px solid var(--line); border-radius:50%; color:transparent}
   .pick-tick svg{width:15px; height:15px}
@@ -1187,12 +1158,6 @@ window.__kjBooted = false;
   .person-page .org-line .me-initials{width:32px; height:32px}
   .me-big{display:block; width:112px; height:112px; margin:2px auto 14px; padding:0; border:0; border-radius:50%; background:none}
   .me-big .me-initials{width:100%; height:100%; font-size:38px}
-  /* center Add button in the tab bar */
-  #tabbar .tab-add{color:var(--navy)}
-  .tab-add-circle{width:44px; height:44px; margin-top:-20px; border-radius:50%; display:grid; place-items:center; color:#fff;
-    background:linear-gradient(135deg,#2a5a8f,#12365e); box-shadow:0 6px 16px rgba(18,54,94,.35); border:3px solid var(--bg)}
-  .tab-add-circle svg{width:22px !important; height:22px !important}
-  #tabbar .tab-add.on::after{background:none}
   /* ===== Polish ===== */
   .view-in{animation:viewin .22s cubic-bezier(.2,.7,.2,1)}
   @keyframes viewin{from{opacity:0; transform:translateY(8px)} to{opacity:1; transform:none}}
@@ -1230,12 +1195,20 @@ window.__kjBooted = false;
   .tip-card button{margin-top:4px; border:0; background:none; color:var(--opens); font-weight:700}
   .quick-sheet{width:100%; max-width:560px; background:var(--card); border-radius:22px 22px 0 0; padding:16px 14px calc(18px + env(safe-area-inset-bottom,0px));
     animation:sheetup .2s ease-out}
-  .quick-top{display:flex; align-items:center; gap:12px; padding:0 4px 14px; border-bottom:1px solid var(--line-soft); margin-bottom:14px}
-  .quick-top .row-avatar{width:54px; height:54px}
+  .quick-top{display:flex; align-items:center; gap:16px; min-height:122px; box-sizing:border-box; padding:0 4px 14px; border-bottom:1px solid var(--line-soft); margin-bottom:14px}
+  .quick-top .row-avatar{width:108px; height:108px}
+  .quick-top .row-avatar .avatar-placeholder{width:56px; height:56px}
+  .quick-back{transition:background-color .15s ease-out}
+  .quick-back.held{background:rgba(8,16,26,.14)}
+  .quick-back.held .quick-top{margin:0; border-color:transparent}
+  .row.held{background:var(--brass-soft)}
+  .face-cell>span{transition:transform .12s ease-out}
+  .face-cell.held>span{transform:scale(1.12)}
+  .row,.face-cell{-webkit-touch-callout:none; user-select:none; -webkit-user-select:none}
   .quick-who{display:flex; flex-direction:column; min-width:0}
-  .quick-who b{color:var(--navy); font-size:18px}
-  .quick-who span{font-size:16px; color:var(--ink)}
-  .quick-who small{color:var(--muted); font-size:12.5px}
+  .quick-who b{color:var(--navy); font-size:24px; line-height:1.15}
+  .quick-who span{text-align:left; font-size:18px; line-height:1.25; color:var(--ink); display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden}
+  .quick-who small{margin-top:3px; color:var(--muted); font-size:14px}
   .quick-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:10px}
   .quick-act{display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; min-height:74px; border-radius:16px;
     border:1px solid var(--line); background:var(--bg); color:var(--navy); font-weight:700; font-size:13px; text-decoration:none}
@@ -1349,12 +1322,13 @@ window.__kjBooted = false;
   .org-sheet.asks{height:auto}
   .org-sheet.asks .org-sheet-find{display:none}
   .org-sheet.asks .org-line{min-height:60px; padding-left:16px}
+  .org-sheet.asks .show-line{min-height:48px; padding:4px 16px 4px 12px}
   .add-mark{border-radius:50%; background:var(--bg); color:var(--navy)}
   .add-mark svg{width:22px; height:22px}
   .org-sheet-body{flex:1; overflow:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; padding-bottom:calc(18px + env(safe-area-inset-bottom,0px))}
   .org-sheet-body h4{margin:4px 4px 8px; font-size:14px; font-weight:700; color:var(--muted)}
   .org-sheet-body .org-line.none>*{opacity:.45}
-  .org-sheet-body .org-line.picked{background:var(--chip)}
+  .org-sheet-body .org-line.picked{background:var(--chip); box-shadow:none}
   .org-sheet-body .org-line.picked .org-text b::after{content:"\2713"; margin-left:8px; color:var(--navy)}
   .same-end{height:1px}
   /* ===== Who is he? ===== */
@@ -1551,7 +1525,6 @@ window.__kjBooted = false;
     color:var(--muted); font-size:11px; font-weight:650; padding:4px 0; min-height:48px; border-radius:12px}
   #tabbar button svg{width:23px; height:23px}
   #tabbar{user-select:none; -webkit-user-select:none; -webkit-touch-callout:none}
-  #search-tab{touch-action:none}
   #tabbar button.on{color:var(--navy)}
   #tabbar button.on svg{transform:translateY(-1px)}
   #tabbar button::after{content:""; width:18px; height:3px; border-radius:3px; margin-top:1px} /* always there, so the bar stays one height */
@@ -1573,6 +1546,7 @@ window.__kjBooted = false;
   .fav-act svg{width:20px; height:20px}
   .fav-call{background:#1f8a4c} .fav-wa{background:#25a35a}
   .search-wrap.has-mic input{padding-right:84px}
+  .mic-btn{touch-action:none}
   .mic-btn{position:absolute; right:44px; top:50%; transform:translateY(-50%); width:36px; height:36px; min-height:0;
     border-radius:50%; border:0; background:transparent; color:var(--navy); display:grid; place-items:center; padding:0}
   .mic-btn svg{width:21px; height:21px}
@@ -2085,7 +2059,7 @@ window.__kjBooted = false;
   .rights-line input{width:20px; min-height:0; height:20px; margin:0; padding:0; flex:none; accent-color:var(--navy)}
   .rights-open{border:0; background:none; min-height:44px; padding:0 14px; color:var(--muted); font:inherit; font-size:13.5px; text-decoration:underline}
   /* only sees */
-  .viewonly #header-add,.viewonly .act-edit,.viewonly .tab-add,.viewonly .avatar-camera,.viewonly .photos-add-wrap:not(.me-pics *),
+  .viewonly #header-add,.viewonly .tab-add,.viewonly .avatar-camera,.viewonly .photos-add-wrap:not(.me-pics *),
   .viewonly .import-done,.viewonly .org-tools{display:none!important}
   /* search history */
   .past-searches{margin:14px 0}
@@ -2307,8 +2281,7 @@ window.__kjBooted = false;
 <div id="refresh-msg" class="hidden" role="status"></div>
 <nav id="tabbar" class="hidden" aria-label="Main">
   <button type="button" data-tab="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 11 12 4l8.5 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/></svg>Home</button>
-  <button type="button" data-tab="search" id="search-tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 20.5 20.5"/></svg>Search</button>
-  <button type="button" data-tab="add" class="tab-add" aria-label="Add a member"><span class="tab-add-circle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span>Add</button>
+  <button type="button" data-tab="add" class="tab-add" aria-label="Add a member"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M12 8.2v7.6M8.2 12h7.6"/></svg>Add</button>
   <button type="button" data-tab="photos" id="photos-tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h2.5l2-2.5h7L17.5 8H20a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13.5" r="3.4"/></svg>Pictures</button>
   <button type="button" data-tab="more" id="more-tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>More</button>
 </nav>
@@ -4533,6 +4506,7 @@ function memberList(entries){
     if (!rows){ rows = el("div", "rows"); host.appendChild(rows); }
     rows.appendChild(entryRow(e, ""));
   });
+  rows = host.querySelector(".row"); if (rows) hasId(rows, "first-row");
   return host;
 }
 function countText(n, one, many){ return n + " " + (n === 1 ? one : many); }
@@ -4873,34 +4847,25 @@ function backRow(right){
   if (right) top.appendChild(right);
   return top;
 }
-/* One of the buttons on top of an organization */
 var PLUS_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
 var LIST_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M9 6.5h11M9 12h11M9 17.5h11M4.5 6.5h.01M4.5 12h.01M4.5 17.5h.01"/></svg>';
 var PASTE_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5H7a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 3.5h6v3H9zM8.8 11.5h6.4M8.8 15.5h6.4"/></svg>';
-function actButton(svg, word, label, go){
-  var b = el("button", "org-act"); b.type = "button";
-  b.setAttribute("aria-label", label); b.innerHTML = svg;
-  b.appendChild(el("span", null, word));
-  b.addEventListener("click", go);
-  return b;
-}
 /* What looks like a field and opens the search page, with the microphone at its end. Nothing is written in it. */
 function searchLine(label, scope, cls){
-  var line = el("div", cls || "find-line"), find = el("button", "search-btn"), mic;
+  var line = el("div", cls || "find-line"), field = cls ? line : line.appendChild(el("div", "find-field")), find = el("button", "search-btn");
   find.type = "button"; find.setAttribute("aria-label", label); find.innerHTML = SEARCH_SVG;
   find.addEventListener("click", function(){ navigate({view:"search", scope:scope, q:""}, {focusSearch:true}); });
-  line.appendChild(find);
-  if (canListen()){
-    mic = el("button", "mic-btn"); mic.type = "button"; mic.innerHTML = MIC_SVG; mic.setAttribute("aria-label", "Say who you are looking for");
-    mic.addEventListener("click", function(){ openTalk(scope); });
-    line.appendChild(mic);
-  }
+  field.appendChild(find);
+  if (canListen()) field.appendChild(micButton(scope));
   return line;
 }
-/* Add: to this organization, or anywhere. For who may change things. */
-function addButton(actions, org, member){
-  var b = canEdit() && actButton(PLUS_SVG, "Add", "Add", function(){ openAddSheet(org, member); });
-  if (b){ b.classList.add("act-edit"); actions.appendChild(b); }
+/* Nobody is on the list yet: the way to add is right there, else it is the + at the bottom */
+function nobodyYet(host, org, text){
+  var b = el("button", "choose-line"); b.type = "button";
+  host.appendChild(el("div", "empty", text));
+  b.appendChild(el("span", "org-plus", "+")); b.appendChild(el("b", null, "Add"));
+  b.addEventListener("click", function(){ openAddSheet(org, isDepartment(org)); });
+  if (canEdit()) host.appendChild(b);
 }
 var addSheetEl = null, PERSON_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="8" r="3.6"/><path d="M3.5 19.5c.4-3.5 3-5.5 6.5-5.5 1.3 0 2.5.3 3.5.8M18 14v6M15 17h6"/></svg>',
   ORG_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V6.5L12 4l8 2.5V20M2.5 20h19M9.5 20v-4.5h5V20M8 10h.01M12 10h.01M16 10h.01"/></svg>';
@@ -5159,7 +5124,7 @@ function boxHead(emblem, eyebrow, title, sub, phoneNumber, logoNode){
   head.appendChild(logo);
   var text = el("div", "box-head-text");
   if (eyebrow) text.appendChild(el("p", "box-eyebrow", eyebrow));
-  text.appendChild(el("h2", "box-title", title.replace(/\//g, "/\u200b")));
+  text.appendChild(el("h2", "box-title" + (title.length > 18 ? " long" : ""), title.replace(/\//g, "/\u200b")));
   var under = el("p", "box-sub", sub || "");
   if (phoneNumber){
     if (sub) under.appendChild(document.createTextNode(" \u00b7 "));
@@ -5268,7 +5233,7 @@ function homeTop(){
   top.appendChild(hello);
   top.appendChild(el("p", "home-date", homeDate()));
   var field = top.appendChild(searchLine("Search everything", {kind:"all"}, "home-search"));
-  field.firstChild.id = "home-find";
+  field.firstChild.id = "home-find"; if (field.children[1]) field.children[1].id = "home-mic";
   return top;
 }
 /* Someone's picture, or his initials when there is none. */
@@ -5328,15 +5293,17 @@ function branchName(sec, box){
   var name = groupDisplay(sec.cat, sec.group);
   return KINDS.indexOf(box) !== -1 && kindWord(name) === box ? townOf(name) : name;
 }
+/* The id is his now, on whatever page it was before */
+function hasId(node, id){ var old = document.getElementById(id); if (old) old.removeAttribute("id"); node.id = id; }
 /* Back, and at the end of its line the switch of the names and Edit */
 function orgTop(id, letters){
-  var right = el("span", "edit-right"), old = document.getElementById("org-edit");
+  var right = el("span", "edit-right");
   if (letters) right.appendChild(letters);
-  if (old) old.removeAttribute("id");
   if (canEdit() && !myScope()){
-    var b = el("button", "edit-go", "Edit"); b.type = "button"; b.id = "org-edit";
-    b.addEventListener("click", function(){ navigate({view:"edit-box", id:id}); }); right.appendChild(b); tipsSoon();
+    var b = el("button", "edit-go", "Edit"); b.type = "button"; hasId(b, "org-edit");
+    b.addEventListener("click", function(){ navigate({view:"edit-box", id:id}); }); right.appendChild(b);
   }
+  tipsSoon();
   return backRow(right);
 }
 /* The name on a tile: a long word is a bit smaller, so it stays in one piece */
@@ -5697,70 +5664,65 @@ function turnNames(view){
     };
   });
 }
-/* Role filter per department, kept while the box is open. */
+/* Who is on the list of an organization, while the app is open: the roles he chose. None: everybody. */
 var deptRoleFilter = {};
-/* The buttons for its roles, and who is left on the list with the one that is on: {entries, on, choose: the line to
-   say who else is} */
-function roleFilters(sec, entries, panel, host, again){
-  var id = orgId(sec);
-  var all = deptFilters(sec.cat, entries, sec.group), on = deptRoleFilter[id] || "all", choose = null;
-  if (all && !all.some(function(f){ return f.key === on; })) on = "all";
-  if (all){
-    /* All / Paramedics / Coordinators or Chiefs / Service
-       members (Apparatus in KJ Hatzalah and KJ FD,
-       Equipment in Catskills), with the badge letter and
-       count on each. */
-    var filters = el("div", "role-filters");
-    filters.setAttribute("role", "group");
-    filters.setAttribute("aria-label", "Filter members by role");
-    all.forEach(function(f){
-      var count = f.key === "all" ? countEntries(sec)
-        : entries.filter(function(e){
-            return hasRole(e, f.key);
-          }).length;
-      var selected = on === f.key;
-      var btn = el("button", "role-filter" +
-        (selected ? " selected" : count ? "" : " none"));
-      btn.type = "button";
-      btn.setAttribute("aria-pressed", selected ? "true" : "false");
-      btn.setAttribute("aria-label", f.label + ", " + count);
-      if (f.letter)
-        btn.appendChild(roleBadge({key:f.key, label:f.label, cls:f.cls,
-          letter:f.letter, color:f.color}));
-      else
-        /* No badge (All, Apparatus, Equipment): a spacer the
-           same size, so the label lines up with the rest. */
-        btn.appendChild(el("span", "role-badge role-badge-empty"));
-      /* Short labels so the filters stay small and neat in
-         their lined-up stack; the full name is the aria-label. */
-      btn.appendChild(el("span", "role-filter-label",
-        f.named ? f.label : f.label === "Service members" ? "Service"
-        : f.key === "committee" ? "Committee"
-        : f.label === "Equipment / Apparatus" ? "Equipment"
-        : f.label));
-      btn.appendChild(el("span", "role-count", String(count)));
-      btn.addEventListener("click", function(){
-        deptRoleFilter[id] = f.key;
-        again();
-      });
-      filters.appendChild(btn);
+var DOWN_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9.5l6 6 6-6"/></svg>';
+function rolesOn(id, all){ return all.filter(function(f){ return (deptRoleFilter[id] || []).indexOf(f.key) !== -1; }); }
+function roleWord(f){ return f.named ? f.label : f.label === "Service members" ? "Service" : f.key === "committee" ? "Committee" : f.label === "Equipment / Apparatus" ? "Equipment" : f.label; }
+var roleSheetEl = null;
+function hideRoleSheet(){ if (roleSheetEl){ roleSheetEl.remove(); roleSheetEl = null; layerGone(hideRoleSheet); } }
+/* Each tap puts one on or takes it off, and the list behind it goes along */
+function openRoleSheet(sec, entries, all, again){
+  var id = orgId(sec), menu = el("div", "step-menu"), lines = [], s, x;
+  function paint(){
+    var on = rolesOn(id, all);
+    lines.forEach(function(l){
+      var yes = l.f.key === "all" ? !on.length : on.indexOf(l.f) !== -1;
+      l.b.classList.toggle("picked", yes); l.b.setAttribute("aria-pressed", String(yes));
     });
-    panel.appendChild(filters);
-    if (on !== "all"){
-      entries = entries.filter(function(e){ return !e.divider && hasRole(e, on); });
-      var role = on === "dispatchers" ? "dispatcher" : on, said = all.filter(function(f){ return f.key === on; })[0].label;
-      if (canEdit() && TRUCK_ROLES.indexOf(role) === -1 && (roleToggleKeysFor(sec.cat, null, sec.group) || []).indexOf(role) !== -1){
-        choose = el("button", "choose-line"); choose.type = "button";
-        choose.appendChild(el("span", "org-plus", "+"));
-        choose.appendChild(el("b", null, "Choose " + (said === roleDef(sec.cat, role, sec.group).label ? said : said.toLowerCase())));
-        choose.addEventListener("click", function(){ navigate({view:"box", box:{kind:"roles", name:id, role:role, label:said}}); });
-        host.appendChild(choose);
-      } else if (canEdit() && TRUCK_ROLES.indexOf(role) !== -1 && entries.some(function(e){ return isTruck(e) && !e.area; })){
-        choose = el("button", "choose-line"); choose.type = "button";
-        choose.appendChild(el("span", "org-plus", "+")); choose.appendChild(el("b", null, "Choose where they are housed"));
-        choose.addEventListener("click", function(){ navigate({view:"box", box:{kind:"housed", name:id}}); });
-        host.appendChild(choose);
-      }
+  }
+  hideRoleSheet();
+  s = findSheet("Show", "", hideRoleSheet); roleSheetEl = s.back; s.back.firstChild.classList.add("asks");
+  x = s.back.querySelector(".profile-sheet-close"); x.className = "edit-go on"; x.textContent = "Done"; x.removeAttribute("aria-label");
+  all.forEach(function(f){
+    var n = f.key === "all" ? countEntries(sec) : entries.filter(function(e){ return hasRole(e, f.key); }).length,
+      b = el("button", "org-line show-line" + (n ? "" : " none")), mark = el("span", "role-mark"), t = el("span", "org-text");
+    b.type = "button";
+    if (f.letter) mark.appendChild(roleBadge({key:f.key, label:f.label, cls:f.cls, letter:f.letter, color:f.color}));
+    t.appendChild(el("b", null, roleWord(f))); b.appendChild(mark); b.appendChild(t); b.appendChild(el("span", "n", String(n)));
+    b.addEventListener("click", function(){
+      var on = deptRoleFilter[id] || [];
+      deptRoleFilter[id] = f.key === "all" ? [] : on.indexOf(f.key) === -1 ? on.concat(f.key) : on.filter(function(k){ return k !== f.key; });
+      paint(); again(); window.scrollTo(0, 0);
+    });
+    lines.push({f:f, b:b}); menu.appendChild(b);
+  });
+  paint(); s.body.appendChild(menu); s.start();
+}
+/* The small button for the roles goes to the end of the search line. Gives who is left on the list with the ones that
+   are on: {entries, on, choose: the line to say who else is} */
+function roleFilters(sec, entries, line, host, again){
+  var id = orgId(sec), all = deptFilters(sec.cat, entries, sec.group), on = all ? rolesOn(id, all) : [], choose = null, b, role, said;
+  if (!all) return {entries:entries, on:on, choose:choose};
+  b = el("button", "role-pick" + (on.length ? " on" : "")); b.type = "button"; hasId(b, "role-pick");
+  b.setAttribute("aria-label", "Show: " + (on.length ? on.map(roleWord).join(", ") : "All"));
+  b.appendChild(el("span", null, on.length ? roleWord(on[0]) + (on.length > 1 ? " +" + (on.length - 1) : "") : "All")); b.insertAdjacentHTML("beforeend", DOWN_SVG);
+  b.addEventListener("click", function(){ openRoleSheet(sec, sec.entries, all, again); });
+  line.appendChild(b);
+  if (on.length) entries = entries.filter(function(e){ return !e.divider && on.some(function(f){ return hasRole(e, f.key); }); });
+  if (on.length === 1){
+    role = on[0].key === "dispatchers" ? "dispatcher" : on[0].key; said = on[0].label;
+    if (canEdit() && TRUCK_ROLES.indexOf(role) === -1 && (roleToggleKeysFor(sec.cat, null, sec.group) || []).indexOf(role) !== -1){
+      choose = el("button", "choose-line"); choose.type = "button";
+      choose.appendChild(el("span", "org-plus", "+"));
+      choose.appendChild(el("b", null, "Choose " + (said === roleDef(sec.cat, role, sec.group).label ? said : said.toLowerCase())));
+      choose.addEventListener("click", function(){ navigate({view:"box", box:{kind:"roles", name:id, role:role, label:said}}); });
+      host.appendChild(choose);
+    } else if (canEdit() && TRUCK_ROLES.indexOf(role) !== -1 && entries.some(function(e){ return isTruck(e) && !e.area; })){
+      choose = el("button", "choose-line"); choose.type = "button";
+      choose.appendChild(el("span", "org-plus", "+")); choose.appendChild(el("b", null, "Choose where they are housed"));
+      choose.addEventListener("click", function(){ navigate({view:"box", box:{kind:"housed", name:id}}); });
+      host.appendChild(choose);
     }
   }
   return {entries:entries, on:on, choose:choose};
@@ -5789,24 +5751,21 @@ function renderBox(box){
     panel.appendChild(boxHead(deptEmblem(box.name), null, catDisplay(box.name),
       n ? countText(n, "member", "members") : "No members yet",
       boxPhone(box.name)));
-    var actions = el("div", "org-actions");
-    scenesButton(actions, box.name);
-    addButton(actions, box.name, true);
-    panel.appendChild(actions);
+    scenesButton(panel.firstChild, box.name);
     var notice = importNotice(box.name);
     if (notice) panel.appendChild(notice);
     var sec = findSection(box.name, box.name);
     if (sec && countEntries(sec)){
-      viewBox.appendChild(searchLine("Search in " + catDisplay(box.name), {kind:"box", box:box}));
+      var line = viewBox.appendChild(searchLine("Search in " + catDisplay(box.name), {kind:"box", box:box}));
       var entries = sec.entries;
       entries = trucksLast(box.name, entries);
-      var picked = roleFilters(sec, entries, panel, viewBox, function(){ renderBox(box); }), on = picked.on, choose = picked.choose;
+      var picked = roleFilters(sec, entries, line, viewBox, function(){ renderBox(box); }), on = picked.on, choose = picked.choose;
       entries = picked.entries;
       if (entries.length) viewBox.appendChild(memberList(entries));
       else if (!choose) viewBox.appendChild(el("div", "empty", "Nobody is marked yet"));
     }
-    else viewBox.appendChild(el("div", "empty", "No members yet"));
-    var past = on && on !== "all" ? null : pastLine(box.name);
+    else nobodyYet(viewBox, box.name, "No members yet");
+    var past = on && on.length ? null : pastLine(box.name);
     if (past) viewBox.appendChild(past);
     return;
   }
@@ -5942,22 +5901,18 @@ function renderArea(cat, group){
     ? (n ? countText(n, "member", "members") : "No members yet")
     : (dept ? dept + " · " : "") + countText(n, "entry", "entries"),
     areaPhone(cat, group), member ? null : areaLogoImg(cat, group)));
-  var actions = el("div", "org-actions");
-  scenesButton(actions, listKey(cat, group));
-  addButton(actions, listKey(cat, group), member);
-  panel.appendChild(actions);
+  scenesButton(panel.firstChild, listKey(cat, group));
   var notice = importNotice(listKey(cat, group));
   if (notice) panel.appendChild(notice);
-  if (n) viewArea.appendChild(searchLine("Search in " + groupDisplay(cat, group), {kind:"area", cat:cat, group:group}));
+  var line = n ? viewArea.appendChild(searchLine("Search in " + groupDisplay(cat, group), {kind:"area", cat:cat, group:group})) : null;
   entries = trucksLast(cat, entries);
-  /* the buttons for the roles, where he set some */
-  var picked = n && orgRoles(cat, group) ? roleFilters(sec, entries, panel, viewArea, function(){ renderArea(cat, group); }) : null;
+  /* the roles, where he set some */
+  var picked = n && orgRoles(cat, group) ? roleFilters(sec, entries, line, viewArea, function(){ renderArea(cat, group); }) : null;
   if (picked) entries = picked.entries;
   if (picked && !entries.length) picked.choose || viewArea.appendChild(el("div", "empty", "Nobody is marked yet"));
   else if (n) viewArea.appendChild(member ? memberList(entries) : rowsCard(entries, ""));
-  else viewArea.appendChild(el("div", "empty",
-    member ? "No members yet" : "No entries yet"));
-  var past = pastLine(listKey(cat, group));
+  else nobodyYet(viewArea, listKey(cat, group), member ? "No members yet" : "No entries yet");
+  var past = picked && picked.on.length ? null : pastLine(listKey(cat, group));
   if (past) viewArea.appendChild(past);
 }
 /* ----- Past members -----
@@ -6643,7 +6598,7 @@ function canListen(){ return window.SpeechRecognition || window.webkitSpeechReco
    One microphone for the whole app, in a sheet of its own: his words in big letters, and the microphone under them.
    It is on till he presses again, on it or anywhere else, till he lets go of what he holds, or till he stops
    talking. Then it is off at once, the phone has no say in it, and without the sheet it is never on.
-   o.first: whose people come on top. o.done(words): where they go, if not to the search page. o.held: he holds a button. */
+   o.done(words): where they go, if not to the search page. o.held: he holds a button. */
 var closeTalk = null;
 function openTalk(scope, o){
   if (closeTalk) closeTalk();
@@ -6680,7 +6635,7 @@ function openTalk(scope, o){
     if (!said) return;
     if (o.done){ o.done(said); return; }
     if (scope.kind === "all") rememberSearch(said);
-    navigate({view:"search", scope:scope, q:said, first:o.first || ""});
+    navigate({view:"search", scope:scope, q:said});
   }
   /* He turns it off. The last word may still be on its way. */
   function enough(){
@@ -6718,7 +6673,7 @@ function openTalk(scope, o){
     try { rec.start(); } catch (e) { over(""); }
   }
   back.addEventListener("click", function(ev){
-    if (performance.now() - heldTill < 500) return; /* he only let go of "Search" */
+    if (performance.now() - heldTill < 500) return; /* he only let go of the microphone */
     if (rec) enough(); else if (mic.contains(ev.target)) listen(); else if (ev.target === back) close();
   });
   back.addEventListener("touchmove", function(ev){ ev.preventDefault(); }, {passive:false});
@@ -6753,14 +6708,10 @@ function renderSearch(state, focus){
   wrap.appendChild(input);
   wrap.appendChild(clear);
   if (canListen()){
-    var mic = el("button", "mic-btn"); mic.type = "button"; mic.innerHTML = MIC_SVG; mic.setAttribute("aria-label", "Say who you are looking for");
-    mic.addEventListener("click", function(){
-      openTalk(scope, {done:function(words){
-        var now = viewSearch.querySelector(".search-wrap input");
-        now.value = words; now.dispatchEvent(new Event("input"));
-      }});
-    });
-    wrap.appendChild(mic);
+    wrap.appendChild(micButton(scope, function(words){
+      var now = viewSearch.querySelector(".search-wrap input");
+      now.value = words; now.dispatchEvent(new Event("input"));
+    }));
     wrap.classList.add("has-mic");
   }
   viewSearch.appendChild(wrap);
@@ -7051,7 +7002,7 @@ function renderSearch(state, focus){
         by.sort(function(a, b){ return b.fits - a.fits || b.seen - a.seen || a.at - b.at || a.i - b.i; });
         [[his, function(x){ return !one && x.fits > 2; }], [others, function(x){ return one || x.fits < 3; }]].forEach(function(p){
           var part = by.filter(p[1]);
-          if (part.length) p[0].push({sec:g.sec, hits:part.map(function(x){ return x.e; }), top:part[0].fits * 200 + (at === -1 ? state.first && orgId(g.sec) === state.first ? 90 : 0 : 100 - at) + part[0].seen});
+          if (part.length) p[0].push({sec:g.sec, hits:part.map(function(x){ return x.e; }), top:part[0].fits * 200 + (at === -1 ? 0 : 100 - at) + part[0].seen});
         });
       });
       groups = [his, others].reduce(function(all, list){
@@ -7667,7 +7618,7 @@ function openOtherList(target){
   /* A jump into a department always lands in its full list, so
      the member is there to highlight even if a role filter was
      left on. */
-  if (deptRoleFilter[target.cat]) deptRoleFilter[target.cat] = "all";
+  delete deptRoleFilter[orgId(target)];
   if (isDepartment(target.cat))
     navigate({view:"box", box:{kind:"dept", name:target.cat},
       focusKey:target.key, focusPending:true});
@@ -13306,7 +13257,7 @@ var FOLDERS = !isAppleDevice() && (window.showDirectoryPicker || "webkitdirector
 var foundDb = null, foundFiles = {}, foundLoad = null, foundAll = null, foundLikes = {}, hunt = null, huntLast = null;
 /* pics: a line for each picture that is kept, {id, blob, file: the one in the folder, shots: [[where his face is, which man, when]],
    with: the members who are in it, now: its id in the app, when it is there already}. info: "no", the faces of who is no
-   member; "nots", [his face, the line of the one he is not]; "done", what was looked at; "dir", the folder. */
+   member; "nots", [his face, the line of the one he is not]; "done", what was looked at; "dir", the folders. */
 function foundTx(name, mode, fn){
   foundDb = foundDb || new Promise(function(yes, no){
     var req = indexedDB.open("responding-found-v1", 1);
@@ -13331,7 +13282,7 @@ function foundHere(p){
 }
 function loadFound(){
   return foundLoad = foundLoad || Promise.all([foundTx("pics", "readonly", function(s){ return s.getAll(); })].concat(["no", "done", "dir", "nots"].map(function(k){ return foundInfo(k); }))).then(function(r){
-    foundAll = {pics:{}, no:r[1] || [], done:new Set(r[2] || []), dir:r[3] || null, nots:r[4] || [], last:0};
+    foundAll = {pics:{}, no:r[1] || [], done:new Set(r[2] || []), dirs:[].concat(r[3] || []).filter(function(d){ return d.requestPermission; }), nots:r[4] || [], last:0};
     r[0].forEach(foundHere);
     return foundAll;
   }).catch(function(e){ foundLoad = null; throw e; });
@@ -13520,31 +13471,45 @@ function folderPictures(dir, say){
     next();
   });
 }
-/* He picks the folder, then it starts. begun(): it did */
+/* He picks a folder, then it starts, or goes on with that one after the others. begun(): it did */
 function chooseFolder(begun){
   function go(dir){
-    foundInfo("dir", dir).catch(function(){}); if (foundAll) foundAll.dir = dir;
+    loadFound().then(function(all){
+      return Promise.all(all.dirs.map(function(d){ return d.isSameEntry(dir); })).then(function(same){
+        all.dirs = all.dirs.filter(function(d, i){ return !same[i]; }).concat(dir); return foundInfo("dir", all.dirs);
+      });
+    }).catch(function(){});
     if (begun) begun();
-    huntIn(dir);
+    huntIn([dir]);
   }
-  if (hunt) return;
   if (window.showDirectoryPicker){ window.showDirectoryPicker({id:"pictures", startIn:"pictures"}).then(go, function(e){ if (e && e.name !== "AbortError") refreshMsg("This folder can\u2019t be opened. Try another one, like DCIM or Pictures."); }); return; }
   pickPictures(function(files){
     if (begun) begun();
-    goHunting(files.filter(function(f){ return /^image\//.test(f.type) && !/screenshot|sticker|\/\./i.test(f.webkitRelativePath || f.name); }).map(function(f){ return {name:f.name, path:f.webkitRelativePath || f.name, file:f}; }));
+    huntAlso(files.filter(function(f){ return /^image\//.test(f.type) && !/screenshot|sticker|\/\./i.test(f.webkitRelativePath || f.name); }).map(function(f){ return {name:f.name, path:f.webkitRelativePath || f.name, file:f}; }));
   }, false, true);
 }
-function huntIn(dir){
-  var h = hunt = {files:[], n:0, full:0, bad:0, lists:true};
+function huntIn(dirs){
+  var h = hunt = hunt || {files:[], n:0, full:0, bad:0, lists:true}, got = [], shut = false;
   foundNews(); stayAwake(true);
-  folderPictures(dir, function(n){ h.seen = n; foundNews(); }).then(function(list){ if (hunt === h) goHunting(list, h); }, function(){ hunt = null; stayAwake(false); foundNews(); refreshMsg("This folder can\u2019t be opened. Try another one, like DCIM or Pictures."); });
+  dirs.reduce(function(p, dir){
+    return p.then(function(){ return folderPictures(dir, function(n){ if (h.lists){ h.seen = got.length + n; foundNews(); } }); }).then(function(l){ got = got.concat(l); }, function(){ shut = true; });
+  }, Promise.resolve()).then(function(){
+    if (shut && !got.length){
+      if (hunt === h && h.lists){ hunt = null; stayAwake(false); foundNews(); }
+      refreshMsg("This folder can\u2019t be opened. Try another one, like DCIM or Pictures."); return;
+    }
+    if (hunt === h && h.lists) goHunting(got, h);
+    else if (!h.stop) huntAlso(got);
+  });
 }
 /* A pile that he picked or shared */
 function huntFiles(files){
   var list = files.map(function(f){ return {name:f.name || "", file:f}; });
   if (navState.view !== "gallery" || navState.who !== "*") navigate({view:"gallery", who:"*"});
-  if (hunt && !hunt.lists) hunt.files = hunt.files.concat(list); else goHunting(list);
+  huntAlso(list);
 }
+/* These too: after the ones it is looking at, else now */
+function huntAlso(list){ if (hunt && !hunt.lists){ hunt.files = hunt.files.concat(list); foundNews(); } else goHunting(list); }
 /* Can one of the missing full pictures be this one? o: {s: a piece of it, x, y: where that is} */
 function maybeFull(o, l){
   var s = o.s, x = o.x, y = o.y, w = Math.min((x + .02) / s.x * l.w, (1.02 - x) / (1 - s.x) * l.w, (y + .02) / s.y / s.tall * l.h, (1.02 - y) / (1 - s.y) / s.tall * l.h), v, i, f;
@@ -13708,27 +13673,33 @@ function huntBox(){
   btn.type = other.type = "button"; say.setAttribute("role", "status");
   btn.addEventListener("click", function(){ go(); }); other.addEventListener("click", function(){ also(); });
   function pick(){ pickPictures(huntFiles); }
-  /* the folder from the last time, he only has to say yes again */
-  function goOn(){
-    var dir = foundAll.dir;
-    dir.requestPermission({mode:"read"}).then(function(s){ if (s === "granted") huntIn(dir); }, function(){ chooseFolder(); });
+  /* the folders from the last time, he only has to say yes again. A phone may ask about one for each tap: the others come after that one. */
+  function goOn(dirs){
+    var yes = [], later = [], no = false;
+    dirs.reduce(function(p, dir){
+      return p.then(function(){ return dir.requestPermission({mode:"read"}); }).then(function(s){ (s === "granted" ? yes : later).push(dir); }, function(){ no = true; later.push(dir); });
+    }, Promise.resolve()).then(function(){
+      if (yes.length){ huntIn(yes); hunt.later = later; }
+      else if (no) chooseFolder();
+    });
   }
   function draw(){
-    var h = hunt, last = huntLast, dir = foundAll && foundAll.dir, time, back;
+    var h = hunt, last = huntLast, dirs = last && !last.left ? last.later || [] : foundAll ? foundAll.dirs : [], time, back;
     btn.innerHTML = h ? "" : FOLDERS ? FOLDER_SVG : GALLERY_SVG; btn.appendChild(text);
-    other.classList.toggle("hidden", !!h || !FOLDERS);
+    other.classList.toggle("hidden", h ? h.lists || !!h.stop : !FOLDERS);
     if (h){
       time = h.n - h.begun > 30 ? (performance.now() - h.since) / (h.n - h.begun) * (h.files.length - h.n) / 6e4 : 0;
       say.textContent = (h.lists ? "Opening the folder\u2026" + (h.seen ? " " + many(h.seen) + " pictures" : "") : h.stop ? "One moment\u2026" : "Looked at " + many(h.n) + " of " + many(h.files.length) + " pictures"
         + (time >= 90 ? " \u00b7 about " + Math.round(time / 60) + " hours left" : time ? " \u00b7 about " + countText(Math.max(1, Math.round(time)), "minute", "minutes") + " left" : ""))
         + ". Leave the app open, the screen stays on.";
+      other.textContent = FOLDERS ? "Add another folder" : "Add more pictures"; also = function(){ if (FOLDERS) chooseFolder(); else pick(); };
       text.textContent = "Stop"; go = function(){ h.stop = true; if (h.lists){ hunt = null; stayAwake(false); } draw(); };
     } else {
       back = last && last.full ? " " + countText(last.full, "full picture is", "full pictures are") + " back." : "";
       say.textContent = last ? (last.left ? "Stopped. " + many(last.left) + " pictures are left." : "All " + many(last.all) + " pictures were looked at.") + back + (last.bad ? " " + many(last.bad) + " could not be opened." : "")
         : FOLDERS ? "Choose a folder, your camera\u2019s pictures are in DCIM. The phone goes through all of them by itself and keeps only the clear faces. Nothing is sent till you say who it is."
         : "Choose as many pictures as you want. The phone keeps only the clear faces. Nothing is sent till you say who it is.";
-      if (FOLDERS && dir && dir.requestPermission && (!last || last.left)){ text.textContent = "Go on with " + dir.name; go = goOn; other.textContent = "Another folder"; also = function(){ chooseFolder(); }; }
+      if (FOLDERS && dirs.length){ text.textContent = "Go on with " + (dirs.length > 1 ? dirs.length + " folders" : dirs[0].name); go = function(){ goOn(dirs); }; other.textContent = "Another folder"; also = function(){ chooseFolder(); }; }
       else if (FOLDERS){ text.textContent = "Choose a folder"; go = function(){ chooseFolder(); }; other.textContent = "Choose pictures instead"; also = pick; }
       else { text.textContent = "Choose pictures"; go = pick; }
     }
@@ -14984,7 +14955,7 @@ function whoHasPictures(byKey){
 /* One of them: his profile picture, or the best there is of him, and how many he has. e: the line of his to show. */
 function manCell(e){
   var b = el("button", "face-cell"), pic = el("span"), num = el("i"), name = cleanMemberName(e), number = personUnitLabel(e) || e.unit, t = el("small", null, number ? name : ""), shows = "";
-  b.type = "button"; t.setAttribute("dir", "auto");
+  b.type = "button"; b._entry = e; t.setAttribute("dir", "auto");
   pic.appendChild(num); b.appendChild(pic); b.appendChild(el("b", null, number || name)); b.appendChild(t);
   b.addEventListener("click", function(){ navigate({view:"gallery", who:e.key}); });
   b.show = function(g, d){
@@ -15090,11 +15061,13 @@ function shownScenes(list){
 }
 function listName(org){ var at = org.split("|"); return orgLabel({cat:at[0], group:at[1] || at[0]}); }
 function sceneState(org){ return {view:"box", box:{kind:"pics", name:org}}; }
-/* On the page of the organization. Who only looks has it when there are some. */
-function scenesButton(row, org){
-  var b = actButton(GALLERY_SVG, "Pictures", "Pictures", function(){ navigate(sceneState(org)); });
-  if (canEdit() || sceneCount[org]) row.appendChild(b);
-  else photosByKey().then(function(){ if (row.isConnected && sceneCount[org]) row.appendChild(b); });
+/* On top of the organization, next to its phone. Who only looks has it when there are some. */
+function scenesButton(head, org){
+  var b = el("button", "head-act"); b.type = "button"; b.setAttribute("aria-label", "Pictures"); b.innerHTML = "<i>" + GALLERY_SVG + "</i>";
+  b.addEventListener("click", function(){ navigate(sceneState(org)); });
+  function put(){ head.insertBefore(b, head.querySelector(".org-phone")); }
+  if (canEdit() || sceneCount[org]) put();
+  else photosByKey().then(function(){ if (head.isConnected && sceneCount[org]) put(); });
 }
 function sceneLine(org){
   var line = el("button", "org-line"), t = el("span", "org-text"), at = org.split("|");
@@ -20392,52 +20365,77 @@ function toggleBigText(){
 }
 applyBigText();
 
-/* ---------- Long-press a member: quick actions ---------- */
+/* ---------- Hold a member: who he is, and what to do ----------
+   He holds a line, or a face, and that one comes up. Without letting go he slides over the others, and each of
+   them comes by; near the top or the sheet the list goes along. Where he lets go it stays, with the buttons. */
+var holdOn; /* (ev, line, first): his finger is on that line. first(): before it comes up, for a tip that lies over it */
 (function(){
-  var timer = null, sx = 0, sy = 0, fired = false;
-  document.addEventListener("pointerdown", function(ev){
-    var row = ev.target.closest && ev.target.closest(".row");
-    if (!row || !row._entry || ev.button > 0) return;
-    fired = false; sx = ev.clientX; sy = ev.clientY;
+  var HELD = ".row,.face-cell", timer = null, x = 0, y = 0, on = null, sheet = null, moved = false, left = -1e4;
+  function buzz(n){ if (navigator.vibrate) try { navigator.vibrate(n); } catch (e) {} }
+  function mark(n){ if (on) on.classList.remove("held"); on = n; if (n) n.classList.add("held"); }
+  /* whose line is under his finger, behind the sheet */
+  function under(){
+    var l = document.elementsFromPoint(x, y).filter(function(n){ return !sheet.back.contains(n); })[0], n = l && l.closest(HELD);
+    return n && n._entry ? n : null;
+  }
+  function slide(){
+    var n = under();
+    if (!n || n === on) return;
+    mark(n); sheet.turn(n._entry); buzz(8);
+  }
+  function roll(){
+    if (!sheet) return;
+    if (!sheet.back.isConnected || !on.isConnected){ letGo(); return; } /* closed, or the page was drawn again */
+    var low = appHeader.getBoundingClientRect().bottom + 50, high = sheet.node.getBoundingClientRect().top, by = y < low ? y - low : y > high - 50 && y < high ? y - high + 50 : 0;
+    if (moved && y < high){ if (by) window.scrollBy(0, by / 4); slide(); }
+    requestAnimationFrame(roll);
+  }
+  function letGo(){
+    clearTimeout(timer);
+    if (!sheet) return;
+    var s = sheet; sheet = null; left = performance.now(); mark(null); s.stay();
+  }
+  document.addEventListener("pointerdown", function(ev){ if (ev.target.closest) holdOn(ev, ev.target.closest(HELD)); });
+  holdOn = function(ev, n, first){
+    if (!n || !n._entry || ev.button > 0 || sheet) return;
+    moved = false; x = ev.clientX; y = ev.clientY;
     clearTimeout(timer);
     timer = setTimeout(function(){
-      fired = true;
-      if (navigator.vibrate) try { navigator.vibrate(15); } catch (e) {}
-      openQuickSheet(row._entry);
-    }, 480);
-  });
-  function cancel(){ clearTimeout(timer); }
+      if (!n.isConnected) return;
+      if (first) first();
+      buzz(15); mark(n); sheet = openQuickSheet(n._entry, true); requestAnimationFrame(roll);
+    }, 450);
+  };
   document.addEventListener("pointermove", function(ev){
-    if (Math.abs(ev.clientX - sx) > 10 || Math.abs(ev.clientY - sy) > 10) cancel();
+    var far = Math.abs(ev.clientX - x) > 10 || Math.abs(ev.clientY - y) > 10;
+    if (!sheet){ if (far) clearTimeout(timer); return; }
+    if (far) moved = true;
+    if (moved){ x = ev.clientX; y = ev.clientY; }
   });
-  document.addEventListener("pointerup", cancel);
-  document.addEventListener("pointercancel", cancel);
-  document.addEventListener("scroll", cancel, true);
-  document.addEventListener("click", function(ev){
-    if (fired && ev.target.closest && ev.target.closest(".row")){
-      ev.preventDefault(); ev.stopPropagation(); fired = false;
-    }
-  }, true);
+  document.addEventListener("touchmove", function(ev){ if (sheet && ev.cancelable) ev.preventDefault(); }, {passive:false});
+  window.addEventListener("pointerup", letGo, true); window.addEventListener("pointercancel", letGo, true);
+  document.addEventListener("scroll", function(){ if (!sheet) clearTimeout(timer); }, true);
+  /* letting go is not a tap */
+  document.addEventListener("click", function(ev){ if (performance.now() - left < 400){ ev.preventDefault(); ev.stopPropagation(); } }, true);
   document.addEventListener("contextmenu", function(ev){
-    if (ev.target.closest && ev.target.closest(".row")) ev.preventDefault();
+    var n = ev.target.closest && ev.target.closest(HELD);
+    if (sheet || n && n._entry) ev.preventDefault();
   });
 })();
 var closeQuickSheet = null;
-function openQuickSheet(entry){
+/* held: only who he is, turn(entry) shows another one, and stay() brings the buttons */
+function openQuickSheet(entry, held){
   if (closeQuickSheet) closeQuickSheet();
-  var back = el("div", "quick-back");
-  var sheet = el("div", "quick-sheet");
+  var back = el("div", "quick-back"), sheet = el("div", "quick-sheet"), top = el("div", "quick-top"), grid = el("div", "quick-grid");
   sheet.setAttribute("role", "dialog");
-  var top = el("div", "quick-top");
-  top.appendChild(rowAvatar(entry));
-  var t = el("div", "quick-who");
-  t.appendChild(el("b", null, personUnitLabel(entry) || entry.unit || ""));
-  var nm = el("span", null, cleanMemberName(entry) || ""); nm.setAttribute("dir", "auto");
-  t.appendChild(nm);
-  t.appendChild(el("small", null, catDisplay(entry.cat || "")));
-  top.appendChild(t);
-  sheet.appendChild(top);
-  var grid = el("div", "quick-grid");
+  function turn(e){
+    var t = el("div", "quick-who"), nm = el("span", null, cleanMemberName(e) || ""), number = personUnitLabel(e) || e.unit || "";
+    entry = e; nm.setAttribute("dir", "auto"); sheet.setAttribute("aria-label", nameUnit(e)); top.innerHTML = "";
+    if (number) t.appendChild(el("b", null, number));
+    t.appendChild(nm); t.appendChild(el("small", null, orgLabel(e)));
+    top.appendChild(rowAvatar(e)); top.appendChild(t);
+  }
+  turn(entry); sheet.appendChild(top);
   function act(cls, svg, label, href, fn){
     var a = el(href ? "a" : "button", "quick-act " + cls);
     if (href){ a.href = href; if (/^https/.test(href)){ a.target = "_blank"; a.rel = "noopener"; } }
@@ -20446,24 +20444,33 @@ function openQuickSheet(entry){
     a.addEventListener("click", function(){ if (href) setTimeout(close, 50); else { close(); fn(); } });
     grid.appendChild(a);
   }
-  var ph = personPhone(entry);
-  if (ph.any) act("q-call", CALL_SVG, "Call", telLink(ph.any));
-  if (ph.cell) act("q-wa", WA_SVG, "WhatsApp", waLink(ph.cell));
-  if (ph.cell) act("q-sms", '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4V5Z"/></svg>', "Text", "sms:" + ph.cell.replace(/[^\d+]/g, ""));
-  var fav = isFav(entry);
-  act("q-fav", '<b class="star-ic">' + (fav ? "\u2605" : "\u2606") + '</b>', fav ? "Unfavorite" : "Favorite", null,
-    function(){ toggleFav(entry); if (navState.view === "home") renderHome(); });
-  act("q-open", '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8.5" r="3.6"/><path d="M5 20c1-3.8 3.7-5.6 7-5.6s6 1.8 7 5.6"/></svg>', "Profile", null,
-    function(){ openEdit(entry); });
-  act("q-vcard", '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="8.5" r="3.5"/><path d="M3.5 20c.8-3.6 3.4-5.4 6.5-5.4 1.3 0 2.5.3 3.5.9M18 14v6M15 17h6"/></svg>', "Contact", null,
-    function(){ saveVCard(entry, orgLabel(entry)); });
-  sheet.appendChild(grid);
+  function buttons(){
+    var ph = personPhone(entry);
+    if (ph.any) act("q-call", CALL_SVG, "Call", telLink(ph.any));
+    if (ph.cell) act("q-wa", WA_SVG, "WhatsApp", waLink(ph.cell));
+    if (ph.cell) act("q-sms", '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4V5Z"/></svg>', "Text", "sms:" + ph.cell.replace(/[^\d+]/g, ""));
+    var fav = isFav(entry);
+    act("q-fav", '<b class="star-ic">' + (fav ? "\u2605" : "\u2606") + '</b>', fav ? "Unfavorite" : "Favorite", null,
+      function(){ toggleFav(entry); if (navState.view === "home") renderHome(); });
+    act("q-open", '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8.5" r="3.6"/><path d="M5 20c1-3.8 3.7-5.6 7-5.6s6 1.8 7 5.6"/></svg>', "Profile", null,
+      function(){ openEdit(entry); });
+    act("q-vcard", '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="8.5" r="3.5"/><path d="M3.5 20c.8-3.6 3.4-5.4 6.5-5.4 1.3 0 2.5.3 3.5.9M18 14v6M15 17h6"/></svg>', "Contact", null,
+      function(){ saveVCard(entry, orgLabel(entry)); });
+    sheet.appendChild(grid);
+  }
+  function stay(){
+    var was = sheet.offsetHeight;
+    back.classList.remove("held"); buttons();
+    if (sheet.animate) sheet.animate([{transform:"translateY(" + (sheet.offsetHeight - was) + "px)"}, {transform:"none"}], {duration:190, easing:"cubic-bezier(.2,.7,.2,1)"});
+  }
+  if (held) back.classList.add("held"); else buttons();
   back.appendChild(sheet);
-  function close(){ back.remove(); closeQuickSheet = null; layerGone(close); }
+  function close(){ if (closeQuickSheet !== close) return; back.remove(); closeQuickSheet = null; layerGone(close); }
   back.addEventListener("click", function(ev){ if (ev.target === back) close(); });
   document.body.appendChild(back);
   slidesDown(sheet, close, back);
   closeQuickSheet = close; layerOpen(close);
+  return {back:back, node:sheet, turn:turn, stay:stay};
 }
 
 /* ---------- Dashboard ---------- */
@@ -20560,20 +20567,23 @@ function renderStats(){
     }
   });
 }
-/* The organization whose list he has open, or whose member: a search from there has its people on top */
-function orgOpen(){
-  var s = navState, b = s.view === "box" && s.box || {}, e = s.view === "edit" && s.entryKey && findEntry(s.entryKey);
-  return e ? orgId(e) : s.view === "area" ? s.cat + "|" + s.group : /^(?:dept|roles|past|pics)$/.test(b.kind) ? b.name : s.view === "edit-box" ? s.id : s.view === "search" && s.first || "";
-}
-/* "Search" is also like the button of a radio: he holds it and talks, and when he lets go he sees who he meant. */
+/* The microphone at the end of a search. A tap turns it on and off. It is also like the button of a radio: he holds
+   it and talks, and when he lets go he sees who he meant. done(words): where they go, if not to the search page. */
 var holdTimer = 0, heldTalk = null, heldTill = -1e4;
-function holdToTalk(ev){
+function micButton(scope, done){
+  var b = el("button", "mic-btn"); b.type = "button"; b.innerHTML = MIC_SVG; b.setAttribute("aria-label", "Say who you are looking for");
+  b.addEventListener("click", function(){ if (performance.now() - heldTill > 500) openTalk(scope, {done:done}); });
+  b.addEventListener("pointerdown", function(ev){ holdToTalk(ev, scope, done); });
+  b.addEventListener("contextmenu", function(ev){ ev.preventDefault(); });
+  return b;
+}
+function holdToTalk(ev, scope, done){
   if (ev.button || !canListen()) return;
   clearTimeout(holdTimer);
   holdTimer = setTimeout(function(){
     holdTimer = 0;
     while (layers.length) layers[layers.length - 1]();
-    heldTalk = openTalk({kind:"all"}, {first:orgOpen(), held:true});
+    heldTalk = openTalk(scope, {done:done, held:true});
   }, 350);
 }
 ["pointerup", "pointercancel"].forEach(function(n){ window.addEventListener(n, function(){
@@ -20583,18 +20593,14 @@ function holdToTalk(ev){
 }, true); });
 /* ---------- bottom tab bar ---------- */
 (function(){
-  var bar = document.getElementById("tabbar"), tab = document.getElementById("search-tab");
-  tab.addEventListener("pointerdown", holdToTalk);
-  tab.addEventListener("contextmenu", function(ev){ ev.preventDefault(); });
+  var bar = document.getElementById("tabbar");
   bar.addEventListener("click", function(ev){
     var b = ev.target.closest("button[data-tab]");
     if (!b) return;
     var t = b.getAttribute("data-tab"), s = navState, org = s.view === "area" ? listKey(s.cat, s.group) : s.view === "box" && s.box.kind === "dept" ? s.box.name : "";
-    if (t === "search" && performance.now() - heldTill < 500) return; /* he let go of it */
     if (t === "home"){ goHome(); return; }
     if (t !== "more") while (layers.length) layers[layers.length - 1]();
-    if (t === "search") navigate({view:"search", scope:{kind:"all"}, q:"", first:orgOpen()}, {focusSearch:true});
-    else if (t === "names") navigate({view:"box", box:{kind:"names"}});
+    if (t === "names") navigate({view:"box", box:{kind:"names"}});
     else if (t === "photos") navigate({view:canEdit() ? "photo-inbox" : "gallery"});
     else if (t === "add") openAddSheet(org, isDepartment(org));
     else if (t === "more") document.getElementById("menu-btn").click();
@@ -20617,7 +20623,9 @@ var TIPS = [
   ["finger", "me-chip", "Tap here to log in with your " + phoneWay() + " next time", function(){ return fpSupported && !keyRecord(); }],
   ["share", "me-chip", "Pictures from WhatsApp can go right into the app. Tap here to set it up", function(){ return isAppleDevice() && canEdit(); }],
   ["scan", "photos-tab", "Scan my pictures: " + (FOLDERS ? "choose a folder, and the phone finds the members in it" : "the phone finds the members in as many as you want"), function(){ return canEdit() && !myScope() && canReadFaces(); }],
-  ["talk", "search-tab", "Hold it and talk, like on your radio. Let go, and there he is", canListen],
+  ["mic", "home-mic", "Hold it and talk, like on your radio. Let go, and there he is", canListen],
+  ["hold", "first-row", "Hold your finger on someone and slide: everybody comes by. Let go at the one you want", null, "org"],
+  ["roles", "role-pick", "Only the coordinators, or the dispatchers? Tap here", null, "org"],
   ["org", "org-edit", "Tap here to change its name, logo, box and roles", function(){ return navState.view === "area" || navState.box.kind === "dept"; }, "org"]
 ], TIPS_KEY = "responding-tips-v1", tipTimer = null;
 function tipsSeen(){ try { return (localStorage.getItem(TIPS_KEY) || "").split(" "); } catch (e) { return TIPS.map(function(t){ return t[0]; }); } }
@@ -20651,7 +20659,11 @@ function showTips(){
     var at = document.getElementById(now[1]);
     if (onIt(ev)){ close(); at.click(); } else next();
   });
-  back.addEventListener("pointerdown", function(ev){ if (now[0] === "talk" && onIt(ev)) holdToTalk(ev); });
+  back.addEventListener("pointerdown", function(ev){
+    if (!onIt(ev)) return;
+    if (now[0] === "mic") holdToTalk(ev, {kind:"all"});
+    if (now[0] === "hold") holdOn(ev, document.getElementById(now[1]), close);
+  });
   back.addEventListener("touchmove", function(ev){ ev.preventDefault(); }, {passive:false});
   back.setAttribute("role", "dialog"); back.setAttribute("aria-label", "New"); ok.type = "button";
   card.appendChild(el("span", null, "New")); card.appendChild(text); card.appendChild(ok); back.appendChild(ring); back.appendChild(card);
@@ -20792,7 +20804,6 @@ function updateTabbar(state){
   bar.classList.toggle("hidden", !show);
   document.body.classList.toggle("has-tabbar", show);
   var on = state.view === "home" ? "home"
-    : state.view === "search" && state.scope && state.scope.kind === "all" ? "search"
     : state.view === "photo-inbox" || state.view === "gallery" ? "photos"
     : state.view === "add-multi" || state.view === "add-list" ? "add" : "";
   Array.prototype.forEach.call(bar.querySelectorAll("button"), function(b){
