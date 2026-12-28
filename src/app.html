@@ -439,6 +439,7 @@ window.__kjBooted = false;
   .show-line .org-text b{font-weight:600}
   .show-line .role-badge{flex:none; width:auto; min-width:24px; height:24px; font-size:12.5px; margin:0}
   .show-line .role-mark{flex:none; display:grid; place-items:center; width:34px}
+  .show-line .org-plus{width:24px; height:24px; font-size:17px}
   .show-line .n{margin-left:auto; color:var(--muted); font-size:14px}
   .find-line .search-btn{min-height:38px; padding:0 14px; border:0; border-radius:19px}
   .find-line .search-btn::after{content:""; position:absolute; inset:-4px 0}
@@ -4868,12 +4869,14 @@ function nobodyYet(host, org, text){
   if (canEdit()) host.appendChild(b);
 }
 var addSheetEl = null, PERSON_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="8" r="3.6"/><path d="M3.5 19.5c.4-3.5 3-5.5 6.5-5.5 1.3 0 2.5.3 3.5.8M18 14v6M15 17h6"/></svg>',
-  ORG_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V6.5L12 4l8 2.5V20M2.5 20h19M9.5 20v-4.5h5V20M8 10h.01M12 10h.01M16 10h.01"/></svg>';
+  ORG_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V6.5L12 4l8 2.5V20M2.5 20h19M9.5 20v-4.5h5V20M8 10h.01M12 10h.01M16 10h.01"/></svg>',
+  ROLE_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a1 1 0 0 1 1-1h6l8.4 8.4a1.7 1.7 0 0 1 0 2.4l-4.6 4.6a1.7 1.7 0 0 1-2.4 0L4 11zM8.3 8.3h.01"/></svg>';
 function hideAddSheet(){ if (addSheetEl){ addSheetEl.remove(); addSheetEl = null; layerGone(hideAddSheet); } }
 function openAddSheet(org, member){
   var ways = [[PERSON_SVG, org && !member ? "New person or unit" : "New person", function(){ navigate(org ? {view:"add-multi", cat:org} : {view:"add-multi"}, {focusFirst:true}); }]], s, menu;
   if (org || !myScope()) ways.push([PASTE_SVG, "Paste list", function(){ startList(org); }]);
   if (!org && !myScope()) ways.push([ORG_SVG, "New organization", function(){ startList("", true); }]);
+  if (org && !myScope() && orgAt(org)) ways.push([ROLE_SVG, "New role", function(){ navigate({view:"edit-box", id:org, part:"role", list:true}); }]);
   hideAddSheet();
   if (ways.length < 2){ ways[0][2](); return; }
   s = findSheet("Add", "", hideAddSheet); menu = el("div", "step-menu");
@@ -4881,7 +4884,7 @@ function openAddSheet(org, member){
   ways.forEach(function(x){
     var b = el("button", "org-line"), mark = el("span", "org-logo add-mark"), t = el("span", "org-text"); b.type = "button";
     mark.innerHTML = x[0]; t.appendChild(el("b", null, x[1])); b.appendChild(mark); b.appendChild(t);
-    b.addEventListener("click", function(){ hideAddSheet(); x[2](); });
+    b.addEventListener("click", function(){ hideAddSheet(); hideRoleSheet(); x[2](); });
     menu.appendChild(b);
   });
   s.body.appendChild(menu); s.start();
@@ -5684,6 +5687,12 @@ function openRoleSheet(sec, entries, all, again){
   hideRoleSheet();
   s = findSheet("Show", "", hideRoleSheet); roleSheetEl = s.back; s.back.firstChild.classList.add("asks");
   x = s.back.querySelector(".profile-sheet-close"); x.className = "edit-go on"; x.textContent = "Done"; x.removeAttribute("aria-label");
+  if (canEdit()){
+    var add = el("button", "org-line show-line"), plus = el("span", "role-mark"), word = el("span", "org-text"); add.type = "button";
+    plus.appendChild(el("span", "org-plus", "+")); word.appendChild(el("b", null, "Add")); add.appendChild(plus); add.appendChild(word);
+    add.addEventListener("click", function(){ openAddSheet(id, isDepartment(id)); });
+    menu.appendChild(add);
+  }
   all.forEach(function(f){
     var n = f.key === "all" ? countEntries(sec) : entries.filter(function(e){ return hasRole(e, f.key); }).length,
       b = el("button", "org-line show-line" + (n ? "" : " none")), mark = el("span", "role-mark"), t = el("span", "org-text");
@@ -16990,12 +16999,17 @@ function orgRoleForm(at, key){
   var now = rolesNow(at), usual = key ? usualRole(at.cat, key) : null, d = key ? roleDef(at.cat, key, at.group) : {label:"", letter:"", color:"blue"}, color = d.color || colorOf(d);
   var form = el("form", "edit-card"), error = el("p", "form-error"), save = el("button", "save-btn", key ? "Save" : "Add it"), pots = el("div", "role-colors"), field = el("div", "form-field");
   function has(k){ return now.some(function(x){ return x.k === k; }); }
-  function put(list, say){ orgSaved(putOrg(at.id, {roles:list}), say, true); }
+  function put(list, say, fresh){
+    var undo = putOrg(at.id, {roles:list});
+    /* from the list of the organization: there it shows the new one, to choose who has it */
+    if (undo && fresh && navState.list) deptRoleFilter[at.id] = [fresh === "dispatcher" ? "dispatchers" : fresh];
+    orgSaved(undo, say, true);
+  }
   viewEdit.appendChild(backButton("Back")); viewEdit.appendChild(el("h2", "box-title", key ? d.label : "Add a role")); viewEdit.appendChild(el("p", "box-sub", at.name));
   var more = USUAL_ROLES.filter(function(k){ return !has(k); });
   if (!key && more.length){
     var m = el("div", "step-menu");
-    more.forEach(function(k){ var u = usualRole(at.cat, k); m.appendChild(roleLine(u, function(){ put(now.concat({k:k}), u.label + " is added"); })); });
+    more.forEach(function(k){ var u = usualRole(at.cat, k); m.appendChild(roleLine(u, function(){ put(now.concat({k:k}), u.label + " is added", k); })); });
     viewEdit.appendChild(m); viewEdit.appendChild(el("h3", "role-own", "Or your own"));
   }
   var fName = formField("Name", d.label, {dirAuto:true, idPrefix:"role"}), fShort = formField("Letters", d.letter, {idPrefix:"role"});
@@ -17025,7 +17039,7 @@ function orgRoleForm(at, key){
     if (!usual || name !== usual.label) x.n = name;
     if (!usual || letters !== (usual.letter || "")) x.l = letters;
     if (!usual || color !== colorOf(usual)) x.c = color;
-    put(key ? now.map(function(o){ return o.k === key ? x : o; }) : now.concat(x), name + (key ? " is changed" : " is added"));
+    put(key ? now.map(function(o){ return o.k === key ? x : o; }) : now.concat(x), name + (key ? " is changed" : " is added"), !key && k);
   });
   if (!key) return;
   var off = el("button", "delete-btn", "Remove " + d.label); off.type = "button"; viewEdit.appendChild(off);
