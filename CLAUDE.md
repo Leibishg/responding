@@ -10,7 +10,8 @@ on their own phones, often on the way to a call. Two people run it, and both of 
    login page, not for a moment and not with bad internet.
 2. **As simple and neat as it can be.** Only what is needed on a screen, in plain lines. A lot of things are a list with
    one line for each, and the details are inside after a tap. No extra logos, no example text in empty boxes, nothing
-   that jumps while someone presses. Before adding something, look for what can go.
+   that jumps while someone presses. Things one can do go inside one button ("Add": New person, Paste list), so the
+   outside stays clean. Before adding something, look for what can go.
 3. **Back always goes to the page before.** Every new page, sheet, menu or big picture has its own step for the phone's
    Back button. Sheets also slide down with the finger.
 4. **Ask instead of guessing.** Only what a list or a person says is a fact. What is worked out, or where two lists
@@ -41,8 +42,10 @@ on their own phones, often on the way to a call. Two people run it, and both of 
 - `docs/sw.js` keeps the whole page on the phone, so the app opens with bad internet too. It only takes a page that came in
   full: it looks for `window.__kjBooted=true`, which is there once in the source.
 - One look everywhere: white cards with one soft shadow (`--shadow`) and no lines around them, `.row` for a line of a list,
-  `.org-act` for a button on top of an organization, `.role-badge` and `.role-tag` for what someone is. Something new is made of
-  these parts, with the same sizes and colors, in light and in dark.
+  `.org-act` for a button on top of an organization, `.role-badge` and `.role-tag` for what someone is, `searchLine` for the thin
+  line to search with on top of a list. Something new is made of these parts, with the same sizes and colors, in light and in dark.
+- There is one microphone, `openTalk`, for every place where one can talk. A second press turns it off at once, and so does
+  everything else that closes its sheet. Nothing else starts one.
 - Something new that people should know about gets one line in `TIPS`: it is circled once on every phone, with a few words.
 - `docs/face/<number>/` never changes once it is live, phones keep it for good. A changed file goes into a new number.
 - `supabase/` is what runs on the server. Data on the server is live for everybody the moment it is changed: look before
