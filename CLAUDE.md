@@ -20,13 +20,17 @@ on their own phones, often on the way to a call. Two people run it, and both of 
    organization's own list decides about its numbers. A full list that is sent in is an update of that organization.
    Pasted in the app it goes in right away, without a question: the newest list decides, what changed is told after it, and
    Undo takes it back.
-7. **Names stay as they were written.** Yiddish is only added next to the English. It is spelled right, or it is a question.
-8. **Every option on one organization is on all of them.** A new organization gets its logo and its phone number right away.
+7. **Central Hatzalah is one agency** with nine areas: Williamsburg, Boro Park, Flatbush, Riverdale, Staten Island,
+   Catskills, East Side, West Side and Washington Heights. Nobody has two numbers there at the same time. The same name in two
+   areas is two men, or one man who moved: that stays a question, and with a yes he is asked which number he has now. The
+   other one is his old number then. Every other Hatzalah is an agency of its own.
+8. **Names stay as they were written.** Yiddish is only added next to the English. It is spelled right, or it is a question.
+9. **Every option on one organization is on all of them.** A new organization gets its logo and its phone number right away.
    In a fire department the chiefs are on top of the list. Who is on a list without a number gets it right there.
-9. **Pictures:** the profile picture shows only him, head and shoulders, not too close. In his gallery a picture opens in
-   full, with everyone who is in it, so the full picture is never thrown away. One good picture, not five that are nearly
-   the same. No profile picture until there is a clear one. Faces are read on the phone, no picture is sent anywhere for it.
-10. **This repository is public.** No member's name, number, picture or address, and no key or password, in the code, in a
+10. **Pictures:** the profile picture shows only him, head and shoulders, not too close. In his gallery a picture opens in
+    full, with everyone who is in it, so the full picture is never thrown away. One good picture, not five that are nearly
+    the same. No profile picture until there is a clear one. Faces are read on the phone, no picture is sent anywhere for it.
+11. **This repository is public.** No member's name, number, picture or address, and no key or password, in the code, in a
     test, in a commit message or in an issue. The data is on the server, and comes to a phone only after a login.
 
 ## How it is built

@@ -2121,6 +2121,7 @@ window.__kjBooted = false;
   .person-page button .num-pill{color:var(--opens)}
   .person-page .org-card .num-pill{max-width:56%; padding:0; border:0; font-size:15px; font-weight:650; text-align:right; white-space:normal}
   .person-page .num-say{flex:none; max-width:60%; font-size:14px; color:var(--muted)}
+  .person-page .alone .num-say{max-width:100%}
   .person-page .num-who{flex:1; min-width:0; text-align:right; font-size:15px; color:var(--muted); overflow-wrap:anywhere}
   .person-page .num-who b{font-weight:650; color:var(--ink)}
   .person-page button.num-line .num-who b{color:var(--opens)}
@@ -2307,7 +2308,7 @@ var OC = (BASE && BASE.data && BASE.data.OC) || {sections:[]};
    tied to anyone in the other lists yet: no other-unit chip lands
    in them and no one is joined to anyone by them. */
 var NYC_HATZALAH = [
-  {name:"Riverdale Hatzalah", key:"richmond", prefix:"R", re:/^R\d/},
+  {name:"Riverdale Hatzalah", key:"richmond", prefix:"RD", re:/^RD?\d/},
   {name:"Washington Heights Hatzalah", key:"washheights", prefix:"Y", re:/^Y\d/, short:"Wash Hts Hatzalah"},
   {name:"Flatbush Hatzalah", key:"flatbush", prefix:"F", re:/^F\d/},
   {name:"Boro Park Hatzalah", key:"boropark", prefix:"B", re:/^(?:B|BSV)\d/},
@@ -2315,6 +2316,8 @@ var NYC_HATZALAH = [
   {name:"Crown Heights Hatzalah", key:"crownheights", prefix:"CH", re:/^(?:CH|CHS)\d/, short:"Crown Hts Hatzalah"},
   {name:"Staten Island Hatzalah", key:"statenisland", prefix:"SI", re:/^SI(?:S)?\d/, short:"S.I. Hatzalah"}
 ];
+/* Riverdale's numbers are RD-5. A list that still says R-5 means that one. */
+function rightLetters(cat, unit){ return cat === "Riverdale Hatzalah" ? String(unit || "").replace(/(^|[^A-Za-z])R[\s-]*(?=\d)/gi, "$1RD-") : unit; }
 function nycAgency(cat){
   for (var i = 0; i < NYC_HATZALAH.length; i++)
     if (NYC_HATZALAH[i].name === cat) return NYC_HATZALAH[i];
@@ -2335,6 +2338,29 @@ function catDisplay(c){ return orgSet(isDepartment(c) ? c : "*" + c).name || CAT
    its own: the fire department of Monroe is "FD|Monroe". */
 function isCounty(cat){ return CAT_ORDER.indexOf(cat) !== -1; }
 function orgId(e){ return isCounty(e.cat) ? e.cat + "|" + e.group : e.cat; }
+/* Central Hatzalah is one agency with these areas: a man has one number there, another one of his
+   is from before he moved. Every other Hatzalah is on its own. Edit of an organization can say otherwise. */
+var CENTRAL = ["Williamsburg", "Boro Park", "Flatbush", "Riverdale", "Staten Island", "Catskills", "East Side", "West Side", "Washington Heights"].map(function(a){ return a + " Hatzalah"; }),
+  centralNow = null, centralFor = null;
+function isCentral(cat){
+  if (centralFor !== allEntries){ centralFor = allEntries; centralNow = {}; }
+  if (centralNow[cat] === undefined){
+    var said = orgSet(cat).central;
+    centralNow[cat] = said !== undefined ? !!said : usualCentral(cat);
+  }
+  return centralNow[cat];
+}
+function usualCentral(cat){ return [cat].concat((ownBox(cat) || {}).was || []).some(function(n){ return CENTRAL.indexOf(n) !== -1; }); }
+/* Two numbers there, and one man can have only one of them */
+function oneOfTwo(a, b){
+  return a.cat !== b.cat && isCentral(a.cat) && isCentral(b.cat) && /\d/.test(a.unit) && /\d/.test(b.unit) && unitNorm(a.unit) !== unitNorm(b.unit);
+}
+/* Two lines that one man cannot both have now: on the same list, or two numbers in Central Hatzalah */
+function notBoth(mine, theirs){
+  var two = null;
+  function find(fits){ return mine.some(function(m){ return theirs.some(function(t){ return fits(m, t) && (two = [m, t]); }); }); }
+  return find(function(m, t){ return orgId(m) === orgId(t); }) || find(oneOfTwo) ? two : null;
+}
 function groupLabel(s){ return s.group ? s.group : s.name.replace(/—/g,"").trim(); }
 
 /* Orange County fire departments by their county department
@@ -2624,7 +2650,7 @@ function buildData(){
       var ov = overlay.edited[key] || {};
       var entry = finishEntry({
         key:key, source:"builtin", cat:d, group:d, member:true,
-        renumbered: ov.unit != null && unitNorm(ov.unit) !== unitNorm(m.unit),
+        renumbered: ov.unit != null && unitNorm(rightLetters(d, ov.unit)) !== unitNorm(rightLetters(d, m.unit)),
         divider: !m.unit && !m.name && /^section:/.test(m.note || ""),
         unit: ov.unit != null ? ov.unit : m.unit,
         name: capName(ov.name != null ? ov.name : m.name),
@@ -3474,7 +3500,7 @@ function finishEntry(e){
     e.area = extractArea(e.otherUnit);
   e.area = cleanFieldText(e.area || "");
   e.unit = cleanFieldText(e.unit);
-  if (e.member && e.cat !== "KJ FD") e.unit = e.unit.replace(/^([A-Z]{1,2})(\d+\*?)$/, "$1-$2"); /* RH90 is RH-90 */
+  if (e.member && e.cat !== "KJ FD") e.unit = rightLetters(e.cat, e.unit.replace(/^([A-Z]{1,2})(\d+\*?)$/, "$1-$2")); /* RH90 is RH-90 */
   e.name = cleanFieldText(e.name);
   e.otherUnit = cleanFieldText(e.otherUnit);
   e.plate = cleanFieldText(e.plate || "");
@@ -4172,6 +4198,7 @@ function otherAgencyLabel(token){
   if (/^RH-?\??\d/i.test(t)) return "Rockland Hatzalah";
   if (/^WSPU-?\d/i.test(t)) return "Williamsburg Shomrim";
   if (/^L-?\d/i.test(t)) return "Lakewood Hatzalah";
+  if (/^RD-?\d/i.test(t)) return "Riverdale Hatzalah";
   if (/^Montreal(?:[\s-]*M)?-\d/i.test(t) || /^M-\d/.test(t))
     return "Montreal Hatzalah";
   /* letters he told the name of */
@@ -5917,7 +5944,12 @@ function pastOf(org){
       if (!now || orgId(now) !== org) out.push({org:org, unit:personUnitLabel(e) || e.unit, name:name, line:e, now:now});
     });
   });
-  pastRecords(org).forEach(function(a){ if (!here.some(function(e){ return isBack(a, e); })) out.push({org:org, unit:a.unit || "", name:a.name, rec:a}); });
+  pastRecords(org).forEach(function(a){
+    if (here.some(function(e){ return isBack(a, e); })) return;
+    /* he moved: his line on another list says that he had this number */
+    var now = !a.other && a.unit && (listBook().old[org + "|" + prevUnitKey(a.unit)] || []).filter(function(e){ return e.cat !== org && sameScore(sameNames({name:a.name, note:"", nameYiddish:""}), sameNames(e)) > 0; })[0];
+    out.push({org:org, unit:a.unit || "", name:a.name, rec:a, now:now || null});
+  });
   return out.sort(function(a, b){ return !a.unit - !b.unit || numberOrder(a.unit, b.unit) || abcOrder(a.name, b.name); });
 }
 /* He goes off this list, and his name and number stay with its past members. Gives back how
@@ -6905,8 +6937,8 @@ function renderSearch(state, focus, listen){
       if (q) order();
     }
     /* First whose number it is (C-55 also for "55", KY Medic-13 for "medic 13"), in every
-       organization. Then the others: the organization he typed, who has that number in
-       another organization, and whose number starts so. */
+       organization. Then the others: the organization he typed, the one he came from, who has
+       that number in another organization, and whose number starts so. */
     function order(){
       var whole = numNorm(q), digits = /^\d{1,4}$/.test(q) ? q.replace(/^0+(?=\d)/, "") : "", nums = words.filter(function(w){ return w.num; }).map(function(w){ return w.n; });
       var fits = function(e){
@@ -6926,7 +6958,7 @@ function renderSearch(state, focus, listen){
         by.sort(function(a, b){ return b.fits - a.fits || b.seen - a.seen || a.at - b.at || a.i - b.i; });
         [[his, function(x){ return !one && x.fits > 2; }], [others, function(x){ return one || x.fits < 3; }]].forEach(function(p){
           var part = by.filter(p[1]);
-          if (part.length) p[0].push({sec:g.sec, hits:part.map(function(x){ return x.e; }), top:part[0].fits * 200 + (at === -1 ? 0 : 100 - at) + part[0].seen});
+          if (part.length) p[0].push({sec:g.sec, hits:part.map(function(x){ return x.e; }), top:part[0].fits * 200 + (at === -1 ? state.first && orgId(g.sec) === state.first ? 90 : 0 : 100 - at) + part[0].seen});
         });
       });
       groups = [his, others].reduce(function(all, list){
@@ -7053,12 +7085,16 @@ function formerNumbers(entry){
 /* crossed out, but the list was not clear about the number: asked, not told */
 function unclear(v, e){ return /\?/.test(v) || String(e.otherUnit || "").indexOf(v + "?") !== -1; }
 /* The numbers from before that one line gives, crossed out or typed, each with
-   the organization its letters belong to: {id, num, cat, e}. */
+   the organization its letters belong to: {id, num, cat, e}. Where more than one has
+   those letters its name is with it: "C-100 Catskills Hatzalah". */
 function oldTokens(e){
   var out = [];
   function add(num, cat){ out.push({id:cat + "|" + prevUnitKey(num), num:num.replace(/^([A-Z]{1,4})(\d)/, "$1-$2"), cat:cat, e:e}); }
   if (e.divider || e.vacant || e.fmt.crossAll) return out;
-  String(e.prevUnit || "").split(/,\s*/).filter(Boolean).forEach(function(t){ add(t, numberCat(t, e) || e.cat); });
+  String(e.prevUnit || "").split(/,\s*/).filter(Boolean).forEach(function(t){
+    var m = /^(\S*\d\S*) (.+)$/.exec(t);
+    if (m && isDepartment(m[2])) add(m[1], m[2]); else add(t, numberCat(t, e) || e.cat);
+  });
   /* crossed out together with who had this number before: that one's */
   if (e.member && !cleanMemberName(e) || e.prevHeldLocal && heldNames(e.prevHeldBy).length === 1) return out;
   formerNumbers(e).forEach(function(t){ if (!/^(?:ID-?)?\d+$/i.test(t) && !unclear(t, e)) add(t, numberCat(t, e)); });
@@ -7830,7 +7866,7 @@ function asThere(c, p){
 /* nothing about this number has to be asked first */
 function sureChip(c, p){
   var t = c.target || c.jump && c.jump.entry;
-  return !c.doubt && !(p && t && p.unsure[t.key]);
+  return !c.doubt && !c.before && !(p && t && p.unsure[t.key]);
 }
 /* All his numbers in other organizations, for his line in a list: what is
    written on it, then the rest. KY-82 says ES-27, and ES-27 is WSPU-67 too:
@@ -8323,6 +8359,20 @@ function sameDesk(after){
   function close(x){ open = open.filter(function(y){ return y !== x; }); }
   function answer(x, yes){
     var p = x.p, back = yes ? null : via(x);
+    /* in Central Hatzalah it is one man only when one of the two numbers is from before */
+    if (yes && notBoth([p.a].concat(linesOf(p.a)), [p.b].concat(linesOf(p.b)))){
+      openMergeSheet(p.a, p.b, navState.view !== "same-list" ? null : function(undo, text){
+        /* and what else was asked about the line that is gone now */
+        var xs = open.filter(function(y){ return y === x || !findEntry(y.p.a.key) || !findEntry(y.p.b.key); }), n = xs.length;
+        xs.forEach(close); after(-n, 0, xs, true); xs.forEach(settle); notes();
+        showUndoBar(text, function(){
+          undo();
+          if (!x.box.isConnected){ redraw(); return; }
+          after(n, 0, xs, false); xs.forEach(reopen); notes();
+        });
+      });
+      return;
+    }
     /* one man cannot be him and not him: the check goes back too */
     if (back){
       var o = back.a.key === p.a.key || back.a.key === p.b.key ? back.b : back.a;
@@ -8950,7 +9000,7 @@ function buildPersons(){
     var plain = [], seenPlain = {};
     entries.forEach(function(e){
       otherChips(e).forEach(function(chip){
-        if (chip.target || chip.doubt || !/\d/.test(chip.text)) return;
+        if (chip.target || chip.doubt || chip.before || !/\d/.test(chip.text)) return;
         var norm = unitNorm(chip.text);
         if (!norm || seenPlain[norm]) return;
         if (unitAliasNorms(norm).some(function(a){
@@ -8966,8 +9016,18 @@ function buildPersons(){
       if (isDepartment(e.cat)) (on[e.cat] = on[e.cat] || []).push(e);
       oldTokens(e).forEach(function(o){ was[o.id] = was[o.id] || o; });
     });
-    Object.keys(on).forEach(function(c){
-      if (on[c].length > 1){ twice.push(on[c]); on[c].forEach(function(e){ unsure[e.key] = 1; }); }
+    var central = entries.filter(function(e){ return isCentral(e.cat) && /\d/.test(e.unit) && !e.fmt.crossUnit; });
+    on = central.some(function(e){ return oneOfTwo(e, central[0]); }) ? Object.keys(on).filter(function(c){ return !isCentral(c); }).map(function(c){ return on[c]; }).concat([central])
+      : Object.keys(on).map(function(c){ return on[c]; });
+    on.forEach(function(l){
+      if (l.length > 1){ twice.push(l); l.forEach(function(e){ unsure[e.key] = 1; }); }
+    });
+    /* and one that is only written on a line of his: F-188 at C-188 */
+    entries.forEach(function(e){
+      otherChips(e).forEach(function(c){
+        c.before = !!(c.own && !c.target && !c.doubt && !/\?/.test(c.text) && /\d/.test(c.text) && c.jump && c.jump.cat && isCentral(c.jump.cat) &&
+          central.some(function(x){ return x.cat !== c.jump.cat; }) && !central.some(function(x){ return x.cat === c.jump.cat || unitNorm(x.unit) === unitNorm(c.text); }));
+      });
     });
     entries.forEach(function(e){
       var o = was[e.cat + "|" + prevUnitKey(e.unit)];
@@ -16238,6 +16298,10 @@ function orgLines(at){
         if (box !== boxOf(at.id)) orgSaved(putOrg(at.id, {in:box === usual ? null : box || "-"}), box ? "It is in " + catDisplay(box) + " now" : "It is on the home page now");
       });
     });
+    if (kindWord(at.id) === "Hatzalah") line("Part of Central Hatzalah", isCentral(at.id) ? "Yes" : "No", function(){
+      var on = !isCentral(at.id);
+      orgSaved(putOrg(at.id, {central:on === usualCentral(at.id) ? null : on}), on ? "Part of Central Hatzalah now" : "On its own now");
+    });
     line("Roles", rolesNow(at).map(function(x){ return roleDef(at.cat, x.k, at.group).label; }).join(", ") || "None", part("roles"));
   }
   /* Taking away a whole one with people in it is for admins, and only one that was added in the app */
@@ -16516,7 +16580,7 @@ function normalizeAgencyUnit(cat, raw){
     /* a known prefix typed is kept (F-12, BSV-3, CHS-2, SI-S1);
        a lone letter before the number is a special unit of this
        box (S1 in Staten Island is SI-S1) */
-    if ((m = u.match(/^(R|Y|F|B|BSV|ES|CH|CHS|SI)[\s-]?([A-Za-z]?\d+)$/i)))
+    if ((m = rightLetters(cat, u).match(/^(RD|Y|F|B|BSV|ES|CH|CHS|SI)[\s-]?([A-Za-z]?\d+)$/i)))
       return done(m[1].toUpperCase() + "-" + m[2].toUpperCase());
     if ((m = u.match(/^([A-Za-z]?\d+)$/)))
       return done(nyc.prefix + "-" + m[1].toUpperCase());
@@ -16834,7 +16898,7 @@ function untie(e, others){
    KY-20 he had, and who has it now; and who had his number before him, with
    the number that one has now. A tap opens that person. */
 function numberLine(say, num, after, who, whoNum, go){
-  var row = el(go ? "button" : "div", "org-line num-line"), t = el("span", "num-say", say ? say + " " : "");
+  var row = el(go ? "button" : "div", "org-line num-line" + (who || whoNum ? "" : " alone")), t = el("span", "num-say", say ? say + " " : "");
   if (num) t.appendChild(el("span", "num-pill", num));
   if (after) t.appendChild(document.createTextNode(" " + after));
   row.appendChild(t);
@@ -16859,17 +16923,17 @@ function whoHad(name, entry){
   return now.length && now.every(function(x){ return x === now[0] || personOf(x.key) && personOf(x.key) === personOf(now[0].key); }) ? now[0] : null;
 }
 function buildHistoryCard(entry, lines){
-  var list = el("div", "step-menu"), seen = {}, p = entry.vacant ? null : personOf(entry.key);
-  [entry].concat(lines).forEach(function(e){
-    oldTokens(e).forEach(function(o){
-      if (seen[o.id] || p && p.clash.some(function(c){ return c.old.id === o.id; })) return;
-      seen[o.id] = 1;
-      var now = onNumber(o), name = now ? hisName(now) : "";
-      /* the list there still has him on it: that is no news */
-      if (name && (lines.indexOf(now) !== -1 || sameScore(sameNames(entry), sameNames(now)) > 0)) name = "";
-      list.appendChild(numberLine(isApparatusEntry(entry) ? "Was" : "He was", o.cat === "KJ FD" ? kjfdUnitDisplay(o.num) : o.num,
-        o.cat && o.cat !== entry.cat ? "in " + catDisplay(o.cat) : "", name ? "now " + name : "", "", name ? function(){ openEdit(now); } : null));
-    });
+  var list = el("div", "step-menu"), seen = {}, p = entry.vacant ? null : personOf(entry.key), olds = [];
+  [entry].concat(lines).forEach(function(e){ olds = olds.concat(oldTokens(e)); });
+  olds.forEach(function(o){
+    /* once, and with its organization when one of his lines says it */
+    if (seen[o.id] || !o.cat && olds.some(function(x){ return x.cat && prevUnitKey(x.num) === prevUnitKey(o.num); }) || p && p.clash.some(function(c){ return c.old.id === o.id; })) return;
+    seen[o.id] = 1;
+    var now = onNumber(o), name = now ? hisName(now) : "";
+    /* the list there still has him on it: that is no news */
+    if (name && (lines.indexOf(now) !== -1 || sameScore(sameNames(entry), sameNames(now)) > 0)) name = "";
+    list.appendChild(numberLine(isApparatusEntry(entry) ? "Was" : "He was", o.cat === "KJ FD" ? kjfdUnitDisplay(o.num) : o.num,
+      o.cat && o.cat !== entry.cat ? "in " + catDisplay(o.cat) : "", name ? "now " + name : "", "", name ? function(){ openEdit(now); } : null));
   });
   var held = heldNames(entry.prevHeldBy), gone = held.length === 1 && entry.prevHeldLocal ? formerNumbers(entry) : [], others = {};
   /* and the past members who had this very number */
@@ -17749,7 +17813,7 @@ function oneNumber(stay, all, o){
   o = o || {}; /* unit, name, phone: how they are from now on; never: the other number was a mistake; same: it is the same number, two times */
   var gone = all.filter(function(x){ return x.key !== stay.key; }), old = [], unit = o.unit || stay.unit;
   function add(u){ if (u && [unit].concat(old).every(function(o){ return prevUnitKey(o) !== prevUnitKey(u); })) old.push(u); }
-  if (!o.never && !o.same) gone.forEach(function(x){ add(x.unit); });
+  if (!o.never && !o.same) gone.forEach(function(x){ add(orgId(x) !== orgId(stay) && numberBox(x.unit, stay.cat) !== x.cat ? x.unit.replace(/\*+$/, "") + " " + x.cat : x.unit); });
   [stay].concat(gone).forEach(function(x){ String(x.prevUnit || "").split(/,\s*/).forEach(add); });
   setFields(stay, function(f){
     f.prevUnit = old.join(", "); f.unit = unit;
@@ -17764,10 +17828,22 @@ function oneNumber(stay, all, o){
       ["nameYiddish", "plate", "phoneHome", "phoneCell", "address", "ids", "area"].forEach(function(k){ if (x[k] && !f[k]) f[k] = x[k]; });
       if (o.same && x.prevHeldEdit && !f.prevHeldBy) f.prevHeldBy = x.prevHeldEdit;
       if (x.note && !f.note && !/crossed/i.test(x.note)) f.note = x.note;
-      currentOtherTokens(x).forEach(function(t){ if (!isSameAgencyToken(x.cat, t)) f.otherUnit = appendOtherToken(f.otherUnit, t); });
+      currentOtherTokens(x).forEach(function(t){ if (!isSameAgencyToken(x.cat, t) && unitNorm(t) !== unitNorm(unit)) f.otherUnit = appendOtherToken(f.otherUnit, t); });
       f.roles = moreRoles(stay, memberRoles(x).map(function(r){ return r.key; })) || f.roles;
     });
   });
+  /* from another area: he is a past member there, and it is an old number on his other lines too */
+  var left = gone.filter(function(x){ return orgId(x) !== orgId(stay); });
+  if (left.length){
+    var his = [], w = manyChanges();
+    all.forEach(function(x){ (personOf(x.key) || {entries:[]}).entries.forEach(function(y){ if (y !== stay && gone.indexOf(y) === -1 && his.indexOf(y) === -1) his.push(y); }); });
+    his.forEach(function(y){
+      setSame(stay.key, y.key, true);
+      otherChips(y).forEach(function(c){ if (c.own && left.indexOf(c.target || c.jump && c.jump.entry) !== -1){ w.lose(y, function(k){ return k === c; }); var f = w.of(y); f.note = [c.text + " crossed out", f.note].filter(Boolean).join("; "); } });
+    });
+    w.save();
+    if (!o.never) left.forEach(keepPast);
+  }
   gone.forEach(function(x){
     /* who was the same as that line is the same as this one */
     sameRecords().forEach(function(r){
@@ -17784,6 +17860,16 @@ function oneNumber(stay, all, o){
     var pics = movePictures(gone, stay);
     return function(){ gone.forEach(function(x){ delete movedTo[x.key]; }); pics(); };
   };
+}
+var ONLY_ONE = "In Central Hatzalah he can have only one";
+/* He has this number in another area now: a line of his own there, and the one he had is from before */
+function movesTo(e, cat, unit){
+  var id = newAddedId();
+  overlay.added.push({id:id, cat:cat, group:cat, member:true, unit:normalizeAgencyUnit(cat, unit), name:hisName(e), nameYiddish:"", otherUnit:"", plate:"",
+    phoneHome:"", phoneCell:"", address:"", prevUnit:"", prevHeldBy:"", ids:"", area:null, roles:null, note:""});
+  buildData();
+  var now = findEntry("a|" + id);
+  return oneNumber(now, [now, findEntry(e.key)]);
 }
 /* ----- One man, two lines -----
    He says himself which other line is this one too. On the same list the two become one
@@ -17802,7 +17888,7 @@ function closeTo(e){
   if (here.length > 40) here = here.filter(function(x){ return mine.length && sameScore(mine, sameNames(x)) > 0; });
   return here.concat(sameMatches(e).map(function(x){ return x.entry; }));
 }
-function openMergeSheet(entry){
+function openMergeSheet(entry, other, done){
   hideMergeSheet();
   var s = findSheet("Merge with", "Search a name or a number", hideMergeSheet), mine = [entry].concat(linesOf(entry)), he = isApparatusEntry(entry) ? "it" : "he";
   mergeSheetEl = s.back;
@@ -17826,16 +17912,16 @@ function openMergeSheet(entry){
     }));
   }
   function chosen(x){
-    var theirs = [x].concat(linesOf(x)), two = null;
-    mine.some(function(m){ return theirs.some(function(t){ return orgId(m) === orgId(t) && (two = [m, t]); }); });
+    var two = notBoth(mine, [x].concat(linesOf(x)));
     if (!two){ save(function(){ tieTo(entry, x); }, "Linked"); return; }
     var a = two[0], b = two[1], ua = personUnitLabel(a) || a.unit, ub = personUnitLabel(b) || b.unit, na = cleanMemberName(a), nb = cleanMemberName(b), o = {};
     /* the line that is on the list from the start stays, or the one with the number */
     var stay = a.source !== b.source ? a.source === "added" ? b : a : a.unit || !b.unit ? a : b;
     if (sameNumber(ua, ub)){ o.same = true; o.unit = stay.unit || a.unit || b.unit; name(); }
     else ask("Which number does " + he + " have now?", two.map(function(y, i){
-      return [i ? ub : ua, na && nb && na !== nb ? i ? nb : na : "", function(){
+      return [i ? ub : ua, joinShort([orgId(a) !== orgId(b) && catDisplay(y.cat), na && nb && na !== nb ? i ? nb : na : ""], ""), function(){
         var was = i ? ua : ub; stay = y;
+        if (orgId(a) !== orgId(b)){ o.was = was; if (!cleanMemberName(y)) o.name = na || nb; phone(); return; }
         ask("And " + was.replace(/-/g, "\u2060-\u2060") + "?", [
           [(he === "it" ? "It" : "He") + " had it before", "Saved as " + (he === "it" ? "its" : "his") + " old number", name],
           ["It was a mistake", was + " goes off", function(){ o.never = true; name(); }]]);
@@ -17855,16 +17941,18 @@ function openMergeSheet(entry){
         var then = oneNumber(stay, two, o);
         [entry, x].forEach(function(y){ if (two.indexOf(y) === -1) setSame(stay.key, y.key, true); });
         return then;
-      }, "Merged");
+      }, o.was ? (personUnitLabel(stay) || stay.unit) + " now, " + o.was + " before" : "Merged");
     }
   }
   function save(change, text){
     hideMergeSheet();
     var undo = changeBack(change);
     if (!undo){ refreshMsg("Could not save on this device. Try again."); return; }
+    if (done){ done(undo, text); return; }
     redraw();
     showUndoBar(text, function(){ undo(); redraw(); refreshMsg("Put back"); });
   }
+  if (other){ chosen(other); s.start(); return; }
   s.find.addEventListener("input", show);
   show(); s.start();
   if (!s.body.firstChild) s.find.focus({preventScroll:true}); /* nobody like him: he types a name */
@@ -17926,11 +18014,16 @@ function numberQuestions(entry, lines){
   function which(two, token){
     two.sort(function(a, b){ return numberOrder(a.unit, b.unit); });
     var names = two.some(function(x){ return cleanMemberName(x) !== cleanMemberName(two[0]); });
-    ask({ask:"Which number does he have now?", value:"", hint:onList(two[0], names ? "two names that may be him" : "him two times"), pick:two.map(function(x){
-      return [personUnitLabel(x) || x.unit, function(){ return oneNumber(x, two); }, names ? cleanMemberName(x) : ""];
+    /* the same number on two lists is one: the line of its own area stands for both */
+    var areas = two.some(function(x){ return oneOfTwo(x, two[0]); }), one = !areas ? two : two.filter(function(x){
+      var same = two.filter(function(y){ return unitNorm(y.unit) === unitNorm(x.unit); }); return x === (same.filter(ownNumber)[0] || same[0]);
+    });
+    ask({ask:"Which number does he have now?", value:"", hint:areas ? ONLY_ONE : onList(two[0], names ? "two names that may be him" : "him two times"), pick:one.map(function(x){
+      return [personUnitLabel(x) || x.unit, function(){ return oneNumber(x, two.filter(function(y){ return y === x || !areas || unitNorm(y.unit) !== unitNorm(x.unit); })); },
+        joinShort([areas && catDisplay(x.cat), names && cleanMemberName(x)], "")];
     }).concat([["Two people", function(){ twoMen(two); if (token) token(); }]])}, two.map(function(x){ return x.key; }).join());
   }
-  p.twice.forEach(function(two){ if (saidSame(two[0], two[1]) === undefined) which(two.slice()); });
+  p.twice.forEach(function(two){ var said = saidSame(two[0], two[1]); if (said === undefined || said && orgId(two[0]) !== orgId(two[1])) which(two.slice()); });
   lines.forEach(function(e){ var t = twinOf(e); if (t) which([e, t]); });
   /* one of his lines has it crossed out, and he is on that list with it */
   p.clash.forEach(function(c){
@@ -18012,6 +18105,11 @@ function numberQuestions(entry, lines){
       /* he is on that list under another number: the list itself is right */
       if (c.doubt && c.his) return;
       if (there && said === undefined && cleanMemberName(there) && !namesFit(e, there) && !twoPeople(e, there)) him(there, text);
+      else if (c.before){
+        var at = p.entries.filter(function(x){ return isCentral(x.cat) && /\d/.test(x.unit) && !x.fmt.crossUnit; }).sort(function(a, b){ return ownNumber(b) - ownNumber(a); })[0];
+        ask({ask:"Which number does he have now?", value:"", hint:ONLY_ONE, pick:[[personUnitLabel(at) || at.unit, function(){ crossOut(e, c.text); }, catDisplay(at.cat)],
+          [text, function(){ return movesTo(at, c.jump.cat, c.text); }, catDisplay(c.jump.cat)]]}, e.key + text);
+      }
       else if (c.doubt) ask({ask:"Was this his number before?", value:text, hint:hisName(there) ? onList(e, "it at his name, but " + hasNow(there)) : where,
         no:off, yes:function(){ crossOut(e, c.text); }, fix:mine, blank:letters + "?"});
       else if (c.jump && !there && !c.jump.list){
@@ -19867,6 +19965,11 @@ function renderStats(){
     }
   });
 }
+/* The organization whose list he has open, or whose member: a search from there has its people on top */
+function orgOpen(){
+  var s = navState, b = s.view === "box" && s.box || {}, e = s.view === "edit" && s.entryKey && findEntry(s.entryKey);
+  return e ? orgId(e) : s.view === "area" ? s.cat + "|" + s.group : /^(?:dept|roles|past|pics)$/.test(b.kind) ? b.name : s.view === "edit-box" ? s.id : s.view === "search" && s.first || "";
+}
 /* ---------- bottom tab bar ---------- */
 (function(){
   var bar = document.getElementById("tabbar");
@@ -19876,7 +19979,7 @@ function renderStats(){
     var t = b.getAttribute("data-tab");
     if (t === "home"){ goHome(); return; }
     if (t !== "more") while (layers.length) layers[layers.length - 1]();
-    if (t === "search") navigate({view:"search", scope:{kind:"all"}, q:""}, {focusSearch:true});
+    if (t === "search") navigate({view:"search", scope:{kind:"all"}, q:"", first:orgOpen()}, {focusSearch:true});
     else if (t === "names") navigate({view:"box", box:{kind:"names"}});
     else if (t === "photos") navigate({view:canEdit() ? "photo-inbox" : "gallery"});
     else if (t === "add") navigate({view:"add-multi"}, {focusFirst:true});
