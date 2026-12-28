@@ -286,8 +286,8 @@ window.__kjBooted = false;
   .search-wrap>svg{position:absolute; left:13px; top:50%; transform:translateY(-50%); pointer-events:none; width:18px; height:18px}
   .search-wrap>svg circle,.search-wrap>svg path{stroke:#8a97a9}
   .search-wrap input{
-    width:100%; min-height:46px; padding:8px 46px 8px 42px; font-size:16.5px;
-    border:1px solid transparent; border-radius:12px; background:var(--card); color:var(--ink);
+    width:100%; min-height:44px; padding:7px 46px 7px 42px; font-size:16.5px;
+    border:1px solid transparent; border-radius:22px; background:var(--card); color:var(--ink);
     box-shadow:var(--shadow);
     transition:box-shadow .15s ease, border-color .15s ease;
   }
@@ -301,7 +301,7 @@ window.__kjBooted = false;
   .clear-btn{
     position:absolute; right:5px; top:50%; transform:translateY(-50%);
     width:44px; height:44px; min-height:44px; border:0; border-radius:50%;
-    background:var(--chip); color:var(--muted); font-size:20px; line-height:1;
+    background:none; color:var(--muted); font-size:24px; line-height:1;
   }
 
   /* ---------- Home ---------- */
@@ -420,14 +420,24 @@ window.__kjBooted = false;
   .box-head .box-eyebrow{margin:0}
   /* What can be done here: one line of equal buttons, the icon over its word */
   .org-actions{display:flex; gap:7px; margin:12px 0 0}
-  .org-act{flex:1 1 0; min-width:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; min-height:52px; padding:5px 2px; border:0; border-radius:11px;
-    background:var(--bg); color:var(--navy); font-size:clamp(10.5px,3.1vw,12px); font-weight:650; line-height:1.2; white-space:nowrap}
-  .org-act svg{flex:none; width:19px; height:19px}
-  .org-act svg circle,.org-act svg path{stroke:currentColor}
+  .org-actions:empty{display:none}
+  .org-act{position:relative; flex:1 1 0; min-width:0; max-width:300px; display:flex; align-items:center; justify-content:center; gap:7px; min-height:36px; padding:4px 6px; border:0; border-radius:10px;
+    background:var(--bg); color:var(--navy); font-size:13px; font-weight:650; line-height:1.2; white-space:nowrap}
+  .org-act::after{content:""; position:absolute; inset:-5px 0 -4px}
+  .org-act svg{flex:none; width:18px; height:18px}
   .org-act:active{background:var(--brass-soft)}
-  /* only the search: an empty field, like on the main screen */
-  .org-act:only-child{align-items:flex-start; min-height:44px; padding:0 13px; color:var(--muted)}
-  .org-act:only-child span{display:none}
+  /* The search: one thin line between the card and the list, with the microphone at its end. It stays under the
+     top bar, the list goes by behind it. */
+  .find-line{position:sticky; top:63px; z-index:6; margin:0 0 12px}
+  .find-line::before{content:""; position:absolute; z-index:-1; inset:-8px -14px -6px; background:var(--bg)}
+  .find-line .search-btn{min-height:38px; padding:0 14px; border:0; border-radius:19px}
+  .find-line .search-btn::after{content:""; position:absolute; inset:-4px 0}
+  .find-line .search-btn svg{width:17px; height:17px}
+  .find-line .mic-btn{right:2px; width:44px; height:44px}
+  .find-line .mic-btn svg{width:19px; height:19px}
+  html.bigtext .find-line{top:55px}
+  .find-line~* button{scroll-margin-top:46px}
+  @media (max-height:520px){.find-line{position:relative; top:0}}
   /* The organization's number is under its name; the green button calls it. */
   .org-phone{flex:none; display:grid; place-items:center; width:44px; height:44px; margin-right:-4px; border-radius:50%}
   .org-phone-btn{width:36px; height:36px; border-radius:50%; display:grid; place-items:center; background:#1f9d4d; color:#fff}
@@ -1270,8 +1280,8 @@ window.__kjBooted = false;
   .home-hello{margin:0 1px; font-family:var(--serif); font-size:26px; font-weight:700; line-height:1.2; color:var(--navy); overflow-wrap:anywhere}
   .home-date{margin:4px 1px 16px; font-size:14px; color:var(--muted)}
   .face-initials{font-size:15px; font-weight:750; letter-spacing:.3px; line-height:1; color:#6d5522}
-  .home-top .search-btn{display:flex; align-items:center; justify-content:flex-start; gap:10px; width:100%; min-height:52px; margin:0; padding:0 16px;
-    border:0; border-radius:14px; background:var(--card); color:var(--muted); font-size:16px; font-weight:500; box-shadow:var(--shadow)}
+  .home-top .search-btn{display:flex; align-items:center; justify-content:flex-start; gap:10px; width:100%; min-height:44px; margin:0; padding:0 16px;
+    border:0; border-radius:22px; background:var(--card); color:var(--muted); font-size:16px; font-weight:500; box-shadow:var(--shadow)}
   .home-top .search-btn svg{flex:none; width:20px; height:20px}
   .home-tiles{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px}
   .home-tile{display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px; min-width:0;
@@ -1339,6 +1349,8 @@ window.__kjBooted = false;
   .org-sheet.asks{height:auto}
   .org-sheet.asks .org-sheet-find{display:none}
   .org-sheet.asks .org-line{min-height:60px; padding-left:16px}
+  .add-mark{border-radius:50%; background:var(--bg); color:var(--navy)}
+  .add-mark svg{width:22px; height:22px}
   .org-sheet-body{flex:1; overflow:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; padding-bottom:calc(18px + env(safe-area-inset-bottom,0px))}
   .org-sheet-body h4{margin:4px 4px 8px; font-size:14px; font-weight:700; color:var(--muted)}
   .org-sheet-body .org-line.none>*{opacity:.45}
@@ -1538,6 +1550,8 @@ window.__kjBooted = false;
   #tabbar button{flex:1; display:flex; flex-direction:column; align-items:center; gap:2px; border:0; background:none;
     color:var(--muted); font-size:11px; font-weight:650; padding:4px 0; min-height:48px; border-radius:12px}
   #tabbar button svg{width:23px; height:23px}
+  #tabbar{user-select:none; -webkit-user-select:none; -webkit-touch-callout:none}
+  #search-tab{touch-action:none}
   #tabbar button.on{color:var(--navy)}
   #tabbar button.on svg{transform:translateY(-1px)}
   #tabbar button::after{content:""; width:18px; height:3px; border-radius:3px; margin-top:1px} /* always there, so the bar stays one height */
@@ -1565,11 +1579,15 @@ window.__kjBooted = false;
   .clear-btn.hidden + .mic-btn{right:5px}
   .home-search{position:relative}
   .home-search .mic-btn{right:6px; width:44px; height:44px}
-  /* While he talks, only his words */
-  .heard{display:none; margin:0; padding:19vh 12px 0; font-family:var(--serif); font-size:27px; font-weight:700; line-height:1.3; text-align:center; color:var(--navy); overflow-wrap:anywhere}
-  .heard.quiet{color:var(--muted); font-weight:500}
-  .hearing>.heard{display:block}
-  .hearing>.heard ~ *{display:none}
+  /* While he talks: his words, and the microphone to turn it off */
+  .talk-sheet{display:flex; flex-direction:column; align-items:center; padding-bottom:calc(26px + env(safe-area-inset-bottom,0px))}
+  .talk-sheet::before{align-self:center}
+  .heard{display:flex; align-items:center; justify-content:center; width:100%; min-height:112px; max-height:38vh; margin:0; padding:4px 8px 10px; overflow:auto; font-family:var(--serif); font-size:26px; font-weight:700; line-height:1.3;
+    text-align:center; color:var(--navy); overflow-wrap:anywhere}
+  .heard.quiet{color:var(--muted); font-family:var(--sans); font-size:17px; font-weight:500}
+  .talk-mic{position:relative; display:grid; place-items:center; width:72px; height:72px; padding:0; border:0; border-radius:50%; background:var(--navy-fill); color:#fff}
+  .talk-mic svg{width:32px; height:32px}
+  .talk-mic.listening{background:#c62828; animation:micpulse 1.1s ease-in-out infinite}
   /* An answer to what was said: the same lines as the favorites */
   .talk{margin:14px 0 0}
   .talk .fav-list{border-color:transparent; box-shadow:0 1px 3px rgba(40,34,20,.07)}
@@ -1578,8 +1596,6 @@ window.__kjBooted = false;
   .talk .fav-text span{white-space:normal; overflow-wrap:anywhere; color:var(--muted)}
   .talk-say{margin:0 2px 8px; font-size:14px; color:var(--muted)}
   .fav-list + .talk-say{margin:9px 2px 0}
-  .talk-say.sorry{margin:10px 4px 0}
-  .talk-say.sorry:empty{display:none}
   .talk .talk-one{padding:14px 14px 12px}
   .talk-one .fav-who{gap:13px}
   .talk-one .row-avatar,.talk-one .org-logo{width:56px; height:56px}
@@ -1589,7 +1605,6 @@ window.__kjBooted = false;
   .talk .talk-one .fav-text b{font-size:20px; font-family:var(--serif); line-height:1.25; overflow-wrap:anywhere}
   .talk .call-row{margin:0; padding:0 14px 14px}
   .talk .call-row a{background:var(--chip); box-shadow:none}
-  .mic-btn.listening{background:#c62828; color:#fff; animation:micpulse 1.1s ease-in-out infinite}
   @keyframes micpulse{0%,100%{box-shadow:0 0 0 0 rgba(198,40,40,.45)} 50%{box-shadow:0 0 0 9px rgba(198,40,40,0)}}
   .recent{margin:0 0 14px}
   .recent-head{display:flex; align-items:baseline; justify-content:space-between; margin:0 2px 6px}
@@ -1952,6 +1967,12 @@ window.__kjBooted = false;
     font-size:15px; font-weight:650; letter-spacing:.3px; padding:52px 8px;
     color:rgba(120,128,140,.042); user-select:none; -webkit-user-select:none;
   }
+  /* On a picture that light one can't be seen: there the same words lie on it once more, in white */
+  .photo-page:not(.plain)::after,.ask-pic::after{content:""; position:absolute; background:var(--mark-on) 0 0/100% 100% no-repeat; pointer-events:none}
+  .photo-page::after{left:var(--l,0); top:var(--t,0); width:var(--w,0); height:var(--h,0); animation:fadein .2s .2s both}
+  .close-up .photo-page::after{left:0; top:0; width:100%; height:100%}
+  .leaving .photo-page::after{display:none}
+  .ask-pic::after{inset:0}
 
 
   /* ---- Access (admin) screen ---- */
@@ -2033,7 +2054,6 @@ window.__kjBooted = false;
   .face-initials{font-size:15px}
   .fav-act.fav-call svg,.fav-act.fav-wa svg{color:#1f8a4c}
   html.night .fav-act svg{color:#58c184}
-  #view-home .home-top .search-btn{min-height:54px; border-color:transparent; box-shadow:0 1px 3px rgba(40,34,20,.07),0 6px 18px rgba(40,34,20,.05)}
   .same-box{margin:0 0 14px; border-radius:14px; background:var(--card); box-shadow:0 1px 3px rgba(40,34,20,.07); overflow:hidden}
   .same-fold{display:flex; align-items:center; gap:10px; width:100%; min-height:52px; padding:8px 14px; border:0; background:none; color:var(--ink); font:inherit; font-size:15.5px; text-align:left}
   .same-fold b{flex:1}
@@ -2287,7 +2307,7 @@ window.__kjBooted = false;
 <div id="refresh-msg" class="hidden" role="status"></div>
 <nav id="tabbar" class="hidden" aria-label="Main">
   <button type="button" data-tab="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 11 12 4l8.5 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/></svg>Home</button>
-  <button type="button" data-tab="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 20.5 20.5"/></svg>Search</button>
+  <button type="button" data-tab="search" id="search-tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 20.5 20.5"/></svg>Search</button>
   <button type="button" data-tab="add" class="tab-add" aria-label="Add a member"><span class="tab-add-circle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span>Add</button>
   <button type="button" data-tab="photos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h2.5l2-2.5h7L17.5 8H20a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13.5" r="3.4"/></svg>Pictures</button>
   <button type="button" data-tab="more" id="more-tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>More</button>
@@ -4618,7 +4638,7 @@ function renderState(state, opts){
   else if (state.view === "box") renderBox(state.box);
   else if (state.view === "area") renderArea(state.cat, state.group);
   else if (state.view === "same-list") renderSameList();
-  else if (state.view === "search") renderSearch(state, !!opts.focusSearch, !!opts.listen);
+  else if (state.view === "search") renderSearch(state, !!opts.focusSearch);
   else if (state.view === "edit") renderEdit(state, !!opts.focusFirst);
   else if (state.view === "add-multi") renderAddPerson(state, !!opts.focusFirst);
   else if (state.view === "add-list") renderAddList(state);
@@ -4836,9 +4856,7 @@ function openGlobalSearch(){
 }
 document.getElementById("header-search").addEventListener("click", openGlobalSearch);
 document.getElementById("header-search-icon").addEventListener("click", openGlobalSearch);
-headerAdd.addEventListener("click", function(){
-  navigate({view:"add-multi"}, {focusFirst:true});
-});
+headerAdd.addEventListener("click", function(){ openAddSheet(""); });
 
 /* ----- small building blocks ----- */
 var SEARCH_SVG = '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7" stroke-width="2.4"/><path d="M16 16l5.5 5.5" stroke-width="2.4" stroke-linecap="round"/></svg>';
@@ -4866,14 +4884,42 @@ function actButton(svg, word, label, go){
   b.addEventListener("click", go);
   return b;
 }
-function searchButton(label, scope){
-  return actButton(SEARCH_SVG, "Search", label, function(){ navigate({view:"search", scope:scope, q:""}, {focusSearch:true}); });
+/* What looks like a field and opens the search page, with the microphone at its end. Nothing is written in it. */
+function searchLine(label, scope, cls){
+  var line = el("div", cls || "find-line"), find = el("button", "search-btn"), mic;
+  find.type = "button"; find.setAttribute("aria-label", label); find.innerHTML = SEARCH_SVG;
+  find.addEventListener("click", function(){ navigate({view:"search", scope:scope, q:""}, {focusSearch:true}); });
+  line.appendChild(find);
+  if (canListen()){
+    mic = el("button", "mic-btn"); mic.type = "button"; mic.innerHTML = MIC_SVG; mic.setAttribute("aria-label", "Say who you are looking for");
+    mic.addEventListener("click", function(){ openTalk(scope); });
+    line.appendChild(mic);
+  }
+  return line;
 }
-/* Add someone, and paste the whole list: for who may change things */
-function editButtons(actions, label, org){
-  if (!canEdit()) return;
-  [actButton(PLUS_SVG, "Add", label, function(){ navigate({view:"add-multi", cat:org}, {focusFirst:true}); }),
-    actButton(PASTE_SVG, "Paste list", "Paste a list", function(){ startList(org); })].forEach(function(b){ b.classList.add("act-edit"); actions.appendChild(b); });
+/* Add: to this organization, or anywhere. For who may change things. */
+function addButton(actions, org, member){
+  var b = canEdit() && actButton(PLUS_SVG, "Add", "Add", function(){ openAddSheet(org, member); });
+  if (b){ b.classList.add("act-edit"); actions.appendChild(b); }
+}
+var addSheetEl = null, PERSON_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="8" r="3.6"/><path d="M3.5 19.5c.4-3.5 3-5.5 6.5-5.5 1.3 0 2.5.3 3.5.8M18 14v6M15 17h6"/></svg>',
+  ORG_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V6.5L12 4l8 2.5V20M2.5 20h19M9.5 20v-4.5h5V20M8 10h.01M12 10h.01M16 10h.01"/></svg>';
+function hideAddSheet(){ if (addSheetEl){ addSheetEl.remove(); addSheetEl = null; layerGone(hideAddSheet); } }
+function openAddSheet(org, member){
+  var ways = [[PERSON_SVG, org && !member ? "New person or unit" : "New person", function(){ navigate(org ? {view:"add-multi", cat:org} : {view:"add-multi"}, {focusFirst:true}); }]], s, menu;
+  if (org || !myScope()) ways.push([PASTE_SVG, "Paste list", function(){ startList(org); }]);
+  if (!org && !myScope()) ways.push([ORG_SVG, "New organization", function(){ startList("", true); }]);
+  hideAddSheet();
+  if (ways.length < 2){ ways[0][2](); return; }
+  s = findSheet("Add", "", hideAddSheet); menu = el("div", "step-menu");
+  addSheetEl = s.back; s.back.firstChild.classList.add("asks");
+  ways.forEach(function(x){
+    var b = el("button", "org-line"), mark = el("span", "org-logo add-mark"), t = el("span", "org-text"); b.type = "button";
+    mark.innerHTML = x[0]; t.appendChild(el("b", null, x[1])); b.appendChild(mark); b.appendChild(t);
+    b.addEventListener("click", function(){ hideAddSheet(); x[2](); });
+    menu.appendChild(b);
+  });
+  s.body.appendChild(menu); s.start();
 }
 /* An organization opens its own page, a town its list */
 function openList(sec){
@@ -5221,14 +5267,8 @@ function homeTop(){
   if (first) hello.appendChild(el("bdi", null, first));
   top.appendChild(hello);
   top.appendChild(el("p", "home-date", homeDate()));
-  var field = el("div", "home-search"); top.appendChild(field);
-  var find = field.appendChild(searchButton("Search everything", {kind:"all"}));
-  find.className = "search-btn"; find.id = "home-find"; find.lastChild.remove(); /* a field, nothing written in it */
-  if (canListen()){
-    var mic = el("button", "mic-btn"); mic.type = "button"; mic.innerHTML = MIC_SVG; mic.setAttribute("aria-label", "Say who you are looking for");
-    mic.addEventListener("click", function(){ navigate({view:"search", scope:{kind:"all"}, q:""}, {listen:true}); });
-    field.appendChild(mic);
-  }
+  var field = top.appendChild(searchLine("Search everything", {kind:"all"}, "home-search"));
+  field.firstChild.id = "home-find";
   return top;
 }
 /* Someone's picture, or his initials when there is none. */
@@ -5322,9 +5362,7 @@ function renderDeptGroup(name){
   viewBox.appendChild(panel);
   panel.appendChild(boxHead(groupEmblem(name), null, catDisplay(name),
     countText(total, "member", "members") + " \u00b7 " + (kind ? countText(list.length, "branch", "branches") : countText(list.length, "organization", "organizations"))));
-  var actions = el("div", "org-actions");
-  actions.appendChild(searchButton("Search in all " + catDisplay(name), {kind:"box", box:{kind:"group", name:name}}));
-  panel.appendChild(actions);
+  viewBox.appendChild(searchLine("Search in all " + catDisplay(name), {kind:"box", box:{kind:"group", name:name}}));
   var grid = el("div", "town-grid");
   list.forEach(function(o){ grid.appendChild(orgTile(o.s, o.n)); });
   viewBox.appendChild(grid);
@@ -5752,15 +5790,14 @@ function renderBox(box){
       n ? countText(n, "member", "members") : "No members yet",
       boxPhone(box.name)));
     var actions = el("div", "org-actions");
-    actions.appendChild(searchButton("Search in " + catDisplay(box.name),
-      {kind:"box", box:box}));
     scenesButton(actions, box.name);
-    editButtons(actions, "Add member", box.name);
+    addButton(actions, box.name, true);
     panel.appendChild(actions);
     var notice = importNotice(box.name);
     if (notice) panel.appendChild(notice);
     var sec = findSection(box.name, box.name);
     if (sec && countEntries(sec)){
+      viewBox.appendChild(searchLine("Search in " + catDisplay(box.name), {kind:"box", box:box}));
       var entries = sec.entries;
       entries = trucksLast(box.name, entries);
       var picked = roleFilters(sec, entries, panel, viewBox, function(){ renderBox(box); }), on = picked.on, choose = picked.choose;
@@ -5849,10 +5886,7 @@ function renderTownPicker(cat){
     countText(secs.length, noun, nouns)));
   /* Search is its own screen: pick the departments to search in,
      then type; only those come up. */
-  var actions = el("div", "org-actions");
-  actions.appendChild(searchButton("Search in " + catDisplay(cat),
-    {kind:"box", box:{kind:"oc", cat:cat, name:catDisplay(cat)}}));
-  panel.appendChild(actions);
+  viewBox.appendChild(searchLine("Search in " + catDisplay(cat), {kind:"box", box:{kind:"oc", cat:cat, name:catDisplay(cat)}}));
 
   var host = el("div");
   viewBox.appendChild(host);
@@ -5909,13 +5943,12 @@ function renderArea(cat, group){
     : (dept ? dept + " · " : "") + countText(n, "entry", "entries"),
     areaPhone(cat, group), member ? null : areaLogoImg(cat, group)));
   var actions = el("div", "org-actions");
-  actions.appendChild(searchButton("Search in " + groupDisplay(cat, group),
-    {kind:"area", cat:cat, group:group}));
   scenesButton(actions, listKey(cat, group));
-  editButtons(actions, member ? "Add member" : "Add entry", listKey(cat, group));
+  addButton(actions, listKey(cat, group), member);
   panel.appendChild(actions);
   var notice = importNotice(listKey(cat, group));
   if (notice) panel.appendChild(notice);
+  if (n) viewArea.appendChild(searchLine("Search in " + groupDisplay(cat, group), {kind:"area", cat:cat, group:group}));
   entries = trucksLast(cat, entries);
   /* the buttons for the roles, where he set some */
   var picked = n && orgRoles(cat, group) ? roleFilters(sec, entries, panel, viewArea, function(){ renderArea(cat, group); }) : null;
@@ -6606,7 +6639,98 @@ function howSure(q, scope){
 }
 var MIC_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>';
 function canListen(){ return window.SpeechRecognition || window.webkitSpeechRecognition; }
-function renderSearch(state, focus, listen){
+/* ----- Talking instead of typing -----
+   One microphone for the whole app, in a sheet of its own: his words in big letters, and the microphone under them.
+   It is on till he presses again, on it or anywhere else, till he lets go of what he holds, or till he stops
+   talking. Then it is off at once, the phone has no say in it, and without the sheet it is never on.
+   o.first: whose people come on top. o.done(words): where they go, if not to the search page. o.held: he holds a button. */
+var closeTalk = null;
+function openTalk(scope, o){
+  if (closeTalk) closeTalk();
+  o = o || {};
+  var SR = canListen(), rec = null, words = "", spoke = false, ready = false, his = false, wait = 0;
+  var back = el("div", "quick-back"), sheet = el("div", "quick-sheet talk-sheet"), heard = el("p", "heard"), mic = el("button", "talk-mic");
+  sheet.setAttribute("role", "dialog"); sheet.setAttribute("aria-label", "Talk"); heard.setAttribute("role", "status"); heard.setAttribute("dir", "auto");
+  mic.type = "button"; mic.innerHTML = MIC_SVG;
+  function say(text, quiet){ heard.textContent = text; heard.classList.toggle("quiet", !!quiet); }
+  function red(on){ mic.classList.toggle("listening", on); mic.setAttribute("aria-label", on ? "Turn the microphone off" : "Turn the microphone on"); }
+  function off(){
+    var r = rec;
+    rec = null; clearTimeout(wait); wait = 0; red(false);
+    if (!r) return;
+    r.onstart = r.onaudiostart = r.onsoundstart = r.onspeechstart = r.onresult = r.onerror = r.onend = null;
+    try { r.abort(); } catch (e) {}
+  }
+  function close(){
+    if (closeTalk !== close) return;
+    closeTalk = null; off(); document.removeEventListener("visibilitychange", away);
+    back.remove(); layerGone(close);
+  }
+  function away(){ if (document.hidden) close(); }
+  /* It is over: he sees who he meant, or why there is nothing */
+  function over(why){
+    var said = words;
+    off();
+    if (!said && !his){
+      say(/not-allowed|service/.test(why) ? o.held && isAppleDevice() ? "Tap the microphone and talk." : "The microphone is off for this app. You can allow it in the phone\u2019s settings."
+        : why === "network" ? "Talking needs the internet." : "I didn\u2019t hear anything. Tap the microphone to try again.", true);
+      return;
+    }
+    close();
+    if (!said) return;
+    if (o.done){ o.done(said); return; }
+    if (scope.kind === "all") rememberSearch(said);
+    navigate({view:"search", scope:scope, q:said, first:o.first || ""});
+  }
+  /* He turns it off. The last word may still be on its way. */
+  function enough(){
+    if (wait){ over(""); return; }
+    red(false); his = true;
+    if (!words && !spoke){ close(); return; }
+    wait = setTimeout(over, 900, "");
+    try { rec.stop(); } catch (e) { over(""); }
+  }
+  function listen(){
+    words = ""; spoke = ready = his = false;
+    try { rec = new SR(); } catch (e) { over("service"); return; }
+    rec.lang = "en-US"; rec.interimResults = true; rec.maxAlternatives = 5;
+    rec.onstart = rec.onaudiostart = function(){
+      if (!ready && o.held && navigator.vibrate) try { navigator.vibrate(25); } catch (e) {}
+      ready = true;
+    };
+    rec.onsoundstart = rec.onspeechstart = function(){ spoke = true; };
+    rec.onresult = function(ev){
+      var last = ev.results[ev.results.length - 1], before = "", ways = [];
+      for (var i = 0; i < ev.results.length - 1; i++) before += ev.results[i][0].transcript + " ";
+      /* some phones say it all again each time */
+      if (norm(last[0].transcript).trim().indexOf(norm(before).trim()) === 0) before = "";
+      for (var j = 0; j < last.length; j++) ways.push(spokenToQuery(before + last[j].transcript));
+      words = ways[0];
+      if (last.isFinal) for (var k = 0, best = 0; k < ways.length && best < 2; k++){
+        var sure = howSure(ways[k], scope);
+        if (sure > best){ best = sure; words = ways[k]; }
+      }
+      if (words) say(words);
+    };
+    rec.onerror = function(ev){ over(ev.error || ""); };
+    rec.onend = function(){ over(""); };
+    say("I\u2019m listening\u2026", true); red(true);
+    try { rec.start(); } catch (e) { over(""); }
+  }
+  back.addEventListener("click", function(ev){
+    if (performance.now() - heldTill < 500) return; /* he only let go of "Search" */
+    if (rec) enough(); else if (mic.contains(ev.target)) listen(); else if (ev.target === back) close();
+  });
+  back.addEventListener("touchmove", function(ev){ ev.preventDefault(); }, {passive:false});
+  slidesDown(sheet, close, back);
+  sheet.appendChild(heard); sheet.appendChild(mic); back.appendChild(sheet);
+  if (document.activeElement) document.activeElement.blur();
+  document.body.appendChild(back); document.addEventListener("visibilitychange", away);
+  closeTalk = close; layerOpen(close); listen();
+  /* he let go. Is the phone still asking whether it may listen, it goes on as after a tap. */
+  return {letGo:function(){ if (rec && ready) enough(); }};
+}
+function renderSearch(state, focus){
   var scope = state.scope;
   var canPickArea = scope.kind === "all" ||
     (scope.kind === "box" && scope.box.kind === "oc");
@@ -6628,53 +6752,18 @@ function renderSearch(state, focus, listen){
   clear.setAttribute("aria-label", "Clear search");
   wrap.appendChild(input);
   wrap.appendChild(clear);
-  /* Voice search: say a unit or a name instead of typing. */
-  var SR = canListen();
-  if (SR){
-    var mic = el("button", "mic-btn");
-    mic.type = "button";
-    mic.setAttribute("aria-label", "Search by voice");
-    mic.innerHTML = MIC_SVG;
-    var rec = null, words = "", heard = el("p", "heard"), sorry = el("p", "talk-say sorry"); heard.setAttribute("aria-live", "polite"); sorry.setAttribute("role", "status");
-    input.addEventListener("input", function(){ sorry.textContent = ""; });
+  if (canListen()){
+    var mic = el("button", "mic-btn"); mic.type = "button"; mic.innerHTML = MIC_SVG; mic.setAttribute("aria-label", "Say who you are looking for");
     mic.addEventListener("click", function(){
-      if (rec){ try { rec.stop(); } catch (e) {} return; }
-      try { rec = new SR(); } catch (e) { rec = null; return; }
-      rec.lang = "en-US"; rec.interimResults = true; rec.maxAlternatives = 5;
-      mic.classList.add("listening"); viewSearch.classList.add("hearing");
-      input.value = words = ""; heard.textContent = "I\u2019m listening\u2026"; heard.classList.add("quiet");
-      rec.onresult = function(ev){
-        var last = ev.results[ev.results.length - 1], before = "", ways = [];
-        if (!input.isConnected){ try { this.abort(); } catch (e) {} return; }
-        for (var i = 0; i < ev.results.length - 1; i++) before += ev.results[i][0].transcript + " ";
-        /* some phones say it all again each time */
-        if (norm(last[0].transcript).trim().indexOf(norm(before).trim()) === 0) before = "";
-        for (var j = 0; j < last.length; j++) ways.push(spokenToQuery(before + last[j].transcript));
-        words = heard.textContent = ways[0]; heard.classList.remove("quiet");
-        if (!last.isFinal) return;
-        for (var k = 0, best = 0; k < ways.length && best < 2; k++){
-          var sure = howSure(ways[k], scope);
-          if (sure > best){ best = sure; words = heard.textContent = ways[k]; }
-        }
-      };
-      rec.onend = rec.onerror = function(ev){
-        if (!rec) return;
-        mic.classList.remove("listening"); rec = null;
-        if (!input.isConnected) return;
-        viewSearch.classList.remove("hearing");
-        input.value = words;
-        input.dispatchEvent(new Event("input"));
-        if (!words && ev.error && ev.error !== "aborted") sorry.textContent = /not-allowed|service/.test(ev.error) ? "The microphone is off for this app. You can allow it in the phone\u2019s settings."
-          : ev.error === "network" ? "Talking needs the internet." : "I didn\u2019t hear anything. Tap the microphone to try again.";
-      };
-      try { rec.start(); } catch (e) { mic.classList.remove("listening"); viewSearch.classList.remove("hearing"); rec = null; }
+      openTalk(scope, {done:function(words){
+        var now = viewSearch.querySelector(".search-wrap input");
+        now.value = words; now.dispatchEvent(new Event("input"));
+      }});
     });
     wrap.appendChild(mic);
     wrap.classList.add("has-mic");
   }
-  viewSearch.classList.remove("hearing");
   viewSearch.appendChild(wrap);
-  if (heard){ viewSearch.appendChild(heard); viewSearch.appendChild(sorry); }
   if (scope.kind === "all"){
     /* Unit pad: big keys to tap a unit number fast, no phone keyboard. */
     var tools = el("div", "search-tools");
@@ -7071,8 +7160,7 @@ function renderSearch(state, focus, listen){
   if (townPick) drawPicks();
   update();
   setTimeout(readAhead, 200, 0);
-  if (listen && mic) mic.click();
-  else if (focus) setTimeout(function(){ input.focus(); }, 60);
+  if (focus) setTimeout(function(){ input.focus(); }, 60);
 }
 
 /* ----- profile: former units, other-unit links, photos ----- */
@@ -9703,16 +9791,21 @@ function openPhotoViewer(photos, index, say){
   photos.forEach(function(p, i){
     var page = el("div", "photo-page"), im = el("img"); im.alt = "Picture " + (i + 1) + " of " + photos.length;
     im.onload = function(){ clearer(i); ringOn(i); };
+    page.classList.toggle("plain", p.id === "logo");
     page.appendChild(im); strip.appendChild(page);
   });
   function ringOn(i){
     var f = say.ring && say.ring(i), page = strip.children[i], im = page.firstChild, had = im.nextSibling;
     if (had) had.remove();
-    if (!f || !im.naturalWidth) return;
-    var k = Math.min(im.offsetWidth / im.naturalWidth, im.offsetHeight / im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k, d = Math.max(f.w * w, f.h * h) * 1.3, ring = el("i", "photo-ring");
+    if (!im.naturalWidth) return;
+    var k = Math.min(im.offsetWidth / im.naturalWidth, im.offsetHeight / im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k, d, ring;
+    var left = im.offsetLeft + (im.offsetWidth - w) / 2, top = im.offsetTop + (im.offsetHeight - h) / 2;
+    [["--l", left], ["--t", top], ["--w", w], ["--h", h]].forEach(function(x){ page.style.setProperty(x[0], x[1] + "px"); }); /* the watermark is right on it */
+    if (!f) return;
+    d = Math.max(f.w * w, f.h * h) * 1.3; ring = el("i", "photo-ring");
     ring.style.width = ring.style.height = d + "px";
-    ring.style.left = im.offsetLeft + (im.offsetWidth - w) / 2 + (f.x + f.w / 2) * w - d / 2 + "px";
-    ring.style.top = im.offsetTop + (im.offsetHeight - h) / 2 + (f.y + f.h / 2) * h - d / 2 + "px";
+    ring.style.left = left + (f.x + f.w / 2) * w - d / 2 + "px";
+    ring.style.top = top + (f.y + f.h / 2) * h - d / 2 + "px";
     page.appendChild(ring);
   }
   [bar, strip, foot].forEach(function(n){ overlay.appendChild(n); });
@@ -15501,11 +15594,6 @@ function renderAddPerson(state, focusFirst){
   var error = el("p", "form-error"), save = el("button", "save-btn", "Add him");
   error.setAttribute("role", "alert"); save.type = "submit";
   form.appendChild(error); form.appendChild(save); viewEdit.appendChild(form);
-  if (!photoFor && !myScope()){
-    var whole = el("button", "quiet-link", "Paste a list, or a new organization"); whole.type = "button";
-    whole.addEventListener("click", function(){ startList(); });
-    viewEdit.appendChild(whole);
-  }
   function showOrg(){
     org.innerHTML = "";
     org.appendChild(agencyLine(agency, function(){
@@ -19432,6 +19520,7 @@ function updateWatermark(show){
   /* Name and email: the email tells exactly who, even when two
      people have the same name. */
   var name = rec ? ((rec.name ? rec.name + " \u00b7 " : "") + (rec.username || "")).trim() : "";
+  markPictures(name);
   if (!show || !name){
     wm.classList.add("hidden");
     return;
@@ -19447,6 +19536,18 @@ function updateWatermark(show){
     }
   }
   wm.classList.remove("hidden");
+}
+
+/* The same words for on top of a picture, as a picture of its own that every big one has over it */
+function markPictures(name){
+  var g = el("canvas").getContext("2d"), wide, words, root = document.documentElement.style;
+  if (!name){ root.removeProperty("--mark-on"); return; }
+  g.font = "600 15px sans-serif"; wide = Math.ceil(g.measureText(name).width) + 80;
+  words = name.replace(/[&<>]/g, function(c){ return "&#" + c.charCodeAt(0) + ";"; });
+  function at(x, y){ return "<text x='" + x + "' y='" + y + "'>" + words + "</text>"; }
+  root.setProperty("--mark-on", 'url("data:image/svg+xml,' + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' width='100%' height='100%'><pattern id='m' width='" + wide + "' height='200' patternUnits='userSpaceOnUse' patternTransform='rotate(-24)'>"
+    + "<g font-family='sans-serif' font-size='15' font-weight='600' fill='#fff' fill-opacity='.2' stroke='#000' stroke-opacity='.1' stroke-width='1.2' paint-order='stroke'>" + at(20, 60) + at(20 - wide / 2, 160) + at(20 + wide / 2, 160)
+    + "</g></pattern><rect width='100%' height='100%' fill='url(#m)'/></svg>") + '")');
 }
 
 /* ---------------- login ---------------- */
@@ -19949,6 +20050,7 @@ function lockNow(back){
   hideApp(); setupLogin(false); renderLocked(back);
 }
 function hideApp(){
+  if (closeTalk) closeTalk();
   document.getElementById("update-bar").classList.add("hidden");
   updateWatermark(false);
   setStaysLoggedIn(false);
@@ -20438,19 +20540,38 @@ function orgOpen(){
   var s = navState, b = s.view === "box" && s.box || {}, e = s.view === "edit" && s.entryKey && findEntry(s.entryKey);
   return e ? orgId(e) : s.view === "area" ? s.cat + "|" + s.group : /^(?:dept|roles|past|pics)$/.test(b.kind) ? b.name : s.view === "edit-box" ? s.id : s.view === "search" && s.first || "";
 }
+/* "Search" is also like the button of a radio: he holds it and talks, and when he lets go he sees who he meant. */
+var holdTimer = 0, heldTalk = null, heldTill = -1e4;
+function holdToTalk(ev){
+  if (ev.button || !canListen()) return;
+  clearTimeout(holdTimer);
+  holdTimer = setTimeout(function(){
+    holdTimer = 0;
+    while (layers.length) layers[layers.length - 1]();
+    heldTalk = openTalk({kind:"all"}, {first:orgOpen(), held:true});
+  }, 350);
+}
+["pointerup", "pointercancel"].forEach(function(n){ window.addEventListener(n, function(){
+  clearTimeout(holdTimer);
+  if (!heldTalk) return;
+  heldTalk.letGo(); heldTalk = null; heldTill = performance.now();
+}, true); });
 /* ---------- bottom tab bar ---------- */
 (function(){
-  var bar = document.getElementById("tabbar");
+  var bar = document.getElementById("tabbar"), tab = document.getElementById("search-tab");
+  tab.addEventListener("pointerdown", holdToTalk);
+  tab.addEventListener("contextmenu", function(ev){ ev.preventDefault(); });
   bar.addEventListener("click", function(ev){
     var b = ev.target.closest("button[data-tab]");
     if (!b) return;
-    var t = b.getAttribute("data-tab");
+    var t = b.getAttribute("data-tab"), s = navState, org = s.view === "area" ? listKey(s.cat, s.group) : s.view === "box" && s.box.kind === "dept" ? s.box.name : "";
+    if (t === "search" && performance.now() - heldTill < 500) return; /* he let go of it */
     if (t === "home"){ goHome(); return; }
     if (t !== "more") while (layers.length) layers[layers.length - 1]();
     if (t === "search") navigate({view:"search", scope:{kind:"all"}, q:"", first:orgOpen()}, {focusSearch:true});
     else if (t === "names") navigate({view:"box", box:{kind:"names"}});
     else if (t === "photos") navigate({view:canEdit() ? "photo-inbox" : "gallery"});
-    else if (t === "add") navigate({view:"add-multi"}, {focusFirst:true});
+    else if (t === "add") openAddSheet(org, isDepartment(org));
     else if (t === "more") document.getElementById("menu-btn").click();
   });
   document.getElementById("me-chip").addEventListener("click", function(){ openProfile(); });
@@ -20470,6 +20591,7 @@ var TIPS = [
   ["list", "more-tab", "An updated list? Tap here, then Paste a list", function(){ return canEdit() && !myScope(); }],
   ["finger", "me-chip", "Tap here to log in with your " + phoneWay() + " next time", function(){ return fpSupported && !keyRecord(); }],
   ["share", "me-chip", "Pictures from WhatsApp can go right into the app. Tap here to set it up", function(){ return isAppleDevice() && canEdit(); }],
+  ["talk", "search-tab", "Hold it and talk, like on your radio. Let go, and there he is", canListen],
   ["org", "org-edit", "Tap here to change its name, logo, box and roles", function(){ return navState.view === "area" || navState.box.kind === "dept"; }, "org"]
 ], TIPS_KEY = "responding-tips-v1", tipTimer = null;
 function tipsSeen(){ try { return (localStorage.getItem(TIPS_KEY) || "").split(" "); } catch (e) { return TIPS.map(function(t){ return t[0]; }); } }
@@ -20497,11 +20619,13 @@ function showTips(){
     text.textContent = now[2]; place();
   }
   function close(){ window.removeEventListener("resize", place); back.remove(); layerGone(close); }
+  function onIt(ev){ var r = ring.getBoundingClientRect(); return ev.target === back && ev.clientX > r.left && ev.clientX < r.right && ev.clientY > r.top && ev.clientY < r.bottom; }
   /* on the circle: that is what he wants now. Anywhere else: he has seen it. */
   back.addEventListener("click", function(ev){
-    var r = ring.getBoundingClientRect(), at = document.getElementById(now[1]);
-    if (ev.target === back && ev.clientX > r.left && ev.clientX < r.right && ev.clientY > r.top && ev.clientY < r.bottom){ close(); at.click(); } else next();
+    var at = document.getElementById(now[1]);
+    if (onIt(ev)){ close(); at.click(); } else next();
   });
+  back.addEventListener("pointerdown", function(ev){ if (now[0] === "talk" && onIt(ev)) holdToTalk(ev); });
   back.addEventListener("touchmove", function(ev){ ev.preventDefault(); }, {passive:false});
   back.setAttribute("role", "dialog"); back.setAttribute("aria-label", "New"); ok.type = "button";
   card.appendChild(el("span", null, "New")); card.appendChild(text); card.appendChild(ok); back.appendChild(ring); back.appendChild(card);
