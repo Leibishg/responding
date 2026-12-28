@@ -10,7 +10,8 @@ on their own phones, often on the way to a call. Two people run it, and both of 
    login page, not for a moment and not with bad internet.
 2. **As simple and neat as it can be.** Only what is needed on a screen, in plain lines. A lot of things are a list with
    one line for each, and the details are inside after a tap. No extra logos, no example text in empty boxes, nothing
-   that jumps while someone presses. Before adding something, look for what can go.
+   that jumps while someone presses. Things one can do go inside one button ("Add": New person, Paste list), so the
+   outside stays clean. Before adding something, look for what can go.
 3. **Back always goes to the page before.** Every new page, sheet, menu or big picture has its own step for the phone's
    Back button. Sheets also slide down with the finger.
 4. **Ask instead of guessing.** Only what a list or a person says is a fact. What is worked out, or where two lists
@@ -20,13 +21,19 @@ on their own phones, often on the way to a call. Two people run it, and both of 
    organization's own list decides about its numbers. A full list that is sent in is an update of that organization.
    Pasted in the app it goes in right away, without a question: the newest list decides, what changed is told after it, and
    Undo takes it back.
-7. **Names stay as they were written.** Yiddish is only added next to the English. It is spelled right, or it is a question.
-8. **Every option on one organization is on all of them.** A new organization gets its logo and its phone number right away.
+7. **Central Hatzalah is one agency** with nine areas: Williamsburg, Boro Park, Flatbush, Riverdale, Staten Island,
+   Catskills, East Side, West Side and Washington Heights. Nobody has two numbers there at the same time. The same name in two
+   areas is two men, or one man who moved: that stays a question, and with a yes he is asked which number he has now. The
+   other one is his old number then. Every other Hatzalah is an agency of its own.
+8. **Names stay as they were written.** Yiddish is only added next to the English. It is spelled right, or it is a question.
+9. **Every option on one organization is on all of them.** A new organization gets its logo and its phone number right away.
    In a fire department the chiefs are on top of the list. Who is on a list without a number gets it right there.
-9. **Pictures:** the profile picture shows only him, head and shoulders, not too close. In his gallery a picture opens in
-   full, with everyone who is in it, so the full picture is never thrown away. One good picture, not five that are nearly
-   the same. No profile picture until there is a clear one. Faces are read on the phone, no picture is sent anywhere for it.
-10. **This repository is public.** No member's name, number, picture or address, and no key or password, in the code, in a
+10. **Pictures:** the profile picture shows only him, head and shoulders, not too close. In his gallery a picture opens in
+    full, with everyone who is in it, so the full picture is never thrown away. One good picture, not five that are nearly
+    the same. No profile picture until there is a clear one. Faces are read on the phone, no picture is sent anywhere for it.
+    Whoever scans his own pictures keeps what was found on his phone: only a picture in which he named somebody goes into
+    the app. Over a big picture lies the watermark of who is logged in.
+11. **This repository is public.** No member's name, number, picture or address, and no key or password, in the code, in a
     test, in a commit message or in an issue. The data is on the server, and comes to a phone only after a login.
 
 ## How it is built
@@ -37,9 +44,21 @@ on their own phones, often on the way to a call. Two people run it, and both of 
 - `docs/sw.js` keeps the whole page on the phone, so the app opens with bad internet too. It only takes a page that came in
   full: it looks for `window.__kjBooted=true`, which is there once in the source.
 - One look everywhere: white cards with one soft shadow (`--shadow`) and no lines around them, `.row` for a line of a list,
-  `.org-act` for a button on top of an organization, `.role-badge` and `.role-tag` for what someone is. Something new is made of
-  these parts, with the same sizes and colors, in light and in dark.
+  `.role-badge` and `.role-tag` for what someone is. Something new is made of these parts, with the same sizes and colors, in
+  light and in dark.
+- An organization starts with one card (logo, name, small round buttons, `.head-act`) and one thin line to search with
+  (`searchLine`); the roles are inside the small button at its end (`.role-pick`). Then comes the list, as high as it can be.
+  Nothing is there twice: adding is the + at the bottom, for the organization that is open, and there is no Search at the bottom.
+- There is one microphone, `openTalk`, for every place where one can talk, and one button for it, `micButton`. A second press
+  turns it off at once, and so does everything else that closes its sheet. Held, it is like a radio. Nothing else starts one.
+- Whatever shows a member as a line or as a round face has him in `_entry`: then he comes up when a finger is held on it
+  (`holdOn`), and so do the others when it slides on.
 - Something new that people should know about gets one line in `TIPS`: it is circled once on every phone, with a few words.
+- `Scan my pictures` (`goHunting`) keeps what it found in IndexedDB `responding-found-v1`, never with the pictures of the app.
+  All pictures together have an end, `PICTURE_ROOM`: with a full server nobody could change anything any more.
+- `docs/logos/org/` is the book of logos: `book.json` says which place has which logo and phone number (`k` the kind, `n` how the
+  place is called, `f` the file, `p` the phone, `s` its small pictures that are in the app). A new Chaveirim, Shomrim or Hatzalah gets
+  its logo from there by itself, and a logo opens big from there. One more: a clean `.webp` on white, 720 wide or high, and a line in `book.json`.
 - `docs/face/<number>/` never changes once it is live, phones keep it for good. A changed file goes into a new number.
 - `supabase/` is what runs on the server. Data on the server is live for everybody the moment it is changed: look before
   changing it, change it in one transaction, and keep what is replaced. What a line of `app.overlay` was before a
