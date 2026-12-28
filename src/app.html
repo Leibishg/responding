@@ -1201,15 +1201,25 @@ window.__kjBooted = false;
   .quick-top .row-avatar .avatar-placeholder{width:56px; height:56px}
   .quick-back{transition:background-color .15s ease-out}
   .quick-back.held{background:rgba(8,16,26,.14)}
-  .quick-back.held .quick-top{margin:0; border-color:transparent}
+  /* the same height for everybody who comes by, so nothing jumps: his other numbers are one line till he lets go */
+  .quick-back.held .quick-top{min-height:124px; padding-bottom:0; margin:0; border:0}
+  .quick-back.held .row-others{flex-wrap:nowrap; overflow:hidden; -webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 22px),transparent); mask-image:linear-gradient(90deg,#000 calc(100% - 22px),transparent)}
+  .quick-back.held .row-other{flex:none}
   .row.held{background:var(--brass-soft)}
   .face-cell>span{transition:transform .12s ease-out}
   .face-cell.held>span{transform:scale(1.12)}
   .row,.face-cell{-webkit-touch-callout:none; user-select:none; -webkit-user-select:none}
-  .quick-who{display:flex; flex-direction:column; min-width:0}
-  .quick-who b{color:var(--navy); font-size:24px; line-height:1.15}
-  .quick-who span{text-align:left; font-size:18px; line-height:1.25; color:var(--ink); display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden}
+  .quick-who{flex:1; display:flex; flex-direction:column; min-width:0}
+  .quick-num{display:flex; flex-wrap:wrap; align-items:center; gap:2px 6px}
+  .quick-num b{min-width:0; color:var(--navy); font-size:24px; line-height:1.15; margin-right:2px; overflow-wrap:anywhere}
+  .quick-num .role-badge{width:22px; min-width:22px; height:22px; margin:0; border-radius:11px; font-size:12px}
+  .quick-num .role-badge.two,.quick-num .role-badge.role-word{width:auto}
+  .quick-num .role-tag{height:22px; margin:0; border-radius:11px; font-size:12px}
+  .quick-who .row-others{gap:5px; margin-top:6px}
+  .quick-who .row-other{padding:2px 8px; border-radius:11px; font-size:12.5px}
+  .quick-who > span{text-align:left; font-size:18px; line-height:1.25; color:var(--ink); display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden}
   .quick-who small{margin-top:3px; color:var(--muted); font-size:14px}
+  @media (max-width:340px){ .quick-top{gap:12px} .quick-top .row-avatar{width:88px; height:88px} }
   .quick-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:10px}
   .quick-act{display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; min-height:74px; border-radius:16px;
     border:1px solid var(--line); background:var(--bg); color:var(--navy); font-weight:700; font-size:13px; text-decoration:none}
@@ -4261,6 +4271,29 @@ function stripAreaFromOther(otherUnit){
   }).join("; ");
 }
 
+/* A number of his in another organization, small. A tap goes to him in that list (go(): first), one without a list
+   here is only said. */
+function otherTag(chip, q, go){
+  var target = chip.target || null, jump = !target && chip.jump || null, said = otherWords(chip), org = shortOrg(said),
+    other = el("span", "row-other" + (target || jump ? " row-other-link" : ""));
+  if (said.num){
+    var num = el("b");
+    appendHighlighted(num, said.num, q);
+    other.appendChild(num);
+  }
+  if (org) other.appendChild(document.createTextNode((said.num ? " " : "") + org));
+  if (target || jump) other.addEventListener("click", function(ev){
+    ev.stopPropagation();
+    ev.preventDefault();
+    if (go) go();
+    if (jump) openNumber(jump, chip.text);
+    else openOtherList(target);
+  });
+  return other;
+}
+/* his numbers there, and what is written next to his number */
+function numbersThere(chips, other){ return /[a-z0-9]/i.test(other) && !/\?/.test(other) ? [{text:other, target:null}].concat(chips) : chips; }
+
 /* One tappable entry/member row; tapping opens it for editing.
    The row shows current info only, cleanly: no internal notes, no
    crossed-out former units/names (those are circled as former
@@ -4385,10 +4418,8 @@ function entryRow(e, q, list, why){
     main.appendChild(note);
   }
   /* Small profile icon before the unit #, outside the profile. */
-  /* His numbers in other organizations. Tapping one goes to him in that
-     list; one without a list here is only said. */
-  var rowChips = chips.slice();
-  if (/[a-z0-9]/i.test(listOther) && !/\?/.test(listOther)) rowChips.unshift({text:listOther, target:null});
+  /* His numbers in other organizations */
+  var rowChips = numbersThere(chips, listOther);
   /* one line under the name: why he was found, instead of his other numbers */
   if (fmt.crossAll || why && why.length) rowChips = [];
   var line = row, others = null;
@@ -4397,23 +4428,7 @@ function entryRow(e, q, list, why){
     var body = row.appendChild(el("span", "row-body"));
     line = body.appendChild(el("span", "row-line")); others = body.appendChild(el("span", "row-others"));
     (why || []).forEach(function(w){ others.appendChild(whyLine(w)); });
-    rowChips.forEach(function(chip){
-      var target = chip.target || null, jump = !target && chip.jump || null, said = otherWords(chip), org = shortOrg(said);
-      var other = el("span", "row-other" + (target || jump ? " row-other-link" : ""));
-      if (said.num){
-        var num = el("b");
-        appendHighlighted(num, said.num, q);
-        other.appendChild(num);
-      }
-      if (org) other.appendChild(document.createTextNode((said.num ? " " : "") + org));
-      if (target || jump) other.addEventListener("click", function(ev){
-        ev.stopPropagation();
-        ev.preventDefault();
-        if (jump) openNumber(jump, chip.text);
-        else openOtherList(target);
-      });
-      others.appendChild(other);
-    });
+    rowChips.forEach(function(chip){ others.appendChild(otherTag(chip, q)); });
   }
   line.appendChild(main);
   /* At the right, in the same place on every row: what he is, his area, the radio ID */
@@ -20516,10 +20531,14 @@ function openQuickSheet(entry, held){
   var back = el("div", "quick-back"), sheet = el("div", "quick-sheet"), top = el("div", "quick-top"), grid = el("div", "quick-grid");
   sheet.setAttribute("role", "dialog");
   function turn(e){
-    var t = el("div", "quick-who"), nm = el("span", null, cleanMemberName(e) || ""), number = personUnitLabel(e) || e.unit || "";
+    var t = el("div", "quick-who"), nm = el("span", null, cleanMemberName(e) || ""), number = personUnitLabel(e) || e.unit || "", first = el("div", "quick-num"), more = el("div", "row-others");
     entry = e; nm.setAttribute("dir", "auto"); sheet.setAttribute("aria-label", nameUnit(e)); top.innerHTML = "";
-    if (number) t.appendChild(el("b", null, number));
+    if (number) first.appendChild(el("b", null, number));
+    memberRoles(e).forEach(function(r){ if (r.key !== "dutyCrew") first.appendChild(roleMark(r)); });
+    if (first.firstChild) t.appendChild(first);
     t.appendChild(nm); t.appendChild(el("small", null, orgLabel(e)));
+    numbersThere((e.fmt || parseNoteFmt(e.note)).crossAll ? [] : hisNumbers(e), lineText(e).other).forEach(function(c){ more.appendChild(otherTag(c, "", close)); });
+    if (more.firstChild) t.appendChild(more);
     top.appendChild(rowAvatar(e)); top.appendChild(t);
   }
   turn(entry); sheet.appendChild(top);

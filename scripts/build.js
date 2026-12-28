@@ -6,6 +6,9 @@ const { minify } = require("terser");
 (async () => {
   const root = path.join(__dirname, "..");
   let html = fs.readFileSync(path.join(root, "src/app.html"), "utf8");
+  // Two functions with one name: the second would quietly take the place of the first.
+  const names = html.match(/^function [\w$]+/gm), twice = names.filter((n, i) => names.indexOf(n) !== i);
+  if (twice.length) throw new Error("There twice: " + twice.join(", "));
   const parts = html.split(/(<script>[\s\S]*?<\/script>)/);
   for (let i = 0; i < parts.length; i++) {
     const m = /^<script>([\s\S]*)<\/script>$/.exec(parts[i]);
