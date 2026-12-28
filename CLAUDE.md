@@ -56,6 +56,9 @@ on their own phones, often on the way to a call. Two people run it, and both of 
 - Something new that people should know about gets one line in `TIPS`: it is circled once on every phone, with a few words.
 - `Scan my pictures` (`goHunting`) keeps what it found in IndexedDB `responding-found-v1`, never with the pictures of the app.
   All pictures together have an end, `PICTURE_ROOM`: with a full server nobody could change anything any more.
+- `docs/logos/org/` is the book of logos: `book.json` says which place has which logo and phone number (`k` the kind, `n` how the
+  place is called, `f` the file, `p` the phone, `s` its small pictures that are in the app). A new Chaveirim, Shomrim or Hatzalah gets
+  its logo from there by itself, and a logo opens big from there. One more: a clean `.webp` on white, 720 wide or high, and a line in `book.json`.
 - `docs/face/<number>/` never changes once it is live, phones keep it for good. A changed file goes into a new number.
 - `supabase/` is what runs on the server. Data on the server is live for everybody the moment it is changed: look before
   changing it, change it in one transaction, and keep what is replaced. What a line of `app.overlay` was before a
