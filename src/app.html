@@ -318,19 +318,6 @@ window.__kjBooted = false;
   .search-boxes .org-line{min-height:46px; padding:5px 14px 5px 11px}
   .search-boxes .org-logo,.search-boxes .org-logo img{width:28px; height:28px}
   .search-boxes .org-text b{font-size:15px}
-  .box-card{
-    position:relative; text-align:left; border:1px solid var(--line);
-    background:var(--card); color:var(--ink);
-    border-radius:10px; padding:10px 8px 10px 8px; box-shadow:var(--shadow); min-height:64px;
-    display:flex; flex-direction:row; align-items:center; gap:8px;
-    transition:border-color .15s ease, box-shadow .15s ease, background .15s ease;
-  }
-  .box-card::after{display:none;
-    content:"\203A"; position:absolute; right:7px; top:50%; transform:translateY(-54%);
-    font-family:var(--serif); font-size:26px; line-height:1; color:var(--brass);
-  }
-  @media (hover:hover){.box-card:hover{border-color:rgba(168,130,60,.55); box-shadow:var(--shadow-lift)}}
-  .box-card:active{background:var(--brass-soft)}
   .box-emblem{
     width:36px; height:36px; border-radius:9px; flex:none;
     display:grid; place-items:center; border:1px solid var(--line-soft);
@@ -338,7 +325,6 @@ window.__kjBooted = false;
   .box-emblem svg{width:26px; height:26px; display:block}
   .box-emblem{overflow:hidden; background:#fff}
   .box-emblem img{width:100%; height:100%; display:block; object-fit:cover}
-  .box-text{display:flex; flex-direction:column; gap:1px; min-width:0; flex:1}
   .emblem-hatzalah{background:#f7f0dd; color:var(--navy)}
   .emblem-catskills{background:#e6f2e7; color:#2e7d4f}
   .emblem-kjfd{background:#f9e9e9; color:var(--fd)}
@@ -361,31 +347,14 @@ window.__kjBooted = false;
   /* Box names wrap only between words, never mid-word
      (Williamsburg, Departments): the size steps down with
      the screen so the longest word always fits its box. */
-  .box-name{
-    font-family:var(--serif); font-weight:700; line-height:1.18;
-    font-size:clamp(11.5px,3.4vw,13.5px);
-    overflow-wrap:normal; word-break:normal; hyphens:none;
-    /* One line only, never wraps: fitBoxNames() shrinks the text to fit. */
-    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
-  }
-  .box-count{
-    color:var(--muted); line-height:1.3; white-space:nowrap;
-    font-size:clamp(11px,3vw,12px); font-variant-numeric:tabular-nums;
-  }
   @media (max-width:374px){
-    .box-card{padding:9px 17px 9px 8px; gap:7px; min-height:74px}
-    .box-card::after{right:6px; font-size:21px}
     .box-emblem{width:42px; height:42px; border-radius:10px}
     .box-emblem svg{width:21px; height:21px}
   }
   @media (min-width:720px){
     .boxes{gap:16px}
-    .box-card{padding:16px 42px 16px 18px; gap:15px; min-height:94px}
-    .box-card::after{right:17px; font-size:30px}
     .box-emblem{width:62px; height:62px; border-radius:14px}
     .box-emblem svg{width:31px; height:31px}
-    .box-name{font-size:20px; line-height:1.22}
-    .box-count{font-size:14px}
   }
 
   /* ---------- Box view / results ---------- */
@@ -401,8 +370,6 @@ window.__kjBooted = false;
   /* One neat card at the top of an organization: logo and name, and
      its round buttons on the right. Nothing big, so the list starts high. */
   .org-panel{background:var(--card); border-radius:14px; box-shadow:var(--shadow); padding:13px 12px 12px; margin-bottom:12px}
-  .org-panel .search-wrap{margin-top:10px}
-  .org-panel .search-wrap input{min-height:44px; font-size:15px; background:var(--bg); box-shadow:none}
   /* Inside a box: the organization's real logo at the top, by its name. */
   .box-head{display:flex; align-items:center; gap:10px; margin:0}
   .box-head-logo{
@@ -433,6 +400,8 @@ window.__kjBooted = false;
     color:var(--navy); font-size:14px; font-weight:650; white-space:nowrap}
   .role-pick::after{content:""; position:absolute; inset:-4px 0}
   .role-pick span{min-width:0; overflow:hidden; text-overflow:ellipsis}
+  .role-pick i{flex:none; font-style:normal}
+  .search-wrap~.role-pick{max-width:46%}
   .role-pick svg{flex:none; width:15px; height:15px; opacity:.6}
   .role-pick:active{background:var(--brass-soft)}
   .role-pick.on{background:var(--navy-fill); color:#fff}
@@ -445,6 +414,12 @@ window.__kjBooted = false;
   .find-line .search-btn::after{content:""; position:absolute; inset:-4px 0}
   .find-line .search-btn svg{width:17px; height:17px}
   .find-line .mic-btn{right:2px; width:44px; height:44px}
+  /* where he types right there: the x comes in the place of the microphone */
+  .find-line .search-wrap{flex:1 1 0; min-width:0}
+  .find-line .search-wrap input{min-height:38px; padding:4px 44px 4px 40px; border-radius:19px; font-size:16px}
+  .find-line .search-wrap>svg{left:14px; width:17px; height:17px}
+  .find-line .clear-btn{right:0}
+  .find-line .clear-btn:not(.hidden)+.mic-btn{display:none}
   .find-line .mic-btn svg{width:19px; height:19px}
   html.bigtext .find-line{top:55px}
   .find-line~* button{scroll-margin-top:46px}
@@ -961,7 +936,7 @@ window.__kjBooted = false;
   .pic{position:relative}
   .pic .x-btn{position:absolute; top:-5px; right:-5px; margin:0}
   .pic .x-btn svg{background:var(--card); box-shadow:0 1px 4px rgba(0,0,0,.28)}
-  .gallery-in .search-wrap{margin-top:16px}
+  .gallery-in .find-line{margin-top:14px}
   .lost-btn{margin-bottom:12px}
   .lost-btn:disabled{opacity:.5}
   .gallery-in>.box-sub{margin-top:14px}
@@ -1163,8 +1138,6 @@ window.__kjBooted = false;
   .view-in{animation:viewin .22s cubic-bezier(.2,.7,.2,1)}
   @keyframes viewin{from{opacity:0; transform:translateY(8px)} to{opacity:1; transform:none}}
   @media (prefers-reduced-motion:reduce){ .view-in{animation:none} }
-  .box-card{transition:transform .12s ease, border-color .15s ease, box-shadow .15s ease, background .15s ease}
-  .box-card:active{transform:scale(.97)}
   .pm-pct{color:var(--brass); font-weight:650}
   .search-tools{display:flex; align-items:center; gap:8px; margin:10px 0 4px; flex-wrap:wrap}
   .pad-toggle{display:inline-flex; align-items:center; gap:6px; border:1px solid var(--line); background:var(--card); color:var(--navy);
@@ -1284,11 +1257,6 @@ window.__kjBooted = false;
   .same-box h3{margin:0 2px 7px; font-size:15px; font-weight:750}
   .same-card{border-radius:14px; background:var(--card); box-shadow:var(--shadow); padding:8px 12px 12px}
   .same-card + .same-card{margin-top:8px}
-  .same-who{display:flex; align-items:center; gap:10px; width:100%; min-height:52px; padding:4px 0; border:0; background:none; color:var(--ink); text-align:start}
-  .same-text{flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; overflow-wrap:anywhere}
-  .same-text{align-items:flex-start}
-  .same-text b{font-size:15.5px}
-  .same-text span{color:var(--muted); font-size:13.5px}
   .pair{position:relative; margin-bottom:8px; border-radius:14px; overflow:hidden; background:var(--brass-soft); box-shadow:var(--shadow)}
   .pair-under{position:absolute; inset:0; display:flex; align-items:center; justify-content:space-between; width:100%; padding:0 16px; border:0;
     background:none; color:var(--ink); font:inherit; font-size:14px; font-weight:700}
@@ -1320,7 +1288,6 @@ window.__kjBooted = false;
   .ask-form{flex:1; display:flex; align-items:flex-end; gap:8px; min-width:0}
   .ask-form .pair-btn{margin-bottom:3px}
   .same-tabs{margin:10px 0 8px}
-  .same-find{margin:0 0 12px}
   .same-orgs{margin:12px 0; border-color:transparent; box-shadow:0 1px 3px rgba(40,34,20,.07)}
   .same-orgs .org-text span{font-size:12.5px}
   .same-orgs-chev{flex:none; width:9px; height:9px; margin:-4px 5px 0 0; border:solid var(--muted); border-width:0 2px 2px 0; transform:rotate(45deg)}
@@ -4436,7 +4403,7 @@ function entryRow(e, q, list, why){
   /* one line under the name: why he was found, instead of his other numbers */
   if (fmt.crossAll || why && why.length) rowChips = [];
   var line = row, others = null;
-  row.appendChild(rowAvatar(e));
+  row.appendChild(rowAvatar(e, true));
   if (rowChips.length || why && why.length){
     var body = row.appendChild(el("span", "row-body"));
     line = body.appendChild(el("span", "row-line")); others = body.appendChild(el("span", "row-others"));
@@ -4877,7 +4844,7 @@ function backRow(right){
   if (right) top.appendChild(right);
   return top;
 }
-var PLUS_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+
 var LIST_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M9 6.5h11M9 12h11M9 17.5h11M4.5 6.5h.01M4.5 12h.01M4.5 17.5h.01"/></svg>';
 var PASTE_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5H7a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 3.5h6v3H9zM8.8 11.5h6.4M8.8 15.5h6.4"/></svg>';
 /* What looks like a field and opens the search page, with the microphone at its end. Nothing is written in it. */
@@ -5269,51 +5236,8 @@ var EMBLEMS = {
   gallery: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7.5" height="7.5" rx="1.5"/><rect x="13" y="3.5" width="7.5" height="7.5" rx="1.5"/><rect x="3.5" y="13" width="7.5" height="7.5" rx="1.5"/><rect x="13" y="13" width="7.5" height="7.5" rx="1.5"/></svg>',
   ocfd: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.2c.9 3-3.4 4.9-3.4 8.6a4.9 4.9 0 0 0 9.8 0c0-1.9-.9-3.2-2-4.5-.5 1-1.2 1.7-2.2 2.1.3-2.3-.5-4.6-2.2-6.2z"/><path d="M12 20.6a2.7 2.7 0 0 1-2.7-2.7c0-1.5 1.3-2.4 2.7-4 1.4 1.6 2.7 2.5 2.7 4A2.7 2.7 0 0 1 12 20.6z"/></svg>'
 };
-function boxCard(emblem, name, count, onOpen){
-  var b = el("button", "box-card");
-  b.type = "button";
-  var badge = el("span", "box-emblem emblem-" + emblem);
-  badge.appendChild(logoImg(emblem));
-  b.appendChild(badge);
-  var text = el("span", "box-text");
-  /* Short names on the main tiles so they fit on one line. */
-  var SHORT = {"Williamsburg Hatzalah":"W'burg Hatzalah", "Williamsburg Shomrim":"W'burg Shomrim",
-    "Police Departments":"Police Depts", "Orange County EMS":"OC EMS", "Orange County FD":"OC FD"};
-  NYC_HATZALAH.forEach(function(a){ if (a.short) SHORT[a.name] = a.short; });
-  var nm = el("span", "box-name", SHORT[name] || name);
-  nm.title = name;
-  text.appendChild(nm);
-  text.appendChild(el("span", "box-count", count));
-  b.appendChild(text);
-  b.addEventListener("click", onOpen);
-  return b;
-}
 
 /* ----- home ----- */
-/* Box names stay on one line: shrink each name's font until it fits. */
-function fitBoxNames(){
-  /* One size for all tiles (the size the longest name needs), so they look even. */
-  var names = document.querySelectorAll(".box-card .box-name");
-  if (!names.length) return;
-  for (var i = 0; i < names.length; i++) names[i].style.fontSize = "";
-  var size = parseFloat(getComputedStyle(names[0]).fontSize) || 13;
-  function overflows(){
-    for (var j = 0; j < names.length; j++)
-      if (names[j].scrollWidth > names[j].clientWidth + 0.5) return true;
-    return false;
-  }
-  while (overflows() && size > 10){
-    size -= 0.5;
-    for (var k = 0; k < names.length; k++) names[k].style.fontSize = size + "px";
-  }
-}
-window.addEventListener("resize", function(){ fitBoxNames(); });
-if (document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ fitBoxNames(); });
-setInterval(function(){ /* re-fit once the home screen is actually showing */
-  var ns = document.querySelectorAll(".box-card .box-name");
-  for (var i = 0; i < ns.length; i++)
-    if (ns[i].clientWidth && ns[i].scrollWidth > ns[i].clientWidth + 0.5){ fitBoxNames(); return; }
-}, 700);
 /* When the sun goes down in Orange County on that day, to a minute or two. A phone that is
    somewhere else: at the end of the day. */
 function sunset(day){
@@ -5788,9 +5712,25 @@ function rolesOn(id, all){ return all.filter(function(f){ return (deptRoleFilter
 function roleWord(f){ return f.named ? f.label : f.label === "Service members" ? "Service" : f.key === "committee" ? "Committee" : f.label === "Equipment / Apparatus" ? "Equipment" : f.label; }
 var roleSheetEl = null;
 function hideRoleSheet(){ if (roleSheetEl){ roleSheetEl.remove(); roleSheetEl = null; layerGone(hideRoleSheet); } }
+/* What is behind the small button at the end of a search */
+function showSheet(menu){
+  hideRoleSheet();
+  var s = findSheet("Show", "", hideRoleSheet), x = s.back.querySelector(".profile-sheet-close");
+  roleSheetEl = s.back; s.back.firstChild.classList.add("asks");
+  x.className = "edit-go on"; x.textContent = "Done"; x.removeAttribute("aria-label");
+  s.body.appendChild(menu); s.start();
+}
+/* The small button itself. words: what is chosen, none of it: All */
+function showButton(words, open){
+  var b = el("button", "role-pick" + (words.length ? " on" : "")); b.type = "button";
+  b.setAttribute("aria-label", "Show: " + (words.join(", ") || "All"));
+  b.appendChild(el("span", null, words[0] || "All")); if (words.length > 1) b.appendChild(el("i", null, "+" + (words.length - 1)));
+  b.insertAdjacentHTML("beforeend", DOWN_SVG); b.addEventListener("click", open);
+  return b;
+}
 /* Each tap puts one on or takes it off, and the list behind it goes along */
 function openRoleSheet(sec, entries, all, again){
-  var id = orgId(sec), menu = el("div", "step-menu"), lines = [], s, x;
+  var id = orgId(sec), menu = el("div", "step-menu"), lines = [];
   function paint(){
     var on = rolesOn(id, all);
     lines.forEach(function(l){
@@ -5798,9 +5738,6 @@ function openRoleSheet(sec, entries, all, again){
       l.b.classList.toggle("picked", yes); l.b.setAttribute("aria-pressed", String(yes));
     });
   }
-  hideRoleSheet();
-  s = findSheet("Show", "", hideRoleSheet); roleSheetEl = s.back; s.back.firstChild.classList.add("asks");
-  x = s.back.querySelector(".profile-sheet-close"); x.className = "edit-go on"; x.textContent = "Done"; x.removeAttribute("aria-label");
   if (canEdit() && !myScope() && orgAt(id)){
     var add = el("button", "org-line show-line"), plus = el("span", "role-mark"), word = el("span", "org-text"); add.type = "button";
     plus.appendChild(el("span", "org-plus", "+")); word.appendChild(el("b", null, "New role")); add.appendChild(plus); add.appendChild(word);
@@ -5820,18 +5757,14 @@ function openRoleSheet(sec, entries, all, again){
     });
     lines.push({f:f, b:b}); menu.appendChild(b);
   });
-  paint(); s.body.appendChild(menu); s.start();
+  paint(); showSheet(menu);
 }
 /* The small button for the roles goes to the end of the search line. Gives who is left on the list with the ones that
    are on: {entries, on, choose: the line to say who else is} */
 function roleFilters(sec, entries, line, host, again){
   var id = orgId(sec), all = deptFilters(sec.cat, entries, sec.group), on = all ? rolesOn(id, all) : [], choose = null, b, role, said;
   if (!all) return {entries:entries, on:on, choose:choose};
-  b = el("button", "role-pick" + (on.length ? " on" : "")); b.type = "button"; hasId(b, "role-pick");
-  b.setAttribute("aria-label", "Show: " + (on.length ? on.map(roleWord).join(", ") : "All"));
-  b.appendChild(el("span", null, on.length ? roleWord(on[0]) + (on.length > 1 ? " +" + (on.length - 1) : "") : "All")); b.insertAdjacentHTML("beforeend", DOWN_SVG);
-  b.addEventListener("click", function(){ openRoleSheet(sec, sec.entries, all, again); });
-  line.appendChild(b);
+  b = line.appendChild(showButton(on.map(roleWord), function(){ openRoleSheet(sec, sec.entries, all, again); })); hasId(b, "role-pick");
   if (on.length) entries = entries.filter(function(e){ return !e.divider && on.some(function(f){ return hasRole(e, f.key); }); });
   if (on.length === 1){
     role = on[0].key === "dispatchers" ? "dispatcher" : on[0].key; said = on[0].label;
@@ -5904,12 +5837,12 @@ function renderRolePick(box){
   var top = el("div", "edit-top"), done = el("button", "edit-go on", "Done"); done.type = "button";
   top.appendChild(el("h2", "box-title", box.label)); top.appendChild(done);
   done.addEventListener("click", goBack);
-  var wrap = el("div", "search-wrap"), input = el("input"), rows = el("div", "rows");
-  wrap.innerHTML = SEARCH_SVG;
-  input.type = "text"; input.setAttribute("inputmode", "search"); input.setAttribute("aria-label", "Search " + at.name);
-  input.autocomplete = "off"; input.setAttribute("autocapitalize", "off"); input.spellcheck = false;
-  wrap.appendChild(input);
-  viewBox.appendChild(top); viewBox.appendChild(el("p", "pick-say", "Tap who they are. " + at.name)); viewBox.appendChild(wrap); viewBox.appendChild(rows);
+  var rows = el("div", "rows");
+  viewBox.appendChild(top); viewBox.appendChild(el("p", "pick-say", "Tap who they are. " + at.name));
+  viewBox.appendChild(typeLine("Search " + at.name, "", {kind:"area", cat:at.cat, group:at.group}, function(q){
+    [].forEach.call(rows.children, function(b){ b.classList.toggle("hidden", !!q && !matches(b._hay, q)); });
+  }));
+  viewBox.appendChild(rows);
   var sec = findSection(at.cat, at.group);
   (sec ? sec.entries : []).forEach(function(e){
     if (e.divider || e.fmt.crossAll || !(roleToggleKeysFor(e.cat, e) || []).length || isApparatusEntry(e)) return;
@@ -5924,10 +5857,6 @@ function renderRolePick(box){
       paint();
     });
     paint(); rows.appendChild(b);
-  });
-  input.addEventListener("input", function(){
-    var q = input.value.trim();
-    [].forEach.call(rows.children, function(b){ b.classList.toggle("hidden", !!q && !matches(b._hay, q)); });
   });
 }
 /* One role on or off; his other roles stay as they are. */
@@ -7032,7 +6961,7 @@ function renderSearch(state, focus){
       return;
     }
     /* the organization that was typed, on top of its people */
-    var bx = q ? boxesForSearch(q, scope, false) : [];
+    var bx = q ? boxesForSearch(q, scope, false) : [], said = "";
     if (townPick) secs.forEach(function(sec){
       if (!areaFits(sec, q)) return;
       townHits = townHits || el("div", "area-list search-boxes");
@@ -7158,7 +7087,7 @@ function renderSearch(state, focus){
     }
     if (talk && talk.people.length > 12){
       /* too many for an answer: the usual list of them */
-      if (talk.say) host.appendChild(el("p", "talk-say", talk.say));
+      said = talk.say;
       groups = orderedSections().map(function(sec){
         return {sec:sec, hits:sec.entries.filter(function(e){ return talk.every.indexOf(e) !== -1; })};
       }).filter(function(g){ return g.hits.length; });
@@ -7174,14 +7103,14 @@ function renderSearch(state, focus){
     if (!total && q && scope.kind !== "all" && !bx.length && !townHits){
       wide = true; look(orderedSections()); elsewhere = total > 0;
       if (elsewhere) host.appendChild(el("p", "results-count", "Not in " + (picks.length ? "the " + tnoun + " you picked" : scopeTitle(scope).split(" \u00b7 ")[0]) + ", but here:"));
-    } else if (total && (q || !canPickArea)){
+    } else if (total && (said || street && street.hits.length && !street.sure)) host.appendChild(el("p", "talk-say", said || "Did you mean"));
+    else if (total && (q || !canPickArea)){
       var count = el("p", "results-count");
       count.appendChild(el("strong", null, String(total)));
       count.appendChild(document.createTextNode(
         (talk ? " more" : "") + (total === 1 ? " result" : " results")));
       host.appendChild(count);
     }
-    if (total && street && street.hits.length && !street.sure) host.insertBefore(el("p", "talk-say", "Did you mean"), host.lastChild);
     if (!total && alnum(q).length > 6 && !bx.length && !townHits){
       bx = boxesForSearch(q, scope, true);
       if (bx.length) host.insertBefore(boxLines(bx), host.firstChild);
@@ -8254,9 +8183,6 @@ function sameIndex(){
   });
   return sameCache;
 }
-function sameSuggestions(entry){
-  return sameMatches(entry).slice(0, 3).map(function(x){ return x.entry; });
-}
 /* Everyone in another list who may be him: a name that sounds the same
    (English or Yiddish), or the same phone number. Never by unit number. */
 function sameMatches(entry){
@@ -8349,24 +8275,6 @@ function setSame(a, b, yes){
   var id = sameId(a, b);
   overlay.added = overlay.added.filter(function(x){ return x.id !== id; });
   if (yes !== null) overlay.added.push({id:id, same:[a, b].sort(), yes:yes});
-}
-function answerSame(a, b, yes){
-  var ok = commitOverlay(function(){ setSame(a.key, b.key, yes); });
-  if (!ok){ refreshMsg("Could not save on this device. Try again."); return; }
-  if (yes) refreshMsg("Linked");
-  renderState(navState, {noAnim:true, scroll:window.scrollY});
-}
-function sameLine(e){
-  var open = el("button", "same-who");
-  open.type = "button";
-  open.appendChild(rowAvatar(e));
-  var t = el("span", "same-text");
-  var nm = el("b", null, cleanMemberName(e)); nm.setAttribute("dir", "auto");
-  t.appendChild(nm);
-  t.appendChild(el("span", null, [personUnitLabel(e), orgLabel(e)].filter(Boolean).join(" \u00b7 ")));
-  open.appendChild(t);
-  open.addEventListener("click", function(){ openEdit(e); });
-  return open;
 }
 /* Pairs he slid away because he is not sure. Kept on this phone only:
    everyone else is still asked, and he can bring them back. */
@@ -8492,7 +8400,8 @@ function closeUndoBar(){
   clearTimeout(undoTimer);
   var old = document.querySelector(".undo-bar"); if (old) old.remove();
 }
-function showUndoBar(text, undoIt){
+/* long: how long it stays, when a lot went at once */
+function showUndoBar(text, undoIt, long){
   closeUndoBar();
   var bar = el("div", "undo-bar"), first = null;
   function can(text, go){
@@ -8504,7 +8413,7 @@ function showUndoBar(text, undoIt){
   bar.setAttribute("role", "status"); bar.appendChild(el("span", null, text));
   if (undoIt) can("Undo", undoIt);
   document.body.appendChild(bar);
-  undoTimer = setTimeout(closeUndoBar, 7000);
+  undoTimer = setTimeout(closeUndoBar, long || 7000);
   /* More is known: other words, and one more thing he can do, {text, go} */
   return function(more, also){
     if (!bar.isConnected) return;
@@ -8750,13 +8659,26 @@ function findSheet(title, label, hide){
 function findField(input, label, cls){
   var wrap = el("div", "search-wrap " + (cls || "")); wrap.innerHTML = SEARCH_SVG;
   input.type = "text"; input.autocomplete = "off"; input.spellcheck = false; input.setAttribute("aria-label", label);
+  input.setAttribute("inputmode", "search"); input.setAttribute("autocapitalize", "off");
   wrap.appendChild(input);
   return wrap;
+}
+/* The thin line on top of a list, where he types right there and the list goes along: a x to empty it, and the
+   microphone at its end. scope: whom he can ask for. changed(words): the list with only these. */
+function typeLine(label, now, scope, changed){
+  var line = el("div", "find-line"), input = el("input"), wrap = line.appendChild(findField(input, label)), clear = el("button", "clear-btn", "\u00d7");
+  function go(){ clear.classList.toggle("hidden", !input.value); changed(input.value.trim()); }
+  input.value = now || ""; clear.type = "button"; clear.setAttribute("aria-label", "Clear search"); clear.classList.toggle("hidden", !input.value);
+  input.addEventListener("input", go);
+  clear.addEventListener("click", function(){ input.value = ""; go(); input.focus(); });
+  wrap.appendChild(clear);
+  if (canListen()){ wrap.classList.add("has-mic"); wrap.appendChild(micButton(scope, function(words){ input.value = words; go(); })); }
+  return line;
 }
 function openOrgSheet(title, any, now, count, done, plain){
   hideOrgSheet();
   var s = findSheet(title, "Search an organization", hideOrgSheet), body = s.body, find = s.find;
-  orgSheetEl = s.back;
+  orgSheetEl = s.back; if (roleSheetEl) s.back.classList.add("over");
   function pick(id){ hideOrgSheet(); done(id); }
   function hasMembers(v){ return allEntries.some(function(e){ return e.member && !e.vacant && inOrg(e, v); }); }
   function row(v, name, sub){
@@ -8855,9 +8777,7 @@ function renderSameList(){
   });
   viewArea.appendChild(tabs);
   var sub = el("p", "box-sub"); viewArea.appendChild(sub);
-  var find = el("input"), orgs = el("div", "step-menu same-orgs");
-  find.value = samePageQuery;
-  viewArea.appendChild(orgs); viewArea.appendChild(findField(find, "Search a name or organization", "same-find"));
+  var orgs = el("div", "step-menu same-orgs"), line = viewArea.appendChild(typeLine("Search a name or organization", samePageQuery, {kind:"all"}, function(q){ samePageQuery = q; samePageMax = 30; load(); draw(); })), pick;
   var list = el("div", "same-list"); viewArea.appendChild(list);
   /* the end of the list: getting near it brings the next ones */
   var more = el("div", "same-end");
@@ -8882,7 +8802,9 @@ function renderSameList(){
     load(); showPicks(); draw();
   }
   function showPicks(){
-    orgs.innerHTML = "";
+    var now = showButton([samePageOrg, samePageWith].filter(Boolean).map(function(v){ return orgPickName(v).replace(/^Orange County /, "OC "); }), function(){ showSheet(orgs); });
+    if (pick) pick.replaceWith(now); else line.appendChild(now);
+    pick = now; orgs.innerHTML = "";
     pickRow("Organization on top", "All organizations", samePageOrg,
       function(v){ return pairsBetween(myPairs(samePageArchive), v, samePageWith).length; }, function(v){ picked(v, samePageWith); });
     pickRow("Organization on the bottom", "All organizations", samePageWith,
@@ -8940,8 +8862,8 @@ function renderSameList(){
     var now = fits();
     all = groups(now); shown = 0;
     sub.textContent = samePageQuery ? countText(now.length, "match", "matches")
-      : samePageArchive ? (left.length ? "Only you archived these. The others still see them. Slide one to put it back." : chosen() ? "Nothing archived here." : "Nothing archived.")
-      : chosen() && left.length ? "" : left.length ? "Not sure? Slide it away, or slide the name to take his whole box. It is archived only for you." : chosen() ? "Nothing left to check here." : "All done. Nothing left to check.";
+      : samePageArchive ? (left.length ? "Slide one to put it back. The others still see them." : chosen() ? "Nothing archived here." : "Nothing archived.")
+      : chosen() && left.length ? "" : left.length ? "Not sure? Slide it away. The others still see it." : chosen() ? "Nothing left to check here." : "All done. Nothing left to check.";
     sub.classList.toggle("hidden", !sub.textContent);
     list.innerHTML = "";
     addMore(samePageMax);
@@ -8978,7 +8900,6 @@ function renderSameList(){
     near.unobserve(more);
     if (shown < all.length) near.observe(more);
   }
-  find.addEventListener("input", function(){ samePageQuery = find.value.trim(); samePageMax = 30; load(); draw(); });
   draw();
 }
 /* A line on the home screen, when there is something to check. */
@@ -9001,12 +8922,12 @@ function sameNotice(){
   if (pairsCache && pairsCacheFor === allEntries){ count(); return b; }
   /* last time's number till it is counted again, a little at a time: the
      page does not move under his finger and the app stays quick */
-  var was = 0, look = null, of = allEntries;
+  var was = 0, look = null, of = allEntries, first = [buildChipsCache, function(){ personOf(""); }, function(){ look = lookForPairs(); }];
   try { was = +localStorage.getItem(PAIRS_KEY) || 0; } catch (e) {}
   if (was) show(was);
   setTimeout(function part(){
     if (!b.isConnected || of !== allEntries) return;
-    if (!look){ look = lookForPairs(); personOf(""); }
+    if (first.length) first.shift()();
     else if (look(10)) return count();
     setTimeout(part, 16);
   }, 400);
@@ -9275,7 +9196,7 @@ function personRow(p, q){
   main.appendChild(units);
   if (q) whyFound(p.hay, personMore.bind(null, p), q).forEach(function(w){ main.appendChild(whyLine(w)); });
   if (p.entries && p.entries.length)
-    row.appendChild(rowAvatar(p.entries[0]));
+    row.appendChild(rowAvatar(p.entries[0], true));
   row.appendChild(main);
   if (p.orgCount > 1)
     row.appendChild(el("span", "role-tag", p.orgCount + " orgs"));
@@ -9304,28 +9225,11 @@ function renderNames(){
   panel.appendChild(boxHead("names", null, "Names",
     countText(persons.length, "person", "people") +
     " \u00b7 alphabetical"));
-  var wrap = el("div", "search-wrap");
-  wrap.innerHTML = SEARCH_SVG;
-  var input = el("input");
-  input.type = "text";
-  input.setAttribute("inputmode", "search");
-  input.setAttribute("aria-label", "Search by name");
-  input.autocomplete = "off";
-  input.setAttribute("autocapitalize", "off");
-  input.spellcheck = false;
-  input.value = namesQuery;
-  var clear = el("button", "clear-btn" + (input.value ? "" : " hidden"), "\u00d7");
-  clear.type = "button";
-  clear.setAttribute("aria-label", "Clear search");
-  wrap.appendChild(input);
-  wrap.appendChild(clear);
-  panel.appendChild(wrap);
+  viewBox.appendChild(typeLine("Search by name", namesQuery, {kind:"all"}, function(q){ namesQuery = q; update(); }));
   var host = el("div");
   viewBox.appendChild(host);
   function update(){
-    namesQuery = input.value;
-    clear.classList.toggle("hidden", !input.value);
-    var q = input.value.trim();
+    var q = namesQuery;
     var hits = !q ? persons.slice() : persons.filter(function(p){ return personFits(p, q); });
     longList(null);
     host.innerHTML = "";
@@ -9362,12 +9266,6 @@ function renderNames(){
       return hits.length;
     });
   }
-  input.addEventListener("input", update);
-  clear.addEventListener("click", function(){
-    input.value = "";
-    update();
-    input.focus();
-  });
   update();
 }
 
@@ -9387,15 +9285,6 @@ function renderNames(){
    of the same agency carries that name, so two different people
    with the same name are never linked by name alone, and a
    previous holder who left the agency shows his name only. */
-function findPrevUnitTarget(token, entry){
-  var norm = prevUnitKey(token), found = null;
-  allEntries.forEach(function(e){
-    if (!found && e.key !== entry.key && e.cat === entry.cat &&
-        prevUnitKey(e.unit) === norm)
-      found = e;
-  });
-  return found;
-}
 function prevHolderNameKey(s){
   return cleanPrevName(s).replace(/[?*\/]+/g, " ")
     .replace(/\s+/g, " ").trim();
@@ -9430,37 +9319,45 @@ function listBook(){
    profiles, so a photo added in one box shows in his other
    boxes and in Names too. Login storage is untouched. Tap a
    thumbnail to view it larger; delete is in the viewer. */
-var PHOTO_DB = "responding-photos-v1";
-var photoDbPromise = null;
-var photoViewers = [], photoViewerEl = null; /* the big ones that are open, the last one is on top: photoViewerEl */
-function photoDb(){
-  if (photoDbPromise) return photoDbPromise;
-  photoDbPromise = new Promise(function(resolve, reject){
-    if (!window.indexedDB){ reject(new Error("no indexeddb")); return; }
-    var req = indexedDB.open(PHOTO_DB, 1);
-    req.onupgradeneeded = function(){
-      var db = req.result;
-      if (!db.objectStoreNames.contains("photos")){
-        var store = db.createObjectStore("photos", {keyPath:"id"});
-        store.createIndex("entryKey", "entryKey", {unique:false});
-      }
-    };
-    req.onsuccess = function(){ resolve(req.result); };
-    req.onerror = function(){ reject(req.error); };
-  });
-  return photoDbPromise;
-}
-function photoTx(mode, fn){
-  return photoDb().then(function(db){
-    return new Promise(function(resolve, reject){
-      var tx = db.transaction("photos", mode);
-      var req = fn(tx.objectStore("photos"));
-      tx.oncomplete = function(){ resolve(req ? req.result : undefined); };
-      tx.onerror = function(){ reject(tx.error); };
-      tx.onabort = function(){ reject(tx.error); };
+/* A store on the phone. The phone may shut it while the app is in the background, an iPhone does: then it is opened
+   once more and asked again. use(name, mode, fn): fn gets the store, what it asked for last is the answer. */
+function phoneStore(db, make){
+  var open = null;
+  function ready(){
+    if (open) return open;
+    var mine = open = new Promise(function(yes, no){
+      if (!window.indexedDB){ no(new Error("no indexeddb")); return; }
+      var req = indexedDB.open(db, 1);
+      function shut(){ if (open === mine) open = null; }
+      req.onupgradeneeded = function(){ make(req.result); };
+      req.onsuccess = function(){
+        req.result.onclose = shut;
+        req.result.onversionchange = function(){ req.result.close(); shut(); };
+        yes(req.result);
+      };
+      req.onerror = function(){ shut(); no(req.error); };
     });
-  });
+    return mine;
+  }
+  return function(name, mode, fn){
+    function go(db){
+      return new Promise(function(yes, no){
+        var tx = db.transaction(name, mode), req = fn(tx.objectStore(name));
+        tx.oncomplete = function(){ yes(req ? req.result : undefined); };
+        tx.onerror = tx.onabort = function(){ no(tx.error); };
+      });
+    }
+    var was = ready();
+    return was.then(go).catch(function(e){
+      if (!e || e.name !== "InvalidStateError" && !/connection|closing/i.test(e.message)) throw e;
+      if (open === was) open = null;
+      return ready().then(go);
+    });
+  };
 }
+var photoViewers = [], photoViewerEl = null; /* the big ones that are open, the last one is on top: photoViewerEl */
+var photoStore = phoneStore("responding-photos-v1", function(db){ db.createObjectStore("photos", {keyPath:"id"}).createIndex("entryKey", "entryKey", {unique:false}); });
+function photoTx(mode, fn){ return photoStore("photos", mode, fn); }
 function getPhoto(id){
   return photoTx("readonly", function(store){ return store.get(id); }).then(function(p){
     if (p && !p.blob && p.buffer) p.blob = new Blob([p.buffer], {type:p.type || "image/jpeg"});
@@ -9469,17 +9366,14 @@ function getPhoto(id){
 }
 /* Which pictures are here and whose, {id: key}. They are not read for it: quick also with a lot of them. */
 function photoPlaces(){
-  return photoDb().then(function(db){
-    return new Promise(function(yes, no){
-      var out = {}, req = db.transaction("photos", "readonly").objectStore("photos").index("entryKey").openKeyCursor();
-      req.onsuccess = function(){
-        var at = req.result;
-        if (!at){ yes(out); return; }
-        out[at.primaryKey] = at.key; at.continue();
-      };
-      req.onerror = function(){ no(req.error); };
-    });
-  });
+  var out;
+  return photoTx("readonly", function(store){
+    out = {};
+    store.index("entryKey").openKeyCursor().onsuccess = function(ev){
+      var at = ev.target.result;
+      if (at){ out[at.primaryKey] = at.key; at.continue(); }
+    };
+  }).then(function(){ return out; });
 }
 function listPhotos(entryKey){
   return photoTx("readonly", function(store){
@@ -9506,22 +9400,9 @@ function blobToBuffer(blob){
 /* ----- The picture just as it was picked -----
    Everyone gets a smaller copy. The big one stays for some weeks on the phone it was
    picked on: his face is looked at, and cut out, in that one, so it is as clear as it can be. */
-var BIG_DB = "responding-originals-v1", BIG = 4096, bigDb = null, bigIds = null, bigTidy = false;
-function bigTx(mode, fn){
-  bigDb = bigDb || new Promise(function(yes, no){
-    var req = indexedDB.open(BIG_DB, 1);
-    req.onupgradeneeded = function(){ req.result.createObjectStore("big", {keyPath:"id"}).createIndex("info", "info"); };
-    req.onsuccess = function(){ yes(req.result); };
-    req.onerror = function(){ no(req.error); };
-  });
-  return bigDb.then(function(db){
-    return new Promise(function(yes, no){
-      var tx = db.transaction("big", mode), req = fn(tx.objectStore("big"));
-      tx.oncomplete = function(){ yes(req ? req.result : undefined); };
-      tx.onerror = tx.onabort = function(){ no(tx.error); };
-    });
-  });
-}
+var BIG = 4096, bigIds = null, bigTidy = false;
+var bigStore = phoneStore("responding-originals-v1", function(db){ db.createObjectStore("big", {keyPath:"id"}).createIndex("info", "info"); });
+function bigTx(mode, fn){ return bigStore("big", mode, fn); }
 function bigList(){
   return bigIds = bigIds || bigTx("readonly", function(store){ return store.getAllKeys(); }).then(function(keys){
     return (keys || []).reduce(function(has, id){ has[id] = 1; return has; }, {});
@@ -9570,7 +9451,7 @@ function tidyBig(){
 var PICTURE_ROOM = 215;
 function roomForMore(){
   return photosByKey().then(function(){
-    return Object.keys(photosRead).reduce(function(n, id){ var b = photosRead[id].blob; return n + (b ? b.size : 36e4); }, 0);
+    return Object.keys(photosRead).reduce(function(n, id){ return n + (photosRead[id].size || 36e4); }, 0);
   }, function(){ return 0; }).then(function(n){ if (n > PICTURE_ROOM * 1e6) throw new Error("no room"); });
 }
 function notSaved(e){
@@ -9630,6 +9511,7 @@ function deletePhoto(id){
   return photoTx("readwrite", function(store){ return store.delete(id); });
 }
 function putPhoto(record){
+  if (!record.buffer && !record.blob) return Promise.reject(new Error("no picture"));
   return photoTx("readwrite", function(store){ return store.put(record); });
 }
 /* The round cut-out of a picture is saved next to it as
@@ -10557,45 +10439,110 @@ function buildProfileAvatar(entry){
 }
 /* Small round profile icon in each list row, before the unit #:
    the same photo as the profile (the chosen one, else his first
-   uploaded photo), person outline when he has none. All photos
-   load in one bulk read, cached until photos change, so a long
-   member list stays fast; one shared URL per photo. */
-var rowPhotoCache = null, rowPhotoUrls = {}, photosRead = {}, photosReading = Promise.resolve();
-function photosAnew(){ rowPhotoCache = null; return photosByKey(); }
+   uploaded photo), person outline when he has none. What there is
+   to know about every photo is read once and kept till photos change,
+   never the photos themselves (photoBlob reads one), and the small
+   round ones have a store of their own: a long list has them at once. */
+var rowPhotoCache = null, photosRead = {}, photosReading = Promise.resolve(), photosNow = null; /* photosNow: all read, and nothing changed since */
+function photosStale(){ rowPhotoCache = photosNow = null; }
+function photosAnew(){ photosStale(); return photosByKey(); }
 /* One for all the round pictures on the screen: one for each stays behind with every list that was open */
 document.addEventListener("responding-photos-changed", function(){
-  rowPhotoCache = null;
+  photosStale();
   [].forEach.call(document.querySelectorAll(".row-avatar"), function(a){ if (a.again) a.again(); });
 });
-/* Every picture, by whose it is. What was read once stays: after a change only
-   what is new is read, and no picture on the screen blinks. */
+/* ----- Ready at once -----
+   Of every picture its few words (when it was made, how big it is) and the round ones just as wide as the screens show
+   them are kept in a small place of their own. So everybody's picture is there right after the app is opened, and a
+   picture itself is only read when somebody looks at it. All of it can be made again, and it goes with its picture. */
+var smallTx = phoneStore("responding-small-v1", function(db){
+  db.createObjectStore("about", {keyPath:"id"});
+  db.createObjectStore("round", {keyPath:"id"}).createIndex("of", "of", {unique:false});
+});
+var aboutPhotos = null, smallAsks = null;
+function aboutAll(){
+  return aboutPhotos = aboutPhotos || smallTx("about", "readonly", function(s){ return s.getAll(); }).catch(function(){}).then(function(l){
+    return (l || []).reduce(function(all, p){ all[p.id] = p; return all; }, {});
+  });
+}
+/* What is kept under this id: its pictures, none when the picture is right as it is. null: nothing. at: made for these
+   places in it. All that are asked for in one moment are read together. */
+function smallOne(id, at){
+  return new Promise(function(yes){
+    if (smallAsks){ smallAsks.push([id, yes]); return; }
+    var asks = smallAsks = [[id, yes]], got = [];
+    Promise.resolve().then(function(){
+      smallAsks = null;
+      return smallTx("round", "readonly", function(s){ asks.forEach(function(a, i){ s.get(a[0]).onsuccess = function(ev){ got[i] = ev.target.result; }; }); });
+    }).catch(function(){}).then(function(){ asks.forEach(function(a, i){ a[1](got[i]); }); });
+  }).then(function(x){ return x && x.at === at ? smallBlobs(x) : null; });
+}
+function smallBlobs(x){ return x.list.map(function(b){ return new Blob([b], {type:x.type}); }); }
+/* What the lists show is read ahead, some at a time; and who has none yet gets it made, one after the other */
+var readAhead = false;
+function roundsAhead(){
+  var from = clearDots(roundWide) + "@", seen = {};
+  if (readAhead) return;
+  readAhead = true;
+  function some(after){
+    return smallTx("round", "readonly", function(s){ return s.getAll(IDBKeyRange.bound(after, from + "\uffff", true), 40); }).then(function(l){
+      l.forEach(function(x){ if (x.list.length && !clearOnes[x.id]) clearKept[x.id] = smallBlobs(x)[0]; });
+      return l.length === 40 && some(l[39].id);
+    });
+  }
+  some(from).catch(function(){}).then(photosByKey).then(function(byKey){
+    return eachPhoto(Object.keys(byKey), function(key){
+      var e = findEntry(key), p = e && hisRound(byKey, e);
+      return p && !seen[p.id] && (seen[p.id] = clearKept[clearId(p, roundWide)] || clearFor(p, roundWide));
+    });
+  });
+}
+function keepSmall(id, of, blobs, at){
+  Promise.all(blobs.map(blobToBuffer)).then(function(l){
+    return smallTx("round", "readwrite", function(s){ s.put({id:id, of:of, at:at, type:(blobs[0] || {}).type, list:l}); });
+  }).catch(function(){}); /* no room for it: it is made again the next time */
+}
+function dropSmall(ids){
+  Object.keys(clearOnes).concat(Object.keys(clearKept)).forEach(function(k){
+    if (ids.indexOf(k.replace(/^\d+@/, "")) === -1) return;
+    if (clearDone[k]) URL.revokeObjectURL(clearDone[k]);
+    delete clearDone[k]; delete clearOnes[k]; delete clearKept[k];
+  });
+  smallTx("about", "readwrite", function(s){ ids.forEach(function(id){ s.delete(id); }); }).catch(function(){});
+  smallTx("round", "readwrite", function(s){ ids.forEach(function(id){ s.index("of").getAllKeys(id).onsuccess = function(ev){ ev.target.result.forEach(function(k){ s.delete(k); }); }; }); }).catch(function(){});
+}
+/* Every picture, by whose it is, without the picture itself: photoBlob(p) reads that. */
 function photosByKey(){
   if (rowPhotoCache) return rowPhotoCache;
-  return rowPhotoCache = photosReading = photosReading.then(photoPlaces).then(function(places){
-    var ids = Object.keys(places), todo = ids.filter(function(id){
+  var mine = rowPhotoCache = photosReading = photosReading.then(function(){ return Promise.all([photoPlaces(), aboutAll()]); }).then(function(r){
+    var places = r[0], known = r[1], fresh = [], gone = {}, ids = Object.keys(places), todo = ids.filter(function(id){
       var had = photosRead[id];
-      if (places[id] !== UNSORTED_KEY) return !had || !had.blob;
+      if (had && had.size) return false;
+      if (known[id]){ photosRead[id] = Object.assign({entryKey:places[id]}, known[id]); return false; }
+      if (places[id] !== UNSORTED_KEY) return true;
       if (!had) photosRead[id] = {id:id, entryKey:UNSORTED_KEY, type:"image/jpeg", name:"", created:parseInt(id.slice(0, 8), 36) || 0};
     });
-    Object.keys(photosRead).forEach(function(id){
+    Object.keys(photosRead).concat(Object.keys(known)).forEach(function(id){
       if (id in places) return;
-      delete photosRead[id];
-      if (rowPhotoUrls[id]) URL.revokeObjectURL(rowPhotoUrls[id]);
-      delete rowPhotoUrls[id];
+      delete photosRead[id]; delete known[id]; gone[id] = 1;
     });
-    /* a few at a time, all of them together are too much for a phone */
+    if (Object.keys(gone).length) dropSmall(Object.keys(gone));
+    /* new ones, a few at a time: all of them together are too much for a phone */
     function some(at){
       return at < todo.length && photoTx("readonly", function(store){
         todo.slice(at, at + 20).forEach(function(id){
           store.get(id).onsuccess = function(ev){
-            var r = ev.target.result;
-            if (r) photosRead[id] = {id:id, entryKey:r.entryKey, type:r.type, name:r.name, created:r.created, blob:r.blob || new Blob([r.buffer], {type:r.type || "image/jpeg"})};
+            var r = ev.target.result, size = r && (r.blob ? r.blob.size : r.buffer ? r.buffer.byteLength : 0);
+            if (!size) return;
+            fresh.push(known[id] = {id:id, type:r.type || "image/jpeg", name:r.name || "", created:r.created || 0, size:size});
+            photosRead[id] = Object.assign({entryKey:r.entryKey}, known[id]);
           };
         });
       }).then(function(){ return some(at + 20); });
     }
     return Promise.resolve(some(0)).then(function(){
       var byKey = {};
+      if (fresh.length) smallTx("about", "readwrite", function(s){ fresh.forEach(function(p){ s.put(p); }); }).catch(function(){});
       ids.forEach(function(id){
         var p = photosRead[id], key = places[id];
         if (!p) return;
@@ -10607,9 +10554,11 @@ function photosByKey(){
         byKey[key].sort(function(a, b){ return (a.created || 0) - (b.created || 0); });
         if (SCENE.test(key)) sceneCount[key.slice(2)] = shownScenes(byKey[key]).length;
       });
+      if (rowPhotoCache === mine) photosNow = byKey;
       return byKey;
     });
-  }).catch(function(){ return {}; });
+  }).catch(function(){ if (rowPhotoCache === mine) rowPhotoCache = null; return {}; });
+  return mine;
 }
 /* A tap on it, anywhere in the app: his picture big. */
 document.addEventListener("click", function(ev){
@@ -10619,56 +10568,60 @@ document.addEventListener("click", function(ev){
   ev.preventDefault(); ev.stopPropagation();
   openHisPictures(a.entry, a);
 }, true);
-function photoUrl(p){ return rowPhotoUrls[p.id] = rowPhotoUrls[p.id] || URL.createObjectURL(p.blob); }
-/* For a round place this wide: one made for it, and till it is there the picture as it is */
-function rowUrl(p, css){
-  var url = clearDone[clearId(p, css)];
-  if (url) return url;
-  url = photoUrl(p);
-  clearFor(p, css).then(function(u){
-    if (u) [].forEach.call(document.querySelectorAll(".row-avatar img"), function(im){ if (im.getAttribute("src") === url && im.parentNode.clientWidth === css) im.src = u; });
-  });
-  return url;
+/* The round one for a place this wide, as soon as it is there */
+function roundPic(img, p, wide){
+  var id = img.of = clearId(p, wide), done = clearNow(id);
+  if (done){ if (img.getAttribute("src") !== done) img.src = done; return; }
+  clearFor(p, wide).then(function(u){ if (u && img.of === id) img.src = u; });
 }
-function rowAvatar(entry){
-  var wrap = el("span", "row-avatar");
-  wrap.entry = entry;
+/* All round places of a list together: first how wide each of them is, then the pictures. One after
+   the other, the phone measures the whole page again for each picture. */
+var roundWide = 34, roundsDue = null;
+function roundsSoon(wrap){
+  var read = photosByKey(), due = roundsDue;
+  if (!due || due.read !== read){
+    due = roundsDue = {read:read, list:[]};
+    read.then(function(byKey){
+      if (roundsDue === due) roundsDue = null;
+      due.list.map(function(a){
+        var w = a.clientWidth;
+        if (w && a.inList) roundWide = w;
+        return w || roundWide;
+      }).forEach(function(w, i){ due.list[i].put(byKey, w); });
+    }).catch(function(){ /* placeholders stay */ });
+  }
+  due.list.push(wrap);
+}
+/* His profile picture out of all of them, or null */
+function hisRound(byKey, entry){
+  var seen = {}, photos = [];
+  photoKeysForEntry(entry).forEach(function(key){
+    (byKey[key] || []).forEach(function(p){ if (!seen[p.id]){ seen[p.id] = true; photos.push(p); } });
+  });
+  return pickProfilePhoto(entry, photos.sort(function(a, b){ return (a.created || 0) - (b.created || 0); }));
+}
+/* inList: a line of a list. What is read already is in its place before the list is on the screen */
+function rowAvatar(entry, inList){
+  var wrap = el("span", "row-avatar"), placeholder = el("span"), img = el("img", "hidden"), of = null, wide = 0;
+  wrap.entry = entry; wrap.inList = inList;
   wrap.setAttribute("aria-hidden", "true");
-  var placeholder = el("span");
   placeholder.innerHTML = noFace(entry);
   wrap.classList.toggle("none", !placeholder.innerHTML);
   wrap.appendChild(placeholder);
-  var img = el("img", "hidden");
   img.alt = "";
   wrap.appendChild(img);
-  function refresh(){
-    photosByKey().then(function(byKey){
-      var seen = {}, photos = [];
-      photoKeysForEntry(entry).forEach(function(key){
-        (byKey[key] || []).forEach(function(photo){
-          if (seen[photo.id]) return;
-          seen[photo.id] = true;
-          photos.push(photo);
-        });
-      });
-      photos.sort(function(a, b){
-        return (a.created || 0) - (b.created || 0);
-      });
-      var photo = pickProfilePhoto(entry, photos);
-      if (photo && photo.blob){
-        var url = rowUrl(photo, wrap.clientWidth || 32);
-        if (img.getAttribute("src") !== url) img.src = url;
-        img.classList.remove("hidden");
-        placeholder.classList.add("hidden");
-        wrap.classList.remove("none");
-      } else {
-        img.removeAttribute("src");
-        img.classList.add("hidden");
-        placeholder.classList.remove("hidden");
-      }
-    }).catch(function(){ /* placeholder stays */ });
-  }
-  wrap.again = refresh; refresh();
+  wrap.put = function(byKey, w){
+    if (of === byKey && wide === w) return;
+    of = byKey; wide = w;
+    var photo = hisRound(byKey, entry);
+    if (photo) roundPic(img, photo, w); else { img.of = ""; img.removeAttribute("src"); }
+    img.classList.toggle("hidden", !photo);
+    placeholder.classList.toggle("hidden", !!photo);
+    wrap.classList.toggle("none", !photo && !placeholder.innerHTML);
+  };
+  wrap.again = function(){ roundsSoon(wrap); };
+  if (inList && photosNow) wrap.put(photosNow, roundWide);
+  roundsSoon(wrap);
   return wrap;
 }
 var profileSheetEl = null, profileSheetKey = null;
@@ -12400,7 +12353,7 @@ function cutterWork(){
   function run(blob, list){
     return createImageBitmap(blob).then(function(pic){
       var all = list.map(function(j){
-        var c = piece(pic, j), how = c && j.cover && c.width * c.height < 9e4 ? {type:"image/png"} : {type:"image/jpeg", quality:j.q || .92};
+        var c = piece(pic, j), how = c && j.cover && c.width * c.height < 3e4 ? {type:"image/png"} : {type:"image/jpeg", quality:j.q || (j.cover ? .95 : .92)};
         if (!c) return null;
         return (c.convertToBlob ? c.convertToBlob(how) : new Promise(function(yes){ c.toBlob(yes, how.type, how.quality); })).then(function(b){ return {blob:b, w:c.width, h:c.height}; });
       });
@@ -12465,23 +12418,39 @@ function cutBroken(){
   cutter = false; cutAsks = {}; cutLine = [];
   left.reduce(function(chain, a){ return chain.then(function(){ return cutHere.run(a.blob, a.list).then(a.yes, a.no); }); }, Promise.resolve());
 }
-/* A picture for a place this many css pixels wide: the url of one made for it, or null when it is
-   right as it is. Made once. */
-var clearOnes = {}, clearDone = {}, wideNow = {};
-function clearId(p, css){ return p.id + "@" + Math.round(css * (window.devicePixelRatio || 1)); }
-function clearFor(p, css){
-  var id = clearId(p, css), need = +id.split("@")[1];
-  if (!p.blob) return Promise.resolve(null);
-  return clearOnes[id] = clearOnes[id] || cutOut(p.blob, [{cover:need}]).then(function(l){ return clearDone[id] = l[0] ? URL.createObjectURL(l[0].blob) : null; }).catch(function(){ return null; });
+/* A picture for a place this many css pixels wide: the url of one made for it. Made once and kept, see "Ready at once".
+   For one that is right as it is, its own. */
+var clearOnes = {}, clearDone = {}, clearKept = {}, wideNow = {};
+/* The one that is there already. What was read ahead gets its url when somebody asks for it. */
+function clearNow(id){
+  var b = clearKept[id];
+  delete clearKept[id];
+  if (b && !clearOnes[id]) clearOnes[id] = Promise.resolve(clearDone[id] = URL.createObjectURL(b));
+  return clearDone[id] || "";
 }
+function clearDots(css){ return Math.round(css * (window.devicePixelRatio || 1)); }
+function clearId(p, css){ return clearDots(css) + "@" + p.id; }
+function clearFor(p, css){
+  var id = clearId(p, css), kept = photosRead[p.id];
+  clearNow(id);
+  return clearOnes[id] = clearOnes[id] || (kept ? smallOne(id) : Promise.resolve()).then(function(had){
+    return had && had[0] || photoBlob(p).then(function(whole){
+      return had || !whole ? whole : cutOut(whole, [{cover:parseInt(id, 10)}]).then(function(l){
+        if (kept) keepSmall(id, p.id, l[0] ? [l[0].blob] : []);
+        return l[0] ? l[0].blob : whole;
+      }, function(){ return whole; });
+    });
+  }).then(function(b){ return clearDone[id] = URL.createObjectURL(b); }).catch(function(){ delete clearOnes[id]; return ""; });
+}
+/* url: the picture itself, when it was read already */
 function showClear(img, p, url, css){
   /* how wide that place is on this phone is known once one of them is on the screen */
-  var wide = wideNow[css] || css, done = clearDone[clearId(p, wide)];
-  img.src = done || url;
+  var wide = wideNow[css] || css, done = clearNow(clearId(p, wide)), now = done || url || "";
+  if (now) img.src = now;
   requestAnimationFrame(function(){
     var box = img.parentNode && Math.max(img.parentNode.clientWidth, img.parentNode.clientHeight);
     if (box) wide = wideNow[css] = box;
-    if (!done || box) clearFor(p, wide).then(function(u){ if (u && [done, url].indexOf(img.getAttribute("src")) !== -1) img.src = u; });
+    if (!done || box) clearFor(p, wide).then(function(u){ if (u && (img.getAttribute("src") || "") === now) img.src = u; });
   });
 }
 /* Cut out of a picture: for his page, or round, for his profile. me: his face, all: everyone in it.
@@ -12847,7 +12816,7 @@ function asProfile(entry, ids){
 function whichIsHe(entry, ids){
   return openDesk().then(function(d){
     var x = d.unsure.filter(function(x){ return ids.indexOf(x.p.id) !== -1 && x.him.id === manId(entry); })[0];
-    return x && chooseFace(x.p.blob, x.faces, true).then(function(f){
+    return x && photoBlob(x.p).then(function(b){ return chooseFace(b, x.faces, true); }).then(function(f){
       if (f) markPicture(x.p.id, function(m){ m.own = f.at; });
       return whichIsHe(entry, ids.filter(function(id){ return id !== x.p.id; }));
     });
@@ -13650,25 +13619,11 @@ function lookForFull(file, work){
    nobody else sees them, till he says who it is. What was looked at once is not looked at again. */
 var FOUND = /^found-/, FOLDER_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 7a1.5 1.5 0 0 1 1.5-1.5h4.2l2 2.3H19A1.5 1.5 0 0 1 20.5 9.3V17a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 17z"/></svg>';
 var FOLDERS = !isAppleDevice() && (window.showDirectoryPicker || "webkitdirectory" in document.createElement("input"));
-var foundDb = null, foundFiles = {}, foundLoad = null, foundAll = null, foundLikes = {}, hunt = null, huntLast = null;
+var foundFiles = {}, foundLoad = null, foundAll = null, foundLikes = {}, hunt = null, huntLast = null;
 /* pics: a line for each picture that is kept, {id, blob, file: the one in the folder, shots: [[where his face is, which man, when]],
    with: the members who are in it, now: its id in the app, when it is there already}. info: "no", the faces of who is no
    member; "nots", [his face, the line of the one he is not]; "done", what was looked at; "dir", the folders. */
-function foundTx(name, mode, fn){
-  foundDb = foundDb || new Promise(function(yes, no){
-    var req = indexedDB.open("responding-found-v1", 1);
-    req.onupgradeneeded = function(){ req.result.createObjectStore("pics", {keyPath:"id"}); req.result.createObjectStore("info"); };
-    req.onsuccess = function(){ yes(req.result); };
-    req.onerror = function(){ foundDb = null; no(req.error); };
-  });
-  return foundDb.then(function(db){
-    return new Promise(function(yes, no){
-      var tx = db.transaction(name, mode), req = fn(tx.objectStore(name));
-      tx.oncomplete = function(){ yes(req ? req.result : undefined); };
-      tx.onerror = tx.onabort = function(){ no(tx.error); };
-    });
-  });
-}
+var foundTx = phoneStore("responding-found-v1", function(db){ db.createObjectStore("pics", {keyPath:"id"}); db.createObjectStore("info"); });
 function foundInfo(k, v){
   return v === undefined ? foundTx("info", "readonly", function(s){ return s.get(k); }) : foundTx("info", "readwrite", function(s){ s.put(v, k); });
 }
@@ -14179,13 +14134,19 @@ function withPicture(p, go){
    many dots as the screen shows. */
 var littleOnes = {}, LITTLE = Math.round(Math.max(240, Math.min(420, 104 * (window.devicePixelRatio || 1))));
 function little(p, now){
-  var faces = facesOf(p.id) || [], had = littleOnes[p.id], page = openFaceBook()[p.id];
+  var faces = facesOf(p.id) || [], had = littleOnes[p.id], page = openFaceBook()[p.id], id = LITTLE + "~" + p.id, at = faces.map(function(f){ return f.at; }).join("|"), kept = photosRead[p.id];
   if (!had || had.n !== faces.length){
     had = littleOnes[p.id] = {n:faces.length, now:now};
-    had.got = bestOf(p).then(function(blob){
-      return cutOut(blob, [{middle:true, wide:LITTLE}].concat(faces.map(function(f){ return {at:roundFace(f, page[0], page[1], faces, 1.8, 1.35), of:page[0], wide:LITTLE}; })), had);
+    had.got = (kept ? smallOne(id, at) : Promise.resolve()).then(function(l){
+      return l || bestOf(p).then(function(blob){
+        return cutOut(blob, [{middle:true, wide:LITTLE}].concat(faces.map(function(f){ return {at:roundFace(f, page[0], page[1], faces, 1.8, 1.35), of:page[0], wide:LITTLE}; })), had);
+      }).then(function(l){
+        l = l.map(function(c){ return c.blob; });
+        if (kept) keepSmall(id, p.id, l, at);
+        return l;
+      });
     }).then(function(l){
-      l = l.map(function(c){ return URL.createObjectURL(c.blob); });
+      l = l.map(function(b){ return URL.createObjectURL(b); });
       return {whole:l[0], faces:l.slice(1)};
     }).catch(function(){ return photoBlob(p).then(function(b){ return {whole:b ? URL.createObjectURL(b) : "", faces:[]}; }); });
   } else if (now) cutFirst(had);
@@ -15235,7 +15196,7 @@ function renderQuiz(){
       if (!photos.length) return;
       photos.sort(function(a, b){ return (a.created || 0) - (b.created || 0); });
       var photo = pickProfilePhoto(e, photos) || photos[0];
-      if (!photo || !photo.blob) return;
+      if (!photo) return;
       seenPerson[pk] = 1;
       cards.push({entry:e, photo:photo, miss:0});
     });
@@ -15269,9 +15230,8 @@ function renderQuiz(){
       stats();
       var card = pickCard();
       lastKey = card.entry.key;
-      var url = URL.createObjectURL(card.photo.blob);
-      quizUrls.push(url);
-      var img = el("img", "quiz-photo"); img.src = url; img.alt = "Who is this?";
+      var img = el("img", "quiz-photo"); img.alt = "Who is this?";
+      photoBlob(card.photo).then(function(b){ if (b){ img.src = URL.createObjectURL(b); quizUrls.push(img.src); } });
       stage.appendChild(img);
       /* 3 wrong answers, from his own agency when possible */
       var others = cards.filter(function(c){ return c !== card; });
@@ -15434,7 +15394,7 @@ function manCell(e){
     if (best) im = littleImg(best); else { im = el("img"); im.alt = ""; }
     if (shows) pic.firstChild.remove();
     shows = id; pic.insertBefore(im, num);
-    if (!best) showClear(im, p || g.pics[0], photoUrl(p || g.pics[0]), 88);
+    if (!best) showClear(im, p || g.pics[0], "", 88);
   };
   return b;
 }
@@ -15456,9 +15416,8 @@ function renderEveryone(edit){
     }, addPictures, true));
     viewEdit.appendChild(open.node);
   }
-  var into = el("div", "gallery-in"), find = el("input"), wrap = findField(find, "Find in pictures"), sub = el("p", "box-sub", "Loading\u2026"),
+  var into = el("div", "gallery-in"), wrap = typeLine("Find in pictures", navState.find, {kind:"all"}, function(q){ navState.find = q; draw(); }), sub = el("p", "box-sub", "Loading\u2026"),
     menu = el("div", "step-menu gallery-list hidden"), grid = el("div", "face-grid everyone"), none = el("p", "ask-none hidden", "No one found.");
-  find.setAttribute("inputmode", "search"); find.setAttribute("dir", "auto"); find.value = navState.find || "";
   [wrap, sub, menu, grid, none].forEach(function(n){ into.appendChild(n); }); viewEdit.appendChild(into);
   var people = [], scenes = [], rows = [], cells = {}, shown = 0, better = [], desk = null;
   function put(to){
@@ -15470,7 +15429,7 @@ function renderEveryone(edit){
   }
   function more(){ put(Math.min(rows.length, shown + 40)); return shown < rows.length; }
   function draw(){
-    var term = find.value.trim(), had = Math.max(40, shown), head = "", some = scenes.filter(function(s){ return !term || matches([listName(s.org)], term); });
+    var term = navState.find || "", had = Math.max(40, shown), head = "", some = scenes.filter(function(s){ return !term || matches([listName(s.org)], term); });
     rows = [];
     people.forEach(function(g){
       /* the number of his he looks for */
@@ -15484,7 +15443,7 @@ function renderEveryone(edit){
     if (scan) scan.parentNode.classList.toggle("hidden", !!term);
     shown = 0; put(Math.min(rows.length, had));
     while (grid.children.length > shown) grid.lastChild.remove();
-    menu.classList.toggle("hidden", !some.length); none.classList.toggle("hidden", !term || !!rows.length || !!some.length);
+    sub.classList.toggle("hidden", !!term); menu.classList.toggle("hidden", !some.length); none.classList.toggle("hidden", !term || !!rows.length || !!some.length);
     longList(grid, more);
   }
   function refresh(){
@@ -15514,7 +15473,6 @@ function renderEveryone(edit){
       if (edit){ readPictures(); findTwice(byKey, d); }
     });
   }
-  find.addEventListener("input", function(){ navState.find = find.value; draw(); });
   whilePictures(into, refresh, 200);
   refresh();
 }
@@ -15606,14 +15564,14 @@ function addScenes(org, files, say){
 function sceneBefore(id, key){
   var twice = false, what = pictureChange([], function(back){
     return photosAnew().then(function(byKey){
-      var p = photosRead[id], same = p && (byKey[key] || []).filter(function(x){ return x.id !== id && x.blob.size === p.blob.size; })[0];
+      var p = photosRead[id], same = p && (byKey[key] || []).filter(function(x){ return x.id !== id && x.size === p.size; })[0];
       if (!p) return false;
       if (same){ twice = true; return dropPhoto(id, back); }
       return (canReadFaces() ? seeFaces(p, true).catch(function(){}) : Promise.resolve()).then(function(){ return (facesOf(id) || []).length ? pickedBefore(p) : []; }).then(function(list){
         if (list.some(function(b){ return b.here && b.here.key === key; })){ twice = true; return dropPhoto(id, back); }
         /* One that is here without being anybody's, or had gone, is the organization's now: who has his piece of it keeps that */
         var one = list.filter(function(b){ return b.here ? b.here.key === UNSORTED_KEY : !b.moved; })[0], to = one ? one.src : id, faces = facesOf(id);
-        return (!one ? Promise.resolve() : one.here ? movePhoto(to, key, back, p.created) : wholeAgain(to, p, key, back)).then(function(){
+        return (!one ? Promise.resolve() : one.here ? movePhoto(to, key, back, p.created) : getPhoto(id).then(function(p){ return wholeAgain(to, p, key, back); })).then(function(){
           list.forEach(function(b){
             var had = picMark(b.src) || {}, owner = b.here && findEntry(b.here.key);
             b.men.forEach(function(o){ if (findEntry(o.key)) back.push(tagFace(to, o.f, o.key)); });
@@ -16052,7 +16010,7 @@ function renderClean(){
   all.addEventListener("click", function(){
     var n = now.length, what = cleanOut(now);
     goBackBy(1);
-    whenSettled(function(){ showUndoBar(n > 1 ? n + " pictures are removed" : "The picture is removed", what.undo); });
+    whenSettled(function(){ showUndoBar(n > 1 ? n + " pictures are removed" : "The picture is removed", what.undo, n > 1 && 20000); });
   });
   function draw(){
     parts.forEach(function(x){
@@ -18472,7 +18430,6 @@ function afterRemoved(undo, text, gone, stay, here){
    tap to fill in. A phone or address that only another of his lines has
    shows here too, and is changed there. */
 var MAIL_RE = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/;
-var MAIL_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="m4 7 8 6 8-6"/></svg>';
 /* Loose text about someone, sorted: {phoneCell, phoneHome, address, plate,
    note}. What fits nowhere is left for the note, so nothing gets lost. */
 function sortDetails(text, entry, now){
@@ -18785,8 +18742,8 @@ function buildInfoCard(entry, lines, editing){
     if (!canEdit()) card.appendChild(el("p", "admin-msg", "No details yet"));
     else {
       var more = el("button", "info-more"), plus = el("span", "org-plus", "+"); more.type = "button";
-      more.appendChild(plus); more.appendChild(el("b", null, "Add his phone, address, plate"));
-      more.addEventListener("click", function(){ navigate(editState(entry, "edit")); });
+      more.appendChild(plus); more.appendChild(el("b", null, entry.vacant ? "Who has it now?" : "Add his phone, address, plate"));
+      more.addEventListener("click", function(){ if (entry.vacant) navigate(Object.assign(editState(entry, "edit"), {part:"unit"}), {focusFirst:true}); else navigate(editState(entry, "edit")); });
       card.appendChild(more);
     }
   }
@@ -18844,7 +18801,6 @@ function buildInfoCard(entry, lines, editing){
       form.scrollIntoView({block:"nearest"});
   }
 }
-var MAP_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>';
 /* ----- a profile in steps -----
    First page: who he is, the call buttons and a short menu. Each
    row opens its own page; Edit opens a second short menu, one row
@@ -19675,8 +19631,7 @@ function renderEdit(state, focusFirst){
     if (entry.key !== state.entryKey) agencyLabel = catDisplay(entry.group);
     if (state.section === "edit" && !state.part){ renderEditHome(state, entry); return; }
     if (state.section !== "edit" && state.section !== "agency"){ renderProfileHome(state, entry, agencyLabel); return; }
-    var who = [personUnitLabel(entry) || entry.unit, cleanMemberName(entry)]
-      .filter(Boolean).join(" \u00b7 ");
+    var who = joinShort([personUnitLabel(entry) || entry.unit, entry.vacant ? NOBODY : cleanMemberName(entry)], "");
     var stepTitle = el("h2", "box-title", STEP_TITLES[state.part || state.section]);
     viewEdit.appendChild(stepTitle);
     var stepWho = el("p", "box-sub", who); stepWho.setAttribute("dir", "auto");
@@ -20070,7 +20025,7 @@ function renderEdit(state, focusFirst){
     fIds.wrap.classList.add("hidden");
     fUnit.wrap.parentNode.classList.add("one");
   }
-  if (focusFirst) setTimeout(function(){ fUnit.input.focus(); }, 60);
+  if (focusFirst) setTimeout(function(){ (entry && fName || fUnit).input.focus(); }, 60);
 }
 
 
@@ -20720,6 +20675,7 @@ function unlock(at, same){
   if (again){ landingAt = navState.scroll || 0; fillLongList(); toPlace(landingAt); landingAt = 0; }
   updateWatermark(true);
   syncNow();
+  setTimeout(roundsAhead, 500);
   setTimeout(function(){ checkUpdate().catch(function(){}); }, 1500);
   takeSharedPhotos();
   /* A phone that gets full throws away what an app wrote down, and he would be logged out: not this one. */
@@ -21842,7 +21798,7 @@ function freshCopy(scope){
     var keep = {};
     (pull.photos || []).forEach(function(p){ if (!p.gone) keep[p.id] = 1; });
     return dropPhotos(keep).then(pullPhotos)
-      .then(function(){ notifyPhotosChanged({}); });
+      .then(function(){ notifyPhotosChanged({}); photosByKey(); });
   });
 }
 

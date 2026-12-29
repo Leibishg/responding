@@ -49,7 +49,8 @@ on their own phones, often on the way to a call. Two people run it, and both of 
   `.role-badge` and `.role-tag` for what someone is. Something new is made of these parts, with the same sizes and colors, in
   light and in dark.
 - An organization starts with one card (logo, name, small round buttons, `.head-act`) and one thin line to search with
-  (`searchLine`); the roles are inside the small button at its end (`.role-pick`). Then comes the list, as high as it can be.
+  (`searchLine`, and `typeLine` where one types right there); what can be chosen is inside the small button at its end
+  (`showButton`, `showSheet`). Then comes the list, as high as it can be.
   Nothing is there twice: adding is the + at the bottom, for the organization that is open, and there is no Search at the bottom.
 - There is one microphone, `openTalk`, for every place where one can talk, and one button for it, `micButton`. A second press
   turns it off at once, and so does everything else that closes its sheet. Held, it is like a radio. Nothing else starts one.
@@ -68,6 +69,9 @@ on their own phones, often on the way to a call. Two people run it, and both of 
   change is kept for 90 days in `app.overlay_was`, so a mistake can be put right.
 - The changes people make are records with a key and a revision (`app.overlay`): `a|` added, `e|` edited, `d|` deleted,
   `p|` profile picture. Older versions of the app read the same records, so a new kind has to be harmless for them.
+- `photosByKey()` tells whose every picture is, never the picture itself: only `photoBlob(p)` reads one. The small ones for the
+  lists are made once and kept in `responding-small-v1`, so they are there with the list. Every store on the phone is opened
+  with `phoneStore`. A picture that is changed gets a new id.
 - An iPhone gives the app about 5 MB for what it writes down (`localStorage`). Big things go into IndexedDB, and what
   the phone knows of the server is only written together with the changes it belongs to (`saveSync`).
 
