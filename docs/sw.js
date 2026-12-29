@@ -2,7 +2,9 @@
 const CACHE = "responding-shell-v2";
 const SHELL = ["./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
 self.addEventListener("install", e => {
-  e.waitUntil(Promise.all([newest(PAGE), caches.open(CACHE).then(c => c.addAll(SHELL.map(u => new Request(u, {cache: "reload"}))))]).then(() => self.skipWaiting()));
+  // Where a filter cuts the page off, the one that is here is enough to go on with.
+  const page = newest(PAGE).catch(async err => { if (!await kept(PAGE)) throw err; });
+  e.waitUntil(Promise.all([page, caches.open(CACHE).then(c => c.addAll(SHELL.map(u => new Request(u, {cache: "reload"}))))]).then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", e => {
   e.waitUntil((async () => {
@@ -22,17 +24,30 @@ self.addEventListener("activate", e => {
 // wifi login puts in its place is not it either. Always asked from the server, never the
 // phone's 10-minute copy, and kept.
 const PAGE = "./", WHOLE = "window.__kjBooted=true";
+const kept = what => caches.match(what, {cacheName: CACHE});
+// Refresh in the app has put the newest one here a moment ago: that one opens, and for a while no copy from
+// somewhere on the way, which may be older, takes its place.
+async function justGot() {
+  const page = await kept(PAGE);
+  return page && Date.now() - page.headers.get("X-Got") < 9e5 ? page : null;
+}
 async function newest(url) {
   const res = await fetch(url, {cache: "no-cache"}), body = res.ok && await res.arrayBuffer();
   if (!body || !new TextDecoder().decode(body).includes(WHOLE)) throw new Error("not the whole page");
   const page = () => new Response(body, {headers: {"Content-Type": "text/html; charset=utf-8"}});
-  await caches.open(CACHE).then(c => c.put(PAGE, page())).catch(() => {});
+  if (!await justGot()) await caches.open(CACHE).then(c => c.put(PAGE, page())).catch(() => {});
   return page();
 }
 // It is not there soon: the copy on the phone opens. The newest one goes on coming, for the next time.
+const inTime = (got, ms) => Promise.race([got.catch(() => null), new Promise(r => setTimeout(r, ms))]);
 async function soon(req, got) {
-  const page = await Promise.race([got.catch(() => null), new Promise(r => setTimeout(r, 2500))]);
-  return page || await caches.match(PAGE, {cacheName: CACHE}) || got.catch(() => fetch(req));
+  return await inTime(got, 2500) || await kept(PAGE) || got.catch(() => fetch(req));
+}
+// Some wifis block the place the app is on: its files come from our own server too then, where the lists come from.
+const OURS = "https://fwqqymoewjwtsxfdnxcf.supabase.co/functions/v1/app?f=";
+async function file(req, name, got, keep) {
+  const mine = await caches.match(req);
+  return await inTime(got, mine ? 2500 : 8000) || mine || fetch(OURS + name).then(keep).catch(() => got);
 }
 // Pictures and videos shared to the app from the phone's gallery (Share -> Responding):
 // keep them until the app opens, then the app moves them into Add photos. Words without a
@@ -66,17 +81,24 @@ self.addEventListener("fetch", e => {
   if (req.method !== "GET" || url.origin !== location.origin) return;
   // The version check must come from the server, never from a saved copy.
   if (url.pathname.endsWith("/version.json")) return;
-  // The app page itself.
-  if (url.pathname.replace(/index\.html$/, "") === new URL(PAGE, location).pathname) {
-    const got = newest(req.url);
+  // The app page itself. Refresh asks for it with its version, and looks by itself what comes.
+  const home = new URL(PAGE, location).pathname;
+  if (url.pathname.replace(/index\.html$/, "") === home) {
+    if (url.searchParams.has("v")) return;
+    const got = req.mode === "navigate" ? justGot().then(page => page || newest(req.url)) : newest(req.url);
     e.waitUntil(got.catch(() => {}));
     e.respondWith(req.mode === "navigate" ? soon(req, got) : got);
     return;
   }
-  const fresh = () => fetch(req).then(res => {
+  const keep = res => {
     if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
     return res;
-  }).catch(() => caches.match(req));
+  };
+  const fresh = () => {
+    const got = fetch(req).then(keep);
+    e.waitUntil(got.catch(() => {}));
+    return file(req, url.pathname.slice(home.length), got, keep);
+  };
   // The face reader is big and never changes under the same number: fetched once.
   e.respondWith(/\/face\/\d+\//.test(req.url) ? caches.match(req).then(r => r || fresh()) : fresh());
 });

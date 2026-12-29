@@ -2918,7 +2918,9 @@ function numberWord(text){
   if (!numberBook) numberBook = "\n" + allEntries.map(function(e){
     return e.divider ? "" : norm([personUnitLabel(e), e.unit, e.otherUnit, e.ids, e.prevUnit].concat(e.former || []).join("\n"));
   }).join("\n");
-  var see = m[1].split("").concat("0*" + m[2]).join("[^a-z0-9\\n]{0,3}"), num = new RegExp("(?:^|[^a-z])" + see);
+  /* Monroe 1 is Monroe Car 1 (asNumber) */
+  var gap = "[^a-z0-9\\n]{0,3}", car = /^(?!kjfd)[a-z]{4,}[1-6]$/.test(m[1] + m[2]) ? "(?:car" + gap + ")?" : "";
+  var see = m[1].split("").concat(car + "0*" + m[2]).join(gap), num = new RegExp("(?:^|[^a-z])" + see);
   return num.test(numberBook) ? {n:(m[1] + m[2]).toUpperCase(), num:num, see:see} : null;
 }
 /* Fields as the search reads them: h as they are written, a only their letters and digits */
@@ -6793,7 +6795,7 @@ function onStreet(q, sounds){
 /* Who has this number in these lists. Only a number, 55, is C-55 in the
    Catskills and W-55 in Williamsburg. */
 function whoHasNumber(secs, u, asked){
-  var bare = /^\d/.test(u), hits = [], also = [];
+  var bare = /^\d/.test(u), hits = [], also = [], cars = []; /* cars: "Monroe car 1", the car of the place he said */
   secs.forEach(function(s){
     var own = (isDepartment(s.cat) ? alnum(unitLetters(s.cat)).toUpperCase() : "") + u, n = hits.length, like = [];
     s.entries.forEach(function(e){
@@ -6802,10 +6804,11 @@ function whoHasNumber(secs, u, asked){
       var number = bare && x.replace(/^[A-Z]+/, "");
       if (x === u || bare && (x === own || number === u && /[A-Z]$/.test(u))) hits.push(e);
       else if (bare ? number.replace(/(\d)[A-Z]$/, "$1") === u : aliasIntersects(unitAliasNorms(x), unitAliasNorms(u))) like.push(e);
+      else if (/^CAR\d/.test(u) && x.slice(-u.length) === u) cars.push(e);
     });
-    if (hits.length === n) also = also.concat(like);
+    if (hits.length === n) also = also.concat(like.sort(function(a, b){ return isCar(b) - isCar(a); })); /* Monroe Car 1 before Monroe Station 1 */
   });
-  return hits.length || bare && !asked ? hits : also;
+  return hits.length || bare && !asked ? hits : also.length ? also : cars;
 }
 /* Who or which list he means: {people, boxes, say, call, near}, or null */
 function plainTalk(q, scope){
@@ -7216,7 +7219,7 @@ function renderSearch(state, focus){
       var no = numNorm(personUnitLabel(e) || e.unit), bare = no.replace(/^\D+/, "");
       if (!no) return 0;
       if (digits) return bare === digits ? 3 : bare.replace(/(\d)[A-Z]$/, "$1") === digits ? 2.8 : 0;
-      if (no === whole || nums.indexOf(no) !== -1) return 4;
+      if ([no, asNumber(no)].some(function(n){ return n === whole || nums.indexOf(n) !== -1; })) return 4;
       if (nums.some(function(n){ return no.slice(-n.length) === n; })) return 3;
       if (nums.length && hisNumbers(e).some(function(c){ return nums.indexOf(numNorm(c.text)) !== -1; })) return 2;
       return nums.some(function(n){ return no.indexOf(n) === 0; }) ? 1 : 0;
@@ -7270,7 +7273,7 @@ function renderSearch(state, focus){
         var at = called.indexOf(g.sec);
         /* seen: it is there on his line, before who only lives there or has it in his phone number */
         var by = g.hits.map(function(e, i){ return {e:e, i:i, fits:numberFits(e), seen:how[e.key] === 1 ? 0 : 1, at:place[e.key] ? place[e.key].at : 0}; });
-        by.sort(function(a, b){ return b.fits - a.fits || b.seen - a.seen || a.at - b.at || a.i - b.i; });
+        by.sort(function(a, b){ return b.fits - a.fits || b.seen - a.seen || a.at - b.at || isCar(b.e) - isCar(a.e) || a.i - b.i; });
         [[his, function(x){ return !one && x.fits > 2; }], [others, function(x){ return one || x.fits <= 2; }]].forEach(function(p){
           var part = by.filter(p[1]);
           if (part.length) p[0].push({sec:g.sec, hits:part.map(function(x){ return x.e; }), top:part[0].fits * 200 + (at === -1 ? 0 : 100 - at) - (g.sec === own ? 100 : 0) + part[0].seen});
@@ -7542,8 +7545,11 @@ function unitAliasNorms(norm){
   /* FD numbers are written 07 in the KJ FD list and 7 elsewhere. */
   if ((m = norm.match(/^0+(\d+)$/))) out.push(m[1]);
   if (/^\d$/.test(norm)) out.push("0" + norm);
+  if (asNumber(norm) !== norm) out.push(asNumber(norm));
   return out;
 }
+/* 1 to 6 of a fire department are its cars: Monroe Car 1 is asked for as Monroe 1 too */
+function asNumber(norm){ return norm.replace(/^([A-Z]{5,})CAR(?=[1-6]$)/, "$1"); }
 function aliasIntersects(a, b){
   return a.some(function(x){ return b.indexOf(x) !== -1; });
 }
@@ -11727,27 +11733,37 @@ function lineOnNumber(agency, num){
   var n = unitAliasNorms(unitNorm(normalizeAgencyUnit(agency.cat, num)));
   return allEntries.filter(function(e){ return e.cat === agency.cat && e.member && e.unit && aliasIntersects(n, unitAliasNorms(unitNorm(e.unit))); })[0] || null;
 }
-/* What he typed, as that county list writes it (1 in Monroe is Monroe 1), and
-   its line when it is there already: {unit, line}. */
+/* What he typed, as that county list writes it (412 in Monroe is Monroe 412), and its line when it is
+   there already: {unit, line}. In a fire department 1 to 6 are the cars: 1, Car 1 and Monroe 1 are Monroe Car 1. */
+function isCar(e){ return /\bcar\W*\d+$/i.test(e.unit || ""); }
 function countyNumber(agency, typed){
   var u = String(typed || "").trim().replace(/\s+/g, " "), norm = unitNorm(u), list = (findSection(agency.cat, agency.group) || {entries:[]}).entries, lead = "";
   if (!norm) return {unit:u, line:null};
-  var line = list.filter(function(e){ return unitNorm(e.unit) === norm; })[0] || null;
-  if (!line && /^car\W*\d+$/i.test(u)){
-    var car = list.filter(function(e){ var m = /\bcar\W*(\d+)$/i.exec(e.unit || ""); return m && +m[1] === +u.replace(/\D/g, ""); });
-    if (car.length === 1) line = car[0];
+  /* the number, when nothing is in front of it but the name of the place: not Station 1 or E511 */
+  function only(unit){
+    var m = /^(\D*?)[\s-]*(\d+)$/.exec(unit || ""), own = m && m[1].replace(/\s*\bcar$/i, "").trim();
+    if (!m || own && !(own.split(/\s+/).length === agency.group.split(/\s+/).length && nearWord(alnum(own), alnum(agency.group)))) return null;
+    return {n:+m[2], front:m[1].trim(), place:own};
   }
-  if (!line && /^\d+$/.test(u)){
-    /* the numbers with only the name of the place in front, not Station 1 or E511 */
+  var line = list.filter(function(e){ return unitNorm(e.unit) === norm; })[0] || null, his = only(u), fire = /FD$/.test(agency.cat), car = fire && his && his.n > 0 && his.n < 7;
+  if (!line && (car || /^car\W*\d+$/i.test(u))){
+    var cars = list.filter(function(e){ var m = /\bcar\W*(\d+)$/i.exec(e.unit || ""); return m && +m[1] === +u.replace(/^.*?(\d+)$/, "$1"); });
+    if (cars.length === 1) line = cars[0];
+  }
+  if (!line && (car || /^\d+$/.test(u))){
     var at = list.filter(function(e){
-      var m = /^(\D*?)[\s-]*(\d+)$/.exec(e.unit || ""), own = m && m[1].replace(/\s*\bcar$/i, "").trim();
-      if (!m || own && !(own.split(/\s+/).length === agency.group.split(/\s+/).length && nearWord(alnum(own), alnum(agency.group)))) return false;
-      if (own && !lead) lead = m[1].trim();
-      return +m[2] === +u;
+      var x = only(e.unit);
+      if (x && x.place && !lead) lead = fire ? x.place : x.front;
+      return !!x && x.n === his.n;
     });
     if (at.length === 1) line = at[0];
   }
-  return {unit:line ? line.unit : /^\d+$/.test(u) && lead ? lead + " " + u : u, line:line};
+  if (line) return {unit:line.unit, line:line};
+  if (car){
+    var like = list.filter(isCar)[0]; /* written as the other cars of it */
+    return {unit:like ? like.unit.replace(/\d+$/, his.n) : (lead ? lead + " " : "") + "Car " + his.n, line:null};
+  }
+  return {unit:/^\d+$/.test(u) && lead ? lead + " " + u : u, line:null};
 }
 /* Puts him on a county list, inside a commitOverlay: on the line of his number,
    or on one of his own. Whoever had the number is only who had it before.
@@ -20610,23 +20626,33 @@ function isAppleBrowserTab(){
 }
 
 /* ---------- server calls ---------- */
+/* Some wifis take a call and never answer: after a while that counts as no internet, or nothing would go on behind it.
+   A long answer that does not come is asked for in pieces then, and a picture may take its time to go up. */
+var callsOut = [];
+function giveUp(call){ if (call.end) call.end.abort(); }
+/* He presses Refresh: what hangs is not waited for any more. */
+function dropHanging(){ callsOut.forEach(function(c){ if (!c.up && Date.now() - c.at > 5000) giveUp(c); }); }
 function rpc(name, args){
-  return fetch(SERVER_URL + "/rest/v1/rpc/" + name, {
-    method: "POST",
+  var up = /_put$|_push$/.test(name), call = {up:up, at:Date.now(), end:window.AbortController && new AbortController()};
+  var timer = setTimeout(giveUp, up ? 180000 : LONG[name] ? 60000 : 30000, call);
+  function over(){ clearTimeout(timer); callsOut.splice(callsOut.indexOf(call), 1); }
+  callsOut.push(call);
+  var said = fetch(SERVER_URL + "/rest/v1/rpc/" + name, {
+    method: "POST", signal: call.end ? call.end.signal : undefined,
     headers: {"apikey": SERVER_KEY, "Content-Type": "application/json"},
     body: JSON.stringify(args || {})
-  }).then(function(r){
-    return r.text().then(function(t){
-      var j = null, cut = false;
-      try { j = t ? JSON.parse(t) : null; } catch (e) { cut = true; }
-      if (r.ok && cut) throw new Error("cut off");
-      if (!r.ok){
-        var err = new Error((j && j.message) || ("http_" + r.status));
-        err.server = true; throw err;
-      }
-      if (j && j.error){ var e2 = new Error(j.error); e2.server = true; throw e2; }
-      return j;
-    });
+  }).then(function(r){ return r.text().then(function(t){ return {ok:r.ok, status:r.status, text:t}; }); });
+  said.then(over, over);
+  return said.then(function(r){
+    var j = null, cut = false;
+    try { j = r.text ? JSON.parse(r.text) : null; } catch (e) { cut = true; }
+    if (r.ok && cut) throw new Error("cut off");
+    if (!r.ok){
+      var err = new Error((j && j.message) || ("http_" + r.status));
+      err.server = true; throw err;
+    }
+    if (j && j.error){ var e2 = new Error(j.error); e2.server = true; throw e2; }
+    return j;
   });
 }
 /* Some filters let a short answer through and cut off a long one: he is logged in, and
@@ -20636,10 +20662,15 @@ var PARTS_KEY = "responding-parts-v1", LONG = {r_base:"p_have", r_pull:"p_since"
 var inParts = false, partSize = 48000, partTop = 2e5, partsFine = 0, partSeen = null, partsGot = "";
 try { inParts = +localStorage.getItem(PARTS_KEY) > Date.now() - 6048e5; } catch (e) {}
 function rpcParts(name, args){
+  return inPieces(function(at, size){
+    return rpc("r_part", {p_token:args.p_token, p_device:args.p_device, p_what:name, p_arg:String(args[LONG[name]]), p_at:at, p_size:size});
+  });
+}
+function inPieces(ask, seen){
   var got = [], at = 0, all = 0, mark = "", tries = 0, fresh = 0;
   function piece(){
     var size = partSize;
-    return rpc("r_part", {p_token:args.p_token, p_device:args.p_device, p_what:name, p_arg:String(args[LONG[name]]), p_at:at, p_size:size})
+    return ask(at, size, mark)
       .then(function(r){
         if (!r || !r.n) return null;
         /* somebody changed something in between: from the beginning */
@@ -20652,6 +20683,7 @@ function rpcParts(name, args){
         var bytes = r.t === undefined ? new Uint8Array(base64ToBuffer(r.b)) : r.t;
         if (!bytes.length) throw new Error("empty");
         got.push(bytes); at += bytes.length;
+        if (seen) seen(at / all);
         if (r.t === undefined){ partsGot = Math.round(at / 1024) + " of " + Math.round(all / 1024) + " KB"; if (partSeen) partSeen(at / all); }
         if (at < all) return piece();
         if (r.t !== undefined) return got.join("");
@@ -22257,7 +22289,7 @@ function fullsBack(){
 }
 
 /* ---------- the sync run ---------- */
-var syncBusy = false, syncAgain = false, syncTimer = null, syncRun = null;
+var syncBusy = false, syncAgain = false, syncTimer = null, syncRun = null, pulledAt = 0, whenPulled = null;
 function syncSoon(){
   clearTimeout(syncTimer);
   syncTimer = setTimeout(syncNow, 1200);
@@ -22304,6 +22336,7 @@ function syncNow(){
     if (res && res.rev) sync.rev = res.rev;
     duePhotos((res && res.photos) || []);
     saveSync();
+    pulledAt = Date.now(); if (whenPulled) whenPulled(true);
     return pullPhotos().then(function(photosChanged){
       if (news) refreshAfterSync();
       if (photosChanged) notifyPhotosChanged({});
@@ -22346,20 +22379,78 @@ function syncNow(){
    never reloads on its own. build.js stamps APP_BUILD and writes
    the same stamp to version.json. */
 var APP_BUILD = "dev";
-var updateReady = false, updateChecked = 0, refreshBusy = false, typedInForm = false;
+var updateReady = "", updateChecked = 0, refreshBusy = false, typedInForm = false;
 var refreshBtn = document.getElementById("refresh-btn");
 viewEdit.addEventListener("input", function(){ typedInForm = true; });
+/* The app itself comes from another place than the lists, and some wifis block it there, let it hang, or cut a big
+   file off. Then it comes from our own server too (supabase/functions/app), where the lists come from. */
+var OURS = SERVER_URL + "/functions/v1/app", byOurs = false;
+/* All of it, or an error: also when nothing came for so long, or it takes too long. */
+function getText(url, quiet, most){
+  var end = window.AbortController && new AbortController(), till = Date.now() + (most || quiet), timer = null;
+  function wait(){ clearTimeout(timer); timer = end && setTimeout(function(){ end.abort(); }, Math.max(0, Math.min(quiet, till - Date.now()))); }
+  wait();
+  return fetch(url, {cache:"no-store", signal: end ? end.signal : undefined}).then(function(r){
+    if (!r.ok) throw new Error("http_" + r.status);
+    if (!r.body || !r.body.getReader) return r.text();
+    var reader = r.body.getReader(), parts = [];
+    return (function next(){
+      return reader.read().then(function(x){
+        if (x.done) return new Response(new Blob(parts)).text();
+        wait(); parts.push(x.value);
+        return next();
+      });
+    })();
+  }).then(function(t){ clearTimeout(timer); return t; }, function(err){ clearTimeout(timer); throw err; });
+}
+/* The number of the newest version. Our server is asked too when the other place says nothing for a moment. */
+function newestBuild(){
+  function build(t){ var v = JSON.parse(t); if (!v || !v.build) throw new Error("no version"); return v.build; }
+  return new Promise(function(done, fail){
+    var asked = false, missed = 0;
+    function miss(err){ if (++missed > 1) fail(err); else ours(); }
+    function ours(){
+      if (asked) return;
+      asked = true;
+      getText(OURS + "?f=version.json", 10000).then(build).then(function(v){ byOurs = true; done(v); }).catch(miss);
+    }
+    setTimeout(ours, 2500);
+    getText("version.json?t=" + Date.now(), 10000).then(build).then(function(v){
+      if (!asked) byOurs = false;
+      asked = true; done(v);
+    }).catch(miss);
+  });
+}
 /* true: a newer version is out. Fails when there is no internet. */
 function checkUpdate(){
   updateChecked = Date.now();
-  return fetch("version.json", {cache:"no-store"}).then(function(res){
-    if (!res.ok) throw new Error("http_" + res.status);
-    return res.json();
-  }).then(function(v){
-    updateReady = !!(v && v.build) && v.build !== APP_BUILD;
+  return newestBuild().then(function(build){
+    updateReady = build !== APP_BUILD ? build : "";
     drawBar();
-    return updateReady;
+    return !!updateReady;
   });
+}
+/* The newest page, whole. */
+function newestPage(){
+  function whole(t, build){
+    if (t.indexOf("window.__kjBooted=" + true) < 0 || build && t.indexOf('APP_BUILD="' + build + '"') < 0) throw new Error("not the whole page");
+    return t;
+  }
+  function there(){
+    return getText("./?v=" + updateReady, 6000, 45000).then(function(t){ return whole(t, updateReady); });
+  }
+  function ours(){
+    return inPieces(function(at, size, build){
+      return getText(OURS + "?at=" + at + "&n=" + size + "&v=" + build, 15000).then(JSON.parse);
+    }, function(part){ refreshMsg("Getting the new version\u2026 " + Math.round(part * 100) + "%"); }).then(whole);
+  }
+  return byOurs ? ours().catch(there) : there().catch(ours);
+}
+/* It goes into the phone's saved copy, and sw.js opens it from there. */
+function openPage(page){
+  return (window.caches ? caches.open("responding-shell-v2").then(function(c){
+    return c.put("./", new Response(page, {headers:{"Content-Type":"text/html; charset=utf-8", "X-Got":String(Date.now())}}));
+  }).catch(function(){}) : Promise.resolve()).then(function(){ location.reload(); });
 }
 /* The bar over the bottom: pictures he shared to the app, a newer version, a login a founder should see, a
    contact that was shared (when it does not come as a notification), or notifications to turn on. */
@@ -22395,22 +22486,26 @@ function refreshApp(){
   if (refreshBusy) return;
   refreshBusy = true;
   refreshBtn.classList.add("busy");
-  /* a slow connection must not hold it up: edits are kept on the phone */
-  var synced = Promise.race([syncNow(), new Promise(function(done){
-    setTimeout(function(){ done(false); }, 15000);
-  })]);
-  Promise.all([checkUpdate().catch(function(){ return null; }), synced]).then(function(res){
-    if (appEl.classList.contains("hidden")) return;
-    if (res[0]){
-      if (unsavedWork() && !window.confirm("Refresh now? What you did not save yet will be lost.")) return;
-      /* put the new page in the phone's saved copy, then open it */
-      return fetch(location.pathname, {cache:"reload"}).then(function(page){
-        if (!page.ok) throw new Error("http_" + page.status);
-        return page.text();
-      }).then(function(){ location.reload(); });
-    }
-    refreshMsg(res[0] === null || !res[1] ? "Could not refresh. Check your internet and try again."
-      : "Everything is up to date");
+  /* a slow connection must not hold it up: edits are kept on the phone, and pictures go on coming */
+  var pressed = Date.now(), lists = new Promise(function(done){
+    whenPulled = done;
+    dropHanging(); setTimeout(dropHanging, 6000);
+    syncNow().then(done);
+    setTimeout(function(){ done(pulledAt > pressed); }, 15000);
+  });
+  function away(){ return appEl.classList.contains("hidden"); }
+  checkUpdate().catch(function(){ return null; }).then(function(news){
+    if (!news) return lists.then(function(ok){
+      if (!away()) refreshMsg(!ok ? "Could not refresh. Check your internet and try again."
+        : news === null ? "The lists are up to date. Could not look for a new version." : "Everything is up to date");
+    });
+    if (away() || unsavedWork() && !window.confirm("Refresh now? What you did not save yet will be lost.")) return;
+    return newestPage().then(function(page){
+      return lists.then(function(){ if (!away()) return openPage(page); });
+    }, function(){
+      refreshMsg((navigator.connection || {}).type === "wifi" ? "The new version didn\u2019t come through. Turn off the WiFi and try again."
+        : "The new version didn\u2019t come through. Check your internet and try again.");
+    });
   }).catch(function(){
     refreshMsg("Could not refresh. Check your internet and try again.");
   }).then(function(){
