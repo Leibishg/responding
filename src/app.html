@@ -3246,11 +3246,11 @@ function formerValues(e){
    KY-364 with KY-13-2) is his previous unit number, and so is
    one whose own line says he had it before (C-141 with C-301).
    Of any other, only he knows which of the two is old. A crossed-out name on the line
-   (C-122, crossed שלמה-פעלדמאן, now צמח ראזענפעלד) is who
+   (his crossed, the new one beside it) is who
    previously held that number. A whole crossed-out line is a
    number nobody holds now: it shows with the main name empty
-   and the crossed-out name under previously held (C-113,
-   רובי מארקאוויטש), unless a current line already carries
+   and the crossed-out name under previously held (the number stays),
+   unless a current line already carries
    that number, in which case the crossed-out name folds into
    that line's previously-held. And when a current member
    already carries the crossed-out number as his Previous
@@ -3326,8 +3326,8 @@ function deriveHistory(e){
       if (inName){
         /* Only a crossed-out full name beside a current full
            name is a previous holder. A crossed-out part of
-           the member's own name (מאיר גרין, גרין crossed;
-           אהרן שאול סאנדעל, שאול סאנדעל crossed) is not. */
+           the member's own name (one of his names, or
+           his last name) is not. */
         var remaining = stripCrossedText(e.name, fmt)
           .split(/\s+/).filter(function(w){
             return w && w !== "\u05E2\"\u05D4" && w !== "\u05D6\"\u05DC";
@@ -3337,8 +3337,7 @@ function deriveHistory(e){
           !crossSegmentIn(e.otherUnit, target) &&
           !crossSegmentIn(e.ids, target) &&
           !crossSegmentIn(fmt.displayNote, target)){
-        /* A crossed-out name recorded beside the line
-           (C-101, crossed יוסי גאלדבערגער). */
+        /* A crossed-out name recorded beside the line. */
         addHeld(target);
       }
     });
@@ -3368,8 +3367,8 @@ function prevUnitKey(s){
 /* Cross-entry history, once every section is built: vacant
    numbers, folded crossed-out lines, and the two directions
    of the same move (KY Medic-13's previous KY-8 means KY-8
-   was previously held by him; KY-282 crossed out under
-   יושע גרינהוט means KY-82's previous unit is KY-282). An
+   was previously held by him; a number crossed out
+   under a name is his own previous one). An
    explicit edit always wins, including an edit that cleared
    the line. */
 function finalizeHistory(){
@@ -3531,7 +3530,7 @@ function finishEntry(e){
   e.ids = cleanIdText(e.ids);
   e.nameYiddish = cleanFieldText(e.nameYiddish || "");
   /* A name written with both scripts in the one Name box
-     ("Joshua Blumenthal" with his Yiddish name beside it, as
+     (an English one with his Yiddish name beside it, as
      he entered for KJFD Car-1) is two names: the English name
      stays in Name and the Yiddish name moves to the right
      side of the name line, where it shows from now on. */
@@ -7094,7 +7093,7 @@ function renderSearch(state, focus){
         });
         if (hits.length || alike && !only){ groups.push({sec:sec, hits:hits}); total += hits.length; }
       });
-      /* a whole name finds him in any spelling: Joel Weiss, Yoel Weisz */
+      /* a whole name finds him in any spelling: Joel Sample, Yoel Sampel */
       if (alike && !only){
         if (total) groups.forEach(function(g){
           g.sec.entries.forEach(function(e){ if (alike.indexOf(e) !== -1 && g.hits.indexOf(e) === -1){ g.hits.push(e); total++; } });
@@ -7390,7 +7389,7 @@ function isSelfToken(token, entry){
   return entry.cat === "KJ FD" &&
     aliasIntersects(unitAliasNorms(norm), unitAliasNorms(own));
 }
-/* "Motty masri" on a pasted list: a name begins with a capital letter */
+/* "Moshe sample" on a pasted list: a name begins with a capital letter */
 function capName(n){
   return n && n.replace(/(^|[\s(\[-])(?!(?:de|van|der|von|ben|bar|bat|of|and|on|the|jr)\b)([a-z])(?=[a-z'])/g, function(m, before, c){ return before + c.toUpperCase(); });
 }
@@ -7451,7 +7450,7 @@ function byLetters(w){
 }
 function nameWords(name){
   var w = String(name || "").replace(/^captain\s/i, "").replace(/[()\[\].,;?*]/g, " ").split(/[\s\/]+/).filter(Boolean);
-  /* Chaim B. Klein: the B can be more than one letter over there, so it is
+  /* Moshe B. Sample: the B can be more than one letter over there, so it is
      left out in between two names */
   return w.length < 3 || /^(?:.|mrs|dr)$/i.test(w[0]) ? w : w.filter(function(x, i){ return !i || i === w.length - 1 || !/^[a-z]$/i.test(x); });
 }
@@ -7476,7 +7475,7 @@ function nameOver(name){
     var from = nameWords(name.slice(0, m.index)).length, to = from + nameWords(m[1]).length - 1;
     if (said[to]){ said[from] = "(" + said[from]; said[to] += ")"; }
   } else if (m){
-    /* Allan (Avrami) Klein: without the brackets, or Avrami alone, when that
+    /* Allan (Avrum) Sample: without the brackets, or Avrum alone, when that
        is sure */
     var other = [name.replace(m[0], " "), name.replace(/\S+\s*[(\[]([^()\[\]]+)[)\]]/, "$1")].map(function(n){ return n !== name && nameOver(n); })
       .filter(function(o){ return o && o.sure && o.parts.length > 1; })[0];
@@ -7797,8 +7796,8 @@ function effectiveOtherTokens(entry){
      B-213 gets an HZ 151 chip), or both lines carry the same
      third-agency unit (KY-396 and HZ 150 are both F-196).
    The same name in two lists is never a link by itself: two
-   different people can carry the same name (the KY service
-   member and W-sv9 are both יענקי איצקאוויטש). A link exists
+   different people can carry the same name (two in
+   the same town too). A link exists
    only where the data itself cross-references a unit.
    A derived chip is never duplicated when his own chip already
    jumps to that entry, and when several lines claim the same
@@ -9378,8 +9377,8 @@ function renderNames(){
    held by / current #: who held this number before, and, when
    he now holds another number in the same agency, that current
    number beside his name, tappable to his profile there
-   (KY-8 previously held by לוי יצחק פריעדמאן / now KY Medic-13;
-   a vacant D-80 previously held by מנחם מאשקאוויטש / now W-169).
+   (previously held by: his name / now: the
+   number he has today; the same for a vacant one).
    Both lines show on every unit, empty as a dash; both are
    editable in the form below. The current number is derived,
    never typed: it is shown only when exactly one current member
@@ -11216,7 +11215,7 @@ function mapsLink(text, cls){
   a.rel = "noopener";
   return a;
 }
-/* A plain 10-digit number shows as 845-537-1137. */
+/* A plain 10-digit number shows as 845-555-0100. */
 function phoneDisplay(text){
   var d = (text || "").replace(/\D/g, "");
   if (d.length === 11 && d[0] === "1") d = d.slice(1);
@@ -16780,7 +16779,7 @@ function manyChanges(){
    In a county list a line is the number, also when somebody else has it now (other). */
 function planList(found, at){
   var county = isCounty(at.cat), here = linesAt(at), norms = here.map(function(e){ return numbersOf(e.unit); }), his = {}, firsts = {}, called = {}, own = ["phoneCell", "phoneHome", "address", "plate"];
-  /* all his names: Muchy here can be Jacob on another line of his */
+  /* all his names: a nickname here can be the whole name on another line of his */
   function names(e){ return called[e.key] = called[e.key] || linesOf(e).reduce(function(l, x){ return l.concat(hisName(x), x.nameYiddish); }, []).filter(function(n, i, all){ return n && all.indexOf(n) === i; }); }
   /* the list says something else first: "Some Fund - John Smith 12" */
   function inNote(r, name){ return r.note.split(/[;&]/).some(function(w){ return !/\b(?:was|prev|former|ex|old|used|before|instead|replac)/i.test(w) && anyLike([w], [name]); }); }
@@ -17075,14 +17074,14 @@ function soundWords(name){
     return {w:w, group:sameGiven[w] || "", sound:sameSound(w), one:/^=?.$/.test(w)};
   });
 }
-/* The same man spelled another way: "Rabbi Joel Fried" and "Yoel Fried",
+/* The same man spelled another way: "Rabbi Joel Sample" and "Yoel Sample",
    "Smythe Jon" and "John Smith", or one of them has less of it. */
 var heardPairs = Object.create(null);
 function soundsLike(a, b){
   var k = a + "\n" + b;
   return k in heardPairs ? heardPairs[k] : heardPairs[k] = hearPair(a, b);
 }
-/* near: they have the same number, so a letter or two may be different (Shachna Landau, Shachne Ladau), or one name of three */
+/* near: they have the same number, so a letter or two may be different (Sample, Sampel), or one name of three */
 function hearPair(a, b, near){
   var x = soundWords(a), y = soundWords(b), few = x.length > y.length ? y : x, rest = (few === x ? y : x).slice(), whole = 0;
   function first(p){ return p.w.replace("=", "").charAt(0).replace("j", "y").replace(/[cq]/, "k"); }

@@ -1,11 +1,13 @@
 // Build the published app: src/app.html -> docs/index.html with every
-// code comment removed (comments can hold names from the data notes).
+// code comment removed.
 const fs = require("fs");
 const path = require("path");
 const { minify } = require("terser");
 (async () => {
   const root = path.join(__dirname, "..");
   let html = fs.readFileSync(path.join(root, "src/app.html"), "utf8");
+  // Everybody can read this repository, the comments too: no names in it, not even in an example.
+  if (/[\u0590-\u05FF]{3,}/.test(html)) throw new Error("A name in the source, line " + html.slice(0, html.search(/[\u0590-\u05FF]{3,}/)).split("\n").length);
   // Two functions with one name: the second would quietly take the place of the first.
   const names = html.match(/^function [\w$]+/gm), twice = names.filter((n, i) => names.indexOf(n) !== i);
   if (twice.length) throw new Error("There twice: " + twice.join(", "));
