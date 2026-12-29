@@ -10423,7 +10423,7 @@ function profilePhotoChoice(entry){
   var map = overlay.profilePhotos || {};
   var keys = photoKeysForEntry(entry);
   for (var i = 0; i < keys.length; i++){
-    if (Object.prototype.hasOwnProperty.call(map, keys[i]))
+    if (Object.prototype.hasOwnProperty.call(map, keys[i]) && !(map[keys[i]] === NOT_YET && isThing(entry))) /* a truck has no face to wait for */
       return {chosen:true, id:map[keys[i]] || ""};
   }
   return {chosen:false, id:""};
@@ -10445,8 +10445,9 @@ function pickProfilePhoto(entry, photos){
     for (var i = 0; i < photos.length; i++)
       if (photos[i].id === choice.id) return photos[i];
     /* it is on its way: till then the one from before, or the picture itself */
-    var from = cropOf(choice.id);
-    return from && photos.filter(function(p){ return cropOf(p.id) === from || p.id === from; }).sort(function(a, b){ return a.id === from ? 1 : b.id === from ? -1 : 0; })[0] || null;
+    var from = cropOf(choice.id), one = from && photos.filter(function(p){ return cropOf(p.id) === from || p.id === from; }).sort(function(a, b){ return a.id === from ? 1 : b.id === from ? -1 : 0; })[0];
+    /* it is gone: a man gets his next one when it is a good one (firstRound), a truck shows the next it has */
+    if (one || entry.person && !isThing(entry) || choice.id in sync.photosDue) return one || null;
   }
   return photos.filter(function(p){ return !/^plate-/.test(p.id); })[0] || null;
 }
@@ -11853,7 +11854,7 @@ function stills(files, say, only){
 }
 /* What is known of his face, to find him in a video; not a person: "thing" */
 function hisFaces(entry){
-  return !entry.person ? Promise.resolve("thing") : openDesk().then(function(d){
+  return !entry.person || isThing(entry) ? Promise.resolve("thing") : openDesk().then(function(d){
     return {faces:(d.men[manId(entry)] || {faces:[]}).faces.map(function(o){ return o.f; })};
   }, function(){ return {faces:[]}; });
 }
@@ -12020,7 +12021,7 @@ function faceDesk(byKey){
       if (!him){ var id = manId(e); him = d.men[id] = d.men[id] || {id:id, entry:e, pics:[], faces:[]}; }
       him.pics.push(p);
       if (!faces || !faces.length) return;
-      var truck = isTruck(e), own = truck ? null : m.own ? faceAt(faces, m.own) : CUT_PIC.test(p.id) ? middleFace(faces) : faces.length === 1 ? faces[0] : null;
+      var truck = isThing(e), own = truck ? null : m.own ? faceAt(faces, m.own) : CUT_PIC.test(p.id) ? middleFace(faces) : faces.length === 1 ? faces[0] : null;
       if (own) him.faces.push({p:p, f:own});
       if (faces.length > 1 || truck) more.push({p:p, him:him, faces:faces, own:own, truck:truck, away:!own && !truck && !!m.own && tooFar(p.id, m.own)});
     });
@@ -12796,7 +12797,7 @@ function goneText(ids, gone){
 function firstRound(entry, back){
   return photosAnew().then(faceDesk).then(function(d){
     var him = d.men[manId(entry)], was = profilePhotoChoice(entry);
-    if (!him || was.chosen && (!was.id || was.id in sync.photosDue || him.pics.some(function(p){ return p.id === was.id; }))) return false;
+    if (!him || isThing(entry) || was.chosen && (!was.id || was.id in sync.photosDue || him.pics.some(function(p){ return p.id === was.id; }))) return false;
     return firstSharp(him.faces.filter(function(o){ return o.f.clear && !/^crop-/.test(o.p.id); }).sort(function(a, b){ return faceWorth(b.f) - faceWorth(a.f); })).then(function(best){
       if (best) return keepCut(best.p, best.f, entry.key, "crop-" + best.p.id + "-", back).then(function(cut){ chooseProfile(entry, cut, back); return true; });
       if (was.chosen || !him.pics.every(function(p){ return facesOf(p.id); })) return false;
@@ -13078,16 +13079,16 @@ function findTwice(byKey, d){
   if (cleanJob || d.left || !d.all || !myRights().admin || !canReadFaces()) return;
   cleanJob = Promise.resolve().then(function(){
     var book = compared(), here = {}, lots = {}, anew = {};
-    function add(name, p, f, more){
+    function add(name, p, f, round){
       var faces = f ? [f] : facesOf(p.id);
-      if (faces) (lots[name] = lots[name] || []).push({p:p, f:f, w:faces.reduce(function(s, f){ return s + faceWorth(f); }, 0) * (more || 1)});
+      if (faces) (lots[name] = lots[name] || []).push({p:p, f:f, r:round ? 1 : 0, w:faces.reduce(function(s, f){ return s + faceWorth(f); }, 0) * (round ? 1.5 : 1)});
     }
     Object.keys(byKey).forEach(function(k){
       var e = findEntry(k), id = e && manId(e), him = e && d.men[id], round = e && profilePhotoChoice(e).id;
       byKey[k].forEach(function(p){
         here[p.id] = 1;
         if (e ? !/^(crop|plate)-/.test(p.id) : !CUT_PIC.test(p.id) && (k === UNSORTED_KEY || SCENE.test(k)))
-          add(e ? id : k, p, ((him && him.faces.filter(function(o){ return o.p.id === p.id; })[0]) || {}).f, p.id === (cropOf(round) || round) ? 1.5 : 1);
+          add(e ? id : k, p, ((him && him.faces.filter(function(o){ return o.p.id === p.id; })[0]) || {}).f, !!round && p.id === (cropOf(round) || round));
       });
     });
     book.twice = book.twice.filter(function(t){ if (here[t[0]] && !here[t[1]]) anew[t[0]] = 1; return here[t[0]] && here[t[1]]; });
@@ -13100,9 +13101,9 @@ function findTwice(byKey, d){
     return !!lots.length && eachPhoto(lots, function(l){
       var stay = [], twice = {};
       book.twice.forEach(function(t){ twice[t[0]] = 1; });
-      /* the best one first; of the very same ones the one with the most names in it, and then the older one */
+      /* the best one first; of the very same ones the profile picture, the one with the most names in it, and then the older one */
       l.all.forEach(function(o){ o.n = o.f ? 0 : whoIn(o.p.id).length; });
-      l.all.sort(function(a, b){ return Math.abs(a.w - b.w) > .03 * a.w ? b.w - a.w : b.n - a.n || (a.p.id < b.p.id ? -1 : 1); });
+      l.all.sort(function(a, b){ return Math.abs(a.w - b.w) > .03 * a.w ? b.w - a.w : b.r - a.r || b.n - a.n || (a.p.id < b.p.id ? -1 : 1); });
       return eachPhoto(l.all, function(o){
         var by = null;
         if (twice[o.p.id]) return;
@@ -13214,7 +13215,11 @@ function cleanOut(list){
         if (!p || c.by && !by) return; /* it went on another phone meanwhile */
         if (c.why === "no") return dropPhoto(p.id, back);
         if (!c.e) return intoOne(by, p, back);
-        if (him && c.by && !(his(p) && his(by))) return dropWithCrops(p.id, back); /* a car on his page, maybe */
+        if (him && c.by && !(his(p) && his(by))){ /* a car on his page, maybe */
+          var round = profilePhotoChoice(c.e).id;
+          if (round && (cropOf(round) || round) === p.id) chooseProfile(c.e, by.id, back);
+          return dropWithCrops(p.id, back);
+        }
         /* the picture he is too small in stays, only his page has it no more */
         if (him) return dropShot(d, c.e, his(p) || {p:p}, by && his(by), back).then(function(){ if (c.src && back.whole) delete back.whole[c.src.id]; });
       });
@@ -18704,6 +18709,8 @@ function platePicture(input, was){
    to choose from are what was picked in this organization already, and what was told before that
    ({spots: the organization, names}, without a cat). */
 function isTruck(e){ return isApparatusEntry(e) && !hasRole(e, "dispatchers"); }
+/* In its pictures nobody's face is looked for: a truck, or the base */
+function isThing(e){ return isTruck(e) || isApparatusEntry(e) && !hisName(e); }
 function placesOf(org){
   var seen = {}, out = [];
   function add(p){ p = String(p || "").trim(); if (p && !seen[alnum(p)]){ seen[alnum(p)] = 1; out.push(p); } }
