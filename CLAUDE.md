@@ -10,8 +10,8 @@ on their own phones, often on the way to a call. Two people run it, and both of 
    login page, not for a moment and not with bad internet.
 2. **As simple and neat as it can be.** Only what is needed on a screen, in plain lines. A lot of things are a list with
    one line for each, and the details are inside after a tap. No extra logos, no example text in empty boxes, nothing
-   that jumps while someone presses. Things one can do go inside one button ("Add": New person, Paste list), so the
-   outside stays clean. Before adding something, look for what can go.
+   that jumps while someone presses. Things one can do go inside one button ("Add": New person, From another
+   organization, Paste list), so the outside stays clean. Before adding something, look for what can go.
 3. **Back always goes to the page before.** Every new page, sheet, menu or big picture has its own step for the phone's
    Back button. Sheets also slide down with the finger.
 4. **Ask instead of guessing.** Only what a list or a person says is a fact. What is worked out, or where two lists
@@ -54,6 +54,9 @@ on their own phones, often on the way to a call. Two people run it, and both of 
   (`searchLine`, and `typeLine` where one types right there); what can be chosen is inside the small button at its end
   (`showButton`, `showSheet`). Then comes the list, as high as it can be.
   Nothing is there twice: adding is the + at the bottom, for the organization or the person that is open, and there is no Search at the bottom.
+- A search goes with the box it is in (`renderSearch`), the same in every box: first what this box has, the whole number on
+  top; under it, a little smaller, what the others have: the organizations that are called so, then who has that very number
+  or name, every man once. An organization that is called so is one line with its phone, its people are inside.
 - Someone's page and its Edit are one page (`renderHisPage`): on Edit the same lines stand at the same places, and a tap on one
   changes it or takes it off. What is new about him comes in with Add (`openAddToHim`), a small sheet for each thing (`detailsOf`).
   Whoever loses one of his lines (`removeLines`, `newHolder`) stays one man with the others, and no line says that number any more (`keepWithHim`).
