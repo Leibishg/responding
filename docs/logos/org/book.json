@@ -136,6 +136,7 @@
 {"k":"EMS","n":["port jervis"],"f":"ems-port-jervis","p":"845-856-3033"},
 {"k":"EMS","n":["rps","rockland"],"not":"ems|ambulance","f":"ems-rps","p":"845-627-8612"},
 {"k":"EMS","n":["spring hill"],"f":"ems-spring-hill","p":"845-354-0618"},
+{"k":"EMS","n":["tuxedo"],"f":"ems-tuxedo","p":"845-351-4400"},
 {"k":"EMS","n":["wallkill"],"not":"volunteer|corps?|vac|ulster","f":"ems-wallkill","p":"845-342-9977"},
 {"k":"EMS","n":["warwick"],"f":"ems-warwick","p":"845-986-4136"},
 {"k":"EMS","n":["woodbury"],"f":"ems-woodbury","p":"845-928-6464"},
