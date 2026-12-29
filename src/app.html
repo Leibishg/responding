@@ -17730,7 +17730,7 @@ function orgLines(at){
   }).appendChild(logo);
   if (at.box) line("Name", at.name, part("name"));
   else {
-    line("Name and phone", joinShort([at.name, areaPhone(at.cat, at.group), own && own.prefix && own.prefix + "-"], ""), part("name"));
+    line("Name and phone", joinShort([at.name, (areaPhone(at.cat, at.group) || "").replace(/-/g, "\u2060-\u2060"), own && own.prefix && own.prefix + "-"], ""), part("name"));
     line("Box", boxOf(at.id) ? catDisplay(boxOf(at.id)) : "On the home page", function(){
       openBoxSheet(boxOf(at.id), function(box){
         var usual = isCounty(at.cat) ? at.cat : /^KJ /.test(at.id) ? "" : kindWord(at.id);
