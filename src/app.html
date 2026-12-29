@@ -762,8 +762,6 @@ window.__kjBooted = false;
   
   
 
-  /* Highlighted in his notes: shown as a highlight, not as words. */
-  .fmt-highlight{background:var(--mark); border-radius:4px; padding:0 3px}
   /* Other unit in the profile: a tappable chip when that unit exists
      in another box, a plain label when it does not (yet). */
   
@@ -3118,7 +3116,7 @@ function parseNoteFmt(note){
     var c = raw.trim(), m;
     if (!c) return;
     if (/^highlighted in note$/i.test(c)){
-      fmt.highlighted = true;
+      fmt.highlighted = true; /* yellow in the county's list, nobody knows why: kept, and not shown */
     } else if (/^explanatory line in note$/i.test(c)){
       fmt.explanatory = true;
     } else if (/^equipment list, not a member$/i.test(c)){
@@ -4396,7 +4394,7 @@ function entryRow(e, q, list, why){
      every other unit is KJFD + its number. */
   if (e.cat === "KJ FD" && listUnit)
     unitText = kjfdUnitDisplay(listUnit);
-  var unit = el("span", "row-unit" + (fmt.highlighted ? " fmt-highlight" : ""));
+  var unit = el("span", "row-unit");
   if (listUnit && listName && unitRoom[unitKind(unitText)] > 46) unit.style.minWidth = unitRoom[unitKind(unitText)] + "px";
   appendBoldFormatted(unit, unitText, q,
     catskills || explicitRoles ? {boldTargets:[]} : fmt);
@@ -5022,7 +5020,7 @@ function deptEmblem(name){
     : /hatzalah/i.test(name) ? "hatzalah" : "kjfd";
 }
 function catEmblem(cat){
-  return orgSet("*" + cat).logo ? ownEmblem("*" + cat) : cat === "PD" ? "police" : cat === "EMS" ? "ems" : "ocfd";
+  return orgSet("*" + cat).logo ? ownEmblem("*" + cat) : cat === "PD" ? "police" : /EMS$/.test(cat) ? "ems" : "ocfd";
 }
 /* Each town's or department's own logo, by list and group name: the
    file name in docs/logos. One with no logo here, or whose picture
@@ -5071,6 +5069,7 @@ var AREA_LOGOS = {
     "CornwallOH":"fd-cornwall-on-hudson.webp",
     "Cronomer Valley":"fd-cronomer-valley.webp",
     "Cuddebackville":"fd-cuddebackville.webp",
+    "Dept 60":"fd-dept-60.webp",
     "Florida":"fd-florida.webp",
     "Fort Montgomery":"fd-fort-montgomery.webp",
     "Goodwill":"fd-goodwill.webp",
@@ -5128,9 +5127,11 @@ var AREA_LOGOS = {
     "OCFD (36 Control)":"fd-orange-county.webp"
   },
   EMS:{
+    "Ambulnz":"ems-docgo.webp",
     "Bloomingrove":"ems-blooming-grove.webp",
     "Goshen":"ems-goshen.webp",
     "Greenville":"ems-greenville.webp",
+    "HZ":"h-general.webp",
     "Highlands":"ems-highlands.webp",
     "KJ EMS":"box:hatzalah",
     "Lenape":"ems-lenape.webp",
@@ -5147,6 +5148,10 @@ var AREA_LOGOS = {
     "Wallkill":"ems-wallkill.webp",
     "Warwick":"ems-warwick.webp",
     "Woodbury":"ems-woodbury.webp"
+  },
+  "OOA EMS":{
+    "Spring Hill":"ems-spring-hill.webp",
+    "West Falls":"fd-westfall.webp"
   }
 };
 /* the logo of any organization */
@@ -5203,9 +5208,10 @@ function logoImg(emblem){
 }
 /* ----- The book of logos -----
    logos/org has the logo and the phone number of the Chaveirim, Chavivim, Shomrim and Hatzalah of many places, and of
-   the fire departments around: book.json says which is which. {k: its kind, n: how the place is called, f: the file,
-   p: the phone, s: small ones of it that are in the app}. An organization that is added gets its own from there, and a
-   logo opens big from there. The small ones of the county's lists are in logos/, with the same names. */
+   the fire departments and ambulance squads around: book.json says which is which. {k: its kind, n: how the place is
+   called, f: the file, p: the phone, s: small ones of it that are in the app, not: words of a name that is another one}.
+   An organization that is added gets its own from there, and a logo opens big from there. The small ones of the
+   county's lists are in logos/, with the same names. */
 var logoBookGot = null, logoSought = {};
 function logoBook(){
   if (!logoBookGot){
@@ -5215,16 +5221,25 @@ function logoBook(){
   return logoBookGot;
 }
 function bookLogo(f){ return fetch("logos/org/" + f + ".webp").then(function(r){ if (!r.ok) throw new Error("logo"); return r.blob(); }); }
-/* What it is in the book. A fire department says so in its name, or the box it is in does */
+/* What it is in the book. A fire department or an ambulance squad says so in its name, or the box it is in does */
 function bookKind(id){
-  var name = catDisplay(id).replace(/\./g, "");
-  return anyKind(name) || (/\b(fire|fdny|\w*fd|hose|engine|hook|ladder)\b/i.test(name) || /fd$|fire/i.test(boxOf(id)) && !/\b(ems|ambulance|police|pd|rescue)\b/i.test(name) ? "Fire" : "");
+  var name = catDisplay(id).replace(/\./g, ""), box = boxOf(id);
+  return anyKind(name) || (/\b(fire|fdny|\w*fd|hose|engine|hook|ladder)\b/i.test(name) ? "Fire" :
+    /\b(ems|vac|ambulances?|ambulnz|paramedics?|first aid|empress|docgo|mobile life)\b/i.test(name) ? "EMS" :
+    /\b(police|pd|rescue)\b/i.test(name) ? "" : /fd$|fire/i.test(box) ? "Fire" : /ems$|ambulance/i.test(box) ? "EMS" : "");
 }
-/* "Chaveirim of Lakewood, NJ" is lakewood, and so is "Lakewood Fire Dept." */
-function placeOf(name, fire){
+/* what is only said along with the place in the name of such a one */
+var NOT_THE_PLACE = {
+  Fire:/^(fire|v?fd|dept|department|district|company|co|engine|hose|hook|ladder|rescue|vol|joint|town|township|village|city|station|no|\d+)$/,
+  EMS:/^(ambulances?|paramedics?|vac|medical|first|aid|rescue|corps?|squad|community|police|vol|dept|department|district|company|co|town|township|village|city|station|no|\d+)$/
+};
+/* "Chaveirim of Lakewood, NJ" is lakewood, and so are "Lakewood Fire Dept." and "Lakewood Township EMS". But the ambulance
+   of Monroe County is not the one of Monroe */
+function placeOf(name, kind){
+  var more = NOT_THE_PLACE[kind];
   return name.toLowerCase().replace(/[.'\u2019]/g, "").replace(KIND_WORD, " ").split(/[^a-z0-9]+/).filter(function(w){
-    return w && !/^(of|the|and|county|n[yj]|ct|pa|md|fl|ca|il|oh|mi|tx|az|nv|co|ma|mo|mn|ia|ky|ga|uk|usa|volunteers?|emergency|services?|safety|patrol|ems|chevra|inc)$/.test(w) &&
-      !(fire && /^(fire|v?fd|dept|department|district|company|co|engine|hose|hook|ladder|rescue|vol|joint|town|township|village|city|station|no|\d+)$/.test(w));
+    return w && (w !== "county" || more) && !/^(of|the|and|n[yj]|ct|pa|md|fl|ca|il|oh|mi|tx|az|nv|co|ma|mo|mn|ia|ky|ga|uk|usa|volunteers?|emergency|services?|safety|patrol|ems|chevra|inc)$/.test(w) &&
+      !(more && more.test(w));
   }).join(" ").replace(/(.) (new (york|jersey)|connecticut|pennsylvania|maryland|florida|california|illinois|ohio|michigan|texas|arizona|nevada|colorado|massachusetts|missouri|minnesota|iowa|kentucky|georgia|canada|england|australia|belgium|france)$/, "$1");
 }
 /* No logo yet: it gets the one of its place, with the phone number when it has none. One that is the same everywhere
@@ -5236,7 +5251,8 @@ function seekLogo(id){
   if ((own.logo || own.book) && !general) return Promise.resolve(false);
   logoSought[id] = name;
   return logoBook().then(function(book){
-    var fire = kind === "Fire", place = placeOf(name, fire), all = book.filter(function(x){ return x.k === kind; }), his = all.filter(function(x){ return x.n.some(function(n){ return n === place || placeOf(n, fire) === place; }); })[0],
+    var place = placeOf(name, kind), all = book.filter(function(x){ return x.k === kind && !(x.not && new RegExp("\\b(" + x.not + ")\\b", "i").test(name)); }),
+      his = all.filter(function(x){ return x.n.some(function(n){ return n === place || placeOf(n, kind) === place; }); })[0],
       it = his || all.filter(function(x){ return !x.n[0]; })[0], phone = !own.phone && his && his.p || "", shown = it && !own.logo && /-general$/.test(it.f) && boxLogo(id);
     if (!it || it.f === has[0] || shown && !phone) return false;
     return (shown ? Promise.resolve("") : bookLogo(it.f).then(function(b){ return boxLogoFromFile(b, .07); })).then(function(u){
@@ -5716,6 +5732,10 @@ var AREA_PHONES = {
     "Woodbury":"845-928-6464", "MLSS/Empress":"845-562-4368",
     "Mount Hope":"845-386-9501", "Wawayanda":"845-355-5700",
     "RPS":"845-627-8612", "Ambulnz":"844-553-6346"
+  },
+  "OOA EMS":{
+    "Spring Hill":"845-354-0618", "Mamakating":"845-888-2544",
+    "Wallkill (Ulster)":"845-895-2601"
   },
   FD:{
     "Campbell Hall":"845-427-2888", "Chester":"845-469-4100",
@@ -11170,7 +11190,7 @@ function buildProfileHeader(entry, agencyLabel){
   var said = entry.vacant ? {big:"", small:""} : nameShown(entry), name = said.big;
   var unit = personUnitLabel(entry) || (entry.unit || "").trim();
   var title = el("h2", "profile-name");
-  title.appendChild(el("span", entry.fmt.highlighted ? "fmt-highlight" : null, name || unit || "Member"));
+  title.appendChild(el("span", null, name || unit || "Member"));
   title.setAttribute("dir", "auto");
   main.appendChild(title);
   /* the same name in the other letters, smaller, right under it */
