@@ -592,7 +592,6 @@ window.__kjBooted = false;
   .role-colors button{width:40px; height:40px; padding:0; border:0; border-radius:50%; font:inherit; font-size:15px; font-weight:750; overflow:hidden}
   .role-colors button.small{font-size:11px}
   .role-colors button[aria-pressed=true]{outline:2.5px solid var(--navy); outline-offset:2px}
-  .role-own{margin:18px 2px 8px; font-size:15px; color:var(--navy)}
   .role-badge.role-chief-nyc{background:#f6e3b0; color:#7a5200; font-size:9.5px; letter-spacing:-.3px}
   .role-observer{background:#f7e8a0; color:#6b5410}
   .role-paramedic{background:#f6caca; color:#7c1f1f}
@@ -611,18 +610,20 @@ window.__kjBooted = false;
   .row-number{padding:9px 12px; margin:-9px -12px; color:var(--opens); font-size:12.5px; font-weight:700; line-height:1.25; white-space:nowrap}
   /* Role toggles in the edit form (admins set each detail):
      small and neat, piled one right next to the other. */
-  .role-toggles{display:flex; flex-wrap:wrap; gap:5px; margin-top:2px}
+  .role-toggles{display:flex; flex-wrap:wrap; gap:7px; margin-top:2px}
   .role-toggle{
-    display:inline-flex; align-items:center; gap:5px; min-height:29px;
+    display:inline-flex; align-items:center; gap:6px; min-height:36px;
     flex:0 1 auto; white-space:nowrap;
-    padding:3px 9px; border:1px solid var(--line); border-radius:999px;
-    background:var(--card); color:var(--muted); font-size:12.5px; font-weight:700;
+    padding:4px 12px; border:1px solid var(--line); border-radius:999px;
+    background:var(--card); color:var(--muted); font-size:13.5px; font-weight:700;
     line-height:1.2;
   }
   .role-toggle.selected{
     background:var(--navy-fill); border-color:var(--navy-fill); color:#fff;
   }
   .role-toggle .role-badge{min-width:16px; height:16px; font-size:10px}
+  .role-toggle.role-new{color:var(--brass)}
+  .form-sheet>.role-toggles{margin-top:10px}
   .choose-line{display:flex; align-items:center; gap:8px; width:100%; min-height:44px; margin:0 0 10px; padding:5px 14px; border:0; border-radius:12px;
     background:var(--card); color:var(--brass); font-size:15px; text-align:left; box-shadow:0 1px 3px rgba(40,34,20,.07)}
   .choose-line .org-plus{width:auto; height:auto; margin:0; background:none; color:inherit; font-size:20px}
@@ -3806,7 +3807,7 @@ function orgRoles(cat, group){ var l = orgSet(isCounty(cat) ? cat + "|" + group 
 function deptFilters(cat, entries, group){
   var set = orgRoles(cat, group), usual = usualFilters(cat, entries);
   if (!set) return usual;
-  return [{key:"all", label:"All"}].concat(set.map(function(r){
+  return [{key:"all", label:"All"}].concat(set.filter(function(r){ return !r.q || entries.some(function(e){ return hasRole(e, r.k); }); }).map(function(r){
     var d = roleDef(cat, r.k, group), key = r.k === "dispatcher" ? "dispatchers" : r.k;
     return {key:key, label:r.n || ROLE_MANY[key] || d.label, letter:(d.letter || "").length < 3 ? d.letter : "", cls:d.cls, color:d.color, named:!!r.n};
   }), (usual || []).filter(function(f){ return f.key === "apparatus" || f.key === "equipment"; }));
@@ -4068,8 +4069,14 @@ function truckRoles(cat, entry){
   return [cat === "KJ Hatzalah" ? "bus" : / Hatzalah$/.test(cat) ? "ambulance" : "", "flyCar", "equipment"].filter(Boolean);
 }
 function roleToggleKeysFor(cat, entry, group){
-  var set = orgRoles(cat, group || entry && entry.group);
-  if (set) return set.map(function(r){ return r.k; }).concat(cat === "KJ FD" ? ["apparatus"] : isCounty(cat) ? [] : truckRoles(cat, entry));
+  var set = orgRoles(cat, group || entry && entry.group), usual = usualToggles(cat, entry), keys;
+  if (!set) return usual;
+  usual = usual || []; keys = set.map(function(r){ return r.k; });
+  /* each one where it always was, then the new ones, and what they drive at the end */
+  return usual.filter(function(k){ return keys.indexOf(k) !== -1; }).concat(keys.filter(function(k){ return usual.indexOf(k) === -1; }),
+    usual.filter(function(k){ return TRUCK_ROLES.indexOf(k) !== -1 && keys.indexOf(k) === -1; }));
+}
+function usualToggles(cat, entry){
   if (isCounty(cat)) return countyRoles(cat);
   if (nycAgency(cat)) return ["chief", "coordinator", "committee", "service",
     "dispatcher", "paramedic", "observer"].concat(truckRoles(cat, entry));
@@ -4128,21 +4135,31 @@ function buildRoleToggles(keys, entry, cat, group){
   });
   buttons.none = noneBtn;
   toggles.appendChild(noneBtn);
-  keys.forEach(function(key){
-    var def = roleDef(cat, key, group);
-    var btn = el("button", "role-toggle");
-    btn.type = "button";
-    btn.setAttribute("aria-label", def.label);
-    if (def.letter && def.letter !== def.label) btn.appendChild(roleBadge(def));
-    btn.appendChild(el("span", null, def.label));
-    btn.addEventListener("click", function(){
+  function chip(key, before){
+    buttons[key] = toggles.insertBefore(roleChip(roleDef(cat, key, group), function(){
       state[key] = !state[key];
       dirty = true;
       paint();
+    }), before);
+  }
+  keys = keys.slice();
+  keys.forEach(function(key){ chip(key, null); });
+  /* one that is not there yet: it is made right here, for the whole organization, and he has it */
+  var at = canEdit() && !myScope() && orgAt(orgId({cat:cat, group:group || entry && entry.group}));
+  if (at){
+    var plus = el("button", "role-toggle role-new", "+ New role"); plus.type = "button"; toggles.appendChild(plus);
+    plus.addEventListener("click", function(){
+      openNewRole(at, function(key, say, undo){
+        var fresh = !buttons[key], drives = keys.filter(function(k){ return TRUCK_ROLES.indexOf(k) !== -1; })[0];
+        if (fresh){ keys.splice(drives ? keys.indexOf(drives) : keys.length, 0, key); chip(key, drives ? buttons[drives] : plus); }
+        state[key] = dirty = true; paint();
+        if (undo) whenSettled(function(){ showUndoBar(say, function(){
+          if (!undo() || !fresh) return;
+          keys.splice(keys.indexOf(key), 1); buttons[key].remove(); delete buttons[key]; state[key] = false; paint();
+        }); });
+      });
     });
-    buttons[key] = btn;
-    toggles.appendChild(btn);
-  });
+  }
   paint();
   field.appendChild(toggles);
   return {wrap:field,
@@ -4150,6 +4167,13 @@ function buildRoleToggles(keys, entry, cat, group){
     selected:function(){
       return keys.filter(function(k){ return state[k]; });
     }};
+}
+/* A role to choose: its letters and its name */
+function roleChip(d, go){
+  var b = el("button", "role-toggle"); b.type = "button"; b.setAttribute("aria-label", d.label);
+  if (d.letter && d.letter !== d.label) b.appendChild(roleBadge(d));
+  b.appendChild(el("span", null, d.label)); b.addEventListener("click", go);
+  return b;
 }
 function roleBadge(role){
   var badge = el("span", "role-badge " + (role.color ? "rc-" + role.color + (role.letter.length > 2 ? " role-word" : role.letter.length > 1 ? " two" : "")
@@ -5741,7 +5765,14 @@ function openRoleSheet(sec, entries, all, again){
   if (canEdit() && !myScope() && orgAt(id)){
     var add = el("button", "org-line show-line"), plus = el("span", "role-mark"), word = el("span", "org-text"); add.type = "button";
     plus.appendChild(el("span", "org-plus", "+")); word.appendChild(el("b", null, "New role")); add.appendChild(plus); add.appendChild(word);
-    add.addEventListener("click", function(){ hideRoleSheet(); navigate({view:"edit-box", id:id, part:"role", list:true}); });
+    add.addEventListener("click", function(){
+      hideRoleSheet();
+      /* the list shows the new one right away, to choose who has it */
+      openNewRole(orgAt(id), function(k, say, undo){
+        deptRoleFilter[id] = [k === "dispatcher" ? "dispatchers" : k];
+        if (undo) orgSaved(undo, say); else renderState(navState, {noAnim:true, scroll:0});
+      });
+    });
     menu.appendChild(add);
   }
   all.forEach(function(f){
@@ -17469,7 +17500,7 @@ function renderEditBox(state){
   var at = orgAt(state.id || (overlay.added.filter(function(a){ return a.box && a.id === state.boxId; })[0] || {}).box || "?");
   viewEdit.innerHTML = "";
   if (!at){ viewEdit.appendChild(backButton("Back")); viewEdit.appendChild(el("div", "empty", "This organization is gone.")); return; }
-  (state.part === "name" ? orgNameForm : state.part === "roles" ? orgRoleList : state.part === "role" ? orgRoleForm : orgLines)(at, state.role);
+  (state.part === "name" ? orgNameForm : state.part === "role" && state.role ? orgRoleForm : /^role/.test(state.part) ? orgRoleList : orgLines)(at, state.role);
 }
 function orgLines(at){
   var top = el("div", "edit-top"), done = el("button", "edit-go on", "Done"), m = el("div", "step-menu who-menu"), own = ownBox(at.id);
@@ -17500,7 +17531,8 @@ function orgLines(at){
       var on = !isCentral(at.id);
       orgSaved(putOrg(at.id, {central:on === usualCentral(at.id) ? null : on}), on ? "Part of Central Hatzalah now" : "On its own now");
     });
-    line("Roles", rolesNow(at).map(function(x){ return roleDef(at.cat, x.k, at.group).label; }).join(", ") || "None", part("roles"));
+    var all = rolesNow(at), main = all.filter(function(x){ return !x.q; });
+    line("Roles", (main.length ? main : all).map(function(x){ return roleDef(at.cat, x.k, at.group).label; }).join(", ") || "None", part("roles"));
   }
   /* Taking away a whole one with people in it is for admins, and only one that was added in the app */
   var n = own && catCount(at.id);
@@ -17608,11 +17640,19 @@ function openBoxSheet(now, done){
 /* ----- its roles ----- */
 var USUAL_ROLES = ["coordinator", "chief", "pastChief", "paramedic", "observer", "service", "dispatcher", "committee", "sar", "sarCoordinator", "dutyCrew"],
   ROLE_COLORS = ["green", "gold", "yellow", "orange", "red", "purple", "blue", "teal", "gray"];
-/* the ones it has now, as orgRoles */
+/* the ones it has now, as orgRoles. q: it can be chosen there but nobody has to have it, so "Show" leaves it out till somebody does */
 function rolesNow(at){
-  var sec = findSection(at.cat, at.group);
-  return orgRoles(at.cat, at.group) || (isCounty(at.cat) ? countyRoles(at.cat) : (usualFilters(at.cat, sec ? sec.entries : []) || []).map(function(f){ return f.key === "dispatchers" ? "dispatcher" : f.key; })
-    .filter(function(k){ return k !== "all" && k !== "apparatus" && k !== "equipment"; })).map(function(k){ return {k:k}; });
+  var set = orgRoles(at.cat, at.group), sec = findSection(at.cat, at.group), on;
+  if (set) return set;
+  on = (usualFilters(at.cat, sec ? sec.entries : []) || []).map(function(f){ return f.key === "dispatchers" ? "dispatcher" : f.key; })
+    .filter(function(k){ return k !== "all" && k !== "apparatus" && k !== "equipment"; });
+  return on.map(function(k){ return {k:k}; }).concat((roleToggleKeysFor(at.cat, null, at.group) || []).filter(function(k){ return on.indexOf(k) === -1 && TRUCK_ROLES.indexOf(k) === -1; })
+    .map(function(k){ return {k:k, q:1}; }));
+}
+/* x goes in place of the role key, without a key it is one more, without x the role goes. Gives the undo. */
+function putRole(at, key, x){
+  var now = rolesNow(at);
+  return putOrg(at.id, {roles:!key ? now.concat(x) : x ? now.map(function(o){ return o.k === key ? x : o; }) : now.filter(function(o){ return o.k !== key; })});
 }
 /* what it is called, and how it looks on somebody's line */
 function roleLine(d, go){
@@ -17622,63 +17662,75 @@ function roleLine(d, go){
 }
 function orgRoleList(at){
   var m = el("div", "step-menu"), add = el("button", "choose-line"), all = rolesNow(at);
-  function open(k){ navigate({view:"edit-box", id:at.id, part:"role", role:k}); }
   viewEdit.appendChild(backButton("Back")); viewEdit.appendChild(el("h2", "box-title", "Roles")); viewEdit.appendChild(el("p", "box-sub", at.name));
-  all.forEach(function(x){ m.appendChild(roleLine(roleDef(at.cat, x.k, at.group), function(){ open(x.k); })); });
+  all.forEach(function(x){ m.appendChild(roleLine(roleDef(at.cat, x.k, at.group), function(){ navigate({view:"edit-box", id:at.id, part:"role", role:x.k}); })); });
   if (all.length) viewEdit.appendChild(m);
-  add.type = "button"; add.appendChild(el("span", "org-plus", "+")); add.appendChild(el("b", null, "New role")); add.addEventListener("click", function(){ open(""); });
+  add.type = "button"; add.appendChild(el("span", "org-plus", "+")); add.appendChild(el("b", null, "New role"));
+  add.addEventListener("click", function(){ openNewRole(at, function(k, say, undo){ if (undo) orgSaved(undo, say); }); });
   viewEdit.appendChild(add);
 }
-/* One role: its name, letters and color. Without a key: one more, a usual one or his own. */
-function orgRoleForm(at, key){
-  var now = rolesNow(at), usual = key ? usualRole(at.cat, key) : null, d = key ? roleDef(at.cat, key, at.group) : {label:"", letter:"", color:"blue"}, color = d.color || colorOf(d);
-  var form = el("form", "edit-card"), error = el("p", "form-error"), save = el("button", "save-btn", key ? "Save" : "Add it"), pots = el("div", "role-colors"), field = el("div", "form-field");
-  function has(k){ return now.some(function(x){ return x.k === k; }); }
-  function put(list, say, fresh){
-    var undo = putOrg(at.id, {roles:list});
-    /* from the list of the organization: there it shows the new one, to choose who has it */
-    if (undo && fresh && navState.list) deptRoleFilter[at.id] = [fresh === "dispatcher" ? "dispatchers" : fresh];
-    orgSaved(undo, say, true);
-  }
-  viewEdit.appendChild(backButton("Back")); viewEdit.appendChild(el("h2", "box-title", key ? d.label : "New role")); viewEdit.appendChild(el("p", "box-sub", at.name));
-  var more = USUAL_ROLES.filter(function(k){ return !has(k); });
-  if (!key && more.length){
-    var m = el("div", "step-menu");
-    more.forEach(function(k){ var u = usualRole(at.cat, k); m.appendChild(roleLine(u, function(){ put(now.concat({k:k}), u.label + " is added", k); })); });
-    viewEdit.appendChild(m); viewEdit.appendChild(el("h3", "role-own", "Or your own"));
-  }
-  var fName = formField("Name", d.label, {dirAuto:true, idPrefix:"role"}), fShort = formField("Letters", d.letter, {idPrefix:"role"});
-  fShort.input.maxLength = 5;
-  ROLE_COLORS.forEach(function(c){
-    var b = el("button", "rc-" + c); b.type = "button"; b.setAttribute("aria-label", c); b._is = c;
-    b.addEventListener("click", function(){ color = c; typedInForm = true; draw(); }); pots.appendChild(b);
-  });
+/* What there is to a role: its name, letters and color. d: how it is now */
+function roleFields(d){
+  var color = d.color || colorOf(d), chose = false, pots = el("div", "role-colors"), field = el("div", "form-field"),
+    name = formField("Name", d.label, {dirAuto:true, idPrefix:"role"}), short = formField("Letters", d.letter, {idPrefix:"role"});
   function draw(){
-    var text = fShort.input.value.trim();
+    var text = short.input.value.trim();
     [].forEach.call(pots.children, function(b){ b.setAttribute("aria-pressed", b._is === color ? "true" : "false"); b.textContent = text; b.classList.toggle("small", text.length > 2); });
   }
-  fShort.input.addEventListener("input", draw); draw();
+  ROLE_COLORS.forEach(function(c){
+    var b = el("button", "rc-" + c); b.type = "button"; b.setAttribute("aria-label", c); b._is = c;
+    b.addEventListener("click", function(){ color = c; chose = typedInForm = true; draw(); }); pots.appendChild(b);
+  });
+  short.input.maxLength = 5; short.input.addEventListener("input", draw); draw();
   field.appendChild(el("label", null, "Color")); field.appendChild(pots);
-  error.setAttribute("role", "alert"); save.type = "submit";
-  [fName.wrap, fShort.wrap, field, error, save].forEach(function(n){ form.appendChild(n); }); viewEdit.appendChild(form);
-  form.addEventListener("submit", function(ev){
-    ev.preventDefault();
-    var name = fName.input.value.trim().replace(/\s+/g, " "), letters = fShort.input.value.trim(), k = key, low = name.toLowerCase();
-    if (!name || name.length > 24){ error.textContent = name ? "That name is too long." : "Type its name."; fName.input.focus(); return; }
-    if (!k){
-      k = listRole(name) || USUAL_ROLES.filter(function(x){ return [usualRole(at.cat, x).label, ROLE_MANY[x] || ""].some(function(n){ return n.toLowerCase() === low; }); })[0] || "x-" + (alnum(name) || textId(name));
-      if (has(k)){ error.textContent = roleDef(at.cat, k, at.group).label + " is there already."; return; }
-      usual = usualRole(at.cat, k);
-    }
-    var x = {k:k};
-    if (!usual || name !== usual.label) x.n = name;
+  /* {role: as orgRoles has it}, {there: the one that has this name already} or {wrong: what is not right}. key: the one that is changed */
+  function read(at, key){
+    var said = name.input.value.trim().replace(/\s+/g, " "), low = said.toLowerCase(), letters = short.input.value.trim(), k = key, usual, x;
+    if (!said || said.length > 24) return {wrong:said ? "That name is too long." : "Type its name."};
+    if (!k) k = listRole(said) || USUAL_ROLES.filter(function(u){ return [usualRole(at.cat, u).label, ROLE_MANY[u] || ""].some(function(n){ return n.toLowerCase() === low; }); })[0] || "x-" + (alnum(said) || textId(said));
+    if (!key && rolesNow(at).some(function(o){ return o.k === k; })) return {there:k};
+    x = {k:k}; usual = usualRole(at.cat, k);
+    if (!usual || said !== usual.label) x.n = said;
+    /* a usual one that was only typed looks as it always does */
+    if (!key && usual && !letters && !chose) return {role:x};
     if (!usual || letters !== (usual.letter || "")) x.l = letters;
     if (!usual || color !== colorOf(usual)) x.c = color;
-    put(key ? now.map(function(o){ return o.k === key ? x : o; }) : now.concat(x), name + (key ? " is changed" : " is added"), !key && k);
+    return {role:x};
+  }
+  return {name:name, short:short, color:{wrap:field}, read:read};
+}
+/* One more role, from wherever one is: a usual one, or his own. done(its key, what to say, undo); without undo it was there already. */
+function openNewRole(at, done){
+  var now = rolesNow(at), f = roleFields({label:"", letter:"", color:"blue"}), usual = el("div", "role-toggles"), two = el("div", "form-pair"), close;
+  function add(x){
+    var undo = putRole(at, "", x);
+    if (!undo){ refreshMsg("Could not save on this device. Try again."); return; }
+    close(); done(x.k, roleDef(at.cat, x.k, at.group).label + " is added", undo);
+  }
+  USUAL_ROLES.forEach(function(k){
+    if (!now.some(function(x){ return x.k === k; })) usual.appendChild(roleChip(usualRole(at.cat, k), function(){ add({k:k}); }));
   });
-  if (!key) return;
-  var off = el("button", "delete-btn", "Remove " + d.label); off.type = "button"; viewEdit.appendChild(off);
-  off.addEventListener("click", function(){ put(now.filter(function(o){ return o.k !== key; }), d.label + " is removed"); });
+  two.appendChild(f.name.wrap); two.appendChild(f.short.wrap);
+  close = formSheet({title:"New role", save:"Add it", fields:[{wrap:el("p", "plate-say", at.name)}, usual.firstChild && {wrap:usual}, {wrap:two}, f.color].filter(Boolean), go:function(say){
+    var r = f.read(at);
+    if (r.wrong){ say(r.wrong); f.name.input.focus(); }
+    else if (r.there){ close(); done(r.there); }
+    else add(r.role);
+  }});
+}
+/* A role that is there: change it, or take it off */
+function orgRoleForm(at, key){
+  var d = roleDef(at.cat, key, at.group), f = roleFields(d), form = el("form", "edit-card"), error = el("p", "form-error"), save = el("button", "save-btn", "Save"), off = el("button", "delete-btn", "Remove " + d.label);
+  viewEdit.appendChild(backButton("Back")); viewEdit.appendChild(el("h2", "box-title", d.label)); viewEdit.appendChild(el("p", "box-sub", at.name));
+  error.setAttribute("role", "alert"); save.type = "submit"; off.type = "button";
+  [f.name.wrap, f.short.wrap, f.color.wrap, error, save].forEach(function(n){ form.appendChild(n); }); viewEdit.appendChild(form); viewEdit.appendChild(off);
+  form.addEventListener("submit", function(ev){
+    ev.preventDefault();
+    var r = f.read(at, key);
+    if (r.wrong){ error.textContent = r.wrong; f.name.input.focus(); return; }
+    orgSaved(putRole(at, key, r.role), f.name.input.value.trim().replace(/\s+/g, " ") + " is changed", true);
+  });
+  off.addEventListener("click", function(){ orgSaved(putRole(at, key), d.label + " is removed", true); });
 }
 /* The Other unit field holds current other-agency units only:
    a crossed-out former unit and a same-agency previous unit
