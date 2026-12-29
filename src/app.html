@@ -858,7 +858,6 @@ window.__kjBooted = false;
     .profile-avatar{width:74px; height:74px; min-height:74px}
     .profile-avatar .avatar-placeholder{width:50px; height:50px}
   }
-  .info-line + .info-all,.info-form + .info-all,.info-all + .info-chips{border-top:1px solid var(--line-soft)}
   
   
   
@@ -871,14 +870,13 @@ window.__kjBooted = false;
   .info-got b{display:block; font-size:15px; white-space:pre-line}
   .info-btns .same-yes:disabled{opacity:.45}
   .info-more{display:flex; align-items:center; gap:11px; width:100%; min-height:54px; padding:7px 14px 7px 11px; border:0; background:none; color:var(--ink); font:inherit; font-size:15.5px; text-align:left}
-  .info-line + .info-more,.info-form + .info-more{border-top:1px solid var(--line-soft)}
   .info-more .org-plus{margin:0 4px}
   
   
   .card-title{margin:14px 2px 7px; font-size:14px; font-weight:700; color:var(--muted)}
   .org-line{display:flex; align-items:center; gap:11px; width:100%; min-height:56px; padding:7px 14px 7px 11px; border:0; background:none;
     color:var(--ink); font:inherit; text-align:left}
-  .org-line + .org-line,.info-line + .info-line,.info-line + .info-form,.info-form + .info-line{border-top:1px solid var(--line-soft)}
+  .org-line + .org-line,.info-line + .info-line{border-top:1px solid var(--line-soft)}
   button.org-line:active,.info-main:active{background:var(--chip)}
   button.org-line:focus-visible,.info-main:focus-visible{outline:2px solid var(--brass-bright); outline-offset:-2px}
   .org-logo{flex:none; display:grid; place-items:center; width:38px; height:38px; overflow:hidden}
@@ -893,10 +891,6 @@ window.__kjBooted = false;
   .info-main{flex:1; min-width:0; min-height:54px; padding:7px 4px 7px 14px; border:0; background:none; color:var(--ink); font:inherit; text-align:left; overflow-wrap:anywhere}
   .info-main span{display:block; font-size:12.5px; line-height:1.35; color:var(--muted)}
   .info-main b{display:block; font-size:15.5px; font-weight:650; line-height:1.35; white-space:pre-line}
-  .info-chips{display:flex; flex-wrap:wrap; gap:7px; padding:11px 12px}
-  .info-line + .info-chips,.info-form + .info-chips{border-top:1px solid var(--line-soft)}
-  .info-chip{min-height:40px; padding:0 13px; border:1px dashed var(--brass); border-radius:20px; background:none; color:var(--ink); font:inherit; font-size:14px; font-weight:650}
-  .info-form{padding:6px 14px 13px}
   .plate-seen{display:block; width:100%; max-height:220px; object-fit:cover; border-radius:11px; margin-top:10px}
   .plate-seen.whole{object-fit:contain; background:var(--chip); max-height:170px}
   .plate-say{margin:9px 0 0; font-size:13.5px; font-weight:600; color:var(--muted)}
@@ -1303,6 +1297,9 @@ window.__kjBooted = false;
   .org-sheet.asks .org-line{min-height:60px; padding-left:16px}
   .org-sheet.asks .show-line{min-height:48px; padding:4px 16px 4px 12px}
   .add-mark{border-radius:50%; background:var(--bg); color:var(--navy)}
+  .add-grid{padding:2px 1px}
+  .add-grid .quick-act{min-height:78px; padding:8px 4px; border:0; background:var(--card); box-shadow:var(--shadow); font-family:inherit; font-weight:600; line-height:1.2; text-align:center}
+  .form-field.bare>label{display:none}
   .add-mark svg{width:22px; height:22px}
   .org-sheet-body{flex:1; overflow:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; padding-bottom:calc(18px + env(safe-area-inset-bottom,0px))}
   .org-sheet-body h4{margin:4px 4px 8px; font-size:14px; font-weight:700; color:var(--muted)}
@@ -2063,10 +2060,12 @@ window.__kjBooted = false;
   .past-go span{overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
   .past-x{width:46px; height:46px; border:0; background:none; color:var(--muted); font-size:20px}
   /* ===== A person's page =====
-     One line for each thing: gray says what it is, blue opens, black is
-     only to read. No arrows, no icons, no headings. */
-  .person-page .edit-top{margin:0 0 6px}
+     What it says is on the left, all under each other: his numbers, his details with one thin drawing for each
+     kind, and a small gray word at the end only where it needs one. Blue opens, black is only to read.
+     Edit is the same page at the same places. */
+  .person-page .edit-top{min-height:44px; margin:0 0 6px}
   .person-page .edit-top .box-title{font-size:21px; margin:0}
+  .edit-say{flex:1; min-width:0; margin:4px 0 0; font-size:13px; color:var(--muted)}
   .edit-right{display:flex; align-items:center; gap:4px}
   .person-page,.back-row,.details-pop,.row-others,.row-number,.tip-card{--opens:#1c5fa5}
   html.night .person-page,html.night .back-row,html.night .details-pop,html.night .row-others,html.night .row-number,html.night .tip-card{--opens:#8fbcf0}
@@ -2090,9 +2089,10 @@ window.__kjBooted = false;
   .person-page .avatar-camera svg{width:12px; height:12px}
   .profile-avatar:has(img:not(.hidden)) .avatar-camera{display:none}
   .call-row{display:flex; gap:10px; margin:0 0 12px}
-  .call-row a{flex:1; display:flex; align-items:center; justify-content:center; gap:8px; min-height:44px; border-radius:12px; background:var(--card); color:var(--ink);
+  .call-row a,.call-row button{flex:1; display:flex; align-items:center; justify-content:center; gap:8px; min-height:44px; border-radius:12px; background:var(--card); color:var(--ink);
     font-size:15px; font-weight:650; text-decoration:none; box-shadow:0 1px 3px rgba(40,34,20,.07)}
-  .call-row a:active{background:var(--chip)}
+  .call-row a:active,.call-row button:active{background:var(--chip)}
+  .call-row button{min-width:0; padding:4px 6px; border:0; color:var(--opens); font-family:inherit; line-height:1.15}
   .call-row svg{width:19px; height:19px; color:#1f8a4c}
   html.night .call-row svg{color:#58c184}
   .person-page .step-menu,.person-page .same-box,.person-card{margin:0 0 12px; border:0; border-radius:12px; background:var(--card); box-shadow:0 1px 3px rgba(40,34,20,.07); overflow:hidden}
@@ -2101,41 +2101,48 @@ window.__kjBooted = false;
   .person-card:not(:has(.org-line,.info-line,.info-more)){display:none}
   /* every line has a line over it; the first one's is cut off */
   .person-card>:first-child,.person-card>.hidden + section,.person-page>.step-menu>:first-child,.person-page>section:not(.same-box) .step-menu>:first-child{margin-top:-1px}
-  .person-page .org-line,.person-page .info-line,.person-page .info-more,.person-page .info-form,.person-page .info-chips,.person-page .x-ask{border:0; border-top:1px solid var(--line-soft); box-shadow:none}
+  .person-page .org-line,.person-page .info-line,.person-page .info-more,.person-page .x-ask{border:0; border-top:1px solid var(--line-soft); box-shadow:none}
   .person-page .x-line,.person-page .x-line + .x-line,.person-page .x-line + .x-ask,.person-page .x-ask + .x-line{border-top:1px solid var(--line-soft)}
   .person-page .x-line>.org-line{border-top:0}
   .person-page .org-line{min-height:44px; padding:5px 14px; gap:8px}
   .person-page .org-text b{font-size:15px; font-weight:600}
-  .person-page .org-card .org-text b{font-size:14px; font-weight:500; color:var(--muted)}
+  .person-page .org-card .org-line{gap:14px}
+  .person-page .org-card .org-text b{font-weight:400}
+  .person-page .org-card .num-pill.none{color:var(--muted); font-weight:400}
+  .details-pop .num-pill.none{display:none}
   .person-page .num-pill{padding:1px 8px; border-width:1px; font-size:13.5px}
   .person-page button .num-pill{color:var(--opens)}
-  .person-page .org-card .num-pill{max-width:56%; padding:0; border:0; font-size:15px; font-weight:650; text-align:right; white-space:normal}
-  .person-page .num-say{flex:none; max-width:60%; font-size:14px; color:var(--muted)}
+  .person-page .org-card .num-pill{order:-1; min-width:66px; max-width:56%; padding:0; border:0; font-size:15px; font-weight:650; text-align:left; white-space:normal}
+  .person-page .num-say{flex:none; max-width:60%; font-size:14px; line-height:1.8; color:var(--muted)}
   .person-page .alone .num-say{max-width:100%}
-  .person-page .num-who{flex:1; min-width:0; text-align:right; font-size:15px; color:var(--muted); overflow-wrap:anywhere}
+  .person-page .num-say .num-pill + .num-pill{margin-left:3px}
+  .person-page .num-who{flex:1; min-width:0; font-size:15px; color:var(--muted); overflow-wrap:anywhere}
   .person-page .num-who b{font-weight:650; color:var(--ink)}
   .person-page button.num-line .num-who b{color:var(--opens)}
-  .person-page .info-line{gap:0; padding:0}
-  .person-page .info-main{display:flex; align-items:baseline; justify-content:space-between; gap:12px; min-height:43px; padding:10px 14px; text-decoration:none}
-  .person-page .info-main span,.person-page .who-menu .org-text>span{flex:none; font-size:14px; line-height:1.45; color:var(--muted)}
-  .person-page .info-main b{min-width:0; font-size:15px; line-height:1.45; text-align:right}
+  .person-page .info-line{display:block; padding:0}
+  .person-page .info-line.more{border-top:0}
+  .person-page .info-main{display:flex; align-items:flex-start; gap:12px; width:100%; min-height:43px; padding:10px 14px; text-decoration:none}
+  .person-page .info-line.more .info-main{min-height:40px; padding-top:7px}
+  .person-page .info-line:has(+ .more) .info-main{padding-bottom:8px}
+  .info-mark,.info-mark svg{display:block; flex:none; width:20px; height:20px}
+  .info-mark{margin-top:1px; color:var(--muted)}
+  .person-page .who-menu .org-text>span{flex:none; font-size:14px; line-height:1.45; color:var(--muted)}
+  .person-page .info-word{flex:none; font-size:13.5px; line-height:22px; color:var(--muted)}
+  .person-page .info-main b{flex:1; min-width:0; font-size:15px; font-weight:600; line-height:22px; text-align:start}
   .person-page a.info-main b,.person-page button.info-main b,.person-page .who-menu .org-text b{color:var(--opens)}
-  .person-page .info-main.long{display:block}
-  .person-page .info-main.long b{text-align:left; font-weight:500}
+  .person-page .info-main b .plate-tag{display:inline-block; margin:0 7px 0 0; padding:0 8px; border:1px solid var(--muted); border-radius:5px; color:inherit; font-size:14px; line-height:21px; letter-spacing:.4px}
+  .just-in{animation:justin 2.4s ease-out}
+  @keyframes justin{0%,55%{background:var(--brass-soft)} 100%{background:transparent}}
   .person-page .info-more{min-height:44px; padding:5px 14px; gap:8px; font-size:15px}
-  .person-page .info-more .org-plus,.person-page .org-add .org-plus{width:auto; height:auto; margin:0; font-size:20px}
-  .person-page .org-card .org-add .org-text b{font-size:15px; font-weight:600; color:var(--brass)}
+  .person-page .info-more .org-plus{width:auto; height:auto; margin:0; font-size:20px}
   .person-page .x-btn{width:44px; height:43px; margin:0; color:var(--muted)}
   html.night .person-page .x-btn{color:var(--muted)}
   .person-page .x-btn svg{width:22px; height:22px; padding:5px; background:none}
-  .person-page .info-main:not(:last-child),.person-page .x-line>.org-line:not(:last-child){padding-right:2px}
   .person-page .pic .x-btn{width:36px; height:36px}
   .person-page .pic .x-btn svg{background:var(--card)}
   .person-page .who-menu .org-text{display:flex; align-items:center; justify-content:space-between; gap:12px}
   .person-page .who-menu .org-text b{min-width:0; text-align:right}
   .person-page .who-menu .row-avatar{display:grid; width:32px; height:32px}
-  .person-page .info-chips{gap:7px; padding:11px 13px 4px}
-  .person-page .info-chip{min-height:38px; padding:0 13px; border:1px solid var(--line); font-size:14px; font-weight:600}
   .person-page .quiet-link{min-height:42px; margin-top:0; font-size:13.5px}
   .end-links{display:flex; justify-content:center; gap:14px}
   .end-links .quiet-link{margin:0}
@@ -2143,14 +2150,9 @@ window.__kjBooted = false;
   .person-page .same-fold b{font-weight:600}
   .person-page .pics-in{padding:10px}
   .person-page .pics-in .photos-grid{grid-template-columns:repeat(auto-fill,minmax(70px,1fr)); gap:8px; margin:0}
-  .person-page .pic-bar{gap:0}
-  .person-page .pic-btn{color:var(--opens); min-height:40px; background:none; box-shadow:none; font-size:14.5px}
-  .person-page .pics-in:has(.pic-bar){padding:4px 10px}
-  .person-page .pics-in:has(.pic){padding:10px}
   .person-page .delete-btn,.merge-btn{display:block; width:auto; min-height:44px; margin:8px auto 0; padding:0 16px; border:0; background:none; font-size:15px}
   .place-now{flex:none; max-width:56%; margin-left:10px; color:var(--ink); font-size:14.5px; font-weight:600; text-align:right}
   .place-now.none{color:var(--brass)}
-  .info-list .place-line .org-text b{font-size:14.5px; font-weight:400; color:var(--muted)}
   .form-top{max-height:46vh; margin:4px 0 0; overflow-y:auto; overscroll-behavior:contain}
   .form-on{flex:none; display:grid; color:#1f8a4c}
   .form-on svg{width:18px; height:18px}
@@ -2273,7 +2275,7 @@ window.__kjBooted = false;
 <div id="refresh-msg" class="hidden" role="status"></div>
 <nav id="tabbar" class="hidden" aria-label="Main">
   <button type="button" data-tab="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 11 12 4l8.5 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/></svg>Home</button>
-  <button type="button" data-tab="add" class="tab-add" aria-label="Add a member"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M12 8.2v7.6M8.2 12h7.6"/></svg>Add</button>
+  <button type="button" data-tab="add" id="add-tab" class="tab-add" aria-label="Add"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M12 8.2v7.6M8.2 12h7.6"/></svg>Add</button>
   <button type="button" data-tab="photos" id="photos-tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h2.5l2-2.5h7L17.5 8H20a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13.5" r="3.4"/></svg>Pictures</button>
   <button type="button" data-tab="more" id="more-tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>More</button>
 </nav>
@@ -4472,9 +4474,9 @@ function needsNumber(e){
   return canEdit() && e.person && !e.vacant && !e.fmt.crossAll && !e.unit && (isCounty(e.cat) || !e.displayNote && !memberRoles(e).length);
 }
 /* His number in this organization, and nothing else */
-function openUnitSheet(e){
+function openUnitSheet(e, more, off){
   var agency = {cat:e.cat, group:e.group}, num = formField("Unit number", "", {idPrefix:"give", autocapitalize:"characters"});
-  formSheet({title:cleanMemberName(e), fields:[{wrap:el("p", "plate-say", orgLabel(e))}, num], go:function(say, close){
+  formSheet({title:cleanMemberName(e), fields:[{wrap:el("p", "plate-say", orgLabel(e))}, num], after:more, off:off, go:function(say, close){
     e = findEntry(e.key) || e; /* as he is now */
     var typed = num.input.value.trim(), unit = isCounty(e.cat) ? countyNumber(agency, typed).unit : normalizeAgencyUnit(e.cat, typed), line = unit ? lineOnNumber(agency, typed) : null, held;
     if (!unit){ say("Type his unit number."); num.input.focus(); return; }
@@ -4587,7 +4589,8 @@ function renderState(state, opts){
   if (!canEdit() && (["add-multi", "add-list", "edit-box", "photo-inbox", "same-list"].indexOf(state.view) !== -1 ||
       state.view === "edit" && (state.mode === "add" || state.section === "edit" || state.section === "agency")))
     state = {view:"home", depth:state.depth};
-  if (state.view === "number-list") state = {view:"home", depth:state.depth}; /* a page of before */
+  /* a page of before, or of another version */
+  if (!/^(home|box|area|same-list|search|edit|edit-box|add-multi|add-list|photo-inbox|gallery|quiz|stats|person)$/.test(state.view)) state = {view:"home", depth:state.depth};
   /* an old Back step to the page Names once had */
   if (state.view === "person"){
     var him = findEntry(state.personKey);
@@ -4906,6 +4909,51 @@ function openAddSheet(org, member){
     menu.appendChild(b);
   });
   s.body.appendChild(menu); s.start();
+}
+/* Add, while someone's page is open: what can be put in about him, a button for each. After it he is
+   on his page again, and there it is. */
+function openAddToHim(entry){
+  var d = detailsOf(entry, linesOf(entry), true), grid = el("div", "quick-grid add-grid"), end = el("div", "end-links"), live = !entry.vacant, s;
+  function add(host, b, go){ b.type = "button"; b.addEventListener("click", function(){ hideAddSheet(); go(); }); host.appendChild(b); }
+  function tile(svg, word, go){ var b = el("button", "quick-act"); b.innerHTML = svg; b.appendChild(el("span", null, word)); add(grid, b, go); }
+  function detail(f){
+    if (!f.tile || f.place && !live || f.k === "area" && d.partsOf(f).length) return;
+    tile(f.mark, f.tile, function(){ if (f.before) d.openBefore(); else d.open(f); });
+  }
+  if (!live) tile(PERSON_SVG, "Who has it now", function(){ navigate(Object.assign(editState(entry, "edit"), {part:"unit"}), {focusFirst:true}); });
+  d.fields.forEach(function(f){ if (!/^(ids|note)$/.test(f.k) && !f.before && live) detail(f); });
+  if (live){
+    tile(CAMERA_SVG, "Camera", function(){ openCamera(entry, function(id){ if (id) picturesIn(entry, [id]); }); });
+    tile(GALLERY_SVG, "Gallery", function(){ pickPictures(function(files){ putPictures(entry, files); }, false, false, true); });
+    if (buildAddToAgency(entry)) tile(ORG_SVG, "Organization", function(){
+      function go(a){ navigate(addState(entry, [{pick:a.id, name:a.name}])); }
+      pickAgency("Which organization?", "", go, thereAlready(entry), orNewOrg(go));
+    });
+  }
+  d.fields.forEach(function(f){ if (/^(ids|note)$/.test(f.k) && (live || f.k === "note") || f.before) detail(f); });
+  if (live && entry.person) add(end, el("button", "quiet-link", "Paste everything at once"), d.allAtOnce);
+  add(end, el("button", "quiet-link", "New person"), function(){ navigate({view:"add-multi"}, {focusFirst:true}); });
+  hideAddSheet();
+  s = findSheet("Add to " + (live && nameShown(entry).big || personUnitLabel(entry) || entry.unit), "", hideAddSheet);
+  addSheetEl = s.back; s.back.firstChild.classList.add("asks");
+  s.body.appendChild(grid); s.body.appendChild(end); s.start();
+}
+/* Pictures and videos that were chosen for him. What is going on stands in the bar at the bottom. */
+function putPictures(entry, files){
+  var ids = [], bad = 0, why = "", tell = showUndoBar("Saving\u2026", null, 9e5);
+  hisFaces(entry).then(function(him){ return stills(files, tell, him); }).then(function(pics){
+    tell("Saving\u2026");
+    return eachPhoto(pics, function(file){
+      return addPhoto(entry.key, file, ids.length).then(function(id){ ids.push(id); }, function(e){ if (pics.length < 2 || e.message !== "no picture") throw e; bad++; });
+    });
+  }).then(function(){ if (bad) why = (bad > 1 ? bad : "One") + " can\u2019t be opened here"; }, function(e){ why = notSaved(e); }).then(function(){
+    if (ids.length) picturesIn(entry, ids, why); else if (why) showUndoBar(why); else closeUndoBar();
+  });
+}
+function picturesIn(entry, ids, why){
+  showUndoBar((ids.length > 1 ? ids.length + " pictures added" : "Picture added") + (why ? ". " + why : ""));
+  notifyPhotosChanged();
+  if (entry.person) newOnHisPage(entry, ids);
 }
 /* An organization opens its own page, a town its list */
 function openList(sec){
@@ -6028,12 +6076,10 @@ function pastOf(org){
   });
   return out.sort(function(a, b){ return !a.unit - !b.unit || numberOrder(a.unit, b.unit) || abcOrder(a.name, b.name); });
 }
-/* He goes off this list, and his name and number stay with its past members. Gives back how
-   to undo it. */
+/* He goes off this list, and his name and number stay with its past members */
 function keepPast(e){
-  var name = cleanMemberName(e), id = "past-" + newAddedId();
-  if (name) overlay.added.push({id:id, past:orgId(e), unit:personUnitLabel(e) || e.unit || "", name:name});
-  return function(){ overlay.added = overlay.added.filter(function(a){ return a.id !== id; }); };
+  var name = cleanMemberName(e);
+  if (name) overlay.added.push({id:"past-" + newAddedId(), past:orgId(e), unit:personUnitLabel(e) || e.unit || "", name:name});
 }
 /* Who had a number before this one had it, as one text */
 function heldBefore(line){
@@ -6083,7 +6129,7 @@ function pastRow(x, where){
 /* A small form in a sheet from the bottom. o: {title, fields, save (the word on the button),
    go(say): saves it, say(text, options) tells him what is not right or asks [[what, a small line,
    what it does]]; top: [[what, is it this one now, what it does, a small line]], to choose instead of typing,
-   under: the same under the fields; off: [a red word under it, what it does]} */
+   under: the same under the fields, after: under Save; off: [a red word under it, what it does]} */
 function formSheet(o){
   var back = el("div", "quick-back"), sheet = el("form", "quick-sheet plate-ask form-sheet"), head = el("div", "org-sheet-head"), x = el("button", "profile-sheet-close", "\u00d7"),
     error = el("p", "form-error"), more = el("div"), yes = el("button", "save-btn", o.save || "Save"), stop;
@@ -6105,6 +6151,7 @@ function formSheet(o){
   o.fields.forEach(function(f){ sheet.appendChild(f.wrap); });
   lines(o.under);
   if (o.go) [error, more, yes].forEach(function(n){ sheet.appendChild(n); });
+  lines(o.after);
   if (o.off){
     var off = el("button", "delete-btn", o.off[0]); off.type = "button"; sheet.appendChild(off);
     off.addEventListener("click", function(){ close(); o.off[1](); });
@@ -7212,19 +7259,31 @@ function formerNumbers(entry){
 /* crossed out, but the list was not clear about the number: asked, not told */
 function unclear(v, e){ return /\?/.test(v) || String(e.otherUnit || "").indexOf(v + "?") !== -1; }
 /* The numbers from before that one line gives, crossed out or typed, each with
-   the organization its letters belong to: {id, num, cat, e}. Where more than one has
-   those letters its name is with it: "C-100 Catskills Hatzalah". */
+   the organization its letters belong to: {id, num, cat, e, raw (as it is written there), off: crossed out}.
+   Where more than one has those letters its name is with it: "C-100 Catskills Hatzalah". */
 function oldTokens(e){
   var out = [];
-  function add(num, cat){ out.push({id:cat + "|" + prevUnitKey(num), num:num.replace(/^([A-Z]{1,4})(\d)/, "$1-$2"), cat:cat, e:e}); }
+  function add(num, cat, raw, off){ out.push({id:cat + "|" + prevUnitKey(num), num:num.replace(/^([A-Z]{1,4})(\d)/, "$1-$2"), cat:cat, e:e, raw:raw, off:off}); }
   if (e.divider || e.vacant || e.fmt.crossAll) return out;
   String(e.prevUnit || "").split(/,\s*/).filter(Boolean).forEach(function(t){
     var m = /^(\S*\d\S*) (.+)$/.exec(t);
-    if (m && isDepartment(m[2])) add(m[1], m[2]); else add(t, numberCat(t, e) || e.cat);
+    if (m && isDepartment(m[2])) add(m[1], m[2], t); else add(t, numberCat(t, e) || e.cat, t);
   });
   /* crossed out together with who had this number before: that one's */
   if (e.member && !cleanMemberName(e) || e.prevHeldLocal && heldNames(e.prevHeldBy).length === 1) return out;
-  formerNumbers(e).forEach(function(t){ if (!/^(?:ID-?)?\d+$/i.test(t) && !unclear(t, e)) add(t, numberCat(t, e)); });
+  formerNumbers(e).forEach(function(t){ if (!/^(?:ID-?)?\d+$/i.test(t) && !unclear(t, e)) add(t, numberCat(t, e), t, true); });
+  return out;
+}
+/* All of his, each once, and with its organization when one of his lines says it. at: every place it is written,
+   say: how it is shown */
+function oldNumbers(all){
+  var out = [];
+  all.forEach(function(e){ oldTokens(e).forEach(function(o){
+    var same = out.filter(function(x){ return x.id === o.id || (!x.cat || !o.cat) && prevUnitKey(x.num) === prevUnitKey(o.num); })[0];
+    if (!same){ same = {at:[]}; out.push(same); }
+    if (!same.cat) Object.assign(same, {id:o.id, num:o.num, cat:o.cat, e:o.e, say:o.cat === "KJ FD" ? kjfdUnitDisplay(o.num) : o.num});
+    same.at.push(o);
+  }); });
   return out;
 }
 function numberCat(t, e){
@@ -9486,7 +9545,8 @@ function roomForMore(){
   }, function(){ return 0; }).then(function(n){ if (n > PICTURE_ROOM * 1e6) throw new Error("no room"); });
 }
 function notSaved(e){
-  return e && e.message === "no room" ? "There is no more room for pictures. Take out some that you don\u2019t need first." : "Could not save the picture on this device. Try again.";
+  var why = e && e.message;
+  return why === "no room" ? "There is no more room for pictures. Take out some that you don\u2019t need first." : why === "no picture" ? NO_PICTURE : "Could not save the picture on this device. Try again.";
 }
 function addPhoto(entryKey, file, order, mark, wide){
   return (CUT_PIC.test(mark || "") ? Promise.resolve(file) : roomForMore().then(function(){ return onlyPhoto(file); }).then(function(f){ return preparePhotoBlob(f, wide); })).then(function(blob){
@@ -9726,11 +9786,9 @@ function onlyPhoto(file){
     return r ? new Promise(function(done){ c.toBlob(function(b){ done(b || file); }, "image/jpeg", .95); }) : file;
   }).then(function(f){ f.only = true; return f; }).catch(function(){ return file; });
 }
+/* Not bigger than it has to be. A file that this phone cannot open would only be an empty square: "no picture" */
 function preparePhotoBlob(file, wide){
   wide = wide || 2000;
-  if (!file.type || file.type.indexOf("image/") !== 0 ||
-      file.type === "image/gif")
-    return Promise.resolve(file);
   function shrink(bitmap, max){
     var scale = Math.min(1, max / Math.max(bitmap.width, bitmap.height)), canvas = document.createElement("canvas"), ctx;
     canvas.width = Math.max(1, Math.round(bitmap.width * scale));
@@ -9745,7 +9803,7 @@ function preparePhotoBlob(file, wide){
   function fromBitmap(bitmap){
     var most = Math.max(bitmap.width, bitmap.height), isHeic = /heic|heif/i.test(file.type);
     function done(blob){ if (bitmap.close) bitmap.close(); return blob; }
-    if (most <= wide && !isHeic) return Promise.resolve(done(file));
+    if (most <= wide && !isHeic || file.type === "image/gif") return Promise.resolve(done(file));
     return shrink(bitmap, wide).then(function(small){
       if (!small || most <= wide) return done(small || file);
       return (most <= BIG && file.size < 9e6 && !isHeic ? Promise.resolve(file) : shrink(bitmap, BIG)).then(function(big){
@@ -9754,19 +9812,17 @@ function preparePhotoBlob(file, wide){
       });
     });
   }
-  if (window.createImageBitmap)
-    return createImageBitmap(file).then(fromBitmap)
-      .catch(function(){ return file; });
-  return new Promise(function(resolve){
-    var url = URL.createObjectURL(file);
-    var img = new Image();
-    img.onload = function(){
-      URL.revokeObjectURL(url);
-      fromBitmap(img).then(resolve);
-    };
-    img.onerror = function(){ URL.revokeObjectURL(url); resolve(file); };
-    img.src = url;
-  });
+  /* the other way to open it, also when it is too big for the first one */
+  function slow(){
+    return new Promise(function(yes, no){
+      var url = URL.createObjectURL(file), img = new Image();
+      function end(go, v){ URL.revokeObjectURL(url); go(v); }
+      img.onload = function(){ fromBitmap(img).catch(function(){ return file; }).then(function(b){ end(yes, b); }); };
+      img.onerror = function(){ end(no, new Error("no picture")); };
+      img.src = url;
+    });
+  }
+  return window.createImageBitmap ? createImageBitmap(file).then(fromBitmap).catch(slow) : slow();
 }
 function closePhotoViewer(){ while (photoViewers.length) photoViewers[photoViewers.length - 1].shut(); }
 /* A picture big. Sideways with the finger is the next one, down closes it.
@@ -10777,9 +10833,7 @@ function openCropper(file, focus){
     /* A photo this phone cannot open (some HEIC pictures):
        say so instead of saving it uncropped. */
     img.onerror = function(){
-      finish(null);
-      window.alert("This picture can\u2019t be opened for cropping on this " +
-        "phone. Try another picture, or take a screenshot of it and pick that.");
+      finish(null); refreshMsg(NO_PICTURE);
     };
     img.alt = "";
     img.draggable = false;
@@ -11157,11 +11211,9 @@ function pictureButtons(take, picked, many){
   bar.appendChild(first); bar.appendChild(wrap);
   return bar;
 }
-/* His pictures. Tap one to see it big. While editing each has an x, and the
-   buttons to add more are under them; otherwise the card is there only when
-   he has any. */
+/* His pictures, when he has any. Tap one to see it big. On Edit each has an x. */
 function buildPhotosSection(entry, editing){
-  var host = el("section", "pics-card" + (editing ? "" : " hidden"));
+  var host = el("section", "pics-card hidden");
   host.setAttribute("aria-label", "Pictures");
   var card = el("div", "step-menu pics-in"), grid = el("div", "photos-grid hidden"), status = el("p", "photos-status");
   status.setAttribute("role", "alert");
@@ -11189,7 +11241,7 @@ function buildPhotosSection(entry, editing){
       urls = photos.map(function(p){ return URL.createObjectURL(p.blob); });
       grid.innerHTML = "";
       grid.classList.toggle("hidden", !photos.length);
-      if (!editing) host.classList.toggle("hidden", !photos.length);
+      host.classList.toggle("hidden", !photos.length);
       photos.forEach(function(photo, i){
         var box = el("div", "pic"), btn = el("button", "photo-thumb"), thumb = el("img");
         btn.type = "button";
@@ -11203,24 +11255,6 @@ function buildPhotosSection(entry, editing){
       });
     }).catch(function(){ status.textContent = "Pictures can\u2019t be loaded on this device."; host.classList.remove("hidden"); });
   }
-  function added(ids){
-    status.textContent = "";
-    notifyPhotosChanged();
-    if (entry.person) newOnHisPage(entry, ids);
-  }
-  if (editing) card.appendChild(pictureButtons(function(){
-    openCamera(entry, function(id){ if (id) added([id]); });
-  }, function(files){
-    status.textContent = "Saving\u2026";
-    var ids = [];
-    hisFaces(entry).then(function(him){ return stills(files, function(text){ status.textContent = text; }, him); }).then(function(pics){
-      status.textContent = pics.length ? "Saving\u2026" : "";
-      return eachPhoto(pics, function(file){ return addPhoto(entry.key, file, ids.length).then(function(id){ ids.push(id); }); });
-    }).then(function(){ if (ids.length) added(ids); }).catch(function(){
-      status.textContent = "Could not save the picture on this device. Try again.";
-      load();
-    });
-  }, true));
   document.addEventListener("responding-photos-changed", function on(){
     if (document.contains(host)) load();
     else {
@@ -11674,7 +11708,7 @@ function facesRead(){ try { document.dispatchEvent(new CustomEvent("responding-f
 /* ----- A video: its best moment as a picture -----
    It is looked through here on the phone: where he is sharp and near, looks at the
    camera and has his eyes open. Only that picture is kept, not the video. ----- */
-var NO_FILM = "This video can\u2019t be opened here. A screenshot of it works.", NO_PICTURE = "This picture can\u2019t be used. Try another one.", filmCount = 0;
+var NO_FILM = "This video can\u2019t be opened here. A screenshot of it works.", NO_PICTURE = "This picture can\u2019t be opened here. A screenshot of it works.", filmCount = 0;
 function isVideo(file){ return /^video\//.test(file.type) || !file.type && /\.(mp4|m4v|mov|webm|3gp|mkv)$/i.test(file.name || ""); }
 /* {v, w, h, long: in seconds, at(second): when this moment is there to see, close} */
 function openFilm(file){
@@ -13601,11 +13635,11 @@ function lostFulls(byKey){
   });
   return out;
 }
-/* The phone's own pictures open, go(files) with the ones he chose. one: only one can be chosen */
+/* The phone's own pictures open, go(files) with the ones he chose. one: only one can be chosen, film: videos too */
 var picker = null;
-function pickPictures(go, one, folder){
+function pickPictures(go, one, folder, film){
   if (picker) picker.remove();
-  picker = el("input", "film"); picker.type = "file"; picker.accept = "image/*"; picker.multiple = !one; if (folder) picker.webkitdirectory = true; picker.tabIndex = -1; picker.setAttribute("aria-hidden", "true");
+  picker = el("input", "film"); picker.type = "file"; picker.accept = film ? "image/*,video/*" : "image/*"; picker.multiple = !one; if (folder) picker.webkitdirectory = true; picker.tabIndex = -1; picker.setAttribute("aria-hidden", "true");
   picker.addEventListener("change", function(){ var files = [].slice.call(this.files || []); if (files.length) go(files); });
   document.body.appendChild(picker); picker.click();
 }
@@ -15584,14 +15618,14 @@ function renderScenes(org){
 }
 /* New ones are kept one after the other. Of a video its best moments. */
 function addScenes(org, files, say){
-  var key = "o|" + org, ids = [];
+  var key = "o|" + org, ids = [], bad = null;
   say("Saving\u2026");
   return stills(files, say).then(function(pics){
     return eachPhoto(pics, function(f){
       say(pics.length > 1 ? "Saving " + (ids.length + 1) + " of " + pics.length : "Saving\u2026");
-      return pictureJob(function(){ return addPhoto(key, f, ids.length); }).then(function(id){ ids.push(id); notifyPhotosChanged({}); });
+      return pictureJob(function(){ return addPhoto(key, f, ids.length); }).then(function(id){ ids.push(id); notifyPhotosChanged({}); }, function(e){ if (e.message !== "no picture") throw e; bad = e; });
     });
-  }).then(function(){ say(""); }, function(e){ say(notSaved(e)); }).then(function(){
+  }).then(function(){ say(bad ? notSaved(bad) : ""); }, function(e){ say(notSaved(e)); }).then(function(){
     return eachPhoto(ids, function(id){ return sceneBefore(id, key); });
   });
 }
@@ -16344,8 +16378,7 @@ function renderAddPerson(state, focusFirst){
     var added = findEntry(key), pending = newPersonPhoto;
     newPersonPhoto = null;
     if (photoFor && pending === photoFor && added){ pending.giveTo(added); goBack(); return; }
-    /* his Edit page, for the rest */
-    replaceWith(editState(added, "edit", true));
+    replaceWith(editState(added)); /* his page, for the rest */
     refreshMsg("Added to " + agency.label);
   }
   if (focusFirst) setTimeout(function(){ fName.input.focus(); }, 60);
@@ -17130,14 +17163,9 @@ function planList(found, at){
     var all = manyChanges(), gone = [], left = {};
     rows.forEach(function(r){ var e = leaves(r); if (e && !left[e.key]){ left[e.key] = 1; gone.push({e:e}); } });
     gone.forEach(function(x){
-      var e = x.e, lines = linesOf(e).filter(function(l){ return l !== e && !left[l.key]; }), stay = x.stay = lines[0] || null;
-      /* what only this line has goes with him, and no other line of his says this number any more */
-      if (stay) own.forEach(function(k){ if (e[k] && !stay[k]) all.of(stay)[k] = all.of(stay)[k] || e[k]; });
-      lines.forEach(function(l){
-        all.lose(l, function(c){ return c.target === e; });
-        if (county) all.lose(e, function(c){ return c.target === l; });
-      });
-      if (county) forgetSame(e.key);
+      var e = x.e, lines = linesOf(e), goes = lines.filter(function(l){ return left[l.key]; }), stay = x.stay = lines.filter(function(l){ return !left[l.key]; })[0] || null;
+      if (goes[0] === e) keepWithHim(goes, stay, "past", all);
+      if (county){ all.lose(e, function(c){ return c.target && c.target !== e && lines.indexOf(c.target) !== -1; }); forgetSame(e.key); }
       else { takeLine(e); if (!stay) sayWho(e); }
     });
     plan.todo.forEach(function(r, i){
@@ -17954,27 +17982,40 @@ function writeEntryOverlay(e, fields){
 function dropLine(e){
   if (e.source === "added") overlay.added = overlay.added.filter(function(a){ return a.id !== e.id; });
   else if (isCounty(e.cat)){
+    var note = String(e.note || ""), his = linesOf(e);
+    /* and what it says about his other numbers goes with him */
+    otherChips(e).forEach(function(c){ if (c.own && his.indexOf(c.target) !== -1) note = note.replace("(" + c.text + ")", "").trim(); });
     forgetSame(e.key);
-    overlay.edited[e.key] = {unit:e.unit, ids:e.ids, note:e.note, prevUnit:e.prevUnitEdit, prevHeldBy:e.prevHeldEdit};
+    overlay.edited[e.key] = {unit:e.unit, ids:e.ids, note:note, prevUnit:e.prevUnitEdit, prevHeldBy:e.prevHeldEdit};
   }
   else { overlay.deleted[e.key] = true; delete overlay.edited[e.key]; }
 }
 /* His other line, where his phone and his pictures go when this one goes */
 function hisOther(line){ return linesOf(line).filter(function(x){ return x.key !== line.key; })[0] || null; }
-/* What only a line that goes has (his phone, address, plate) stays with him.
-   Gives back how it was, when something changed. */
-function keepWithHim(lines, stay){
-  if (!stay) return null;
-  var was = entryOverlayFields(stay), f = entryOverlayFields(stay), n = 0;
-  lines.forEach(function(e){ ["phoneCell", "phoneHome", "address", "plate"].forEach(function(k){ if (!f[k] && e[k]){ f[k] = e[k]; n++; } }); });
-  if (n) writeEntryOverlay(stay, f);
-  return n ? was : null;
+/* Lines of his go. What only they have (his phone, address, plate) stays with him, on the line stay. The others do
+   not say those numbers any more, and are one man without them too. how: "past": the number is an old one of his now;
+   "never": it was not his, and nothing of it stays. more: what else changes in the same go (manyChanges) */
+function keepWithHim(lines, stay, how, more){
+  if (!stay) return;
+  function goes(x){ return lines.some(function(e){ return e.key === x.key; }); }
+  var all = more || manyChanges(), rest = linesOf(stay).filter(function(x){ return !goes(x); });
+  if (how !== "never") lines.forEach(function(e){ ["phoneCell", "phoneHome", "address", "plate"].forEach(function(k){ if (e[k] && !stay[k] && !all.of(stay)[k]) all.of(stay)[k] = e[k]; }); });
+  rest.forEach(function(o, i){
+    all.lose(o, function(c){ return c.target && goes(c.target); });
+    if (i) setSame(rest[0].key, o.key, true);
+  });
+  if (how === "past") lines.forEach(function(e){
+    if (!e.unit || isCounty(e.cat)) return;
+    var was = String(all.of(stay).prevUnit || stay.prevUnit || "").split(/,\s*/).filter(Boolean), num = orgId(e) !== orgId(stay) && numberBox(e.unit, stay.cat) !== e.cat ? e.unit.replace(/\*+$/, "") + " " + e.cat : e.unit;
+    if (was.every(function(u){ return prevUnitKey(u) !== prevUnitKey(num); })) all.of(stay).prevUnit = was.concat(num).join(", ");
+  });
+  if (!more) all.save();
 }
 /* Someone else has this number from now on: a line of his own, so nothing of the
    one before (phone, picture, roles) stays on it but his name; with never, not
    even that: he never had it. Gives back its key. */
 function newHolder(line, him, never){
-  if (!never) keepWithHim([line], hisOther(line));
+  keepWithHim([line], hisOther(line), never ? "never" : "past");
   if (isCounty(line.cat)) return putOnCounty(line, him, line, never);
   var id = newAddedId();
   dropLine(line);
@@ -18082,35 +18123,26 @@ function editState(e, section, direct){
 }
 /* Adding him to these organizations, one after the other: [{pick, num, name}] */
 function addState(e, all){ return Object.assign(editState(e, "agency"), all[0], {next:all.slice(1)}); }
+/* whole: also from a county list, where the number stays otherwise */
 function takeLine(e, whole){
-  var was = overlay.edited[e.key], rec = overlay.added.filter(function(a){ return e.source === "added" && a.id === e.id; })[0];
-  var said = sameRecords().filter(function(a){ return a.same.indexOf(e.key) !== -1; });
   dropLine(e);
-  if (whole && !rec){ overlay.deleted[e.key] = true; delete overlay.edited[e.key]; }
-  return function(){
-    if (rec) overlay.added.push(rec);
-    else { delete overlay.deleted[e.key]; if (was) overlay.edited[e.key] = was; else delete overlay.edited[e.key]; }
-    said.forEach(function(a){ if (!overlay.added.some(function(x){ return x.id === a.id; })) overlay.added.push(a); });
-  };
+  if (whole && e.source !== "added"){ overlay.deleted[e.key] = true; delete overlay.edited[e.key]; }
 }
 /* Takes these lines of his off their lists. His pictures go to the line that
    stays, or off with him. whole: the number itself goes too, also from a county
-   list. past: his name stays with the past members. Gives back how to undo it, or null. */
+   list. past: his name stays with the past members, and the number is an old one of his.
+   Gives back how to undo it, or null. */
 function removeLines(lines, stay, whole, past){
-  var back = [], was = null;
-  if (!commitOverlay(function(){
-    was = keepWithHim(lines, stay);
-    lines.forEach(function(e){ if (isCounty(e.cat) && !e.person && !whole) dropNumbers(e, lines); });
-    back = lines.map(function(e){ return takeLine(e, whole); });
-    if (past) back = back.concat(lines.map(keepPast));
-    if (was) back.push(function(){ var now = findEntry(stay.key); if (now) writeEntryOverlay(now, was); });
-  })){ refreshMsg("Could not save on this device. Try again."); return null; }
+  var back = changeBack(function(){
+    keepWithHim(lines, stay, past ? "past" : "");
+    lines.forEach(function(e){ takeLine(e, whole); if (past) keepPast(e); });
+  });
+  if (!back){ refreshMsg("Could not save on this device. Try again."); return null; }
   lines.forEach(function(e){ if (stay) movedTo[e.key] = stay.key; });
   var pics = movePictures(lines, stay);
   return function(){
     lines.forEach(function(e){ delete movedTo[e.key]; });
-    commitOverlay(function(){ back.forEach(function(f){ f(); }); });
-    pics();
+    back(); pics();
   };
 }
 /* The pictures of lines that go: to the line that stays, or off. Gives back
@@ -18141,7 +18173,8 @@ function dropNumbers(from, to){
 function untie(e, others){
   var back = changeBack(function(){
     dropNumbers(e, others);
-    others.forEach(function(o){ dropNumbers(o, [e]); setSame(o.key, e.key, false); });
+    /* the others stay one man, also when only this line had both their numbers */
+    others.forEach(function(o, i){ dropNumbers(o, [e]); setSame(o.key, e.key, false); if (i) setSame(others[0].key, o.key, true); });
   });
   if (!back){ refreshMsg("Could not save on this device. Try again."); return null; }
   var p = personOf(others[0].key);
@@ -18177,32 +18210,35 @@ function whoHad(name, entry){
   /* on two of his lines is still one person */
   return now.length && now.every(function(x){ return x === now[0] || personOf(x.key) && personOf(x.key) === personOf(now[0].key); }) ? now[0] : null;
 }
-function buildHistoryCard(entry, lines){
-  var list = el("div", "step-menu"), seen = {}, p = entry.vacant ? null : personOf(entry.key), olds = [];
-  [entry].concat(lines).forEach(function(e){ olds = olds.concat(oldTokens(e)); });
-  olds.forEach(function(o){
-    /* once, and with its organization when one of his lines says it */
-    if (seen[o.id] || !o.cat && olds.some(function(x){ return x.cat && prevUnitKey(x.num) === prevUnitKey(o.num); }) || p && p.clash.some(function(c){ return c.old.id === o.id; })) return;
-    seen[o.id] = 1;
-    var now = onNumber(o), name = now ? hisName(now) : "";
+function buildHistoryCard(entry, lines, d, editing){
+  var list = el("div", "step-menu"), p = entry.vacant ? null : personOf(entry.key), plain = null;
+  var was = isApparatusEntry(entry) ? "Was" : "He was", mine = personUnitLabel(entry) || entry.unit, after = hisName(entry) ? "before him" : "before";
+  oldNumbers([entry].concat(lines.filter(function(e){ return e.key !== entry.key; }))).forEach(function(o){
+    if (!editing && p && p.clash.some(function(c){ return c.old.id === o.id; })) return;
+    var now = editing ? null : onNumber(o), name = now ? hisName(now) : "", there = o.cat && o.cat !== entry.cat ? "in " + catDisplay(o.cat) : "";
     /* the list there still has him on it: that is no news */
     if (name && (lines.indexOf(now) !== -1 || sameScore(sameNames(entry), sameNames(now)) > 0)) name = "";
-    list.appendChild(numberLine(isApparatusEntry(entry) ? "Was" : "He was", o.cat === "KJ FD" ? kjfdUnitDisplay(o.num) : o.num,
-      o.cat && o.cat !== entry.cat ? "in " + catDisplay(o.cat) : "", name ? "now " + name : "", "", name ? function(){ openEdit(now); } : null));
+    /* with nothing more to say about them they are all on one line; to change them each has its own */
+    if (!editing && !name && !there && plain){ plain.appendChild(document.createTextNode(" ")); plain.appendChild(el("span", "num-pill", o.say)); return; }
+    var row = numberLine(was, o.say, there, name ? "now " + name : "", "", editing ? function(){ d.openOld(o); } : name ? function(){ openEdit(now); } : null);
+    if (!name && !there) plain = row.querySelector(".num-say");
+    list.appendChild(row);
   });
-  var held = heldNames(entry.prevHeldBy), gone = held.length === 1 && entry.prevHeldLocal ? formerNumbers(entry) : [], others = {};
+  function heldLine(name, num, go){ list.appendChild(numberLine(entry.vacant ? "Had it last" : "", entry.vacant ? "" : mine, entry.vacant ? "" : after, name, num, go)); }
+  var held = heldNames(entry.prevHeldBy), gone = held.length === 1 && entry.prevHeldLocal ? formerNumbers(entry) : [];
+  if (editing) d.fields.forEach(function(f){ if (f.k === "prevHeldBy") d.partsOf(f).forEach(function(part){ heldLine(part.text, "", function(){ d.open(f, part); }); }); });
+  else held.forEach(function(name){
+    var now = whoHad(name, entry), num = now ? personUnitLabel(now) || now.unit : gone.length === 1 ? gone[0] : "";
+    heldLine(name, num, now ? function(){ openEdit(now); } : null);
+  });
   /* and the past members who had this very number */
   pastRecords(orgId(entry)).forEach(function(a){
     if (!hadIt(a, entry) || isBack(a, entry) || held.indexOf(a.name) !== -1) return;
-    held.push(a.name); others[a.name] = a.other;
-  });
-  held.forEach(function(name){
-    var now = others[name] ? null : whoHad(name, entry), num = now ? personUnitLabel(now) || now.unit : gone.length === 1 ? gone[0] : "";
-    list.appendChild(numberLine(entry.vacant ? "Had it last" : "", entry.vacant ? "" : personUnitLabel(entry) || entry.unit,
-      entry.vacant ? "" : hisName(entry) ? "before him" : "before", name, num, now ? function(){ openEdit(now); } : null));
+    var now = editing || a.other ? null : whoHad(a.name, entry); held.push(a.name);
+    heldLine(a.name, now ? personUnitLabel(now) || now.unit : "", editing ? function(){ openPastSheet(a.past, {org:a.past, unit:a.unit, name:a.name, rec:a}); } : now ? function(){ openEdit(now); } : null);
   });
   formerNumbers(entry).forEach(function(v){
-    if (/^(?:ID-?)?\d+$/i.test(v)) list.appendChild(numberLine("Old ID", "", "", v, "", null));
+    if (/^(?:ID-?)?\d+$/i.test(v)) list.appendChild(numberLine("Old ID", "", "", v, "", editing ? function(){ d.openOld(v); } : null));
   });
   if (!list.firstChild) return null;
   var box = el("section", "history-card");
@@ -18493,32 +18529,22 @@ function buildAddToAgency(entry, pick, o){
   }
   return card;
 }
-/* Every organization he is in, on one card. Tap one: its list, at his number,
-   not his details, on his page and on Edit. And always a way to add one more. entry is the line now open (none on
-   the Names page). */
+/* Every organization he is in, his number first. Tap one: its list, at his number, not his details; on Edit:
+   his number there, or off it. One more comes in with Add. entry is the line now open. */
 function buildOrgCard(entries, entry, editing){
   var box = el("section", "org-card"), list = el("div", "step-menu"), seen = {};
   box.setAttribute("aria-label", editing ? "Organizations" : "Also in");
-  function line(mark, title, num, go, off){
-    var wrap = el("div", "x-line"), row = el(go ? "button" : "div", "org-line");
-    if (mark) row.appendChild(mark);
-    var tx = el("span", "org-text"); tx.appendChild(el("b", null, title)); row.appendChild(tx);
-    if (num) row.appendChild(el("span", "num-pill", num));
-    if (go){
-      row.type = "button"; row.addEventListener("click", go);
-    }
-    wrap.appendChild(row);
-    if (off) wrap.appendChild(xButton(title, function(){ off(wrap); }));
-    list.appendChild(wrap);
-    return row;
+  function line(title, num, go){
+    var wrap = el("div", "x-line"), row = el(go ? "button" : "div", "org-line"), tx = el("span", "org-text");
+    tx.appendChild(el("b", null, title)); row.appendChild(tx);
+    row.appendChild(el("span", "num-pill" + (num ? "" : " none"), num || "\u2013"));
+    if (go){ row.type = "button"; row.addEventListener("click", go); }
+    wrap.appendChild(row); list.appendChild(wrap);
   }
   entries.forEach(function(e){
-    var here = e.key === entry.key;
-    if (here && !editing) return;
-    var none = editing && canEdit() && !personUnitLabel(e);
-    line(null, orgLabel(e), none ? "+ Unit number" : personUnitLabel(e) || roleWords(e), function(){
-      if (none) openUnitSheet(e); else openOtherList(e);
-    }, editing ? function(wrap){ askOff(e, wrap); } : null);
+    var none = editing && !personUnitLabel(e);
+    if (e.key === entry.key && (!editing || entries.length < 2 && !none)) return;
+    line(orgLabel(e), none ? "+ Number" : personUnitLabel(e) || roleWords(e), function(){ if (editing) lineSheet(e); else openOtherList(e); });
   });
   /* a number in an organization that is not one of his lines here */
   var who = personOf(entry.key);
@@ -18530,59 +18556,40 @@ function buildOrgCard(entries, entry, editing){
       /* written at one of his lines, and he has a line there already */
       if (!editing && entries.some(function(x){ return unitNorm(personUnitLabel(x) || x.unit) === norm && (!c.jump || c.jump.cat === x.cat); })) return;
       seen[norm] = 1;
-      line(null, c.target ? orgLabel(c.target) : c.jump ? c.jump.cat : otherAgencyLabel(c.text) || "Other unit",
-        (namedList(c.text) || {num:otherUnitDisplay(c.text, null).replace(/^\(|\)$/g, "")}).num,
-        c.target ? function(){ openOtherList(c.target); } : c.jump ? function(){ openNumber(c.jump, c.text); } : null,
-        !editing ? null : function(){
-          var was = entryOverlayFields(e), f = entryOverlayFields(e), left = otherTokens(e.otherUnit).filter(function(t){ return t !== c.text; });
-          if (left.length === otherTokens(e.otherUnit).length) f.note = String(f.note || "").replace("(" + c.text + ")", "").trim();
-          else f.otherUnit = left.join("; ");
-          if (!commitOverlay(function(){ writeEntryOverlay(e, f); })){ refreshMsg("Could not save on this device. Try again."); return; }
+      var title = c.target ? orgLabel(c.target) : c.jump ? c.jump.cat : otherAgencyLabel(c.text) || "Other unit",
+        num = (namedList(c.text) || {num:otherUnitDisplay(c.text, null).replace(/^\(|\)$/g, "")}).num;
+      line(title, num, editing ? function(){
+        formSheet({title:joinShort([num, title], ""), fields:[], off:["Take it off", function(){
+          var undo = changeBack(function(){
+            var x = findEntry(e.key), f = entryOverlayFields(x), left = otherTokens(x.otherUnit).filter(function(t){ return t !== c.text; });
+            if (left.length === otherTokens(x.otherUnit).length) f.note = String(f.note || "").replace("(" + c.text + ")", "").trim();
+            else f.otherUnit = left.join("; ");
+            writeEntryOverlay(x, f);
+          });
+          if (!undo){ refreshMsg("Could not save on this device. Try again."); return; }
           redraw();
-          showUndoBar(c.text + " removed", function(){ commitOverlay(function(){ writeEntryOverlay(findEntry(e.key), was); }); redraw(); });
-        });
+          showUndoBar(c.text + " removed", function(){ undo(); redraw(); refreshMsg("Put back"); });
+        }]});
+      } : c.target ? function(){ openOtherList(c.target); } : c.jump ? function(){ openNumber(c.jump, c.text); } : null);
     });
   });
-  if (editing && buildAddToAgency(entry)){
-    var add = line(el("span", "org-plus", "+"), "Add to " + (entries.length ? "another" : "an") + " organization", "", function(){
-      function go(a){ navigate(addState(entry, [{pick:a.id, name:a.name}])); }
-      pickAgency("Which organization?", "", go, thereAlready(entry), orNewOrg(go));
-    });
-    add.classList.add("org-add");
-  }
   if (!list.firstChild) box.classList.add("hidden");
   box.appendChild(list);
   return box;
-  /* With more than one, an x can mean two things, so it asks which. */
-  function askOff(e, wrap){
-    var others = entries.filter(function(x){ return x.key !== e.key; }), here = e.key === entry.key, where = orgLabel(e);
-    function off(){
-      var undo = removeLines([e], others[0] || null);
-      if (undo) afterRemoved(undo, where + " removed", e, others[0], here);
+  /* What can be changed about one of his lines, all in one small sheet */
+  function lineSheet(e){
+    var others = entries.filter(function(x){ return x.key !== e.key; }), here = e.key === entry.key, where = orgLabel(e), num = personUnitLabel(e), more = [],
+      /* only a number on a county list: it stays there, without him */
+      only = isCounty(e.cat) && !e.person;
+    function done(undo, text, stays){ if (undo) afterRemoved(undo, text, e, others[0] || null, here && !stays); }
+    if (!only && others.length){
+      if (cleanMemberName(e)) more.push(["He used to be there", false, function(){ done(removeLines([e], others[0], false, true), "With the past members"); }]);
+      more.push(["This is a different person, keep both", false, function(){ done(untie(e, others), "Not the same person", true); }]);
     }
-    if (!others.length){ off(); return; }
-    /* only a number on a county list: it stays there, without him */
-    if (isCounty(e.cat) && !e.person){
-      var loose = untie(e, others);
-      if (loose) afterRemoved(loose, (personUnitLabel(e) || where) + " removed", e, others[0], false);
-      return;
-    }
-    var old = list.querySelector(".x-ask"); if (old) old.back();
-    var ask = el("div", "x-ask"); ask.back = function(){ ask.replaceWith(wrap); };
-    ask.appendChild(el("p", null, (personUnitLabel(e) || cleanMemberName(e)) + ", " + where));
-    [["Take him off " + where, off],
-     cleanMemberName(e) && ["He used to be there", function(){
-       var undo = removeLines([e], others[0] || null, false, true);
-       if (undo) afterRemoved(undo, "With the past members", e, others[0], here);
-     }],
-     ["This is a different person, keep both", function(){
-       var undo = untie(e, others);
-       if (undo) afterRemoved(undo, "Not the same person", e, others[0], false);
-     }],
-     ["Cancel", ask.back]].filter(Boolean).forEach(function(o, i){
-      var b = el("button", "x-opt" + (i ? "" : " red"), o[0]); b.type = "button"; b.addEventListener("click", o[1]); ask.appendChild(b);
-    });
-    wrap.replaceWith(ask);
+    var off = only ? ["Take him off " + (num || where), function(){ done(untie(e, others), (num || where) + " removed", true); }]
+      : ["Take him off " + where, function(){ done(removeLines([e], others[0] || null), where + " removed"); }];
+    if (!num && !only) openUnitSheet(e, more, off);
+    else formSheet({title:joinShort([num, where], ""), fields:[], off:off, top:(only ? [] : [["Change his number", false, function(){ navigate(Object.assign(editState(e, "edit"), {part:"unit"}), {focusFirst:true}); }]]).concat(more)});
   }
 }
 /* After a line is off: his page goes on with the next one, or closes. */
@@ -18601,9 +18608,6 @@ function afterRemoved(undo, text, gone, stay, here){
   var steps = navState.direct ? 1 : 2;
   if ((navState.depth || 0) >= steps) goBackBy(steps); else renderState({view:"home", depth:0});
 }
-/* His details. Tap one to change it right here; what is missing is one
-   tap to fill in. A phone or address that only another of his lines has
-   shows here too, and is changed there. */
 var MAIL_RE = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/;
 /* Loose text about someone, sorted: {phoneCell, phoneHome, address, plate,
    note}. What fits nowhere is left for the note, so nothing gets lost. */
@@ -18713,9 +18717,9 @@ function openPlaceSheet(e){
     var undo = p === e.area ? function(){} : changeBack(function(){ setFields(e, function(f){ f.area = p; }); });
     if (!undo){ refreshMsg("Could not save on this device. Try again."); return; }
     if (p === e.area) return;
-    redraw(); showUndoBar(unit + ": " + p, function(){ undo(); redraw(); refreshMsg("Put back"); });
+    redraw(); showUndoBar(unit + ": " + (p || "no place"), function(){ undo(); redraw(); refreshMsg("Put back"); });
   }
-  formSheet({title:"Where is " + unit + " housed?", fields:[other],
+  formSheet({title:"Where is " + unit + " housed?", fields:[other], off:e.area && ["Remove", function(){ put(""); }],
     top:list.map(function(p){ return [p, p === e.area, function(){ put(p); }]; }),
     go:function(say, close){
       var p = other.input.value.trim().replace(/\s+/g, " ");
@@ -18743,38 +18747,37 @@ function renderHoused(org){
   });
   viewBox.appendChild(m.firstChild ? m : el("div", "empty", "Nothing here yet"));
 }
-function buildInfoCard(entry, lines, editing){
-  var truck = isTruck(entry), box = el("section", "info-card");
-  box.setAttribute("aria-label", "Info");
-  var card = el("div", "step-menu info-list"); box.appendChild(card);
+/* His details. The same things on his page, on Edit and under Add: k the field, label its name, tile the word for it
+   under Add, word the small one at the end of its line, g and mark: lines of one kind have one drawing. */
+function drawn(d){ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'; }
+var PIN_SVG = drawn('<path d="M12 21s-6.6-5.9-6.6-11a6.6 6.6 0 0 1 13.2 0c0 5.1-6.6 11-6.6 11Z"/><circle cx="12" cy="10" r="2.5"/>'),
+  CAR_SVG = drawn('<path d="M3.5 16.8v-3.6c0-.9.6-1.6 1.5-1.8l.9-.2 1.5-3.6c.3-.8 1-1.3 1.9-1.3h5.4c.9 0 1.6.5 1.9 1.3l1.5 3.6.9.2c.9.2 1.5.9 1.5 1.8v3.6h-17ZM5.9 11.2h12.2M6.2 16.8v1.7M17.8 16.8v1.7M6.9 14h1.3M15.8 14h1.3"/>'),
+  ID_SVG = drawn('<rect x="3.2" y="5.4" width="17.6" height="13.2" rx="2.2"/><circle cx="8.8" cy="10.9" r="1.8"/><path d="M5.9 15.6c.4-1.5 1.5-2.2 2.9-2.2s2.5.7 2.9 2.2M14.6 10.2h3.2M14.6 13.6h3.2"/>'),
+  NOTE_SVG = drawn('<path d="M6 3.8h8.4L18.5 8v12.2H6zM14.2 4v4.2h4.1M9 12.2h6.4M9 15.8h4.2"/>'),
+  BEFORE_SVG = drawn('<path d="M4.6 12a7.6 7.6 0 1 0 2.3-5.4L4.6 8.8M4.6 4.9v3.9h3.9M12 8v4.3l2.9 1.7"/>'), justIn = null;
+function detailsOf(entry, lines, editing){
+  var truck = isTruck(entry), mine = personUnitLabel(entry) || entry.unit;
   function digits(t){ return t.replace(/\D/g, ""); }
   function tight(t){ return t.toUpperCase().replace(/[^A-Z0-9\u0590-\u05FF]/g, ""); }
-  var housed = {k:"area", label:"Housed at", add:"Housed at", place:true};
-  var fields = truck ? [housed,
-    {k:"plate", label:"License plate", add:"Plate", caps:true, many:/\s*[,;\n]\s*/, same:tight},
-    {k:"ids", label:"ID", add:"ID"},
-    {k:"phoneCell", label:"Phone", add:"Phone", type:"tel", same:digits},
-    {k:"note", label:"Note", add:"Note", area:true},
-    editing ? {k:"prevUnit", label:"Was before", add:"Previous unit", many:/,\s*/, same:prevUnitKey, clean:function(t){ return normalizePrevUnits(entry.cat, t); }} : null
-  ].filter(Boolean) : [
-    {k:"phoneCell", label:"Cellphone", add:"Cellphone", type:"tel", shared:true, same:digits},
-    {k:"phoneHome", label:"Home phone", add:"Home phone", type:"tel", shared:true, same:digits},
-    {k:"address", label:"Address", add:"Address", shared:true, same:tight},
-    {k:"plate", label:"License plate", add:"Plate", shared:true, caps:true, many:/\s*[,;\n]\s*/, same:tight},
-    entry.cat === "Catskills Hatzalah" ? {k:"area", label:"Neighborhood / area", add:"Area"}
-      : isCounty(entry.cat) && !entry.person && (entry.area || editing) ? housed : null,
-    {k:"ids", label:"ID", add:"ID"},
-    {k:"note", label:"Note", add:"Note", area:true},
-    editing && entry.person ? {k:"prevUnit", label:"He was before", add:"Previous unit", many:/,\s*/, same:prevUnitKey,
-      show:function(t){ return entry.cat === "KJ FD" ? kjfdUnitDisplay(t) : t; },
-      clean:function(t){ return normalizePrevUnits(entry.cat, t); }} : null,
-    editing && entry.person ? {k:"prevHeldBy", label:entry.vacant ? "Had it last" : "Had " + (personUnitLabel(entry) || "this number") + " before him", add:"Who had it before",
-      many:/\s*[,;]\s*|\s+\/\s+/} : null
-  ].filter(Boolean);
+  var housed = {k:"area", label:"Housed at", tile:"Housed at", g:"place", mark:HOUSE_SVG, place:true, word:"Housed at"},
+    plate = {k:"plate", label:"License plate", tile:"Plate", g:"plate", mark:CAR_SVG, shared:!truck, caps:true, many:/\s*[,;\n]\s*/, same:tight},
+    ids = {k:"ids", label:"ID", tile:"ID", g:"id", mark:ID_SVG, word:"ID"},
+    note = {k:"note", label:"Note", tile:"Note", g:"note", mark:NOTE_SVG, area:true},
+    before = {k:"prevUnit", label:"Old number", tile:"Old number", mark:BEFORE_SVG, before:true, many:/,\s*/, same:prevUnitKey,
+      show:function(t){ return entry.cat === "KJ FD" ? kjfdUnitDisplay(t) : t; }, clean:function(t){ return normalizePrevUnits(entry.cat, t); }};
+  var fields = (truck ? [housed, {k:"phoneCell", label:"Phone", tile:"Phone", g:"phone", mark:CALL_SVG, type:"tel", same:digits}, plate, ids, note, before] : [
+    {k:"phoneCell", label:"Cellphone", tile:"Phone", g:"phone", mark:CALL_SVG, word:"Cell", type:"tel", shared:true, same:digits},
+    {k:"phoneHome", label:"Home phone", g:"phone", mark:CALL_SVG, word:"Home", type:"tel", shared:true, same:digits},
+    {k:"address", label:"Address", tile:"Address", g:"home", mark:PIN_SVG, shared:true, same:tight},
+    entry.cat === "Catskills Hatzalah" ? {k:"area", label:"Neighborhood / area", tile:"Area", g:"home", mark:PIN_SVG, word:"Area"}
+      : isCounty(entry.cat) && !entry.person && housed,
+    plate, ids, note, entry.person && !entry.vacant && before,
+    entry.person && {k:"prevHeldBy", label:entry.vacant ? "Had it last" : "Had " + (mine || "this number") + " before him", tile:entry.vacant && "Had it last", mark:BEFORE_SVG, before:true, many:/\s*[,;]\s*|\s+\/\s+/}
+  ]).filter(Boolean);
   function valueOf(e, f){
     var v = String((f.k === "note" ? e.displayNote : e[f.k]) || "").trim();
     /* crossed out on the list: his old one, under the numbers from before */
-    if (f.k === "ids" && !editing) v = e.fmt.crossIds ? "" : stripCrossedText(v, e.fmt);
+    if (f.k === "ids") v = e.fmt.crossIds ? "" : stripCrossedText(v, e.fmt);
     /* what it is, stands next to its number already */
     if (f.k === "note" && truck && /^(?:equipment|apparatus)$/i.test(v)) v = "";
     /* "(KY-M7)" is already his line in that organization */
@@ -18785,11 +18788,15 @@ function buildInfoCard(entry, lines, editing){
   }
   function pieces(e, f){ var v = valueOf(e, f); return f.many ? v.split(f.many).filter(Boolean) : v ? [v] : []; }
   function norm(f, t){ return f.same ? f.same(t) || t : t; }
+  function shown(f, t){ return f.type ? phoneDisplay(t) : f.show ? f.show(t) : t; }
+  /* as it is now: a sheet can be open for a while */
+  function fresh(e){ return findEntry(e.key) || e; }
+  function whose(f){ return (f.shared ? [entry].concat(lines.filter(function(e){ return e.key !== entry.key; })) : [entry]).map(fresh); }
   /* What he has of one kind: [{f, text, at:[his lines that have it]}]. The
      same phone on two of his lines is one phone, and goes from both. */
   function partsOf(f){
     var out = [];
-    (f.shared ? [entry].concat(lines.filter(function(e){ return e.key !== entry.key; })) : [entry]).forEach(function(e){
+    whose(f).forEach(function(e){
       pieces(e, f).forEach(function(t){
         var old = out.filter(function(p){ return norm(f, p.text) === norm(f, t); })[0];
         if (!old) out.push({f:f, text:t, at:[e]});
@@ -18798,183 +18805,225 @@ function buildInfoCard(entry, lines, editing){
     });
     return out;
   }
+  /* where one more goes: the line that is open, or another one of his that has none. No room: instead of the one there */
+  function roomFor(f){ return whose(f).filter(function(e){ return !valueOf(e, f); })[0]; }
   function changed(part, text){
-    return part.at.map(function(e){
+    return part.at.map(fresh).map(function(e){
       return {f:part.f, src:e, text:pieces(e, part.f).map(function(t){ return norm(part.f, t) === norm(part.f, part.text) ? text : t; }).filter(Boolean).join(", ")};
     });
   }
-  /* list: [{f, src, text}]; what was there before comes back with Undo */
-  function save(list, say, undone){
-    delete navState.info;
-    var before = list.map(function(c){ return {f:c.f, src:c.src, text:valueOf(c.src, c.f)}; });
-    var ok = commitOverlay(function(){
+  function oneMore(f, text){
+    var has = partsOf(f), src = f.many ? has.length ? has[0].at[0] : fresh(entry) : roomFor(f) || fresh(entry);
+    return {f:f, src:src, text:f.many ? pieces(src, f).concat(text).join(", ") : text};
+  }
+  /* list: [{f, src, text, drop: a number that is crossed out there and goes}], lit: the line that is new on his page */
+  function save(list, say, lit){
+    var undo = changeBack(function(){
       var by = {};
       list.forEach(function(c){ (by[c.src.key] = by[c.src.key] || []).push(c); });
       Object.keys(by).forEach(function(key){
-        var src = findEntry(key), x = entryOverlayFields(src), note = src.displayNote;
+        var src = findEntry(key), x = entryOverlayFields(src), fmt = Object.assign({}, src.fmt);
+        x.note = src.displayNote;
         by[key].forEach(function(c){
-          if (c.f.k === "note") note = c.text;
-          else x[c.f.k] = c.f.k === "ids" ? cleanIdText(c.text) : c.text;
+          if (c.drop) dropCrossed(x, fmt, c.drop);
+          if (c.f && c.f.k === "ids"){
+            /* a new ID next to the one that is crossed out: that one stays his old one */
+            x.ids = cleanIdText(c.text); if (fmt.crossIds && src.ids) fmt.crossTargets = fmt.crossTargets.concat(src.ids);
+            fmt.crossIds = false; fmt.crossTargets = fmt.crossTargets.filter(function(t){ return !crossSegmentIn(x.ids, t); });
+          }
+          else if (c.f) x[c.f.k] = c.text;
         });
-        x.note = noteForSave(src, note,
+        x.note = noteForSave(Object.assign({}, src, {fmt:fmt}), x.note,
           {unit:x.unit, name:x.name, otherUnit:x.otherUnit, ids:x.ids, plate:x.plate, prevUnit:x.prevUnit, prevHeldBy:x.prevHeldBy});
         writeEntryOverlay(src, x);
       });
     });
-    if (!ok){ refreshMsg("Could not save on this device. Try again."); return; }
-    typedInForm = false;
-    redraw();
-    if (undone) refreshMsg("Put back");
-    else showUndoBar(say, function(){ save(before, "", true); });
+    if (!undo){ refreshMsg("Could not save on this device. Try again."); return; }
+    justIn = lit || null; redraw();
+    showUndoBar(say, function(){ undo(); redraw(); refreshMsg("Put back"); });
   }
-  /* part: what is changed, or nothing when it is one more */
-  function edit(f, part, spot){
-    if (f.place){ openPlaceSheet(entry); return; }
-    var old = card.querySelector(".info-form");
-    if (old) old.cancel();
-    var form = el("form", "info-form"), was = part ? f.show ? f.show(part.text) : part.text : "";
-    form.setAttribute("aria-label", f.label);
-    var input = formField(f.label, was, {idPrefix:"info", type:f.type, inputMode:f.type, textarea:f.area, dirAuto:!f.type && !f.caps, autocapitalize:f.caps ? "characters" : undefined});
-    form.appendChild(input.wrap);
-    var shot = f.k === "plate" ? platePicture(input.input, partsOf(f).map(function(p){ return p.text; }).join(", ")) : null;
-    if (shot) form.appendChild(shot.node);
-    var row = el("div", "info-btns"), no = el("button", "same-no", "Cancel"), yes = el("button", "same-yes", "Save");
-    no.type = "button"; yes.type = "submit";
-    row.appendChild(no); row.appendChild(yes); form.appendChild(row);
-    form.cancel = function(){ typedInForm = false; form.replaceWith(spot); };
-    no.addEventListener("click", function(){ form.cancel(); spot.focus({preventScroll:true}); });
-    form.addEventListener("submit", function(ev){
-      ev.preventDefault();
-      var text = input.input.value.trim();
-      /* the picture goes with his photos */
-      if (shot && shot.file) addPhoto(entry.key, shot.file, 0, "plate-").then(function(){
-        notifyPhotosChanged();
-        if (text === was) refreshMsg("Picture saved with his pictures");
-      }).catch(function(){
-        refreshMsg("Could not save the picture on this device.");
-      });
-      if (text === was){ form.cancel(); return; }
-      if (text && f.clean) text = f.clean(text);
-      if (part){ save(changed(part, text), f.label + (text ? " saved" : " removed")); return; }
-      var has = partsOf(f);
-      if (has.some(function(p){ return norm(f, p.text) === norm(f, text); })){ form.cancel(); refreshMsg("He has it already"); return; }
-      var src = has.length ? has[0].at[0] : entry;
-      save([{f:f, src:src, text:pieces(src, f).concat(text).join(", ")}], f.label + " saved");
-    });
-    if (spot.classList.contains("info-chip")){
-      form.cancel = function(){ typedInForm = false; form.remove(); };
-      card.insertBefore(form, all);
-    } else spot.replaceWith(form);
-    input.input.focus();
-    form.scrollIntoView({block:"nearest"});
+  function field(f, was){
+    var x = formField(f.label, was, {idPrefix:"info", type:f.type, inputMode:f.type, textarea:f.area, dirAuto:!f.type && !f.caps, autocapitalize:f.caps ? "characters" : f.k === "address" ? "words" : undefined});
+    x.wrap.classList.add("bare");
+    return x;
   }
-  var chips = el("div", "info-chips"), now = {};
-  function chip(text, go){
-    var b = el("button", "info-chip", text); b.type = "button";
-    b.addEventListener("click", function(){ go(b); });
-    chips.appendChild(b);
-  }
-  fields.forEach(function(f){
-    var parts = partsOf(f);
-    now[f.k] = {f:f, src:parts.length ? parts[0].at[0] : entry, text:parts.length ? f.many ? valueOf(parts[0].at[0], f) : parts[0].text : ""};
-    if (f.place && truck && (!editing || !parts.length)){
-      if (parts.length || canEdit()) card.appendChild(placeLine(f.label, entry));
-      return;
+  /* One small sheet for each. part: what is changed or taken off, or nothing when it is one more.
+     A phone is his cell or his home, also one that is there already. */
+  function open(f, part){
+    if (f.place){ openPlaceSheet(fresh(entry)); return; }
+    if (!part && f.area) part = partsOf(f)[0]; /* he has one note, and writes on in it */
+    var was = part ? shown(f, part.text) : "", at = f, input = field(f, was), kinds = f.type ? fields.filter(function(x){ return x.type; }) : [], say = el("p", "plate-say hidden"), chips = el("div", "role-toggles"),
+      shot = f.k === "plate" ? platePicture(input.input, partsOf(f).map(function(p){ return p.text; }).join(", ")) : null;
+    function pick(k){
+      var held = part ? k !== f && valueOf(part.at[0], k) : !k.many && !roomFor(k) && valueOf(fresh(entry), k);
+      at = k;
+      [].forEach.call(chips.children, function(b, i){ b.classList.toggle("selected", kinds[i] === k); b.setAttribute("aria-pressed", kinds[i] === k ? "true" : "false"); });
+      say.textContent = !held ? "" : part ? shown(k, held) + " is his " + f.label.toLowerCase() + " then" : "Instead of " + shown(k, held);
+      say.classList.toggle("hidden", !held);
     }
-    if (editing && (!parts.length || f.many)) chip("+ " + f.add, function(b){ edit(f, null, b); });
-    parts.forEach(function(part){
-      var text = part.text, shown = f.type ? phoneDisplay(text) : f.show ? f.show(text) : text;
-      var link = editing ? "" : f.type && text.replace(/\D/g, "").length >= 7 ? telLink(text) : f.k === "address" ? "map"
-        : f.k === "note" && MAIL_RE.test(text) ? "mailto:" + text.match(MAIL_RE)[0] : "";
-      var row = el("div", "info-line"), main = editing ? el("button", "info-main") : link === "map" ? mapsLink(text, "info-main") : el(link ? "a" : "div", "info-main");
-      if (link === "map") main.textContent = ""; else if (link) main.href = link;
-      if (editing){ main.type = "button"; main.setAttribute("aria-label", "Change " + f.label.toLowerCase() + ", " + shown); }
-      if (f.area) main.classList.add("long");
-      main.appendChild(el("span", null, f.label));
-      var b = el("b", null, shown); b.setAttribute("dir", "auto"); main.appendChild(b);
-      row.focus = function(o){ main.focus(o); };
-      row.appendChild(main);
-      card.appendChild(row);
-      if (editing){
-        main.addEventListener("click", function(){ edit(f, part, row); });
-        row.appendChild(xButton(f.label + ", " + shown, function(){ save(changed(part, ""), f.label + " removed"); }));
+    if (kinds.length > 1) kinds.forEach(function(k){
+      var b = el("button", "role-toggle", k.word); b.type = "button"; b.addEventListener("click", function(){ pick(k); }); chips.appendChild(b);
+    });
+    pick(part ? f : kinds.filter(roomFor)[0] || f);
+    formSheet({title:kinds.length > 1 ? "Phone" : f.label, fields:[input, chips.firstChild && {wrap:chips}, {wrap:say}, shot && {wrap:shot.node}].filter(Boolean),
+      off:part && ["Remove", function(){ save(changed(part, ""), f.label + " removed"); }],
+      go:function(error, close){
+        var text = input.input.value.trim();
+        /* the picture goes with his photos */
+        if (shot && shot.file) addPhoto(entry.key, shot.file, 0, "plate-").then(function(){
+          notifyPhotosChanged();
+          if (text === was) refreshMsg("Picture saved with his pictures");
+        }).catch(function(e){ refreshMsg(notSaved(e)); });
+        if (!text && !part && !(shot && shot.file)){ error("Type it first."); input.input.focus(); return; }
+        close();
+        if (text === was && at === f) return;
+        if (text && f.clean) text = f.clean(text);
+        if (f.caps) text = text.toUpperCase();
+        if (part && at === f){ save(changed(part, text), f.label + (text ? " saved" : " removed"), {k:f.k, t:text}); return; }
+        /* the other way round: what was there is this kind now */
+        if (part){ save([].concat.apply([], part.at.map(fresh).map(function(e){
+          var other = valueOf(e, at);
+          return [{f:f, src:e, text:norm(at, other) === norm(at, text) ? "" : other}, {f:at, src:e, text:text}];
+        })), at.label + " saved", {k:at.k, t:text}); return; }
+        if (partsOf(at).some(function(p){ return norm(at, p.text) === norm(at, text); })){ refreshMsg("He has it already"); return; }
+        save([oneMore(at, text)], at.label + " saved", {k:at.k, t:text});
+      }});
+    if (part) input.input.focus();
+  }
+  /* o: a number he had (oldNumbers), to change or to take off, everywhere it is written; or his old ID */
+  function openOld(o){
+    var id = typeof o === "string", was = id ? o : /\s/.test(o.at[0].raw) ? o.at[0].raw : o.say, input = field(before, was);
+    function put(t){
+      return o.at.map(function(a){
+        var e = fresh(a.e), l = pieces(e, before);
+        l = a.off ? l.concat(t || []) : l.map(function(x){ return x === a.raw ? t : x; });
+        return {f:before, src:e, drop:a.off && a.raw, text:l.filter(function(x, i){ return x && l.indexOf(x) === i; }).join(", ")};
+      });
+    }
+    formSheet({title:id ? joinShort(["Old ID", o], "") : "Old number", fields:id ? [] : [input],
+      off:["Remove", function(){ save(id ? [{src:fresh(entry), drop:o}] : put(""), (id ? "Old ID" : "Old number") + " removed"); }],
+      go:id ? null : function(error, close){
+        var t = input.input.value.trim(); close();
+        if (t !== was) save(put(normalizePrevUnits(o.cat || entry.cat, t)), "Old number " + (t ? "saved" : "removed"));
+      }});
+    if (!id) input.input.focus();
+  }
+  /* Numbers from before: the one he had, and who had his */
+  function openBefore(){
+    var both = fields.filter(function(f){ return f.before; }).map(function(f){ return {f:f, x:formField(f.k === "prevUnit" ? "The number " + (truck ? "it" : "he") + " had before" : entry.vacant ? "Who had it last" : "Who had " + mine + " before him", "",
+      {idPrefix:"info", dirAuto:f.k !== "prevUnit", autocapitalize:f.k === "prevUnit" ? "characters" : "words"})}; });
+    formSheet({title:entry.vacant ? "Had it last" : "Old number", fields:both.map(function(b){ return b.x; }), go:function(error, close){
+      var list = both.map(function(b){
+        var t = b.x.input.value.trim();
+        if (t && b.f.clean) t = b.f.clean(t);
+        return t && !partsOf(b.f).some(function(p){ return norm(b.f, p.text) === norm(b.f, t); }) && oneMore(b.f, t);
+      }).filter(Boolean);
+      if (!both.some(function(b){ return b.x.input.value.trim(); })){ error("Type it first."); both[0].x.input.focus(); return; }
+      close();
+      if (list.length) save(list, "Saved"); else refreshMsg("It is there already");
+    }});
+  }
+  /* Paste it, type it or say it, all together: each thing finds its place. */
+  function allAtOnce(){
+    var x = formField("Everything you have", "", {idPrefix:"info", textarea:true, dirAuto:true}), found = el("div", "info-found"), list = [], off = {}, now = {};
+    x.wrap.classList.add("bare"); found.setAttribute("aria-live", "polite");
+    fields.forEach(function(f){
+      var parts = partsOf(f);
+      now[f.k] = {src:parts.length ? parts[0].at[0] : fresh(entry), text:parts.length ? f.many ? valueOf(parts[0].at[0], f) : parts[0].text : ""};
+    });
+    x.input.addEventListener("input", function(){
+      var got = sortDetails(x.input.value, entry, now);
+      list = []; found.innerHTML = "";
+      fields.forEach(function(f){
+        var text = got[f.k], was = now[f.k].text;
+        if (!text) return;
+        if (f.k === "note" && was) text = was + "\n" + text;
+        var more = f.many && was;
+        if (more) text = partsOf(f).some(function(p){ return norm(f, p.text) === norm(f, text); }) ? was : was + ", " + text;
+        var same = f.type ? digits(text) === digits(was) : text === was;
+        var c = {f:f, src:now[f.k].src, text:text, on:!same}, id = f.k + got[f.k];
+        /* what is there already is changed only if he says so */
+        if (was && f.k !== "note" && !more) c.on = false;
+        if (id in off) c.on = off[id];
+        var line = el("label", "info-got"), box = el("input"); box.type = "checkbox"; box.checked = c.on; box.disabled = same;
+        line.appendChild(box);
+        var what = el("span"); what.appendChild(el("span", null, f.label));
+        var b = el("b", null, shown(f, got[f.k])); b.setAttribute("dir", "auto"); what.appendChild(b);
+        if (same) what.appendChild(el("span", null, "Already there"));
+        else if (was && f.k !== "note" && !more) what.appendChild(el("span", null, "Instead of " + shown(f, was)));
+        line.appendChild(what);
+        box.addEventListener("change", function(){ off[id] = c.on = box.checked; });
+        found.appendChild(line); list.push(c);
+      });
+    });
+    formSheet({title:"Everything at once", fields:[x, {wrap:found}], go:function(error, close){
+      var go = list.filter(function(c){ return c.on; });
+      if (!go.length){ error(list.length ? "Check what should be saved." : "Paste or type it first."); return; }
+      close(); save(go, go.length > 1 ? "Saved " + go.length + " details" : go[0].f.label + " saved", {k:go[0].f.k, t:go[0].text});
+    }});
+  }
+  return {fields:fields, partsOf:partsOf, shown:shown, norm:norm, open:open, openOld:openOld, openBefore:openBefore, allAtOnce:allAtOnce};
+}
+/* What is crossed out on the list goes off for good: the mark, and the words it stood on */
+function dropCrossed(x, fmt, v){
+  function bare(t){ return cleanFieldText(t).replace(/^\((.*)\)$/, "$1").trim(); }
+  if (fmt.crossIds && bare(x.ids) === v){ fmt.crossIds = false; x.ids = ""; }
+  fmt.crossTargets = fmt.crossTargets.filter(function(t){
+    var k = ["unit", "name", "otherUnit", "ids", "note"].filter(function(k){ return crossSegmentIn(x[k], t); })[0], at = k && crossSegmentIn(x[k], t);
+    if (bare(at ? at.text : t) !== v) return true;
+    if (at) x[k] = cleanStrippedText(x[k].slice(0, at.at) + x[k].slice(at.end));
+    return false;
+  });
+}
+/* The card with his details: what it says is on the left, all under each other, with one drawing for each kind.
+   On his page a phone calls and an address opens the map; on Edit a tap changes it. */
+function buildInfoCard(entry, d, editing){
+  var box = el("section", "info-card"), card = el("div", "step-menu info-list"), group = "", lit = justIn;
+  box.setAttribute("aria-label", "Info"); box.appendChild(card); justIn = null;
+  function put(f, texts, to, say){
+    var go = typeof to === "function", text = texts[0], main = go ? el("button", "info-main") : to === "map" ? mapsLink(text, "info-main") : el(to ? "a" : "div", "info-main"), row = el("div", "info-line"), mark = el("span", "info-mark"), b = el("b");
+    if (go){ main.type = "button"; main.addEventListener("click", to); } else if (to === "map") main.textContent = ""; else if (to) main.href = to;
+    if (go || to) main.setAttribute("aria-label", say || (go ? "Change " + f.label.toLowerCase() : f.label) + ", " + d.shown(f, text));
+    if (f.g !== group) mark.innerHTML = f.mark; else row.classList.add("more");
+    group = f.g; mark.setAttribute("aria-hidden", "true"); main.appendChild(mark);
+    b.setAttribute("dir", "auto");
+    if (say) b.textContent = say;
+    else if (f.g === "plate") texts.forEach(function(t){ b.appendChild(el("span", "plate-tag", t)); });
+    else b.textContent = d.shown(f, text);
+    main.appendChild(b);
+    if (f.word && !say && !(f.k === "ids" && /^ID/i.test(text))) main.appendChild(el("span", "info-word", f.word));
+    if (lit && lit.k === f.k && texts.some(function(t){ return d.norm(f, t) === d.norm(f, lit.t); })) row.classList.add("just-in");
+    row.appendChild(main); card.appendChild(row);
+  }
+  d.fields.forEach(function(f){
+    if (f.before) return; /* those are with his numbers */
+    var parts = d.partsOf(f);
+    function texts(l){ return l.map(function(p){ return p.text; }); }
+    if (f.place && canEdit() && (parts.length || isTruck(entry))){
+      put(f, [parts.length ? parts[0].text : ""], function(){ d.open(f); }, parts.length ? "" : "Where is it housed?"); return;
+    }
+    if (f.g === "plate" && !editing && parts.length){ put(f, texts(parts)); return; }
+    parts.forEach(function(p){
+      var mail = f.k === "note" && !editing && (p.text.match(MAIL_RE) || [])[0];
+      if (mail){
+        put(f, [mail], "mailto:" + mail);
+        var rest = p.text.replace(mail, "").replace(/^[\s;,]+|[\s;,]+$/g, "");
+        if (rest) put(f, [rest]);
+        return;
       }
+      put(f, [p.text], editing ? function(){ d.open(f, p); } : f.type && p.text.replace(/\D/g, "").length >= 7 ? telLink(p.text) : f.k === "address" ? "map" : "");
     });
   });
-  if (editing){
-    var more = el("button", "info-more"), all = el("div", "hidden"); more.type = "button";
-    more.appendChild(el("span", "org-plus", "+")); more.appendChild(el("b", null, "Add info"));
-    function openAll(){ more.remove(); all.classList.remove("hidden"); }
-    more.addEventListener("click", function(){ navState.info = 1; openAll(); all.scrollIntoView({block:"nearest"}); });
-    card.appendChild(more); card.appendChild(all); all.appendChild(chips);
-    if (navState.info) openAll(); /* it was open when he left this page */
-    if (entry.person){
-      var whole = el("button", "quiet-link", "Or paste everything at once"); whole.type = "button";
-      whole.addEventListener("click", function(){ allAtOnce(whole); });
-      all.appendChild(whole);
-    }
-  } else if (!card.firstChild){
+  if (!card.firstChild){
     if (!canEdit()) card.appendChild(el("p", "admin-msg", "No details yet"));
     else {
       var more = el("button", "info-more"), plus = el("span", "org-plus", "+"); more.type = "button";
-      more.appendChild(plus); more.appendChild(el("b", null, entry.vacant ? "Who has it now?" : "Add his phone, address, plate"));
-      more.addEventListener("click", function(){ if (entry.vacant) navigate(Object.assign(editState(entry, "edit"), {part:"unit"}), {focusFirst:true}); else navigate(editState(entry, "edit")); });
+      more.appendChild(plus); more.appendChild(el("b", null, entry.vacant ? "Who has it now?" : "Add " + (isApparatusEntry(entry) ? "its" : "his") + " phone, address, plate"));
+      more.addEventListener("click", function(){ if (entry.vacant) navigate(Object.assign(editState(entry, "edit"), {part:"unit"}), {focusFirst:true}); else openAddToHim(entry); });
       card.appendChild(more);
     }
   }
   return box;
-  /* Paste it, type it or say it, all together: each thing finds its place. */
-  function allAtOnce(open){
-      var old = card.querySelector(".info-form"); if (old) old.cancel();
-      var form = el("form", "info-form"); form.setAttribute("aria-label", "Fill it all in at once");
-      var field = formField("Everything you have", "", {idPrefix:"info", textarea:true, dirAuto:true});
-      form.appendChild(field.wrap);
-      var found = el("div", "info-found"); found.setAttribute("aria-live", "polite"); form.appendChild(found);
-      var row = el("div", "info-btns"), no = el("button", "same-no", "Cancel"), yes = el("button", "same-yes", "Save");
-      no.type = "button"; yes.type = "submit"; yes.disabled = true;
-      row.appendChild(no); row.appendChild(yes); form.appendChild(row);
-      form.cancel = function(){ typedInForm = false; form.remove(); };
-      no.addEventListener("click", function(){ form.cancel(); open.focus({preventScroll:true}); });
-      var list = [], off = {};
-      function count(){ yes.disabled = !list.some(function(c){ return c.on; }); }
-      field.input.addEventListener("input", function(){
-        var got = sortDetails(field.input.value, entry, now);
-        list = []; found.innerHTML = "";
-        fields.forEach(function(f){
-          var text = got[f.k], was = now[f.k].text;
-          if (!text) return;
-          if (f.k === "note" && was) text = was + "\n" + text;
-          var more = f.many && was;
-          if (more){
-            if (partsOf(f).some(function(p){ return norm(f, p.text) === norm(f, text); })) text = was;
-            else text = was + ", " + text;
-          }
-          var same = f.type ? text.replace(/\D/g, "") === was.replace(/\D/g, "") : text === was;
-          var c = {f:f, src:now[f.k].src, text:text, on:!same}, id = f.k + got[f.k];
-          /* what is there already is changed only if he says so */
-          if (was && f.k !== "note" && !more) c.on = false;
-          if (id in off) c.on = off[id];
-          var line = el("label", "info-got"), box = el("input"); box.type = "checkbox"; box.checked = c.on; box.disabled = same;
-          line.appendChild(box);
-          var what = el("span"); what.appendChild(el("span", null, f.label));
-          var b = el("b", null, f.type ? phoneDisplay(got[f.k]) : got[f.k]); b.setAttribute("dir", "auto"); what.appendChild(b);
-          if (same) what.appendChild(el("span", null, "Already there"));
-          else if (was && f.k !== "note" && !more) what.appendChild(el("span", null, "Instead of " + (f.type ? phoneDisplay(was) : was)));
-          line.appendChild(what);
-          box.addEventListener("change", function(){ off[id] = c.on = box.checked; count(); });
-          found.appendChild(line); list.push(c);
-        });
-        count();
-      });
-      form.addEventListener("submit", function(ev){
-        ev.preventDefault();
-        var go = list.filter(function(c){ return c.on; });
-        if (go.length) save(go, go.length > 1 ? "Saved " + go.length + " details" : go[0].f.label + " saved");
-      });
-      card.insertBefore(form, all);
-      field.input.focus();
-      form.scrollIntoView({block:"nearest"});
-  }
 }
 /* ----- a profile in steps -----
    First page: who he is, the call buttons and a short menu. Each
@@ -18988,7 +19037,9 @@ function joinShort(list, none){
 }
 function profileOrgs(entry, editing){
   var lines = editing ? (personOf(entry.key) || {entries:[entry]}).entries : linesOf(entry);
-  return buildOrgCard(lines.slice().sort(function(a, b){ return (b.key === entry.key) - (a.key === entry.key); }), entry, editing);
+  /* the line that is open is first, and where he has no number is last */
+  function rank(e){ return e.key === entry.key ? 0 : personUnitLabel(e) || roleWords(e) ? 1 : 2; }
+  return buildOrgCard(lines.slice().sort(function(a, b){ return rank(a) - rank(b); }), entry, editing);
 }
 function hasOrgs(entry){
   return !entry.vacant && !isApparatusEntry(entry) && (entry.person || (personOf(entry.key) || {entries:[]}).entries.length > 1);
@@ -19000,33 +19051,43 @@ function hisName(entry){
   linesOf(entry).some(function(e){ return name = cleanMemberName(e); });
   return name || "";
 }
-/* To look at: who he is, how to reach him, where else he is, his numbers
-   from before, his pictures. Everything to change is behind Edit. */
-function renderProfileHome(state, entry, agencyLabel){
+/* His page: who he is, how to reach him, where else he is and his numbers from before, his details, his pictures,
+   and at the end what the app is not sure of. Edit is the same page, with everything at the same place: the
+   buttons on top are for his picture, name and role, and a tap on a line changes it or takes it off.
+   What is not there yet comes in with Add at the bottom (openAddToHim), on both. */
+function renderHisPage(state, entry, agencyLabel, editing){
+  var top = el("div", "edit-top"), right = el("span", "edit-right"), lines = linesOf(entry), d = detailsOf(entry, lines, editing), live = !entry.vacant;
   viewEdit.classList.add("person-page");
-  var top = el("div", "edit-top"), right = el("span", "edit-right");
-  top.appendChild(viewEdit.querySelector(".back-btn")); top.appendChild(right); viewEdit.appendChild(top);
-  if (!entry.vacant) right.appendChild(starButton(entry));
+  if (editing){ viewEdit.innerHTML = ""; top.appendChild(el("h2", "box-title", "Edit")); top.appendChild(el("p", "edit-say", "Tap what you want to change")); }
+  else top.appendChild(viewEdit.querySelector(".back-btn"));
+  if (live && !editing) right.appendChild(starButton(entry));
   if (canEdit()){
-    var go = el("button", "edit-go", "Edit"); go.type = "button"; right.appendChild(go);
-    go.addEventListener("click", function(){ navigate(editState(entry, "edit")); });
+    var go = el("button", "edit-go", editing ? "Done" : "Edit"); go.type = "button"; right.appendChild(go);
+    go.addEventListener("click", function(){ if (!editing) navigate(editState(entry, "edit")); else if (state.direct) replaceWith(editState(entry)); else goBack(); });
   }
+  top.appendChild(right); viewEdit.appendChild(top);
   viewEdit.appendChild(buildProfileHeader(entry, agencyLabel));
-  var calls = callButtons(entry);
+  var calls = editing ? el("div", "call-row") : callButtons(entry);
+  function part(p){ return function(){ navigate(Object.assign(editState(entry, "edit"), {part:p})); }; }
+  if (editing) [entry.person && live && !isApparatusEntry(entry) && ["Picture", function(){ openProfilePhotoSheet(entry, function(){ notifyPhotosChanged(); }); }],
+    ["Name and unit", part("unit")], live && rolesFor(entry) && ["Role", part("roles")]].filter(Boolean).forEach(function(o){
+    var b = el("button", null, o[0]); b.type = "button"; b.addEventListener("click", o[1]); calls.appendChild(b);
+  });
   if (calls) viewEdit.appendChild(calls);
-  var lines = linesOf(entry);
-  var ask = buildAsk(entry, lines);
-  if (ask) viewEdit.appendChild(ask);
-  /* everything about him on one card: gray says what it is, blue opens */
-  var card = el("div", "person-card"), old = buildHistoryCard(entry, lines);
-  if (hasOrgs(entry)) card.appendChild(profileOrgs(entry));
-  card.appendChild(buildInfoCard(entry, lines));
+  var card = el("div", "person-card"), old = buildHistoryCard(entry, lines, d, editing);
+  if (hasOrgs(entry)) card.appendChild(profileOrgs(entry, editing));
   if (old) card.appendChild(old);
   viewEdit.appendChild(card);
-  viewEdit.appendChild(buildPhotosSection(entry));
-  var same = buildSamePerson(entry);
+  viewEdit.appendChild(buildInfoCard(entry, d, editing));
+  var ask = !editing && buildAsk(entry, lines), same = !editing && buildSamePerson(entry);
+  if (ask) viewEdit.appendChild(ask);
+  if (live) viewEdit.appendChild(buildPhotosSection(entry, editing));
   if (same) viewEdit.appendChild(same);
-  if (!entry.vacant && (hasOrgs(entry) || calls)){
+  var lit = viewEdit.querySelector(".just-in");
+  if (lit) setTimeout(function(){ if (lit.isConnected) lit.scrollIntoView({block:"nearest"}); }, 0);
+  if (editing){ endOfEdit(entry, lines); return; }
+  tipsSoon();
+  if (live && (hasOrgs(entry) || calls)){
     var end = el("div", "end-links");
     [["Share", function(){ shareProfile(entry, lines); }], ["Save to my contacts", function(){ saveVCard(entry, agencyLabel); }]].forEach(function(o){
       var b = el("button", "quiet-link", o[0]); b.type = "button"; b.addEventListener("click", o[1]); end.appendChild(b);
@@ -19735,40 +19796,15 @@ function openNotice(what){
   if (isAdmin() && !appEl.classList.contains("hidden") && (what === "logins" || what === "shares" && told)) openAdmin(what);
 }
 if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", function(ev){ if (ev.data && ev.data.open) openNotice(ev.data.open); });
-/* Everything about him on one page. Tap a line to change it, x takes it off,
-   + adds. The same for everyone in every organization. */
-function renderEditHome(state, entry){
-  var top = el("div", "edit-top"), done = el("button", "edit-go on", "Done"); done.type = "button";
-  viewEdit.innerHTML = ""; viewEdit.classList.add("person-page");
-  top.appendChild(el("h2", "box-title", "Edit")); top.appendChild(done); viewEdit.appendChild(top);
-  done.addEventListener("click", function(){ if (state.direct) replaceWith(editState(entry)); else goBack(); });
-  var lines = linesOf(entry);
-  var who = el("div", "step-menu who-menu"), name = cleanMemberName(entry), unit = personUnitLabel(entry) || entry.unit;
-  function row(label, text, go){
-    var b = el("button", "org-line"), t = el("span", "org-text"); b.type = "button";
-    t.appendChild(el("span", null, label)); var x = el("b", null, text); x.setAttribute("dir", "auto"); t.appendChild(x); b.appendChild(t);
-    b.addEventListener("click", go); who.appendChild(b);
-    return b;
-  }
-  function part(p){ return function(){ navigate(Object.assign(editState(entry, "edit"), {part:p})); }; }
-  if (entry.person && !entry.vacant && !isApparatusEntry(entry)){
-    var face = row("Picture", "", function(){ openProfilePhotoSheet(entry, function(){ notifyPhotosChanged(); }); });
-    var round = rowAvatar(entry); round.entry = null; /* here a tap changes it */
-    face.querySelector("b").appendChild(round);
-  }
-  var other = otherName(entry), first = row("Name and unit", joinShort([unit, entry.vacant ? "" : name], "No name yet"), part("unit"));
-  if (entry.person && !entry.vacant && other && other.sure){ var under = el("span", null, other.text); under.setAttribute("dir", "auto"); first.querySelector("b").appendChild(under); }
-  if (!entry.vacant && rolesFor(entry)) row("Role", joinShort(memberRoles(entry).map(function(x){ return x.label; }), "None"), part("roles"));
-  viewEdit.appendChild(who);
-  viewEdit.appendChild(buildInfoCard(entry, lines, true));
-  if (hasOrgs(entry)) viewEdit.appendChild(profileOrgs(entry, true));
-  if (!entry.vacant) viewEdit.appendChild(buildPhotosSection(entry, true));
+/* The last lines on Edit: he is on another line too, or he goes */
+function endOfEdit(entry, lines){
+  var name = cleanMemberName(entry), unit = personUnitLabel(entry) || entry.unit;
   if (!entry.vacant){
     var merge = el("button", "merge-btn", "Merge with another line"); merge.type = "button";
     merge.addEventListener("click", function(){ openMergeSheet(entry); }); viewEdit.appendChild(merge);
   }
   /* a line of a county list goes alone: his other organizations are not part of it */
-  var county = isCounty(entry.cat), all = !county && lines.length > 1, del = el("button", "delete-btn", entry.vacant ? "Delete this number" : county ? "Delete entry" : isTruck(entry) ? "Delete it" : all ? "Delete him from all " + lines.length + " organizations" : "Delete him");
+  var county = isCounty(entry.cat), all = !county && lines.length > 1, del = el("button", "delete-btn", entry.vacant ? "Delete this number" : county ? "Delete entry" : isApparatusEntry(entry) ? "Delete it" : all ? "Delete him from all " + lines.length + " organizations" : "Delete him");
   del.type = "button"; viewEdit.appendChild(del);
   del.addEventListener("click", function(){
     var ask = el("div", "step-menu x-ask"), q = el("p", null, "Delete "); q.appendChild(el("bdi", null, entry.vacant || county && unit ? unit : name || unit)); q.appendChild(document.createTextNode(all ? " everywhere?" : "?")); ask.appendChild(q);
@@ -19779,7 +19815,7 @@ function renderEditHome(state, entry){
       var undo = county ? removeLines([entry], lines.filter(function(x){ return x.key !== entry.key; })[0] || null, false, true)
         : removeLines(lines.filter(function(x){ return !isCounty(x.cat) || x.person; }), null, false, true);
       if (undo) afterRemoved(undo, "With the past members", entry, null, true);
-    }], [entry.vacant || county || isTruck(entry) ? "Keep it" : "Keep him", function(){ ask.replaceWith(del); }]].filter(Boolean).forEach(function(o, i){
+    }], [entry.vacant || county || isApparatusEntry(entry) ? "Keep it" : "Keep him", function(){ ask.replaceWith(del); }]].filter(Boolean).forEach(function(o, i){
       var b = el("button", "x-opt" + (i ? "" : " red"), o[0]); b.type = "button"; b.addEventListener("click", o[1]); ask.appendChild(b);
     });
     del.replaceWith(ask); ask.scrollIntoView({block:"nearest"});
@@ -19804,8 +19840,7 @@ function renderEdit(state, focusFirst){
   var agencyLabel = member ? catDisplay(state.group) : orgLabel(state);
   if (state.mode === "edit" && entry){
     if (entry.key !== state.entryKey) agencyLabel = catDisplay(entry.group);
-    if (state.section === "edit" && !state.part){ renderEditHome(state, entry); return; }
-    if (state.section !== "edit" && state.section !== "agency"){ renderProfileHome(state, entry, agencyLabel); return; }
+    if (state.section !== "agency" && !state.part){ renderHisPage(state, entry, agencyLabel, state.section === "edit" && canEdit()); return; }
     var who = joinShort([personUnitLabel(entry) || entry.unit, entry.vacant ? NOBODY : cleanMemberName(entry)], "");
     var stepTitle = el("h2", "box-title", STEP_TITLES[state.part || state.section]);
     viewEdit.appendChild(stepTitle);
@@ -21305,7 +21340,10 @@ function holdToTalk(ev, scope, done){
     if (t !== "more") while (layers.length) layers[layers.length - 1]();
     if (t === "names") navigate({view:"box", box:{kind:"names"}});
     else if (t === "photos") navigate({view:canEdit() ? "photo-inbox" : "gallery"});
-    else if (t === "add") openAddSheet(org, isDepartment(org));
+    else if (t === "add"){
+      var him = canEdit() && s.view === "edit" && s.mode === "edit" && (findEntry(s.entryKey) || findEntry(movedTo[s.entryKey]));
+      if (him) openAddToHim(him); else openAddSheet(org, isDepartment(org));
+    }
     else if (t === "more") document.getElementById("menu-btn").click();
   });
   document.getElementById("me-chip").addEventListener("click", function(){ openProfile(); });
@@ -21317,7 +21355,7 @@ function holdToTalk(ev, scope, done){
    The first time he is on the home page after an update, what is new is circled, one after the
    other, with a few words. Once on every phone. The next new thing is one more line here:
    a word for it, its id on the page, what to say, for whom if not for everybody, and "org" when it is on the page
-   of an organization, "pics" on the Pictures page. */
+   of an organization, "pics" on the Pictures page, "him" on someone's page. */
 var TIPS = [
   ["me", "me-chip", "Tap here to change your name or picture"],
   ["home", "logo-btn", "Tap here to go to the home page"],
@@ -21329,6 +21367,7 @@ var TIPS = [
   ["mic", "home-mic", "Hold it and talk, like on your radio. Let go, and there he is", canListen],
   ["hold", "first-row", "Hold your finger on someone and slide: everybody comes by. Let go at the one you want", null, "org"],
   ["roles", "role-pick", "Only the coordinators, or the dispatchers? Tap here", null, "org"],
+  ["him", "add-tab", "Tap here to add to his page: a phone, an address, a plate, a picture", canEdit, "him"],
   ["org", "org-edit", "Tap here to change its name, logo, box and roles", function(){ return navState.view === "area" || navState.box.kind === "dept"; }, "org"],
   ["clean", "clean-line", "Double pictures: here you see them first, and remove them with one press", null, "pics"],
   ["went", "went-line", "Every picture that was removed is in here for 90 days. One press puts it back", null, "pics"]
@@ -21336,7 +21375,7 @@ var TIPS = [
 function tipsSeen(){ try { return (localStorage.getItem(TIPS_KEY) || "").split(" "); } catch (e) { return TIPS.map(function(t){ return t[0]; }); } }
 function tipsSoon(){ clearTimeout(tipTimer); tipTimer = setTimeout(showTips, 1200); }
 function showTips(){
-  var here = navState.view === "home" ? "" : /^(gallery|photo-inbox)$/.test(navState.view) ? "pics" : "org";
+  var here = navState.view === "home" ? "" : /^(gallery|photo-inbox)$/.test(navState.view) ? "pics" : navState.view === "edit" ? "him" : "org";
   if (layers.length || settling || isLocked() || document.hidden || document.querySelector(".quick-back")) return;
   var seen = tipsSeen(), left = TIPS.filter(function(t){ var on = (t[4] || "") === here && document.getElementById(t[1]); return on && on.getClientRects().length && seen.indexOf(t[0]) === -1 && (!t[3] || t[3]()); }), now;
   if (!left.length) return;

@@ -52,7 +52,10 @@ on their own phones, often on the way to a call. Two people run it, and both of 
 - An organization starts with one card (logo, name, small round buttons, `.head-act`) and one thin line to search with
   (`searchLine`, and `typeLine` where one types right there); what can be chosen is inside the small button at its end
   (`showButton`, `showSheet`). Then comes the list, as high as it can be.
-  Nothing is there twice: adding is the + at the bottom, for the organization that is open, and there is no Search at the bottom.
+  Nothing is there twice: adding is the + at the bottom, for the organization or the person that is open, and there is no Search at the bottom.
+- Someone's page and its Edit are one page (`renderHisPage`): on Edit the same lines stand at the same places, and a tap on one
+  changes it or takes it off. What is new about him comes in with Add (`openAddToHim`), a small sheet for each thing (`detailsOf`).
+  Whoever loses one of his lines (`removeLines`, `newHolder`) stays one man with the others, and no line says that number any more (`keepWithHim`).
 - There is one microphone, `openTalk`, for every place where one can talk, and one button for it, `micButton`. A second press
   turns it off at once, and so does everything else that closes its sheet. Held, it is like a radio. Nothing else starts one.
 - Whatever shows a member as a line or as a round face has him in `_entry`: then he comes up when a finger is held on it
