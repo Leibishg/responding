@@ -2,9 +2,10 @@
 const CACHE = "responding-shell-v2";
 const SHELL = ["./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
 self.addEventListener("install", e => {
-  // Where a filter cuts the page off, the one that is here is enough to go on with.
-  const page = newest(PAGE).catch(async err => { if (!await kept(PAGE)) throw err; });
-  e.waitUntil(Promise.all([page, caches.open(CACHE).then(c => c.addAll(SHELL.map(u => new Request(u, {cache: "reload"}))))]).then(() => self.skipWaiting()));
+  // What does not come through is no reason to stop, when it is on the phone already.
+  const here = async (got, what) => { await got.catch(() => {}); if (!await kept(what)) throw new Error("it did not come"); };
+  const small = u => here(inTime(caches.open(CACHE).then(c => c.add(new Request(u, {cache: "reload"}))), 15000), u);
+  e.waitUntil(Promise.all([here(newest(PAGE), PAGE), ...SHELL.map(small)]).then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", e => {
   e.waitUntil((async () => {
@@ -32,22 +33,52 @@ async function justGot() {
   return page && Date.now() - page.headers.get("X-Got") < 9e5 ? page : null;
 }
 async function newest(url) {
-  const res = await fetch(url, {cache: "no-cache"}), body = res.ok && await res.arrayBuffer();
-  if (!body || !new TextDecoder().decode(body).includes(WHOLE)) throw new Error("not the whole page");
-  const page = () => new Response(body, {headers: {"Content-Type": "text/html; charset=utf-8"}});
+  const whole = t => { if (!t.includes(WHOLE)) throw new Error("not the whole page"); return t; };
+  const text = await read(url).then(whole).catch(() => ours().then(whole));
+  const page = () => new Response(text, {headers: {"Content-Type": "text/html; charset=utf-8"}});
   if (!await justGot()) await caches.open(CACHE).then(c => c.put(PAGE, page())).catch(() => {});
   return page();
+}
+// All of it, or an error: also when nothing comes any more.
+async function read(url) {
+  const end = new AbortController(), parts = [];
+  let timer;
+  const wait = () => { clearTimeout(timer); timer = setTimeout(() => end.abort(), 15000); };
+  try {
+    wait();
+    const res = await fetch(url, {cache: "no-cache", signal: end.signal}), reader = res.body.getReader();
+    if (!res.ok) throw new Error("http_" + res.status);
+    for (let x; !(x = await reader.read()).done; wait()) parts.push(x.value);
+    return await new Blob(parts).text();
+  } finally { clearTimeout(timer); }
+}
+// Some wifis block the place the app is on, or cut a big file off. Then it comes from our own server too, where the
+// lists come from: the page in pieces, and only when the one on the phone is not the newest.
+const OURS = "https://fwqqymoewjwtsxfdnxcf.supabase.co/functions/v1/app";
+async function ours() {
+  let build = JSON.parse(await read(OURS + "?f=version.json")).build, got = "", all = 1, size = 48000, most = 192000, tries = 0;
+  const mine = await kept(PAGE).then(page => page && page.text());
+  if (mine && mine.includes(`APP_BUILD="${build}"`)) return mine;
+  while (got.length < all) {
+    try {
+      const r = JSON.parse(await read(`${OURS}?at=${got.length}&n=${size}&v=${build}`));
+      if (r.h === build && r.t) { got += r.t; all = r.n; size = Math.min(size * 2, most); }
+      else if (++tries > 3) return "";
+      else { build = r.h; got = ""; } // a newer one has just come out: from the beginning
+    } catch (err) {
+      if ((most = size /= 2) < 5000) throw err;
+    }
+  }
+  return got;
 }
 // It is not there soon: the copy on the phone opens. The newest one goes on coming, for the next time.
 const inTime = (got, ms) => Promise.race([got.catch(() => null), new Promise(r => setTimeout(r, ms))]);
 async function soon(req, got) {
   return await inTime(got, 2500) || await kept(PAGE) || got.catch(() => fetch(req));
 }
-// Some wifis block the place the app is on: its files come from our own server too then, where the lists come from.
-const OURS = "https://fwqqymoewjwtsxfdnxcf.supabase.co/functions/v1/app?f=";
 async function file(req, name, got, keep) {
   const mine = await caches.match(req);
-  return await inTime(got, mine ? 2500 : 8000) || mine || fetch(OURS + name).then(keep).catch(() => got);
+  return await inTime(got, mine ? 2500 : 8000) || mine || fetch(OURS + "?f=" + name).then(keep).catch(() => got);
 }
 // Pictures and videos shared to the app from the phone's gallery (Share -> Responding):
 // keep them until the app opens, then the app moves them into Add photos. Words without a

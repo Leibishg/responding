@@ -49,9 +49,9 @@ on their own phones, often on the way to a call. Two people run it, and both of 
 - `docs/sw.js` keeps the whole page on the phone, so the app opens with bad internet too. It only takes a page that came in
   full: it looks for `window.__kjBooted=true`, which is there once in the source.
 - Some wifis block the place the app is on, let it hang, or cut off a big file. Then the same files come from our own server,
-  `supabase/functions/app` (`newestBuild`, `newestPage` in the app, `file` in `sw.js`). It hands out only what is in `docs/` and
-  never looks at the data; it is put on the server by hand when it changes. Whatever waits for an answer has an end: `rpc`,
-  `getText`, `inTime`.
+  `supabase/functions/app`: with the arrow (`newestBuild`, `newestPage` in the app), and by itself when the app is opened (`ours`,
+  `file` in `sw.js`). It hands out only what is in `docs/` and never looks at the data; it is put on the server by hand when it
+  changes. Whatever waits for an answer has an end: `rpc`, `getText`, `inTime`, `read`.
 - One look everywhere: white cards with one soft shadow (`--shadow`) and no lines around them, `.row` for a line of a list,
   `.role-badge` and `.role-tag` for what someone is. Something new is made of these parts, with the same sizes and colors, in
   light and in dark.
