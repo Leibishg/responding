@@ -5065,10 +5065,13 @@ var AREA_LOGOS = {
     "Bullville":"fd-bullville.webp",
     "Campbell Hall":"fd-campbell-hall.webp",
     "Chester":"fd-chester.webp",
+    "Circlevile":"fd-circleville.webp",
     "Coldenham":"fd-coldenham.webp",
     "Cornwall":"fd-cornwall.webp",
     "CornwallOH":"fd-cornwall-on-hudson.webp",
     "Cronomer Valley":"fd-cronomer-valley.webp",
+    "Cuddebackville":"fd-cuddebackville.webp",
+    "Florida":"fd-florida.webp",
     "Fort Montgomery":"fd-fort-montgomery.webp",
     "Goodwill":"fd-goodwill.webp",
     "Goshen":"fd-goshen.webp",
@@ -5081,9 +5084,11 @@ var AREA_LOGOS = {
     "Kiryas Joel":"box:kjfd",
     "Maybrook":"fd-maybrook.webp",
     "Mechanicstown":"fd-mechanicstown.webp",
+    "Middle Hope":"fd-middle-hope.webp",
     "Middletown":"fd-middletown.webp",
     "Monroe":"fd-monroe.webp",
     "Montgomery":"fd-montgomery.webp",
+    "New Hampton":"fd-new-hampton.webp",
     "New Windsor":"fd-new-windsor.webp",
     "Newburgh":"fd-newburgh.webp",
     "Orange Lake":"fd-orange-lake.webp",
@@ -5102,10 +5107,25 @@ var AREA_LOGOS = {
     "Vails Gate":"fd-vails-gate.webp",
     "Walden":"fd-walden.webp",
     "Warwick":"fd-warwick.webp",
+    "Washington Heights":"fd-washington-heights.webp",
     "Washingtonville":"fd-washingtonville.webp",
     "West Point":"fd-west-point.webp",
     "Winona Lake":"fd-winona-lake.webp",
     "Woodbury":"fd-woodbury.webp"
+  },
+  "OOA FD":{
+    "Bloomingburg":"fd-bloomingburg.webp",
+    "Monticello":"fd-monticello.webp",
+    "New Hamburg":"fd-new-hamburg.webp",
+    "Plattekill":"fd-plattekill.webp",
+    "Saugerties":"fd-saugerties.webp",
+    "Sloatsburg":"fd-sloatsburg.webp",
+    "Stony Point":"fd-stony-point.webp",
+    "West Falls":"fd-westfall.webp",
+    "Westbrookville":"fd-westbrookville.webp"
+  },
+  OCFD:{
+    "OCFD (36 Control)":"fd-orange-county.webp"
   },
   EMS:{
     "Bloomingrove":"ems-blooming-grove.webp",
@@ -5182,9 +5202,10 @@ function logoImg(emblem){
   return img;
 }
 /* ----- The book of logos -----
-   logos/org has the logo and the phone number of the Chaveirim, Chavivim, Shomrim and Hatzalah of many places: book.json
-   says which is which. {k: its kind, n: how the place is called, f: the file, p: the phone, s: small ones of it
-   that are in the app}. An organization that is added gets its own from there, and a logo opens big from there. */
+   logos/org has the logo and the phone number of the Chaveirim, Chavivim, Shomrim and Hatzalah of many places, and of
+   the fire departments around: book.json says which is which. {k: its kind, n: how the place is called, f: the file,
+   p: the phone, s: small ones of it that are in the app}. An organization that is added gets its own from there, and a
+   logo opens big from there. The small ones of the county's lists are in logos/, with the same names. */
 var logoBookGot = null, logoSought = {};
 function logoBook(){
   if (!logoBookGot){
@@ -5194,22 +5215,28 @@ function logoBook(){
   return logoBookGot;
 }
 function bookLogo(f){ return fetch("logos/org/" + f + ".webp").then(function(r){ if (!r.ok) throw new Error("logo"); return r.blob(); }); }
-/* "Chaveirim of Lakewood, NJ" is lakewood */
-function placeOf(name){
+/* What it is in the book. A fire department says so in its name, or the box it is in does */
+function bookKind(id){
+  var name = catDisplay(id).replace(/\./g, "");
+  return anyKind(name) || (/\b(fire|fdny|\w*fd|hose|engine|hook|ladder)\b/i.test(name) || /fd$|fire/i.test(boxOf(id)) && !/\b(ems|ambulance|police|pd|rescue)\b/i.test(name) ? "Fire" : "");
+}
+/* "Chaveirim of Lakewood, NJ" is lakewood, and so is "Lakewood Fire Dept." */
+function placeOf(name, fire){
   return name.toLowerCase().replace(/[.'\u2019]/g, "").replace(KIND_WORD, " ").split(/[^a-z0-9]+/).filter(function(w){
-    return w && !/^(of|the|and|county|n[yj]|ct|pa|md|fl|ca|il|oh|mi|tx|az|nv|co|ma|mo|mn|ia|ky|ga|uk|usa|volunteers?|emergency|services?|safety|patrol|ems|chevra|inc)$/.test(w);
+    return w && !/^(of|the|and|county|n[yj]|ct|pa|md|fl|ca|il|oh|mi|tx|az|nv|co|ma|mo|mn|ia|ky|ga|uk|usa|volunteers?|emergency|services?|safety|patrol|ems|chevra|inc)$/.test(w) &&
+      !(fire && /^(fire|v?fd|dept|department|district|company|co|engine|hose|hook|ladder|rescue|vol|joint|town|township|village|city|station|no|\d+)$/.test(w));
   }).join(" ").replace(/(.) (new (york|jersey)|connecticut|pennsylvania|maryland|florida|california|illinois|ohio|michigan|texas|arizona|nevada|colorado|massachusetts|missouri|minnesota|iowa|kentucky|georgia|canada|england|australia|belgium|france)$/, "$1");
 }
 /* No logo yet: it gets the one of its place, with the phone number when it has none. One that is the same everywhere
    stays with the box it is in, when that shows it. Undo, and it is not looked for again. true: something was found */
 function seekLogo(id){
-  var own = ownBox(id), name = catDisplay(id), kind = anyKind(name), has = String(own && own.book || "").split(":"), general;
+  var own = ownBox(id), name = catDisplay(id), kind = bookKind(id), has = String(own && own.book || "").split(":"), general;
   if (!own || !kind || !canEdit() || myScope() || logoSought[id] === name) return Promise.resolve(false);
   general = /-general$/.test(has[0]) && (!own.logo || +has[1] === nameNumber(own.logo));
   if ((own.logo || own.book) && !general) return Promise.resolve(false);
   logoSought[id] = name;
   return logoBook().then(function(book){
-    var place = placeOf(name), all = book.filter(function(x){ return x.k === kind; }), his = all.filter(function(x){ return x.n.some(function(n){ return n === place || placeOf(n) === place; }); })[0],
+    var fire = kind === "Fire", place = placeOf(name, fire), all = book.filter(function(x){ return x.k === kind; }), his = all.filter(function(x){ return x.n.some(function(n){ return n === place || placeOf(n, fire) === place; }); })[0],
       it = his || all.filter(function(x){ return !x.n[0]; })[0], phone = !own.phone && his && his.p || "", shown = it && !own.logo && /-general$/.test(it.f) && boxLogo(id);
     if (!it || it.f === has[0] || shown && !phone) return false;
     return (shown ? Promise.resolve("") : bookLogo(it.f).then(function(b){ return boxLogoFromFile(b, .07); })).then(function(u){
@@ -5231,11 +5258,11 @@ function seekLogos(){
     return before.then(function(){ return seekLogo(id); }).then(function(is){ if (is) found++; });
   }, Promise.resolve()).then(function(){ if (found) refreshAfterSync(); });
 }
-/* The big one of a logo that is in the app, by what it looks like: one he chose himself has none */
+/* The big one of a logo that is in the app, by the name of its file or by what it looks like: one he chose himself has none */
 function bigLogo(src){
-  var n = nameNumber(src), f = "";
+  var n = nameNumber(src), f = "", file = (/\/logos\/([\w-]+)\.webp$/.exec(src) || [])[1];
   overlay.added.forEach(function(r){ var x = String(r && r.book || "").split(":"); if (+x[1] === n) f = x[0]; });
-  return (f ? Promise.resolve(f) : logoBook().then(function(book){ return (book.filter(function(x){ return x.s && x.s.indexOf(n) !== -1; })[0] || {}).f; }))
+  return (f ? Promise.resolve(f) : logoBook().then(function(book){ return (book.filter(function(x){ return x.f === file || x.s && x.s.indexOf(n) !== -1; })[0] || {}).f; }))
     .then(function(f){ return f ? bookLogo(f) : null; });
 }
 /* where it is on its picture, without the white around it */
