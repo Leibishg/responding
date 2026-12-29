@@ -35,6 +35,7 @@ on their own phones, often on the way to a call. Two people run it, and both of 
     the app. Over a big picture lies the watermark of who is logged in. What is in the app and can go (the same picture
     twice, nobody in it but men who are no members, somebody too small and far to be told) is shown on one page, `Clean up`,
     and goes only with a press there, all of it or one at a time, with Undo.
+    What was removed is there too for 90 days (`Removed pictures`), and one press puts it back.
 11. **This repository is public.** No member's name, number, picture or address, and no key or password, in the code, in a
     test, in a commit message or in an issue. The data is on the server, and comes to a phone only after a login.
 
