@@ -32,9 +32,10 @@ on their own phones, often on the way to a call. Two people run it, and both of 
     full, with everyone who is in it, so the full picture is never thrown away. One good picture, not five that are nearly
     the same. No profile picture until there is a clear one. Faces are read on the phone, no picture is sent anywhere for it.
     Whoever scans his own pictures keeps what was found on his phone: only a picture in which he named somebody goes into
-    the app. Over a big picture lies the watermark of who is logged in. What is in the app and can go (the same picture
-    twice, nobody in it but men who are no members, somebody too small and far to be told) is shown on one page, `Clean up`,
-    and goes only with a press there, all of it or one at a time, with Undo.
+    the app. Over a big picture lies the watermark of who is logged in, light enough not to disturb. One picture at a
+    time can be shared from there: it goes out with his light name on it, and it is told like a shared contact.
+    What is in the app and can go (the same picture twice, nobody in it but men who are no members, somebody too small
+    and far to be told) is shown on one page, `Clean up`, and goes only with a press there, all of it or one at a time, with Undo.
     What was removed is there too for 90 days (`Removed pictures`), and one press puts it back.
 11. **This repository is public.** No member's name, number, picture or address, and no key or password, in the code, in a
     test, in a commit message or in an issue. The data is on the server, and comes to a phone only after a login.
