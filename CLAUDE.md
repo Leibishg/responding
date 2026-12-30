@@ -106,7 +106,9 @@ on their own phones, often on the way to a call. Two people run it, and both of 
   place is called, `f` the file, `p` the phone, `s` its small pictures that are in the app, `not` words in a name that make it
   another one of the same place, `late` came into the book later: who took the general logo off before still gets this one). A new Chaveirim, Chavivim, Shomrim, Hatzalah, fire department, ambulance squad (`EMS`) or police
   department (`Police`) gets its logo and phone from there by itself, whether anybody opens it or not (`seekLogos`), and a logo opens big from there.
-  Without a logo of its own an organization shows the one of the box it is in. One more: a clean `.webp` on white, 720 wide or
+  Without a logo of its own an organization shows the one of the box it is in. Central Hatzalah has its own (the heart with
+  the H, `h-central`), for a box with its areas in it too; the Hatzalah box and who has no logo of his own there show the sign that all
+  Hatzalahs share (`h-all-general`). One more: a clean `.webp` on white, 720 wide or
   high, and a line in `book.json`. The towns of the county's lists have a small one too, in `docs/logos/` with the same name
   (320, see-through, `AREA_LOGOS`): of a long one only its sign (RPS, Empress), all of it is in the big one. Only the real logo
   goes in, never one with a shop's name on it.
