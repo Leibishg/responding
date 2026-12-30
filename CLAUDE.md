@@ -97,6 +97,11 @@ on their own phones, often on the way to a call. Two people run it, and both of 
   What was changed again since then is undone first (`inTheWay`), and a line is only shown when something of its own would be another
   way (`leftOf`). A new kind of record needs its words in `stepSays`. On the way back the page of somebody who is not there any
   more is left out (`leftOut`).
+- What he is sure about he takes off that page, so it does not pile up: a line slid away, "All done" at a day, and then
+  "Older ones too". Nothing is undone by it. It goes to `Done`, the last line of the page, and comes back from there; in a search
+  and on one man's page `Done` is open by itself, so whoever looks for something finds it. It is only his own list, a record of
+  his own (`e|done:…`: `readDone`, `writeDone`, on the phone only for who may change just some of the lists), made of the times
+  of what was saved, and the ones next to each other become one (`joinDone`), so it stays small. It is never told as a change itself.
 - The old numbers stand on his page and in the small box, one line for each (`buildHistoryCard`): the number, that it was his, and
   who has it now; and who had his number before him, with what that one is now.
 - An iPhone sometimes goes on as if the keyboard were still there, and then all that stands still on the screen is too high.

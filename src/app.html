@@ -2221,6 +2221,14 @@ window.__kjBooted = false;
   .change-when{flex:none; align-self:flex-start; margin-left:6px; padding-top:3px; font-size:12.5px; color:var(--muted); white-space:nowrap}
   .org-text .change-when{margin:0; padding:0; font-size:12.5px}
   .change-line.undone{opacity:.5}
+  .changes,.changes .fold{overflow-anchor:none}
+  .changes .list-head::after{order:1}
+  .changes .list-head button{order:2; flex:none; min-height:44px; margin:-12px -8px -12px -6px; padding:0 8px; border:0; background:none; color:var(--brass); font:inherit; font-size:14px; font-weight:650}
+  .change-slide{position:relative; overflow:hidden; background:var(--brass-soft); user-select:none; -webkit-user-select:none; touch-action:pan-y}
+  .change-slide .change-line{position:relative; background:var(--card); transition:transform .17s ease-out}
+  .change-slide.sliding .change-line{transition:none; background:var(--card)}
+  .change-slide:has(.pair-under:focus-visible) .change-line{transform:translateX(-96px)}
+  .fold.line:not(.shut) ~ .line .change-slide::before{content:""; position:absolute; z-index:1; top:0; left:14px; right:0; height:1px; background:var(--line-soft); pointer-events:none}
   .changes-end{margin:0; text-align:center; font-size:13px}
   .change-steps{max-height:52vh; margin:10px 0 14px; overflow-y:auto; overscroll-behavior:contain}
   .past-row .org-text b{font-weight:600}
@@ -16946,7 +16954,7 @@ function askChanges(ask, got){
   }
   return (got ? Promise.resolve() : sent(1)).then(function(){ return authed("r_changes", {p_ask:JSON.stringify(ask)}); }).then(function(r){
     r.later = got ? got.later : {};
-    r.rows = oneRow(r.rows.map(function(x){ return {at:x[0], who:x[1], k:x[2], old:x[3], now:x[4], type:x[5], created:x[6], kept:x[7]}; }), r.later).filter(function(r){ return !sameThing(r.old, r.now); });
+    r.rows = oneRow(r.rows.map(function(x){ return {at:x[0], who:x[1], k:x[2], old:x[3], now:x[4], type:x[5], created:x[6], kept:x[7]}; }), r.later).filter(function(r){ return !DONE_ROW.test(r.k) && !sameThing(r.old, r.now); });
     return r;
   });
 }
@@ -17469,9 +17477,65 @@ function stepLines(step, seen, him){
   }, []);
 }
 
+/* ----- what he is done with -----
+   What he is sure about he takes off the page: one line, a whole day, or what is before it too. Nothing is undone by it, it
+   goes to Done at the end of the page and can come back from there. It is only his own list, a record of his own ("done:"),
+   and so the same on all his phones. Who may change only some of the lists has it on his phone, the server takes no such
+   record from him. In it are times as the server counts them: {"from-to": 1, "a time": the rows that are done of what was
+   saved then, when it is not all of it}. Done ones next to each other become one, so it stays small. */
+var DONE_ROW = /^e\|done:/, DONE_KEY = "responding-done-v1", doneTimer = null;
+function doneId(){ return "done:" + sumOf({me:myself().email}).toString(36); }
+/* {spans: [[from, to]], parts: {time: [rows]}} */
+function readDone(){
+  var v = overlay.edited[doneId()], d = {spans:[], parts:{}};
+  if (myScope()) try { v = JSON.parse(localStorage.getItem(DONE_KEY) || "{}")[doneId()]; } catch (e) { v = null; }
+  Object.keys(v || {}).forEach(function(f){
+    var t = f.split("-").map(function(x){ return parseInt(x, 36); });
+    if (t.some(isNaN)) return;
+    if (t.length > 1) d.spans.push(t); else if (Array.isArray(v[f])) d.parts[t[0]] = v[f];
+  });
+  return d;
+}
+function writeDone(d){
+  var v = {}, id = doneId(), all = {};
+  function put(v){ if (v && Object.keys(v).length) overlay.edited[id] = v; else delete overlay.edited[id]; }
+  d.spans.forEach(function(s){ v[s[0].toString(36) + "-" + s[1].toString(36)] = 1; });
+  Object.keys(d.parts).forEach(function(at){ v[(+at).toString(36)] = d.parts[at]; });
+  if (myScope()){
+    all[id] = v;
+    try { localStorage.setItem(DONE_KEY, JSON.stringify(all)); return true; } catch (e) { return false; }
+  }
+  var was = overlay.edited[id];
+  put(v); saveSync();
+  if (!saveOverlayLocal()){ put(was); saveOverlayLocal(); return false; }
+  clearTimeout(doneTimer); doneTimer = setTimeout(syncNow, 6000); /* a few in a row go out in one go */
+  return true;
+}
+function isDone(d, r){ return d.spans.some(function(s){ return r.at >= s[0] && r.at <= s[1]; }) || (d.parts[r.at] || []).indexOf(r.k) !== -1; }
+/* That time is not done any more */
+function cutDone(spans, at){
+  return spans.reduce(function(out, s){
+    if (at < s[0] || at > s[1]) return out.concat([s]);
+    return out.concat(s[0] < at ? [[s[0], at - 1]] : [], s[1] > at ? [[at + 1, s[1]]] : []);
+  }, []);
+}
+/* Two with nothing between them that is still on the list are one. open: the times of what is, all: the times of everything
+   that is known, and since when that is all of it, 0: from the beginning */
+function joinDone(spans, open, all, since){
+  var out = spans.slice().sort(function(a, b){ return a[0] - b[0]; }).reduce(function(out, s){
+    var last = out[out.length - 1];
+    if (last && (s[0] <= last[1] + 1 || last[1] >= since && !open.some(function(at){ return at > last[1] && at < s[0]; }))) last[1] = Math.max(last[1], s[1]);
+    else out.push(s.slice());
+    return out;
+  }, []).filter(function(s){ return s[0] < since || all.some(function(at){ return at >= s[0] && at <= s[1]; }); });
+  if (!since && out.length && !open.some(function(at){ return at < out[0][0]; })) out[0][0] = 0;
+  return out;
+}
+
 /* ----- the page -----
    A line for every piece of work, the newest first. A tap shows what was done, each step can be left out, and one press
-   undoes it. With a key only what is about him: also while he had another number. */
+   undoes it. A line slid away is done, "All done" is a whole day. With a key only what is about him: also while he had
+   another number. */
 function dayText(t){
   var days = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(t).setHours(0, 0, 0, 0)) / 864e5);
   return days < 1 ? "Today" : days === 1 ? "Yesterday" : new Date(t).toLocaleDateString("en-US", {month:"short", day:"numeric"});
@@ -17479,16 +17543,24 @@ function dayText(t){
 function clockText(t){ return new Date(t).toLocaleTimeString("en-US", {hour:"numeric", minute:"2-digit"}); }
 function renderChanges(box){
   var him = box.key ? findMan(box.key) || findMan(movedTo[box.key]) : null, say = el("p", "box-sub"), host = el("div"), end = el("p", "box-sub changes-end"),
-    his = null, words = "", ask = {}, got = null, steps = [], groups = [], seen = {}, shown = {}, turn = 0, busy = false, soon = null, eye;
+    his = null, words = "", ask = {}, got = null, live = {}, steps = [], groups = [], seen = {}, shown = {}, turn = 0, busy = false, soon = null, eye,
+    doneBox = el("div", "step-menu box-fold hidden"), doneHead = el("button", "org-line"), doneList = el("div"), opened = false, done = readDone(), days = {}, lines = {}, pressed = 0;
   viewBox.innerHTML = "";
   viewBox.appendChild(backRow());
   viewBox.appendChild(el("h2", "box-title", "Undo changes"));
   if (him) viewBox.appendChild(el("p", "box-sub", nameUnit(him)));
   if (!box.key) viewBox.appendChild(typeLine("Search a number or a name", "", {kind:"all"}, function(q){ clearTimeout(soon); soon = setTimeout(function(){ look(q); }, 350); }));
   say.setAttribute("role", "status");
-  [say, host, end].forEach(function(n){ viewBox.appendChild(n); });
+  var doneText = el("span", "org-text"), chev = el("span", "step-chev", "\u203a");
+  doneHead.type = "button"; doneText.appendChild(el("b", null, "Done")); chev.setAttribute("aria-hidden", "true");
+  [doneText, chev].forEach(function(n){ doneHead.appendChild(n); }); [doneHead, doneList].forEach(function(n){ doneBox.appendChild(n); });
+  doneHead.addEventListener("click", function(){ opened = !opened; if (opened) draw(); else show(); });
+  [say, host, doneBox, end].forEach(function(n){ n.classList.add("changes"); viewBox.appendChild(n); });
   /* the older ones come by themselves when he gets to the end */
-  eye = new IntersectionObserver(function(on){ if (on[on.length - 1].isIntersecting && got && got.more && !busy) load(true); }, {rootMargin:"600px"});
+  eye = new IntersectionObserver(function(on){ if (on[on.length - 1].isIntersecting && got && goesOn() && !busy) load(true); }, {rootMargin:"600px"});
+  /* Everything that is still on the list is here. What is before that is done, and only comes when Done is open */
+  function allHere(){ return !got.more || !his && done.spans.some(function(s){ return !s[0] && s[1] >= got.next; }); }
+  function goesOn(){ return got.more && (opened || !allHere()); }
   /* his: {the lines this is about: till when}, or null for everything */
   function look(q){
     var hits;
@@ -17498,6 +17570,7 @@ function renderChanges(box){
         .concat(pastRecords().filter(function(a){ return matches([a.unit, a.name], words); }).map(pastKey));
       about(hits.slice(0, 200)); ask.words = words;
     } else if (box.key) about([box.key].concat(him ? linesOf(him).concat(him).map(function(e){ return e.key; }) : []));
+    opened = !!his; /* who looks for something finds it, done or not */
     load();
   }
   function about(keys){ his = {}; keys.forEach(function(k){ his[k] = Infinity; }); ask.keys = Object.keys(his); }
@@ -17510,7 +17583,9 @@ function renderChanges(box){
     askChanges(Object.assign({}, ask, older ? {before:got.next} : {}), older && got).then(function(r){
       if (me !== turn || !host.isConnected) return;
       if (older) r.rows = got.rows.concat(r.rows);
-      busy = false; got = r; steps = changeSteps(liveRows(r.rows));
+      var rows = liveRows(r.rows);
+      busy = false; got = r; steps = changeSteps(rows);
+      live = rows.reduce(function(all, x){ (all[x.at] = all[x.at] || []).push(x.k); return all; }, {});
       if (his && !older && (again || 0) < 3 && more()){ load(false, (again || 0) + 1); return; }
       groups = null;
       return draw();
@@ -17534,49 +17609,150 @@ function renderChanges(box){
     var rows = partsOf(s.rows).filter(function(l){ return l.some(isHis); }).reduce(function(all, l){ return all.concat(l); }, []);
     return Object.assign({}, s, {rows:rows, lines:linesIn(rows), keys:rows.reduce(function(all, r){ rowKeys(r).forEach(function(k){ all[k] = 1; }); return all; }, {})});
   }
+  function allDone(steps){ return steps.every(function(s){ return s.rows.every(function(r){ return isDone(done, r); }); }); }
+  function rowsIn(g){ return g.steps.reduce(function(all, s){ return all.concat(s.rows); }, []); }
+  /* What each line says now. All that are done are only looked at when Done is open */
   function draw(){
     return allNow().then(function(now){
-      var nodes = [], last = "", menu;
       if (!host.isConnected || !got) return;
       if (!groups){
         steps = steps.map(cut).filter(function(s){ return s.rows.length; });
         steps.byK = null; seen = {};
         steps.forEach(function(s){ s.lines.forEach(function(l){ if (l.now || l.was) seen[l.key] = l.now || l.was; }); }); /* the last one is how it was at the end */
-        groups = changeGroups(steps, !!his).filter(function(g){ return g.steps.some(function(s){ return s.rows.some(isHis); }); });
+        groups = [true, false].reduce(function(all, off){
+          return all.concat(changeGroups(steps.filter(function(s){ return allDone([s]) === off; }), !!his).filter(function(g){ return g.steps.some(function(s){ return s.rows.some(isHis); }); }));
+        }, []).sort(function(a, b){ return b.at - a.at; });
+        groups.forEach(function(g){ g.id = g.at + "|" + g.who + "|" + g.steps[0].rows[0].k; g.off = allDone(g.steps); });
       }
-      groups.forEach(function(g){
-        var id = g.at + "|" + g.who, left = leftOf(g, steps, now), day = dayText(g.at / 1000), own = left.filter(function(s){ return g.steps.indexOf(s) !== -1; }), line;
-        if (!left.length && !shown[id]) return;
-        if (left.length) shown[id] = changeWords(own, seen);
-        if (!shown[id].text) return;
-        if (day !== last){ nodes.push(el("h3", "list-head", last = day)); nodes.push(menu = el("div", "step-menu")); }
-        menu.appendChild(line = changeLine(shown[id], g, !left.length));
-        line.addEventListener("click", function(){ allNow().then(function(now){
-          var left = leftOf(g, steps, now);
-          if (!host.isConnected) return;
-          if (left.length) openChange(g, left, steps, now, seen, draw); else load(); /* somebody was here first */
-        }); });
-      });
-      setChildren(host, nodes);
-      var since = dayText(got.since);
-      say.textContent = nodes.length || got.more ? "" : words ? "Nothing like that was changed" : "Nothing was changed yet";
-      say.classList.toggle("hidden", !say.textContent);
-      end.textContent = got.more ? "" : "Changes since " + (/\d/.test(since) ? since : lowFirst(since));
-      eye.unobserve(end); eye.observe(end);
+      function isLeft(g){
+        g.left = leftOf(g, steps, now);
+        if (g.left.length) shown[g.id] = changeWords(g.left.filter(function(s){ return g.steps.indexOf(s) !== -1; }), seen);
+        return isThere(g);
+      }
+      groups.forEach(function(g){ if (opened || !g.off) isLeft(g); });
+      if (!opened) groups.some(function(g){ return g.off && isLeft(g); }); /* one is enough to know that Done is not empty */
+      show();
     });
+  }
+  function folds(){ return [].slice.call(viewBox.querySelectorAll(".changes .fold")); }
+  function isThere(g){ return !!(g.left && (shown[g.id] || {}).text); }
+  /* soft: what is new there opens up. Above the screen it is there at once, and nothing moves under his finger */
+  function show(soft){
+    var list = [], off = [], by = {}, since = dayText(got.since), was = folds(), came, any;
+    groups.filter(isThere).forEach(function(g){
+      var day = dayText(g.at / 1000);
+      if (g.off){ off.push(g); return; }
+      if (!by[day]) list.push(by[day] = {day:day, all:[]});
+      by[day].all.push(g);
+    });
+    setChildren(host, list.map(dayOf)); setChildren(doneList, off.map(lineOf));
+    any = off.length || got.more;
+    doneBox.classList.toggle("hidden", !any || !allHere()); doneList.classList.toggle("hidden", !opened); doneHead.setAttribute("aria-expanded", String(opened));
+    came = folds().filter(function(n){ return n.classList.contains("shut") || was.indexOf(n) === -1; });
+    came.forEach(function(n){ clearTimeout(n.foldTimer); n.classList.remove("shut"); n.style.display = n.style.height = ""; });
+    if (soft) came.filter(function(n){ return came.indexOf(n.parentNode.closest(".fold")) === -1; }).slice(0, 30).forEach(function(n){
+      var at = n.getBoundingClientRect();
+      if (at.top < 60) window.scrollBy(0, at.height); else { n.classList.add("shut"); fold(n, false); }
+    });
+    say.textContent = list.length || goesOn() ? "" : words && !any ? "Nothing like that was changed" : any ? his ? "" : "Nothing left here" : "Nothing was changed yet";
+    say.classList.toggle("hidden", !say.textContent);
+    end.textContent = goesOn() ? opened && !off.length ? "Loading\u2026" : "" : "Changes since " + (/\d/.test(since) ? since : lowFirst(since));
+    eye.unobserve(end); eye.observe(end);
+  }
+  /* A day, with all that is still on the list. d: {day, all} */
+  function dayOf(d, i){
+    var x = days[d.day], h;
+    if (!x){
+      x = days[d.day] = {menu:el("div", "step-menu"), btn:el("button", null, "All done")}; h = el("h3", "list-head", d.day);
+      x.btn.type = "button"; h.appendChild(x.btn);
+      x.btn.addEventListener("click", function(){
+        if (performance.now() - pressed < 700) return; /* pressed twice: the next day is there already */
+        pressed = performance.now(); dayDone(x);
+      });
+      x.node = foldBox(h); x.node.appendChild(x.menu);
+    }
+    x.day = d.day; x.all = d.all; x.btn.id = i ? "" : "day-done";
+    setChildren(x.menu, d.all.map(lineOf));
+    if (!i) tipsSoon();
+    return x.node;
+  }
+  function lineOf(g){
+    var w = shown[g.id], id = (g.off ? "-" : "") + g.id, sig = [w.num, w.name, w.text, g.left.length].join("\n"), x = lines[id], b, slide, under, word = g.off ? "Put back" : "Done";
+    if (!x || x.sig !== sig){
+      x = lines[id] = {sig:sig, slide:slide = el("div", "change-slide"), btn:b = changeLine(w, g, !g.left.length, g.off)};
+      if (g.left.length){
+        under = el("button", "pair-under"); under.type = "button"; under.setAttribute("aria-label", word + ": " + joinShort([w.num, w.name], ""));
+        [0, 1].forEach(function(){ under.appendChild(el("span", null, word)); });
+        under.addEventListener("click", function(){ turnOff([x.g], !x.g.off); });
+        slide.appendChild(under); slideAway(slide, b, slide, function(){ turnOff([x.g], !x.g.off); });
+      }
+      slide.appendChild(b); x.node = foldBox(slide); x.node.classList.add("line");
+      b.addEventListener("click", function(){ allNow().then(function(now){
+        var g = x.g, left = leftOf(g, steps, now);
+        if (!host.isConnected) return;
+        if (left.length) openChange(g, left, steps, now, seen, draw, [g.off ? "Put it back on the list" : "Done, take it off the list", false, function(){ turnOff([x.g], !x.g.off); }]); else load(); /* somebody was here first */
+      }); });
+    }
+    x.g = g; if (!x.slide.classList.contains("sliding")) x.btn.style.transform = "";
+    return x.node;
+  }
+  /* These lines are done (off), or on the list again. spans: and everything of these times. False: it could not be saved */
+  function mark(gs, off, spans){
+    var d = readDone(), by = {}, open = {};
+    gs.forEach(function(g){ rowsIn(g).forEach(function(r){ (by[r.at] = by[r.at] || {})[r.k] = 1; }); });
+    Object.keys(by).forEach(function(at){
+      if (!off){ delete d.parts[at]; d.spans = cutDone(d.spans, +at); return; }
+      (d.parts[at] || []).forEach(function(k){ by[at][k] = 1; });
+      if (live[at].every(function(k){ return by[at][k]; })){ delete d.parts[at]; d.spans.push([+at, +at]); }
+      else d.parts[at] = Object.keys(by[at]);
+    });
+    groups.filter(isThere).forEach(function(g){ if (gs.indexOf(g) === -1 ? !g.off : !off) rowsIn(g).forEach(function(r){ open[r.at] = 1; }); });
+    open = Object.keys(open).map(Number);
+    d.spans = open.reduce(cutDone, d.spans.concat(spans || []));
+    d.spans = joinDone(d.spans, open, Object.keys(live).map(Number), his ? Infinity : got.more ? got.next : 0);
+    Object.keys(d.parts).forEach(function(at){ if (at < got.since * 1000) delete d.parts[at]; });
+    return keep(d);
+  }
+  function keep(d){
+    if (!writeDone(d)){ refreshMsg("Could not save on this device. Try again."); return false; }
+    done = d; groups.forEach(function(g){ g.off = allDone(g.steps); });
+    return true;
+  }
+  /* was: how it was before, when it is one more go of the same */
+  function turnOff(gs, off, spans, text, was){
+    was = was || readDone();
+    if (!mark(gs, off, spans)){ show(); return null; } /* the line slides back */
+    gs.forEach(function(g){
+      var x = off && days[dayText(g.at / 1000)], whole = x && x.all.every(function(o){ return o.off; });
+      fold((whole ? x : lines[(off ? "" : "-") + g.id]).node, true);
+    });
+    setTimeout(function(){ if (host.isConnected) show(true); }, 330);
+    if (!off){ refreshMsg("Back on the list"); return null; }
+    var can = showUndoBar(text || "Off the list");
+    can("", {text:"Put back", go:function(){ if (keep(was)) show(true); }});
+    return can;
+  }
+  function dayDone(x){
+    var start = new Date(x.all[0].at / 1000).setHours(0, 0, 0, 0) * 1000, was = readDone(), can;
+    function before(){ return groups.filter(function(g){ return !g.off && isThere(g) && g.at < start; }); }
+    /* what is not here yet of that day goes too */
+    can = turnOff(x.all, true, !his && got.more && got.next >= start ? [[start, got.next]] : []);
+    if (can && (before().length || !his && !allHere())) can("", {text:"Older ones too", go:function(){
+      turnOff(before(), true, his ? [] : [[0, start]], "All off the list", was);
+    }});
   }
   look("");
 }
 var NEEDS_NET = "This needs the internet. Try again later.";
-function changeLine(w, g, undone){
+function changeLine(w, g, undone, off){
   var b = el("button", "org-line change-line" + (undone ? " undone" : "")), t = el("span", "org-text"), n = el("b"), under = el("span", null, undone ? "Undone" : joinShort([w.text, g.who && "by " + g.who], ""));
   b.type = "button"; b.disabled = !!undone; n.setAttribute("dir", "auto"); under.setAttribute("dir", "auto");
   n.textContent = joinShort([w.num, w.name], ""); t.appendChild(n); t.appendChild(under);
-  b.appendChild(t); b.appendChild(el("span", "change-when", clockText(g.at / 1000)));
+  b.appendChild(t); b.appendChild(el("span", "change-when", (off ? dayText : clockText)(g.at / 1000)));
   return b;
 }
-/* What was done, a step each, and one press undoes the ones that are checked */
-function openChange(g, steps, all, now, seen, done){
+/* What was done, a step each, and one press undoes the ones that are checked. off: the line under it, to take it off the list */
+function openChange(g, steps, all, now, seen, done, off){
   var w = changeWords(steps.filter(function(s){ return g.steps.indexOf(s) !== -1; }), seen), box = el("div", "step-menu change-steps"), on = steps.slice(), many = steps.length > 1, rows, btn, busy = false;
   rows = steps.map(function(s){
     var row = el(many ? "button" : "div", "org-line pick-row"), t = el("span", "org-text"), at = dayText(s.at / 1000), when = joinShort([(at === "Today" ? "" : at + ", ") + clockText(s.at / 1000), s.who && "by " + s.who], "");
@@ -17600,7 +17776,7 @@ function openChange(g, steps, all, now, seen, done){
     btn.textContent = busy ? "Undoing\u2026" : !many ? "Undo" : on.length === steps.length ? "Undo all " + steps.length : "Undo " + on.length + " of " + steps.length;
     btn.disabled = busy || !on.length;
   }
-  formSheet({title:joinShort([w.num, w.name], ""), fields:[{wrap:box}], save:"Undo", go:function(say, close){
+  formSheet({title:joinShort([w.num, w.name], ""), fields:[{wrap:box}], save:"Undo", after:[off], go:function(say, close){
     if (busy || !on.length) return;
     busy = true; show();
     undoRows(rowsOf(on)).then(function(undo){
@@ -17611,6 +17787,7 @@ function openChange(g, steps, all, now, seen, done){
     }, function(e){ busy = false; show(); say(e && e.say || (e && e.server ? "Could not undo it. Try again." : NEEDS_NET)); });
   }});
   btn = box.parentNode.querySelector(".save-btn"); show();
+  document.getElementById("refresh-msg").classList.add("hidden"); /* it would lie over it */
 }
 /* The missing full pictures, the last one that was added first: the one of its pieces that shows him best.
    Only for the two who run it, and not the ones he does not have. */
@@ -23822,6 +23999,7 @@ var TIPS = [
   ["street", "home-find", "Type a street, and see who lives there. A plate or a phone number works too", function(){ return streets().length > 0; }],
   ["list", "more-tab", "An updated list? Tap here, then Paste a list", function(){ return canEdit() && !myScope(); }],
   ["undo", "more-tab", "Made a mistake? Tap here, then Undo changes", canEdit],
+  ["done", "day-done", "Sure about these changes? Tap here, and they go off this list. Only one? Slide it away", null, "org"],
   ["finger", "me-chip", "Tap here to log in with your " + phoneWay() + " next time", function(){ return fpSupported && !keyRecord(); }],
   ["share", "me-chip", "Pictures from WhatsApp can go right into the app. Tap here to set it up", function(){ return isAppleDevice() && canEdit(); }],
   ["scan", "photos-tab", "Scan my pictures: " + (FOLDERS ? "choose a folder, and the phone finds the members in it" : "the phone finds the members in as many as you want"), function(){ return canEdit() && !myScope() && canReadFaces(); }],
@@ -24239,7 +24417,8 @@ function overlayChanges(){
     if (sync.shadow[k] !== v) rows.push({k: k, v: JSON.parse(v), gone: false}); /* a copy: he may go on changing it */
   });
   Object.keys(sync.shadow).forEach(function(k){
-    if (!(k in m)) rows.push({k: k, v: null, gone: true});
+    /* he may see only some lists since a moment ago: what was said about pictures is not taken off for that */
+    if (!(k in m) && !(/^a\|pic-/.test(k) && myScope())) rows.push({k: k, v: null, gone: true});
   });
   return rows;
 }
@@ -24275,7 +24454,7 @@ function takeRows(rows){
   rows.forEach(function(r){
     var now = mine[r.k], was = sync.shadow[r.k], came = r.gone ? undefined : r.v;
     if (text(now) === was){
-      if (r.gone ? now !== undefined : now === undefined || steadyJson(now) !== steadyJson(came)) news = true;
+      if (!DONE_ROW.test(r.k) && (r.gone ? now !== undefined : now === undefined || steadyJson(now) !== steadyJson(came))) news = true;
       applyRow(r);
       return;
     }
