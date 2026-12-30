@@ -98,8 +98,8 @@ on their own phones, often on the way to a call. Two people run it, and both of 
   All pictures together have an end, `PICTURE_ROOM`: with a full server nobody could change anything any more.
 - `docs/logos/org/` is the book of logos: `book.json` says which place has which logo and phone number (`k` the kind, `n` how the
   place is called, `f` the file, `p` the phone, `s` its small pictures that are in the app, `not` words in a name that make it
-  another one of the same place). A new Chaveirim, Chavivim, Shomrim, Hatzalah, fire department or ambulance squad (`EMS`) gets
-  its logo and phone from there by itself, whether anybody opens it or not (`seekLogos`), and a logo opens big from there.
+  another one of the same place). A new Chaveirim, Chavivim, Shomrim, Hatzalah, fire department, ambulance squad (`EMS`) or police
+  department (`Police`) gets its logo and phone from there by itself, whether anybody opens it or not (`seekLogos`), and a logo opens big from there.
   Without a logo of its own an organization shows the one of the box it is in. One more: a clean `.webp` on white, 720 wide or
   high, and a line in `book.json`. The towns of the county's lists have a small one too, in `docs/logos/` with the same name
   (320, see-through, `AREA_LOGOS`): of a long one only its sign (RPS, Empress), all of it is in the big one. Only the real logo

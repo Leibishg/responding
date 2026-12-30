@@ -5408,7 +5408,7 @@ function logoImg(emblem){
 }
 /* ----- The book of logos -----
    logos/org has the logo and the phone number of the Chaveirim, Chavivim, Shomrim and Hatzalah of many places, and of
-   the fire departments and ambulance squads around: book.json says which is which. {k: its kind, n: how the place is
+   the fire departments, ambulance squads and police departments around: book.json says which is which. {k: its kind, n: how the place is
    called, f: the file, p: the phone, s: small ones of it that are in the app, not: words of a name that is another one}.
    An organization that is added gets its own from there, and a logo opens big from there. The small ones of the
    county's lists are in logos/, with the same names. */
@@ -5421,23 +5421,26 @@ function logoBook(){
   return logoBookGot;
 }
 function bookLogo(f){ return fetch("logos/org/" + f + ".webp").then(function(r){ if (!r.ok) throw new Error("logo"); return r.blob(); }); }
-/* What it is in the book. A fire department or an ambulance squad says so in its name, or the box it is in does */
+/* What it is in the book. A fire department, an ambulance squad or the police says so in its name, or the box it is in does */
 function bookKind(id){
   var name = catDisplay(id).replace(/\./g, ""), box = boxOf(id);
   return anyKind(name) || (/\b(fire|fdny|\w*fd|hose|engine|hook|ladder)\b/i.test(name) ? "Fire" :
     /\b(ems|vac|ambulances?|ambulnz|paramedics?|first aid|empress|docgo|mobile life)\b/i.test(name) ? "EMS" :
-    /\b(police|pd|rescue)\b/i.test(name) ? "" : /fd$|fire/i.test(box) ? "Fire" : /ems$|ambulance/i.test(box) ? "EMS" : "");
+    /\b(police|\w*pd|sheriff'?s?|sheriff\u2019s|(state )?troopers?|nysp|njsp)\b/i.test(name) ? "Police" :
+    /\brescue\b/i.test(name) ? "" : /fd$|fire/i.test(box) ? "Fire" : /ems$|ambulance/i.test(box) ? "EMS" : /pd$|police/i.test(box) ? "Police" : "");
 }
 /* what is only said along with the place in the name of such a one */
 var NOT_THE_PLACE = {
-  Fire:/^(fire|v?fd|dept|department|district|company|co|engine|hose|hook|ladder|rescue|vol|joint|town|township|village|city|station|no|\d+)$/,
-  EMS:/^(ambulances?|paramedics?|vac|medical|first|aid|rescue|corps?|squad|community|police|vol|dept|department|district|company|co|town|township|village|city|station|no|\d+)$/
+  Fire:/^(fire|police|v?fd|dept|department|district|company|co|engine|hose|hook|ladder|rescue|vol|joint|town|township|village|city|station|no|\d+)$/,
+  EMS:/^(ambulances?|paramedics?|vac|medical|first|aid|rescue|corps?|squad|community|police|vol|dept|department|district|company|co|town|township|village|city|station|no|\d+)$/,
+  Police:/^(police|pd|troopers?|dept|department|office|precinct|pct|headquarters|hq|town|township|village|city|\d+(st|nd|rd|th)?)$/
 };
 /* "Chaveirim of Lakewood, NJ" is lakewood, and so are "Lakewood Fire Dept." and "Lakewood Township EMS". But the ambulance
    of Monroe County is not the one of Monroe */
 function placeOf(name, kind){
   var more = NOT_THE_PLACE[kind];
-  return name.toLowerCase().replace(/[.'\u2019]/g, "").replace(KIND_WORD, " ").split(/[^a-z0-9]+/).filter(function(w){
+  if (kind === "Police" && /\bnypd\b/i.test(name)) return "nypd"; /* every precinct of it */
+  return name.toLowerCase().replace(/[.'\u2019]/g, "").replace(/\bsheriffs\b/, "sheriff").replace(KIND_WORD, " ").split(/[^a-z0-9]+/).filter(function(w){
     return w && (w !== "county" || more) && !/^(of|the|and|n[yj]|ct|pa|md|fl|ca|il|oh|mi|tx|az|nv|co|ma|mo|mn|ia|ky|ga|uk|usa|volunteers?|emergency|services?|safety|patrol|ems|chevra|inc)$/.test(w) &&
       !(more && more.test(w));
   }).join(" ").replace(/(.) (new (york|jersey)|connecticut|pennsylvania|maryland|florida|california|illinois|ohio|michigan|texas|arizona|nevada|colorado|massachusetts|missouri|minnesota|iowa|kentucky|georgia|canada|england|australia|belgium|france)$/, "$1");
