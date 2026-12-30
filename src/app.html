@@ -2185,6 +2185,13 @@ window.__kjBooted = false;
   .form-on{flex:none; display:grid; color:#1f8a4c}
   .form-on svg{width:18px; height:18px}
   .past-line{margin-top:14px}
+  .box-title + .find-line{margin-top:10px} /* the name over it is not cut off */
+  .change-line .org-text b,.change-steps .org-text b{font-weight:600}
+  .change-when{flex:none; align-self:flex-start; margin-left:6px; padding-top:3px; font-size:12.5px; color:var(--muted); white-space:nowrap}
+  .org-text .change-when{margin:0; padding:0; font-size:12.5px}
+  .change-line.undone{opacity:.5}
+  .changes-end{margin:0; text-align:center; font-size:13px}
+  .change-steps{max-height:52vh; margin:10px 0 14px; overflow-y:auto; overscroll-behavior:contain}
   .past-row .org-text b{font-weight:600}
   .past-unit{flex:none; margin-left:10px; color:var(--navy); font-size:14.5px; font-weight:700; white-space:nowrap}
   .form-sheet .form-error{margin:12px 2px 0}
@@ -2195,7 +2202,7 @@ window.__kjBooted = false;
   .form-sheet > .form-top:last-child{margin-bottom:8px}
   .form-sheet .delete-btn{margin-top:4px; border:0; background:none}
   .merge-btn{color:var(--navy); font:inherit; font-size:15px; font-weight:700}
-  .merge-btn + .delete-btn{margin-top:0}
+  .merge-btn + .merge-btn,.merge-btn + .delete-btn{margin-top:0}
 </style>
 </head>
 <body>
@@ -2612,6 +2619,15 @@ function findSection(cat, group){
   }
   return null;
 }
+/* The lists of members as they came, by the name of the organization */
+function listMembers(){
+  var lists = {"KJ Hatzalah": MEMBERS.hatzalah, "KJ FD": MEMBERS.fd,
+    "Catskills Hatzalah": MEMBERS.catskills,
+    "Williamsburg Hatzalah": MEMBERS.williamsburg,
+    "Williamsburg Shomrim": MEMBERS.shomrim};
+  NYC_HATZALAH.forEach(function(a){ lists[a.name] = MEMBERS[a.key] || []; });
+  return lists;
+}
 function buildData(){
   effectiveSections = [];
   sectionsByCat = {};
@@ -2656,11 +2672,7 @@ function buildData(){
   /* Built-in member lists, with the same edit/delete overlay on top.
      A member's key is box + its place in the list. Section-header
      rows become dividers, not members. */
-  var memberLists = {"KJ Hatzalah": MEMBERS.hatzalah, "KJ FD": MEMBERS.fd,
-    "Catskills Hatzalah": MEMBERS.catskills,
-    "Williamsburg Hatzalah": MEMBERS.williamsburg,
-    "Williamsburg Shomrim": MEMBERS.shomrim};
-  NYC_HATZALAH.forEach(function(a){ memberLists[a.name] = MEMBERS[a.key] || []; });
+  var memberLists = listMembers();
   departments.forEach(function(d){
     var sec = {cat:d, group:d, entries:[]};
     var section = "";
@@ -4697,6 +4709,7 @@ function renderState(state, opts){
   closeProfilePhotoSheet();
   /* a page to change things, reached by an old Back or a link */
   if (!canEdit() && (["add-multi", "add-list", "edit-box", "photo-inbox", "same-list"].indexOf(state.view) !== -1 ||
+      state.view === "box" && state.box.kind === "changes" ||
       state.view === "edit" && (state.mode === "add" || state.section === "edit" || state.section === "agency")))
     state = {view:"home", depth:state.depth};
   /* a page of before, or of another version */
@@ -4927,7 +4940,12 @@ function goBack(){
 }
 /* Several pages back at once, to the page that was there. */
 function goBackBy(n){
-  stepBackTo((navState.depth || 0) - n, 0, function(st){ renderState(st.view ? st : {view:"home", depth:0}, {scroll:st.scroll || 0}); });
+  stepBackTo((navState.depth || 0) - n, 0, function(st){ if (!leftOut(st)) renderState(st.view ? st : {view:"home", depth:0}, {scroll:st.scroll || 0}); });
+}
+/* The page of somebody who is not there any more is left out on the way back */
+function leftOut(st){
+  if (st.view !== "edit" || st.mode !== "edit" || !st.depth || manOf(st)) return false;
+  navState = st; goBackBy(1); return true;
 }
 window.addEventListener("popstate", function(ev){
   var st = ev.state && ev.state.view ? ev.state : {view:"home", depth:0}, had = extraSteps;
@@ -4948,6 +4966,7 @@ window.addEventListener("popstate", function(ev){
     return;
   }
   if (had > extraSteps && (st.depth || 0) === (navState.depth || 0)){ history.go(-extraSteps - 1); return; }
+  if (leftOut(st)) return;
   var menu = st.menu, then = afterNav; delete st.menu; afterNav = null;
   renderState(st, {scroll: st.scroll || 0});
   if (menu && extraSteps) [].concat(menu).forEach(function(m){ (m.ask ? askAgain : openMenu)(m); }); /* the lowest first */
@@ -6060,6 +6079,7 @@ function roleFilters(sec, entries, line, host, again){
 }
 function renderBox(box){
   if (box.kind === "names"){ renderNames(); return; }
+  if (box.kind === "changes"){ renderChanges(box); return; }
   if (box.kind === "group"){ renderDeptGroup(box.name); return; }
   if (box.kind === "roles" && canEdit() && orgAt(box.name)){ renderRolePick(box); return; }
   if (box.kind === "roles") box = {kind:"dept", name:box.name};
@@ -16584,7 +16604,7 @@ function putBack(p){
   });
 }
 function renderWent(){
-  var off = "This needs the internet. Try again later.", sub = el("p", "box-sub", navigator.onLine === false ? off : "Loading\u2026"), host = el("div"), list = [], shown = [], cells = {}, big = null, turns = [0, 1, 2, 3].map(function(){ return Promise.resolve(); }), turn = 0;
+  var off = NEEDS_NET, sub = el("p", "box-sub", navigator.onLine === false ? off : "Loading\u2026"), host = el("div"), list = [], shown = [], cells = {}, big = null, turns = [0, 1, 2, 3].map(function(){ return Promise.resolve(); }), turn = 0;
   sub.setAttribute("role", "status");
   [el("h2", "box-title", "Removed pictures"), sub, host].forEach(function(n){ viewEdit.appendChild(n); });
   /* they come from the server: only the ones that are looked at, four at a time */
@@ -16641,6 +16661,653 @@ function renderWent(){
       }});
   }
   wentOnes().then(function(l){ list = l; if (host.isConnected) draw(); }, function(){ sub.textContent = off; });
+}
+/* ---------- Undo changes ----------
+   Everything that was changed in the app is on the server with what it was before (r_changes), so it can be undone days later
+   too, the pictures with it. A row is {at, who, k, was, now}: k and the record as the overlay has it, null is "not there"; a
+   picture is k "f|<its id>", with whose it was and is. A line of a list is one row (e|): null, it is not on the list, {}, it
+   is there and nothing was changed on it. What was saved in one go is one step, and the pictures that went along are in it.
+   Steps about the same men, soon after each other, are one line on the page. Undo goes from the newest to the oldest, one
+   detail after the other, and what was changed again since then has to go first. */
+var A_LINE = /^[ambh]\|/, ON_LIST = /^e\|[mb]\|/, FOR_ALL = /^e\|(?![mb]\|)/, STEP_TIME = 18e7, WORK_TIME = 12e8; /* 3 and 20 minutes, the server counts in millionths */
+/* {rows, the newest first, more, next: where the older ones begin, since}. ask: {before, keys, words}. got: the newer ones, to
+   go on from. What was changed on this phone is sent first */
+function askChanges(ask, got){
+  function sent(tries){
+    return Promise.race([syncNow(), new Promise(function(go){ setTimeout(go, 4000); })]).then(function(ok){
+      if (ok !== false && tries && (overlayChanges().length || Object.keys(sync.photosDel).length)) return sent(tries - 1);
+    });
+  }
+  return (got ? Promise.resolve() : sent(1)).then(function(){ return authed("r_changes", {p_ask:JSON.stringify(ask)}); }).then(function(r){
+    r.later = got ? got.later : {};
+    r.rows = oneRow(r.rows.map(function(x){ return {at:x[0], who:x[1], k:x[2], old:x[3], now:x[4], type:x[5], created:x[6], kept:x[7]}; }), r.later).filter(function(r){ return !sameThing(r.old, r.now); });
+    return r;
+  });
+}
+/* The server has two rows for a line of a list: what was changed on it (e|), and that it was taken off (d|). later: how both
+   of them were right after these rows */
+function oneRow(rows, later){
+  var out = [], i, n, lines;
+  function how(key){
+    function is(k, map){ return k in later ? later[k] : map[key] || null; }
+    return is("d|" + key, overlay.deleted) ? null : is("e|" + key, overlay.edited) || {};
+  }
+  function each(what){ for (n = i; n < rows.length && rows[n].at === rows[i].at; n++) what(rows[n], /^[ed]\|[mb]\|/.test(rows[n].k)); }
+  for (i = 0; i < rows.length; i = n){
+    lines = {};
+    each(function(r, line){ if (line){ later[r.k] = r.now; lines[r.k.slice(2)] = {at:r.at, who:r.who, k:"e|" + r.k.slice(2)}; } else out.push(r); });
+    Object.keys(lines).forEach(function(key){ lines[key].now = how(key); });
+    each(function(r, line){ if (line) later[r.k] = r.old; });
+    Object.keys(lines).forEach(function(key){ lines[key].old = how(key); out.push(lines[key]); });
+  }
+  return out;
+}
+/* A detail that is null is not there */
+function sameThing(a, b){
+  function plain(v){ return v == null ? null : typeof v !== "object" || Array.isArray(v) ? v : Object.keys(v).reduce(function(o, k){ if (v[k] != null) o[k] = v[k]; return o; }, {}); }
+  return steadyJson(plain(a)) === steadyJson(plain(b));
+}
+/* An empty detail is the same as none, and on a line of a list none is what the list itself has */
+function sameDetail(r, f, a, b){
+  function real(x){ x = x == null && ON_LIST.test(r.k) ? (r.own = r.own || onTheList(r.k.slice(2)))[f] : x; return x === "" ? null : x; }
+  return sameThing(a, b) || sameThing(real(a), real(b));
+}
+/* Nothing to tell: what is known about faces, an answer to a question, "no profile picture yet" */
+function quietRow(r){
+  var v = r.now || r.was;
+  return !!(v.spots || v.pic) || !(detailsIn(r) || [1]).length || /^e\|ok:/.test(r.k) || r.k.slice(0, 2) === "p|" && (r.was || NOT_YET) === NOT_YET && (r.now || NOT_YET) === NOT_YET;
+}
+/* The rows that still count, one after the other. One that brought back how it was before an earlier one ends that one and
+   what came after it: undid. back: nothing is left of all of these. Otherwise it goes on from where they began (was); old is
+   what it really was right before. again: he was on this line once already */
+function liveRows(rows){
+  var all = {}, over = {};
+  rows.slice().reverse().forEach(function(r){
+    var l = all[r.k] = all[r.k] || [], i = l.length;
+    r.was = r.old; r.details = undefined;
+    /* who goes off a list takes nothing back: what was done to him before is there again when he is */
+    if (!r.now && (ON_LIST.test(r.k) || r.k.slice(0, 2) === "a|" && (r.was.cat || r.was.box))){
+      l.forEach(function(x){ if (x.back) over[x.at] = 1; });
+      i = 0;
+    }
+    while (i-- && !sameRecord(r, l[i].was, r.now));
+    r.undid = i < 0 ? null : l.splice(i);
+    r.first = r.undid ? r.undid[0].first : r.was;
+    r.back = !!r.undid && sameRecord(r, r.first, r.now);
+    if (r.undid && !r.back) r.was = r.first;
+    r.again = !r.was && (ON_LIST.test(r.k) || l.length > 0);
+    (r.undid || []).forEach(function(x){ if (x.back && isLineRow(x)) over[x.at] = 1; });
+    l.push(r);
+  });
+  return rows.filter(function(r){ return all[r.k].indexOf(r) !== -1 && !(r.back && over[r.at]); });
+}
+function isLineRow(r){ var v = r.was || r.now; return r.k.slice(0, 2) === "a|" ? !!v.cat && !v.box : ON_LIST.test(r.k); }
+/* A line as the list itself has it, without what was changed in the app */
+function onTheList(key){
+  var at = key.split("|"), i = +at.pop(), sec = at[0] === "b" && OC.sections.filter(function(s){ return catLabel(s.category) === at[1] && groupLabel(s) === at[2]; })[0], m = at[0] === "m" ? (listMembers()[at[1]] || [])[i] : sec && sec.entries[i];
+  return !m ? {} : at[0] === "b" ? {unit:m.unit, ids:m.ids, note:m.note} : {unit:m.unit, name:m.name, nameYiddish:m.yiddish, otherUnit:m.other, ids:m.id, note:m.note, roles:m.roles && m.roles.length ? m.roles : null};
+}
+/* The line with what was changed on it (f), as the app shows it */
+function asLine(key, f){
+  var at = key.split("|"), own = at[0] === "a", base = own ? {} : onTheList(key), cat = !own ? at[1] : isCounty(f.cat) ? f.cat : nowCalled(f.cat),
+    e = {key:key, source:own ? "added" : "builtin", cat:cat, group:isCounty(cat) ? own ? f.group : at[2] : cat, member:own ? !!f.member && !isCounty(cat) : at[0] === "m"};
+  ["unit", "name", "nameYiddish", "otherUnit", "plate", "phoneHome", "phoneCell", "address", "ids", "note", "area", "prevUnit", "prevHeldBy"].forEach(function(k, i){
+    e[k] = f && f[k] != null ? f[k] : base[k] != null ? base[k] : i > 9 ? null : "";
+  });
+  e.name = capName(e.name); e.roleKeys = f && Array.isArray(f.roles) ? f.roles : base.roles || null;
+  return finishEntry(e);
+}
+function numberOf(e){ return e ? personUnitLabel(e) || plainNumber(e) : ""; }
+function manWord(e){ return e ? prevHolderNameKey(cleanMemberName(e)).toLowerCase() : ""; }
+/* The lines in these rows, before and after: [{key, was, now}], null is on no list. from, to: he went from one line to the other */
+function linesIn(rows){
+  var all = {}, out = [];
+  rows.slice().reverse().forEach(function(r){
+    var key = r.k.charAt(0) === "a" ? r.k : r.k.slice(2);
+    if (!isLineRow(r)) return;
+    if (!all[key]) out.push(all[key] = {key:key, was:r.was, again:r.again});
+    all[key].now = r.now;
+  });
+  out.forEach(function(l){ l.was = l.was && asLine(l.key, l.was); l.now = l.now && asLine(l.key, l.now); });
+  out.forEach(function(l){
+    if (!manWord(l.was) || manWord(l.now) === manWord(l.was)) return;
+    out.forEach(function(n){
+      if (n !== l && !l.to && !n.from && manWord(n.now) === manWord(l.was) && manWord(n.was) !== manWord(n.now) && orgId(n.now) === orgId(l.was)){ l.to = n; n.from = l; }
+    });
+  });
+  return out;
+}
+/* What a row is about: the lines of it */
+function rowKeys(r){
+  var kind = r.k.slice(0, 2), out = [];
+  if (kind === "f|") out = [r.was, r.now].filter(function(k){ return k !== UNSORTED_KEY; });
+  else if (kind !== "a|") out = [r.k.slice(2)];
+  else [r.was, r.now].forEach(function(v, i, both){
+    if (!v) return;
+    if (v.same) out = out.concat(v.same);
+    else if (v.past) out.push(pastKey(v), r.k);
+    else if (v.pic){
+      var other = ((both[1 - i] || {}).who || []).map(steadyJson);
+      (v.who || []).forEach(function(x){ if (other.indexOf(steadyJson(x)) === -1) out.push(x[3]); });
+    } else out.push(r.k);
+  });
+  return out.filter(Boolean);
+}
+function goTogether(a, b){ return Object.keys(b.keys).some(function(k){ return a.keys[k]; }); }
+function lineNumbers(l){ return [l.was, l.now].filter(numberOf).map(function(e){ return orgId(e) + "#" + numNorm(numberOf(e)); }); }
+/* What was saved in one go, but has nothing to do with each other: another man on another number. An organization, or how
+   a name is spelled, is for all of them */
+function partsOf(rows){
+  var about = {}, parts = [], rest = [];
+  if (rows.some(function(r){ return !quietRow(r) && (FOR_ALL.test(r.k) || (r.now || r.was).box); })) return [rows];
+  linesIn(rows).forEach(function(l){ about[l.key] = lineNumbers(l).concat([l.was, l.now].map(manWord).filter(Boolean)); });
+  rows.forEach(function(r){
+    var keys = rowKeys(r), one = {rows:[r], keys:{}};
+    if (!keys.length || quietRow(r)){ rest.push(r); return; }
+    keys.forEach(function(k){ [k].concat(about[k] || []).forEach(function(x){ one.keys[x] = 1; }); });
+    parts = parts.filter(function(o){
+      if (!goTogether(o, one)) return true;
+      one.rows = o.rows.concat(one.rows); Object.assign(one.keys, o.keys);
+    });
+    parts.push(one);
+  });
+  if (!parts.length) return [rows];
+  rest.forEach(function(r){ var k = rowKeys(r), to = parts.filter(function(o){ return k.some(function(x){ return o.keys[x]; }); })[0] || parts[0]; to.rows.push(r); });
+  return parts.map(function(o){ return o.rows; });
+}
+/* [{at, first, who, rows, lines, keys, saves: which ones it is of}], the oldest first */
+function changeSteps(rows){
+  var saves = [], last = null, out = [], parts = [];
+  rows.forEach(function(r){
+    if (!last || last[0].at !== r.at || last[0].who !== r.who) saves.push(last = []);
+    last.push(r);
+  });
+  saves.reverse().forEach(function(all){ (all.length < 2 || manyLines({lines:linesIn(all)}) ? [all] : partsOf(all)).forEach(function(l){ parts.push(l); }); });
+  parts.forEach(function(all){
+    var r = all[0], s = {at:r.at, first:r.at, who:r.who, rows:all, keys:{}, saves:{}, lines:linesIn(all), pics:true, turns:false};
+    s.saves[r.at + "|" + r.who] = 1;
+    s.rows.forEach(function(r){
+      rowKeys(r).forEach(function(k){ s.keys[k] = 1; });
+      if (!/^(f\||p\||a\|pic-)/.test(r.k)) s.pics = false;
+      if (/^(a\|past-|f\|plate-)/.test(r.k)) s.turns = true;
+    });
+    s.lines.forEach(function(l){
+      lineNumbers(l).forEach(function(k){ s.keys[k] = 1; });
+      if (!l.was || !l.now || manWord(l.was) !== manWord(l.now) || numberOf(l.was) !== numberOf(l.now)) s.turns = true;
+    });
+    /* its pictures came a moment later, or before */
+    for (var i = out.length - 1, to = null; i >= 0 && !to && s.first - out[i].at < STEP_TIME; i--)
+      if (out[i].who === s.who && (out[i].pics ? s.pics || s.turns : s.pics && (out[i].turns || s.turns)) && goTogether(out[i], s)) to = out[i];
+    if (!to){ out.push(s); return; }
+    to.rows = s.rows.concat(to.rows); to.at = s.at; to.pics = to.pics && s.pics; to.turns = to.turns || s.turns; to.lines = linesIn(to.rows);
+    Object.assign(to.keys, s.keys); Object.assign(to.saves, s.saves);
+  });
+  return out.sort(function(a, b){ return a.at - b.at; });
+}
+/* A list, or a lot of lines at once */
+function manyLines(step){ return step.lines.length > 8; }
+/* What is one line on the page: [{at, first, who, steps}], the newest first, and so are its steps. What was saved in one
+   go is one line too, but not on the page of one man (alone) */
+function changeGroups(steps, alone){
+  var out = [];
+  steps.forEach(function(s){
+    var g = {at:s.at, first:s.first, who:s.who, steps:[s], keys:Object.assign({}, s.keys), saves:Object.assign({}, s.saves)};
+    if (!manyLines(s)) out = out.filter(function(o){
+      if (manyLines(o.steps[0]) || o.who !== g.who || (s.first - o.at > WORK_TIME || !goTogether(o, s)) && (alone || !Object.keys(o.saves).some(function(k){ return g.saves[k]; }))) return true;
+      g.steps = g.steps.concat(o.steps); g.first = Math.min(g.first, o.first); g.at = Math.max(g.at, o.at); Object.assign(g.keys, o.keys); Object.assign(g.saves, o.saves);
+    });
+    g.steps.sort(function(a, b){ return b.at - a.at; });
+    out.push(g);
+  });
+  return out.sort(function(a, b){ return b.at - a.at; });
+}
+/* All the rows of these steps, the newest first. Goes it further back than one that brought something back, then through
+   what it undid too */
+function rowsOf(steps){
+  var rows = steps.reduce(function(all, s){ return all.concat(s.rows); }, []), last = {}, i;
+  rows.forEach(function(r){ last[r.k] = Math.min(last[r.k] || r.at, r.at); });
+  for (i = 0; i < rows.length; i++) if (rows[i].back && last[rows[i].k] < rows[i].at) rows = rows.concat(rows[i].undid);
+  return rows.sort(function(a, b){ return b.at - a.at; });
+}
+
+/* The same, but for what is empty in one of them */
+function sameRecord(r, a, b){
+  return sameThing(a, b) || !!a && !!b && typeof a === "object" && typeof b === "object" && Object.keys(Object.assign({}, a, b)).every(function(f){ return sameDetail(r, f, a[f], b[f]); });
+}
+/* How this is with the change undone; the very same when there is nothing to undo any more. no(f, cur): this detail (null:
+   the whole of it) is not as the change left it, but cur */
+function oneBack(r, cur, no){
+  var none = FOR_ALL.test(r.k) ? {} : null, was = r.was || none, now = r.now || none, c0 = cur || none, out, did = false, pic = r.k.slice(0, 2) === "f|";
+  function has(l, x){ return (l || []).some(function(y){ return sameThing(x, y); }); }
+  if (sameRecord(r, c0, now)) return pic && was && !now && !r.kept ? cur : r.was;
+  if (!was || !now || !c0 || typeof now !== "object"){ no(null, cur); return cur; }
+  out = JSON.parse(JSON.stringify(c0));
+  Object.keys(Object.assign({}, was, now)).forEach(function(f){
+    var a = was[f], b = now[f], c = c0[f];
+    if (sameDetail(r, f, a, b)) return;
+    if (sameDetail(r, f, c, b)) c = a;
+    /* who is in a picture: one after the other */
+    else if (now.pic && [a, b, c].every(function(l){ return !l || Array.isArray(l); })){
+      c = (c || []).filter(function(x){ return !has(b, x) || has(a, x); }).concat((a || []).filter(function(x){ return !has(b, x) && !has(c, x); }));
+      if (!c.length) c = null;
+    } else { no(f, c); return; }
+    did = true;
+    if (c == null && !(f in was)) delete out[f]; else out[f] = c == null ? null : c;
+  });
+  return !did ? cur : none && sameThing(out, {}) ? null : out;
+}
+/* With all of these undone, the newest first: {set: {k: what it is then}, did: the rows that were not undone yet}.
+   no(r, f, cur): that one can't be undone, it was changed again */
+function walkBack(rows, now, no){
+  var set = {}, did = [];
+  rows.forEach(function(r){
+    var cur = r.k in set ? set[r.k] : howNow(now, r.k), to = oneBack(r, cur, function(f, c){ if (no) no(r, f, c); });
+    if (sameThing(cur, to)) return;
+    set[r.k] = to; did.push(r);
+  });
+  return {set:set, did:did};
+}
+/* A line of a list on which nothing was changed is not in there */
+function howNow(now, k){ return now[k] !== undefined ? now[k] : ON_LIST.test(k) ? {} : null; }
+/* Everything as it is now, the pictures with it */
+function allNow(){
+  return photoPlaces().then(function(places){
+    var now = overlayMap(), due = sync.photosDue;
+    Object.keys(now).forEach(function(k){ if (k.slice(0, 2) === "d|"){ delete now[k]; now["e|" + k.slice(2)] = null; } });
+    Object.keys(places).forEach(function(id){ now["f|" + id] = places[id]; });
+    Object.keys(due).forEach(function(id){ now["f|" + id] = due[id] ? due[id][0] : null; });
+    return now;
+  });
+}
+/* Which details a row changed; null: the whole of it came or went */
+function detailsIn(r){
+  var none = FOR_ALL.test(r.k) ? {} : null, was = r.was || none, now = r.now || none;
+  if (r.details !== undefined) return r.details;
+  return r.details = !was || !now || typeof now !== "object" ? null : Object.keys(Object.assign({}, was, now)).filter(function(f){ return !sameDetail(r, f, was[f], now[f]); });
+}
+/* What was changed again since these steps: [{step: this one can't be undone, needs: before this newer one is}] */
+function inTheWay(steps, all, now){
+  var out = [];
+  function holds(x, r){ return x === r || (x.undid || []).some(function(y){ return holds(y, r); }); }
+  if (!all.byK){ all.byK = {}; all.forEach(function(s){ s.rows.forEach(function(r){ (all.byK[r.k] = all.byK[r.k] || []).push({r:r, s:s}); }); }); }
+  walkBack(rowsOf(steps), now, function(r, f, cur){
+    /* the first one that made it what it is now. One that only brought something back is never in the way */
+    var to = null;
+    (all.byK[r.k] || []).forEach(function(x){
+      if (x.r.at <= r.at || x.r.back || to && to.r.at < x.r.at || steps.indexOf(x.s) !== -1) return;
+      if (f === null ? sameRecord(r, x.r.now, cur) : (detailsIn(x.r) || [f]).indexOf(f) !== -1 && sameDetail(r, f, (x.r.now || {})[f], cur)) to = x;
+    });
+    if (to) out.push({step:steps.filter(function(s){ return s.rows.some(function(x){ return holds(x, r); }); })[0], needs:to.s});
+  });
+  return out;
+}
+/* These steps, and the newer ones that have to be undone before them */
+function withNewer(steps, all, now){
+  var out = steps.slice(), way;
+  while ((way = inTheWay(out, all, now)).length) way.forEach(function(w){ if (out.indexOf(w.needs) === -1) out.push(w.needs); });
+  return out.sort(function(a, b){ return b.at - a.at; });
+}
+/* What can be undone of a line on the page, with the newer steps it needs. None: nothing of its own would be another way then,
+   or it is not so any more: he is on the list again. Of somebody who is off the list that comes first, his details after it.
+   What only brought something back is there as long as nothing newer is in its way */
+function leftOf(g, all, now){
+  var steps = withNewer(g.steps, all, now), back = walkBack(rowsOf(steps), now);
+  if (steps.length > g.steps.length && g.steps.every(function(s){ return s.rows.every(function(r){ return r.back || quietRow(r); }); })) return [];
+  function did(r){ return !quietRow(r) && back.did.indexOf(r) !== -1; }
+  function counts(r){
+    var d = detailsIn(r), a = back.set[r.k], b = howNow(now, r.k);
+    if (!did(r)) return false;
+    return !d ? !r.now === !b && !sameThing(a, b) : (!!b || FOR_ALL.test(r.k)) && d.some(function(f){ return !sameDetail(r, f, (a || {})[f], (b || {})[f]); });
+  }
+  return g.steps.some(function(s){ return s.rows.some(counts); }) ? steps.filter(function(s){ return s.rows.some(did); }) : [];
+}
+/* What has to happen so that these rows are undone: {set, pics: [{id, from, to, row}], moved: {a line that goes: where he is then},
+   stays: an organization that can't go} */
+function undoPlan(rows, now){
+  var set = walkBack(rows, now).set, info = {}, pics = [], moved = {}, came = {}, gone = [], stays = "";
+  rows.forEach(function(r){ if (r.type) info[r.k] = r; });
+  Object.keys(set).forEach(function(k){
+    var box = (now[k] || {}).box, to = set[k];
+    if (!box || (to || {}).box === box) return;
+    /* it does not go as long as people are in it. When it gets its name of before, they go along */
+    var there = overlay.added.filter(function(a){ return !a.box && (a.cat === box || a.past === box) && !(("a|" + a.id) in set); });
+    if (!to){ if (there.length) stays = box; return; }
+    there.forEach(function(a){ set["a|" + a.id] = Object.assign({}, a, a.past ? {past:to.box} : {cat:to.box, group:to.box}); });
+    moved["o|" + box] = "o|" + to.box;
+  });
+  Object.keys(set).forEach(function(k){
+    var own = k.slice(0, 2) === "a|", key = own ? k : k.slice(2), v = set[k] || now[k] || {}, both;
+    if (!(own ? v.cat && !v.box : ON_LIST.test(k))) return;
+    both = [howNow(now, k), set[k]].map(function(f){ return f && asLine(key, f); });
+    if (manWord(both[0]) === manWord(both[1]) && !both[0] === !both[1]) return;
+    if (both[1]) came[key] = both[1];
+    if (both[0]) gone.push({key:key, e:both[0], off:!both[1]});
+  });
+  gone.forEach(function(g){
+    var to = Object.keys(came).filter(function(k){ return k !== g.key && manWord(g.e) && manWord(came[k]) === manWord(g.e) && orgId(came[k]) === orgId(g.e); });
+    if (to.length === 1) moved[g.key] = to[0]; else if (g.off) moved[g.key] = UNSORTED_KEY;
+  });
+  Object.keys(set).forEach(function(k){ if (k.slice(0, 2) === "f|") pics.push({id:k.slice(2), from:now[k] || null, to:set[k], row:info[k]}); });
+  /* no picture stays on a line that is not there: it goes with him */
+  Object.keys(now).forEach(function(k){
+    if (k.slice(0, 2) === "f|" && !(k in set) && now[k] in moved) pics.push({id:k.slice(2), from:now[k], to:moved[now[k]]});
+  });
+  return {set:set, pics:pics, moved:moved, stays:stays};
+}
+function putRecord(k, v){
+  var kind = k.slice(0, 2), key = k.slice(2), at = -1, to = kind === "e|" ? overlay.edited : overlay.profilePhotos = overlay.profilePhotos || {};
+  if (kind !== "a|"){
+    if (ON_LIST.test(k)){ if (v) delete overlay.deleted[key]; else overlay.deleted[key] = true; }
+    if (v && !sameThing(v, {})) to[key] = v; else delete to[key];
+    return;
+  }
+  overlay.added.forEach(function(a, i){ if (a.id === key) at = i; });
+  if (at !== -1) overlay.added.splice(at, 1);
+  if (v) overlay.added.splice(at === -1 ? overlay.added.length : at, 0, v);
+}
+/* Undoes these rows. A promise of what puts it back again, or of null: nothing was done */
+function undoRows(rows){
+  var got = {};
+  function read(x){
+    return (x.from === null ? authed("r_photo_get", {p_id:"was:" + x.id}) : getPhoto(x.id).then(function(p){ return p ? null : authed("r_photo_get", {p_id:x.id}); }))
+      .then(function(data){ if (data) got[x.id] = base64ToBuffer(data); });
+  }
+  return allNow().then(function(now){
+    var plan = undoPlan(rows, now);
+    if (plan.stays) throw {say:plan.stays + " still has people on its list. Take them off first."};
+    /* first the pictures that are not on this phone: without them nothing is done at all */
+    return eachPhoto(plan.pics.filter(function(x){ return x.to; }), read);
+  }).then(allNow).then(function(now){
+    var plan = undoPlan(rows, now), pics = plan.pics.filter(function(x){ return x.to === null || x.from !== null || got[x.id]; }), work = null;
+    var undo = changeBack(function(){
+      Object.keys(plan.set).forEach(function(k){ if (k.slice(0, 2) !== "f|") putRecord(k, plan.set[k] && JSON.parse(JSON.stringify(plan.set[k]))); });
+      return function(){
+        var was = {};
+        Object.keys(plan.moved).forEach(function(k){ was[k] = movedTo[k]; if (A_LINE.test(plan.moved[k])) movedTo[k] = plan.moved[k]; });
+        work = pics.length ? pictureChange([], function(back){
+          return (pics.some(function(x){ return x.from === null; }) ? roomForMore() : Promise.resolve()).then(function(){
+            return eachPhoto(pics, function(x){
+              var r = x.row || {}, to = x.to && !SCENE.test(x.to) && !findMan(x.to) ? UNSORTED_KEY : x.to;
+              if (to === null) return dropPhoto(x.id, back);
+              if (x.from !== null && !got[x.id]) return movePhoto(x.id, to, back);
+              function put(key){ return putPhoto({id:x.id, entryKey:key, buffer:got[x.id], type:r.type || "image/jpeg", name:"", created:r.created || 0}); }
+              back.push(function(){ return x.from === null ? deletePhoto(x.id) : put(x.from); });
+              return put(to);
+            });
+          }).then(function(){ delete back.whole; }); /* the one it was cut out of goes by itself, or stays */
+        }) : null;
+        return function(){ Object.keys(was).forEach(function(k){ if (was[k]) movedTo[k] = was[k]; else delete movedTo[k]; }); if (work) work.undo(); };
+      };
+    });
+    return undo && (work ? work.done : Promise.resolve(true)).then(function(ok){ if (!ok) undo(); return ok ? undo : null; });
+  });
+}
+
+/* ----- in words ----- */
+/* What a line says, field by field: [k, what it is called, how it is written, what stands between a few of them] */
+var DETAIL_WORDS = [["phoneCell", "Cellphone", phoneDisplay], ["phoneHome", "Home phone", phoneDisplay], ["address", "Address"], ["plate", "Plate", null, /\s*[,;\n]\s*/], ["ids", "ID"],
+  ["name", "Name"], ["nameYiddish", "Yiddish name"], ["otherUnit", "Other number", null, /\s*[;,]\s*/], ["prevUnit", "Old number", null, /\s*,\s*/], ["prevHeldBy", "Had it before", null, /\s*[,;]\s*|\s+\/\s+/],
+  ["area", "Area"], ["note", "Note"], ["roles", "Role"]];
+var ORG_WORDS = {box:"Name", name:"Name", phone:"Phone", logo:"Logo", book:"Logo", "in":"Box", roles:"Roles", prefix:"Letters"};
+/* What went and what came: "A \u2192 B", or only the one there is */
+function wentCame(a, b){
+  function clip(t){ return t.length > 60 ? t.slice(0, 57).trim() + "\u2026" : t; }
+  return a && b ? clip(a) + " \u2192 " + clip(b) : b ? clip(b) : clip(a) + " taken off";
+}
+/* [[Cellphone, 845-... \u2192 845-...], ...] of one man, was and now. moved: he has another number, and what only goes with that is not told */
+function detailsSay(was, now, moved){
+  return DETAIL_WORDS.map(function(d){
+    if (moved && /^(otherUnit|prevUnit|prevHeldBy|note)$/.test(d[0])) return null;
+    var both = [was, now].map(function(e){
+      if (d[0] === "roles") return memberRoles(e).map(function(r){ return r.label; });
+      var t = String(e[d[0]] || "").trim();
+      return (d[0] === "note" ? t.split(/\s*;\s*/).filter(function(x){ return !/crossed/i.test(x); }) : d[3] ? t.split(d[3]) : [t]).filter(Boolean).map(d[2] || String);
+    }), went = both[0].filter(function(x){ return both[1].indexOf(x) === -1; }), came = both[1].filter(function(x){ return both[0].indexOf(x) === -1; });
+    return went.length || came.length ? [d[0] === "area" && isTruck(now) ? "Housed at" : d[1], wentCame(went.join(", "), came.join(", "))] : null;
+  }).filter(Boolean);
+}
+/* What was done in a step: [{kind: in a word or two, text: with what it was and is, num, name: of whom}]. seen: the lines
+   that are not there now, as they were */
+function stepSays(step, seen){
+  var out = [], lines = step.lines, past = {}, pics = {}, profile = null, plate = null, counts = {}, some = 0;
+  function say(kind, text, e){ out.push({kind:kind, text:text || kind, num:numberOf(e), name:e ? nameShown(e).big : ""}); }
+  function whoIs(key){ return findMan(key) || seen[key] || null; }
+  if (manyLines(step)){
+    lines.forEach(function(l){ var k = !l.was ? "new" : !l.now ? "off the list" : "changed", e = l.now || l.was; (counts[k] = counts[k] || []).push(numberOf(e) || cleanMemberName(e)); });
+    var words = ["changed", "new", "off the list"].filter(function(k){ return counts[k]; });
+    out.push({kind:words.map(function(k){ return counts[k].length + " " + k; }).join(", "), num:"", name:"", org:orgLabel(lines[0].now || lines[0].was)});
+    out[0].text = out[0].kind;
+    /* who, for the sheet */
+    out[0].more = words.map(function(k){ var l = counts[k], cut = l.length > 14 ? 12 : l.length; return upFirst(k) + ": " + l.slice(0, cut).join(", ") + (l.length > cut ? " and " + (l.length - cut) + " more" : ""); });
+  } else {
+    step.rows.forEach(function(r){ var v = r.now && r.now.past ? r.now : r.was && r.was.past ? r.was : null; if (v) past[pastKey(v)] = past[r.k] = r; });
+    lines.forEach(function(l){
+      /* him: who was here and is not on the list any more */
+      var was = l.from ? l.from.was : l.to ? null : l.was, now = l.now, a = numberOf(was), b = numberOf(now), r = past[l.key], him = l.was && !l.to && (!now || manWord(l.was) && (l.from || !manWord(now))) ? l.was : null;
+      if (him){ say(r && r.now ? "Past member" : "Off the list", "", him); if (r) r.told = true; }
+      if (!now || him && !l.from || l.to && !manWord(now)) return;
+      if (!was || !manWord(was) && manWord(now)){
+        if (r && r.was && !r.now) r.told = true; /* he was a past member till then */
+        say(r && r.told || l.again ? "On the list again" : l.was ? "New on this number" : "New on the list", "", now); return;
+      }
+      var moved = numNorm(a) !== numNorm(b), other = !l.from && manWord(was) && manWord(now) && manWord(was) !== manWord(now);
+      if (moved) out.push({kind:"Number", text:"Number " + wentCame(a, b), num:a && b ? a + " \u2192 " + b : b || a, name:nameShown(now).big, moved:true});
+      detailsSay(was, now, moved || l.from || other).forEach(function(d){ say(d[0], d[0] + " " + d[1], now); });
+    });
+    step.rows.forEach(function(r){
+      var v = r.now || r.was, both = r.was && r.now;
+      if (!v.past || r.told) return;
+      out.push({kind:"Past member", text:!r.was ? "Past member" : !r.now ? "Past member taken off" : r.was.name !== r.now.name ? "Name " + wentCame(r.was.name, r.now.name) : r.was.unit !== r.now.unit ? "Number he had " + wentCame(r.was.unit || "", r.now.unit || "") : "Past member", num:v.unit || "", name:v.name});
+    });
+  }
+  step.rows.forEach(function(r){
+    var id = r.k.slice(2), m = sourceOf(id) || id;
+    if (r.k.slice(0, 2) === "p|"){ if (!quietRow(r)) profile = profile || id; return; }
+    if (r.k.slice(0, 2) !== "f|") return;
+    if (/^crop-/.test(id)) profile = profile || r.now || r.was;
+    else if (/^plate-/.test(id)) plate = r;
+    /* a piece of a picture is for him, and the whole one is the same picture */
+    else if (!pics[m] || A_LINE.test(r.now || r.was)) pics[m] = r;
+  });
+  [["added", function(r){ return !r.was; }], ["removed", function(r){ return !r.now; }], ["moved", function(r){ return r.was && r.now; }]].forEach(function(w){
+    var ids = Object.keys(pics).filter(function(id){ return w[1](pics[id]); }), r = pics[ids[0]], key = r && [r.now, r.was].filter(function(k){ return A_LINE.test(k); })[0], n = ids.length, e = key && whoIs(key);
+    if (!n) return;
+    some += n;
+    out.push({pics:n, did:w[0], text:countText(n, "picture", "pictures") + " " + w[0], num:numberOf(e), name:e ? nameShown(e).big : "", org:!key && SCENE.test(r.now || r.was) ? listName((r.now || r.was).slice(2)) : ""});
+  });
+  if (!some && plate) say("Picture of the plate", plate.now ? "" : "Picture of the plate removed", whoIs(plate.now || plate.was));
+  else if (!some && profile) say("Profile picture", "", whoIs(profile));
+  step.rows.forEach(function(r){
+    var id = r.k.slice(2), v = r.now || r.was, org = /^e\|box:/.test(r.k) ? id.slice(4) : v.box, a, b, d;
+    if (org){
+      a = r.was || {}; b = r.now || {}; org = org.charAt(0) === "*" ? catDisplay(org.slice(1)) : isDepartment(org) ? listName(org) : org;
+      d = r.was && r.now || r.k.charAt(0) === "e" ? Object.keys(Object.assign({}, a, b)).filter(function(f){ return ORG_WORDS[f] && !sameThing(a[f], b[f]); }) : ["box"];
+      d.map(function(f){ return ORG_WORDS[f]; }).filter(function(w, i, all){ return all.indexOf(w) === i; }).forEach(function(w){
+        var f = d.filter(function(f){ return ORG_WORDS[f] === w; })[0], whole = !r.was && r.now && f === "box" ? "New organization" : !r.now && r.was && f === "box" ? "Organization taken off" : "";
+        out.push({kind:whole || w, text:whole || (/^(box|name|phone)$/.test(f) ? w + " " + wentCame(String(a[f] || ""), String(b[f] || "")) : w), num:"", name:"", org:org});
+      });
+    } else if (v.same && !out.length){
+      d = r.now && r.now.yes ? "Same person" : "Not the same person"; org = v.same.map(whoIs).filter(Boolean);
+      org.forEach(function(e, i){ say(d, i ? "" : d + ": " + org.map(function(e){ return joinShort([numberOf(e), nameShown(e).big], ""); }).join(" and "), e); out[out.length - 1].only = i ? "line" : "all"; });
+    } else if (/^e\|yid:/.test(r.k)) out.push({kind:"Yiddish spelling", text:"Yiddish spelling " + wentCame((r.was || {}).to || "", (r.now || {}).to || ""), num:"", name:id.slice(4)});
+    else if (/^e\|org:/.test(r.k)) out.push({kind:"Letters", text:"Letters " + id.slice(4).toUpperCase(), num:"", name:""});
+  });
+  if (!out.length && lines.length) say("Details", "", lines[0].now || lines[0].was);
+  return out;
+}
+/* A few words for a line of the page: {num, name, text} */
+function changeWords(steps, seen){
+  var says = [], men = [], kinds = [], pics = 0, did = {}, org = "", him, moved, nums;
+  function rank(x){ return x.kind === "Number" ? 0 : /^(New|On|Off|Past)/.test(x.kind || "") ? 1 : x.pics ? 3 : 2; }
+  steps.forEach(function(s){ says = stepSays(s, seen).concat(says); }); /* the first thing first */
+  /* what he is on the list comes first, his details after it, and the pictures last */
+  says.sort(function(a, b){ return rank(a) - rank(b); }).forEach(function(x){
+    org = org || x.org || "";
+    if ((x.num || x.name) && !men.some(function(m){ return x.name ? m.name === x.name : m.num.indexOf(x.num) !== -1; })) men.push(x);
+  });
+  nums = men.map(function(m){ return m.num || m.name; }).filter(function(n, i, all){ return all.indexOf(n) === i; });
+  moved = men.filter(function(m){ return m.moved; });
+  him = moved.length === 1 ? moved[0] : men.length === 1 ? men[0] : null; /* who it is about. What happened to others with it is told inside */
+  says.forEach(function(x){
+    if (him && x.name !== him.name && (x.num || x.name)) return;
+    if (x.pics){ pics += x.pics; did[x.did] = 1; } else if (kinds.indexOf(x.kind) === -1) kinds.push(x.kind);
+  });
+  if (pics) kinds.push(countText(pics, "picture", "pictures") + (Object.keys(did).length === 1 ? " " + Object.keys(did)[0] : ""));
+  return {num:him ? him.num : nums.slice(0, 4).join(" \u00b7 ") + (nums.length > 4 ? " \u2026" : ""), name:him ? him.name : men.length ? "" : org || "Pictures",
+    text:kinds.map(function(k, i){ return i ? lowFirst(k) : k; }).join(", ")};
+}
+function lowFirst(t){ return t.replace(/^[A-Z](?=[a-z])/, function(x){ return x.toLowerCase(); }); }
+function upFirst(t){ return t.charAt(0).toUpperCase() + t.slice(1); }
+/* The same in full for the sheet, a line each. him: whose name is on top of it */
+function stepLines(step, seen, him){
+  return stepSays(step, seen).reduce(function(all, x){
+    if (x.only === "line") return all;
+    return all.concat(x.only || x.moved || !x.num && !x.name || (x.name ? x.name === him.name : him.num.indexOf(x.num) !== -1) ? x.text : joinShort([x.num, x.name], "") + ": " + lowFirst(x.text), x.more || []);
+  }, []);
+}
+
+/* ----- the page -----
+   A line for every piece of work, the newest first. A tap shows what was done, each step can be left out, and one press
+   undoes it. With a key only what is about him: also while he had another number. */
+function dayText(t){
+  var days = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(t).setHours(0, 0, 0, 0)) / 864e5);
+  return days < 1 ? "Today" : days === 1 ? "Yesterday" : new Date(t).toLocaleDateString("en-US", {month:"short", day:"numeric"});
+}
+function clockText(t){ return new Date(t).toLocaleTimeString("en-US", {hour:"numeric", minute:"2-digit"}); }
+function renderChanges(box){
+  var him = box.key ? findMan(box.key) || findMan(movedTo[box.key]) : null, say = el("p", "box-sub"), host = el("div"), end = el("p", "box-sub changes-end"),
+    his = null, words = "", ask = {}, got = null, steps = [], groups = [], seen = {}, shown = {}, turn = 0, busy = false, soon = null, eye;
+  viewBox.innerHTML = "";
+  viewBox.appendChild(backRow());
+  viewBox.appendChild(el("h2", "box-title", "Undo changes"));
+  if (him) viewBox.appendChild(el("p", "box-sub", nameUnit(him)));
+  if (!box.key) viewBox.appendChild(typeLine("Search a number or a name", "", {kind:"all"}, function(q){ clearTimeout(soon); soon = setTimeout(function(){ look(q); }, 350); }));
+  say.setAttribute("role", "status");
+  [say, host, end].forEach(function(n){ viewBox.appendChild(n); });
+  /* the older ones come by themselves when he gets to the end */
+  eye = new IntersectionObserver(function(on){ if (on[on.length - 1].isIntersecting && got && got.more && !busy) load(true); }, {rootMargin:"600px"});
+  /* his: {the lines this is about: till when}, or null for everything */
+  function look(q){
+    var hits;
+    words = alnum(q).length > 1 ? q : ""; his = null; ask = {};
+    if (words){
+      hits = allEntries.filter(function(e){ return !e.divider && matches([personUnitLabel(e), e.unit, e.name, e.nameYiddish, (otherName(e) || {}).text], words); }).map(function(e){ return e.key; })
+        .concat(pastRecords().filter(function(a){ return matches([a.unit, a.name], words); }).map(pastKey));
+      about(hits.slice(0, 200)); ask.words = words;
+    } else if (box.key) about([box.key].concat(him ? linesOf(him).concat(him).map(function(e){ return e.key; }) : []));
+    load();
+  }
+  function about(keys){ his = {}; keys.forEach(function(k){ his[k] = Infinity; }); ask.keys = Object.keys(his); }
+  function isHis(r){
+    return !his || rowKeys(r).some(function(k){ return r.at <= his[k]; }) || !!words && [r.was, r.now].some(function(v){ return v && typeof v === "object" && matches([v.unit, v.name, v.nameYiddish], words); });
+  }
+  function load(older, again){
+    var me = ++turn;
+    busy = true; if (!older && !again && !host.firstChild) say.textContent = navigator.onLine === false ? NEEDS_NET : "Loading\u2026";
+    askChanges(Object.assign({}, ask, older ? {before:got.next} : {}), older && got).then(function(r){
+      if (me !== turn || !host.isConnected) return;
+      if (older) r.rows = got.rows.concat(r.rows);
+      busy = false; got = r; steps = changeSteps(liveRows(r.rows));
+      if (his && !older && (again || 0) < 3 && more()){ load(false, (again || 0) + 1); return; }
+      groups = null;
+      return draw();
+    }).catch(function(){ if (me !== turn) return; busy = false; if (!host.firstChild) say.textContent = NEEDS_NET; });
+  }
+  /* What else was done to the lines in there belongs to it, and the line he was on before is his too */
+  function more(){
+    var n = ask.keys.length, all = {};
+    ask.keys.forEach(function(k){ all[k] = 1; });
+    steps.forEach(function(s){
+      if (manyLines(s)) return;
+      s.lines.forEach(function(l){ if (l.to && his[l.to.key] >= s.at && !(l.key in his)) his[l.key] = s.at; });
+      if (s.rows.some(isHis)) Object.keys(s.keys).forEach(function(k){ if (A_LINE.test(k) && k.indexOf("#") === -1) all[k] = 1; });
+    });
+    ask.keys = Object.keys(all).slice(0, 400);
+    return ask.keys.length > n;
+  }
+  /* Of a whole list only what is about him, and who changed numbers with him */
+  function cut(s){
+    if (!his || !manyLines(s)) return s;
+    var rows = partsOf(s.rows).filter(function(l){ return l.some(isHis); }).reduce(function(all, l){ return all.concat(l); }, []);
+    return Object.assign({}, s, {rows:rows, lines:linesIn(rows), keys:rows.reduce(function(all, r){ rowKeys(r).forEach(function(k){ all[k] = 1; }); return all; }, {})});
+  }
+  function draw(){
+    return allNow().then(function(now){
+      var nodes = [], last = "", menu;
+      if (!host.isConnected || !got) return;
+      if (!groups){
+        steps = steps.map(cut).filter(function(s){ return s.rows.length; });
+        steps.byK = null; seen = {};
+        steps.forEach(function(s){ s.lines.forEach(function(l){ if (l.now || l.was) seen[l.key] = l.now || l.was; }); }); /* the last one is how it was at the end */
+        groups = changeGroups(steps, !!his).filter(function(g){ return g.steps.some(function(s){ return s.rows.some(isHis); }); });
+      }
+      groups.forEach(function(g){
+        var id = g.at + "|" + g.who, left = leftOf(g, steps, now), day = dayText(g.at / 1000), own = left.filter(function(s){ return g.steps.indexOf(s) !== -1; }), line;
+        if (!left.length && !shown[id]) return;
+        if (left.length) shown[id] = changeWords(own, seen);
+        if (!shown[id].text) return;
+        if (day !== last){ nodes.push(el("h3", "list-head", last = day)); nodes.push(menu = el("div", "step-menu")); }
+        menu.appendChild(line = changeLine(shown[id], g, !left.length));
+        line.addEventListener("click", function(){ allNow().then(function(now){
+          var left = leftOf(g, steps, now);
+          if (!host.isConnected) return;
+          if (left.length) openChange(g, left, steps, now, seen, draw); else load(); /* somebody was here first */
+        }); });
+      });
+      setChildren(host, nodes);
+      var since = dayText(got.since);
+      say.textContent = nodes.length || got.more ? "" : words ? "Nothing like that was changed" : "Nothing was changed yet";
+      say.classList.toggle("hidden", !say.textContent);
+      end.textContent = got.more ? "" : "Changes since " + (/\d/.test(since) ? since : lowFirst(since));
+      eye.unobserve(end); eye.observe(end);
+    });
+  }
+  look("");
+}
+var NEEDS_NET = "This needs the internet. Try again later.";
+function changeLine(w, g, undone){
+  var b = el("button", "org-line change-line" + (undone ? " undone" : "")), t = el("span", "org-text"), n = el("b"), under = el("span", null, undone ? "Undone" : joinShort([w.text, g.who && "by " + g.who], ""));
+  b.type = "button"; b.disabled = !!undone; n.setAttribute("dir", "auto"); under.setAttribute("dir", "auto");
+  n.textContent = joinShort([w.num, w.name], ""); t.appendChild(n); t.appendChild(under);
+  b.appendChild(t); b.appendChild(el("span", "change-when", clockText(g.at / 1000)));
+  return b;
+}
+/* What was done, a step each, and one press undoes the ones that are checked */
+function openChange(g, steps, all, now, seen, done){
+  var w = changeWords(steps.filter(function(s){ return g.steps.indexOf(s) !== -1; }), seen), box = el("div", "step-menu change-steps"), on = steps.slice(), many = steps.length > 1, rows, btn, busy = false;
+  rows = steps.map(function(s){
+    var row = el(many ? "button" : "div", "org-line pick-row"), t = el("span", "org-text"), at = dayText(s.at / 1000), when = joinShort([(at === "Today" ? "" : at + ", ") + clockText(s.at / 1000), s.who && "by " + s.who], "");
+    stepLines(s, seen, w).forEach(function(x, i){ var n = el(i ? "span" : "b", null, x); n.setAttribute("dir", "auto"); t.appendChild(n); });
+    t.appendChild(el("span", "change-when", when)); row.appendChild(t);
+    if (many){
+      var tick = el("span", "pick-tick"); tick.innerHTML = CHECK_SVG; row.type = "button"; row.insertBefore(tick, t);
+      row.addEventListener("click", function(){
+        if (busy) return;
+        /* the older ones that need this one go with it, and what this one needs comes with it */
+        if (on.indexOf(s) !== -1) for (var off = [s]; off.length; off = inTheWay(on, all, now).map(function(w){ return w.step; })) on = on.filter(function(x){ return off.indexOf(x) === -1; });
+        else on = withNewer(on.concat(s), all, now).filter(function(x){ return steps.indexOf(x) !== -1; });
+        show();
+      });
+    }
+    box.appendChild(row);
+    return row;
+  });
+  function show(){
+    rows.forEach(function(r, i){ if (many) r.setAttribute("aria-pressed", String(on.indexOf(steps[i]) !== -1)); });
+    btn.textContent = busy ? "Undoing\u2026" : !many ? "Undo" : on.length === steps.length ? "Undo all " + steps.length : "Undo " + on.length + " of " + steps.length;
+    btn.disabled = busy || !on.length;
+  }
+  formSheet({title:joinShort([w.num, w.name], ""), fields:[{wrap:box}], save:"Undo", go:function(say, close){
+    if (busy || !on.length) return;
+    busy = true; show();
+    undoRows(rowsOf(on)).then(function(undo){
+      busy = false; show();
+      if (!undo){ say("Could not undo it. Try again."); return; }
+      close(); done();
+      showUndoBar((w.num || w.name || "It").split(" \u2192 ")[0] + " is as it was", function(){ undo(); pictureWork.then(done); refreshMsg("The change is there again"); });
+    }, function(e){ busy = false; show(); say(e && e.say || (e && e.server ? "Could not undo it. Try again." : NEEDS_NET)); });
+  }});
+  btn = box.parentNode.querySelector(".save-btn"); show();
 }
 /* The missing full pictures, the last one that was added first: the one of its pieces that shows him best.
    Only for the two who run it, and not the ones he does not have. */
@@ -20461,10 +21128,9 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("mess
 /* The last lines on Edit: he is on another line too, or he goes */
 function endOfEdit(entry, lines){
   var name = cleanMemberName(entry), unit = personUnitLabel(entry) || entry.unit;
-  if (!entry.vacant && !entry.past){
-    var merge = el("button", "merge-btn", "Merge with another line"); merge.type = "button";
-    merge.addEventListener("click", function(){ openMergeSheet(entry); }); viewEdit.appendChild(merge);
-  }
+  function link(text, go){ var b = el("button", "merge-btn", text); b.type = "button"; b.addEventListener("click", go); viewEdit.appendChild(b); }
+  link("Undo changes", function(){ navigate({view:"box", box:{kind:"changes", key:entry.key}}); });
+  if (!entry.vacant && !entry.past) link("Merge with another line", function(){ openMergeSheet(entry); });
   /* a line of a county list goes alone: his other organizations are not part of it */
   var county = isCounty(entry.cat), all = !county && !entry.past && lines.length > 1, del = el("button", "delete-btn", entry.past ? "Delete him" : entry.vacant ? "Delete this number" : county ? "Delete entry" : isApparatusEntry(entry) ? "Delete it" : all ? "Delete him from all " + lines.length + " organizations" : "Delete him");
   del.type = "button"; viewEdit.appendChild(del);
@@ -21095,7 +21761,7 @@ function rpc(name, args){
 /* Some filters let a short answer through and cut off a long one: he is logged in, and
    the list never comes. Then the same answer is asked for piece by piece, in smaller and
    smaller pieces until they come through, and for a week this phone goes on that way. */
-var PARTS_KEY = "responding-parts-v1", LONG = {r_base:"p_have", r_pull:"p_since", r_photo_get:"p_id", r_profile_photo:"p_user", r_share_get:"p_id", r_share_box:"p_id", r_photo_went:"p_id"};
+var PARTS_KEY = "responding-parts-v1", LONG = {r_base:"p_have", r_pull:"p_since", r_photo_get:"p_id", r_profile_photo:"p_user", r_share_get:"p_id", r_share_box:"p_id", r_photo_went:"p_id", r_changes:"p_ask"};
 var inParts = false, partSize = 48000, partTop = 2e5, partsFine = 0, partSeen = null, partsGot = "";
 try { inParts = +localStorage.getItem(PARTS_KEY) > Date.now() - 6048e5; } catch (e) {}
 function rpcParts(name, args){
@@ -21761,6 +22427,7 @@ var openMenu = (function(){
     item("Names", ICON.names, function(){ navigate({view:"box", box:{kind:"names"}}); });
     item("Pictures", CAMERA_SVG, function(){ navigate({view:canEdit() ? "photo-inbox" : "gallery"}); });
     if (canEdit() && !myScope()) item("Paste a list", PASTE_SVG, function(){ startList(); });
+    if (canEdit()) item("Undo changes", ICON.undo, function(){ navigate({view:"box", box:{kind:"changes"}}); });
     item("Who\u2019s this?", ICON.ask, function(){ navigate({view:"quiz"}); }, false, "Face quiz");
     item("Dashboard", ICON.bars, function(){ navigate({view:"stats"}); });
     item(bigText() ? "Normal text" : "Big text", ICON.text, toggleBigText);
@@ -22056,6 +22723,7 @@ var TIPS = [
   ["home", "logo-btn", "Tap here to go to the home page"],
   ["street", "home-find", "Type a street, and see who lives there. A plate or a phone number works too", function(){ return streets().length > 0; }],
   ["list", "more-tab", "An updated list? Tap here, then Paste a list", function(){ return canEdit() && !myScope(); }],
+  ["undo", "more-tab", "Made a mistake? Tap here, then Undo changes", canEdit],
   ["finger", "me-chip", "Tap here to log in with your " + phoneWay() + " next time", function(){ return fpSupported && !keyRecord(); }],
   ["share", "me-chip", "Pictures from WhatsApp can go right into the app. Tap here to set it up", function(){ return isAppleDevice() && canEdit(); }],
   ["scan", "photos-tab", "Scan my pictures: " + (FOLDERS ? "choose a folder, and the phone finds the members in it" : "the phone finds the members in as many as you want"), function(){ return canEdit() && !myScope() && canReadFaces(); }],
@@ -22974,7 +23642,8 @@ function refreshAfterSync(){
   /* nor while he types a search: the keyboard would close */
   if (document.activeElement && document.activeElement.matches("input, textarea") && document.activeElement.offsetParent) return;
   if (navState.view === "photo-inbox" || navState.view === "gallery" ||
-      navState.view === "quiz" || navState.view === "stats" || navState.view === "same-list") return;
+      navState.view === "quiz" || navState.view === "stats" || navState.view === "same-list" ||
+      navState.view === "box" && navState.box.kind === "changes") return;
   renderState(navState, {noAnim: true, scroll: window.scrollY || 0});
 }
 document.addEventListener("visibilitychange", function(){

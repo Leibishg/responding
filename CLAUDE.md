@@ -72,6 +72,12 @@ on their own phones, often on the way to a call. Two people run it, and both of 
 - A past member has a page like everybody else (`pastEntry`): what was his and his pictures stay with his record (`was`, or `line` as long as
   it is asked what he is now). He is on no list and in no count: `findEntry` knows only who is on a list, `findMan` knows him too. Who is
   only a name at a number gets a record of his own when something is added to him (`pastRecord`).
+- `Undo changes` (More, and at the end of someone's Edit: `renderChanges`) shows what `r_changes` has: `app.overlay_was` and
+  `app.photos_was` keep what every record and every picture was before, for 90 days, since Dec 30, 2026. A line of a list is one row
+  there (`oneRow`), what was saved in one go is one step (`changeSteps`), and steps about the same men are one line (`changeGroups`).
+  What was changed again since then is undone first (`inTheWay`), and a line is only shown when something of its own would be another
+  way (`leftOf`). A new kind of record needs its words in `stepSays`. On the way back the page of somebody who is not there any
+  more is left out (`leftOut`).
 - The old numbers stand on his page and in the small box, one line for each (`buildHistoryCard`): the number, that it was his, and
   who has it now; and who had his number before him, with what that one is now.
 - An iPhone sometimes goes on as if the keyboard were still there, and then all that stands still on the screen is too high.
