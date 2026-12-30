@@ -64,7 +64,9 @@ on their own phones, often on the way to a call. Two people run it, and both of 
 - A box on the home page is only a name: `in` in the record of each organization says in which one it is (`boxOf`), "-" is by itself. A new
   box is made on one page (`renderBoxIn`): its name, a check on everything that goes in, one button; the same page is behind "In it" on Edit
   of a box and in its Add. A finger held on a box or an organization puts it into another box or takes it off (`openMoveSheet`), and Edit has
-  it too, the same on all of them. What is removed gets `gone` in its record and does not show any more (`isGone`, `goneLines`); nothing of it is
+  it too, the same on all of them. Held and pulled it goes along with the finger, like an app on a phone (`carry`): the others make room,
+  over the middle of a box an organization goes in there, over another organization the two get a new box. The order is for everybody:
+  `order` in the record of the page (`e|box:*` the home page, `e|box:*Hatzalah` a box), and `inPlace` puts them in it. What is removed gets `gone` in its record and does not show any more (`isGone`, `goneLines`); nothing of it is
   deleted, so Undo and `Undo changes` bring all of it back, and so does adding one with the same name. Who is in another organization too stays
   there with his name, his details and his pictures (`dropOrgs`, `keepWithHim`).
 - A search goes with the box it is in (`renderSearch`), the same in every box: first what this box has, the whole number on
@@ -106,6 +108,8 @@ on their own phones, often on the way to a call. Two people run it, and both of 
   place is called, `f` the file, `p` the phone, `s` its small pictures that are in the app, `not` words in a name that make it
   another one of the same place, `late` came into the book later: who took the general logo off before still gets this one). A new Chaveirim, Chavivim, Shomrim, Hatzalah, fire department, ambulance squad (`EMS`) or police
   department (`Police`) gets its logo and phone from there by itself, whether anybody opens it or not (`seekLogos`), and a logo opens big from there.
+  What it is says its name or the box it is in ("South Florida" in the box of the Hatzalahs, `bookKind`), also when the place is written
+  another way (`nearPlace`). A box he made gets one too, and with another name it is looked at again (`bookAgain`).
   Without a logo of its own an organization shows the one of the box it is in. Central Hatzalah has its own (the heart with
   the H, `h-central`), for a box with its areas in it too; the Hatzalah box and who has no logo of his own there show the sign that all
   Hatzalahs share (`h-all-general`). One more: a clean `.webp` on white, 720 wide or

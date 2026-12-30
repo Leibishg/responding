@@ -1189,6 +1189,16 @@ window.__kjBooted = false;
   .face-cell>span{transition:transform .12s ease-out}
   .face-cell.held>span{transform:scale(1.12)}
   .row,.face-cell,.home-tile,.town-box{-webkit-touch-callout:none; user-select:none; -webkit-user-select:none}
+  /* a box on his finger, the place it left, and the box it would go into */
+  .home-tile img,.town-box img{-webkit-user-drag:none}
+  .carried{position:fixed; z-index:120; pointer-events:none}
+  .carried>.home-tile,.carried>.town-box{width:100%; height:100%; min-height:0; margin:0; box-shadow:0 10px 26px rgba(8,16,26,.28); transition:transform .16s ease, opacity .16s ease}
+  html.night .carried>*{background:var(--chip)}
+  .carried.up>*{transform:scale(1.07)}
+  .carried.into>*{transform:scale(.6)}
+  .carried.in>*{transform:scale(.2); opacity:0}
+  .lifted{opacity:0}
+  .home-tile.takes{transform:scale(1.05); box-shadow:0 0 0 3px var(--brass-bright),var(--shadow)}
   .quick-who{flex:1; display:flex; flex-direction:column; min-width:0}
   .quick-num{display:flex; flex-wrap:wrap; align-items:center; gap:2px 6px}
   .quick-num b{min-width:0; color:var(--navy); font-size:24px; line-height:1.15; margin-right:2px; overflow-wrap:anywhere}
@@ -5436,13 +5446,18 @@ function logoBook(){
   return logoBookGot;
 }
 function bookLogo(f){ return fetch("logos/org/" + f + ".webp").then(function(r){ if (!r.ok) throw new Error("logo"); return r.blob(); }); }
-/* What it is in the book. A fire department, an ambulance squad or the police says so in its name, or the box it is in does */
+/* What it is in the book. Its name says it, however that is spelled, or the box it is in does: "South Florida" in the box of
+   the Hatzalahs is one of them. A box he made ("*NYPD") is what its name says, or what everything in it is */
+var KIND_HEARD = {Hatzalah:/\bh[aou]t?[sz]+[aeou]+l+[aeou]+h?\b/i, Shomrim:/\bsh?om[aeiou]*r[aeiou]+m\b/i, Chaveirim:/\bc?h+av[aeiy]*r[aeiy]*m\b/i, Chavivim:/\bc?h+av[aeiy]*v[aeiy]*m\b/i};
+function kindHeard(name){ return anyKind(name) || Object.keys(KIND_HEARD).filter(function(k){ return KIND_HEARD[k].test(name); })[0] || ""; }
 function bookKind(id){
-  var name = catDisplay(id).replace(/\./g, ""), box = boxOf(id);
-  return anyKind(name) || (/\b(fire|fdny|\w*fd|hose|engine|hook|ladder)\b/i.test(name) ? "Fire" :
+  var made = id.charAt(0) === "*", box = made ? "" : boxOf(id), name = catDisplay(made ? id.slice(1) : id).replace(/\./g, ""),
+    all = made ? inBox(id.slice(1)).map(function(s){ return bookKind(orgId(s)); }) : [];
+  return kindHeard(name) || (/\b(fire|fdny|\w*fd|hose|engine|hook|ladder)\b/i.test(name) ? "Fire" :
     /\b(ems|vac|ambulances?|ambulnz|paramedics?|first aid|empress|docgo|mobile life)\b/i.test(name) ? "EMS" :
     /\b(police|\w*pd|sheriff'?s?|sheriff\u2019s|(state )?troopers?|nysp|njsp)\b/i.test(name) ? "Police" :
-    /\brescue\b/i.test(name) ? "" : /fd$|fire/i.test(box) ? "Fire" : /ems$|ambulance/i.test(box) ? "EMS" : /pd$|police/i.test(box) ? "Police" : "");
+    /\brescue\b/i.test(name) ? "" : made ? all.every(function(k){ return k === all[0]; }) && all[0] || "" :
+    kindHeard(catDisplay(box)) || (/fd$|fire/i.test(box) ? "Fire" : /ems$|ambulance/i.test(box) ? "EMS" : /pd$|police/i.test(box) ? "Police" : ""));
 }
 /* what is only said along with the place in the name of such a one */
 var NOT_THE_PLACE = {
@@ -5460,45 +5475,84 @@ function placeOf(name, kind){
       !(more && more.test(w));
   }).join(" ").replace(/(.) (new (york|jersey)|connecticut|pennsylvania|maryland|florida|california|illinois|ohio|michigan|texas|arizona|nevada|colorado|massachusetts|missouri|minnesota|iowa|kentucky|georgia|canada|england|australia|belgium|france)$/, "$1");
 }
-/* No logo yet: it gets the one of its place, with the phone number when it has none. One that is the same everywhere
-   stays with the box it is in, when that shows it. Undo, and it is not looked for again. true: something was found */
+/* A volunteer organization whose place is written another way than in the book: "S. Florida", "South Florida (Miami)", one
+   letter wrong. It is that one when nothing else is left of its name, and only one fits */
+var PLACE_SHORT = {s:"south", so:"south", n:"north", e:"east", w:"west", fl:"florida", fla:"florida", sofla:"south florida", sfl:"south florida"};
+function nearPlace(name, kind, all){
+  function words(t){
+    return t.toLowerCase().replace(/[.'\u2019]/g, "").replace(KIND_HEARD[kind], " ").split(/[^a-z0-9]+/).map(function(w){ return PLACE_SHORT[w] || w; }).join(" ").split(" ").filter(function(w){
+      return w && !/^(of|the|and|n[yj]|county|usa|volunteers?|emergency|medical|services?|safety|patrol|ems|chevra|inc|division|branch|region|area|chapter|organization)$/.test(w);
+    });
+  }
+  function like(a, b){
+    if (a === b || Math.min(a.length, b.length) < 6) return a === b;
+    for (var i = 0; a.charAt(i) === b.charAt(i); i++);
+    return a.slice(i + 1) === b.slice(i + 1) || a.slice(i + 1) === b.slice(i) || a.slice(i) === b.slice(i + 1) ||
+      a.charAt(i) + a.charAt(i + 1) === b.charAt(i + 1) + b.charAt(i) && a.slice(i + 2) === b.slice(i + 2);
+  }
+  var mine = KIND_HEARD[kind] ? words(name) : [], fit = !mine.length ? [] : all.filter(function(x){
+    var left = mine.slice(), names = x.n.map(words).filter(function(n){ return n.length; }).sort(function(a, b){ return b.length - a.length; });
+    names.forEach(function(n){
+      for (var i = 0; i + n.length <= left.length; i++) if (n.every(function(w, k){ return like(left[i + k], w); })){ left.splice(i, n.length); return; }
+    });
+    return !left.length || names.some(function(n){ return n.join("") === mine.join(""); });
+  });
+  return fit.length === 1 ? fit[0] : null;
+}
 /* the logo of Central Hatzalah: once every Hatzalah without its own had it */
-var CENTRAL_LOGO = 6851050259477859;
+var CENTRAL_LOGO = 6851050259477859, BOOK_LETTERS = {Hatzalah:"h", Shomrim:"s", Chaveirim:"c", Chavivim:"v", Fire:"fd", EMS:"e", Police:"pd"};
+/* No logo yet: it gets the one of its place, with the phone number when it has none. One that is the same everywhere
+   stays with the box it is in, when that shows it. A box he made gets one too, when the book knows what it is called.
+   Undo, and it is not looked for again. true: something was found */
 function seekLogo(id){
-  var own = ownBox(id), name = catDisplay(id), kind = bookKind(id), has = String(own && own.book || "").split(":"), general;
-  if (!own || !kind || !canEdit() || myScope() || logoSought[id] === name) return Promise.resolve(false);
-  general = /-general$/.test(has[0]) && (!own.logo || +has[1] === nameNumber(own.logo)) || !own.book && !!own.logo && !isCentral(id) && nameNumber(own.logo) === CENTRAL_LOGO;
+  var made = id.charAt(0) === "*", group = id.slice(1), own = made ? madeBoxes().indexOf(group) !== -1 && groupEmblem(group) !== "flatbush" && orgSet(id) : ownBox(id),
+    name = catDisplay(made ? group : id), kind = own ? bookKind(id) : "", has = String(own && own.book || "").split(":"), was = has[0].replace("?", ""), general, other;
+  if (!own || !kind || !canEdit() || myScope() || logoSought[id] === kind + name) return Promise.resolve(false);
+  /* What came out of the book by itself is not for good. The general one goes when the book has its own now, and its own goes
+     when it is called otherwise since then ("?", bookAgain) or is something else now */
+  if (own.logo ? +has[1] === nameNumber(own.logo) : has[0]){ general = /-general$/.test(was); other = !!own.logo && (was !== has[0] || was.indexOf(BOOK_LETTERS[kind]) !== 0); }
+  else general = !own.book && !!own.logo && !made && !isCentral(id) && nameNumber(own.logo) === CENTRAL_LOGO;
   /* what he took back does not come again, but another one can: his own, when the book has it now */
-  if ((own.logo || own.book) && !general && (own.logo || has[0] !== "-")) return Promise.resolve(false);
-  logoSought[id] = name;
+  if ((own.logo || own.book) && !general && !other && (own.logo || has[0] !== "-")) return Promise.resolve(false);
+  logoSought[id] = kind + name;
   return logoBook().then(function(book){
     var place = placeOf(name, kind), all = book.filter(function(x){ return x.k === kind && !(x.not && new RegExp("\\b(" + x.not + ")\\b", "i").test(name)); }),
-      his = all.filter(function(x){ return x.n.some(function(n){ return n === place || placeOf(n, kind) === place; }); })[0],
-      it = his || all.filter(function(x){ return !x.n[0]; })[0], phone = !own.phone && his && his.p || "", shown = it && !own.logo && /-general$/.test(it.f) && boxLogo(id);
-    if (!it || it.f === has[0] || shown && !phone || has[0] === "-" && (it !== his || (has[1] ? has[1] === it.f : !it.late))) return false;
+      his = all.filter(function(x){ return x.n.some(function(n){ return n === place || placeOf(n, kind) === place; }); })[0] || nearPlace(name, kind, all),
+      /* the general one only for who says himself what he is, or has the logo of another kind */
+      it = his || !made && (other ? was.indexOf(BOOK_LETTERS[kind]) !== 0 : !KIND_HEARD[kind] || kindHeard(name)) && all.filter(function(x){ return !x.n[0]; })[0],
+      phone = !made && his && his.p && (!own.phone || other && book.some(function(x){ return x.f === was && x.p === own.phone; })) ? his.p : "",
+      shown = it && !own.logo && /-general$/.test(it.f) && boxLogo(id);
+    /* the same place with another name */
+    if (it && it.f === was && was !== has[0]){ putOrg(id, {book:was + ":" + has[1]}); return false; }
+    if (!it || made && /-general$/.test(it.f) || it.f === has[0] || shown && !phone || has[0] === "-" && (it !== his || (has[1] ? has[1] === it.f : !it.late))) return false;
     return (shown ? Promise.resolve("") : bookLogo(it.f).then(function(b){ return boxLogoFromFile(b, .07); })).then(function(u){
-      var now = ownBox(id), set = {book:it.f + ":" + nameNumber(u)}, undo;
+      var now = made ? orgSet(id) : ownBox(id), set = {book:it.f + ":" + nameNumber(u)}, undo;
       if (!now || now.logo !== own.logo || now.book !== own.book || now.phone !== own.phone) return false;
       if (u) set.logo = u;
       if (phone) set.phone = phone;
       undo = putOrg(id, set);
-      if (undo && navState.view === "box" && navState.box.kind === "dept" && navState.box.name === id)
-        orgSaved(function(){ undo(); putOrg(id, {book:"-:" + it.f}); }, !u ? "Found its phone number" : !his ? "It has the general logo for now" : "Found its logo" + (phone ? " and phone number" : ""));
+      if (undo && navState.view === "box" && navState.box.kind === (made ? "group" : "dept") && navState.box.name === (made ? group : id)){
+        /* a box made this moment: the Undo that is there takes back all of it, so only the logo changes */
+        if (made && document.querySelector(".undo-bar")) viewBox.querySelector(".box-head-logo").replaceWith(boxHead(groupEmblem(group), null, name).firstChild);
+        else orgSaved(function(){ undo(); putOrg(id, {book:"-:" + it.f}); }, !u ? "Found its phone number" : !his ? "It has the general logo for now" : "Found its logo" + (phone ? " and phone number" : ""));
+      }
       return !!undo;
     });
   }).catch(function(){ delete logoSought[id]; return false; }); /* no internet: the next time */
 }
+/* With another name it may be another place, so its logo is looked at again. o: its record */
+function bookAgain(o){ return o.logo && /^\w/.test(o.book || "") ? "?" + o.book : o.book || null; }
 /* All that are there, by itself, one after the other */
 function seekLogos(){
   var found = 0;
-  Object.keys(ownBoxes).reduce(function(before, id){
+  Object.keys(ownBoxes).concat(madeBoxes().map(function(g){ return "*" + g; })).reduce(function(before, id){
     return before.then(function(){ return seekLogo(id); }).then(function(is){ if (is) found++; });
   }, Promise.resolve()).then(function(){ if (found) refreshAfterSync(); });
 }
 /* The big one of a logo that is in the app, by the name of its file or by what it looks like: one he chose himself has none */
 function bigLogo(src){
   var n = nameNumber(src), f = "", file = (/\/logos\/([\w-]+)\.webp$/.exec(src) || [])[1];
-  overlay.added.forEach(function(r){ var x = String(r && r.book || "").split(":"); if (+x[1] === n) f = x[0]; });
+  overlay.added.concat(Object.keys(overlay.edited).map(function(k){ return overlay.edited[k]; })).forEach(function(r){ var x = String(r && r.book || "").split(":"); if (+x[1] === n) f = x[0].replace("?", ""); });
   return (f ? Promise.resolve(f) : logoBook().then(function(book){ return (book.filter(function(x){ return x.f === file || x.s && x.s.indexOf(n) !== -1; })[0] || {}).f; }))
     .then(function(f){ return f ? bookLogo(f) : null; });
 }
@@ -5639,9 +5693,10 @@ function homeTile(emblem, name, label, box, logo){
   b.addEventListener("click", function(){ navigate(box.view ? box : {view:"box", box:box}); });
   return movable(b, box.view ? listKey(box.cat, box.group) : box.kind === "dept" ? box.name : "*" + (box.name || box.cat));
 }
-/* Hold it: another box for it, or off with it. id: as in orgAt */
+/* Hold it and pull it to its place, or let go: another box for it, or off with it. id: as in orgAt */
 function movable(tile, id){
-  if (canEdit() && !myScope()) tile._hold = function(){ openMoveSheet(id); };
+  tile._id = id;
+  if (canEdit() && !myScope()) tile._hold = function(x, y){ return carry(tile, x, y); };
   return tile;
 }
 function newBoxTile(){
@@ -5709,10 +5764,11 @@ function orgTile(sec, name){
   return movable(b, orgId(sec));
 }
 function renderDeptGroup(name){
-  var list = inBox(name).map(function(s){ return {s:s, n:branchName(s, name)}; }).sort(function(a, b){ return a.n.localeCompare(b.n); }), total = 0;
+  var list = inPlace("*" + name, inBox(name).map(function(s){ return {s:s, n:branchName(s, name)}; }).sort(function(a, b){ return a.n.localeCompare(b.n); }), function(o){ return orgId(o.s); }), total = 0;
   viewBox.innerHTML = "";
   if (!list.length){ viewBox.appendChild(backRow()); viewBox.appendChild(el("div", "empty", "Nothing here yet.")); return; }
   viewBox.appendChild(orgTop("*" + name));
+  seekLogo("*" + name);
   list.forEach(function(o){ total += countEntries(o.s); });
   var panel = el("div", "org-panel"), kind = KINDS.indexOf(name) !== -1;
   viewBox.appendChild(panel);
@@ -5720,7 +5776,7 @@ function renderDeptGroup(name){
     countText(total, "member", "members") + " \u00b7 " + (kind ? countText(list.length, "branch", "branches") : countText(list.length, "organization", "organizations"))));
   var notice = importNotice("*" + name); if (notice) viewBox.appendChild(notice);
   viewBox.appendChild(searchLine("Search in all " + catDisplay(name), {kind:"box", box:{kind:"group", name:name}}));
-  var grid = el("div", "town-grid");
+  var grid = el("div", "town-grid"); grid._page = "*" + name;
   list.forEach(function(o){ grid.appendChild(orgTile(o.s, o.n)); });
   viewBox.appendChild(grid);
 }
@@ -5770,8 +5826,8 @@ function renderHome(){
   madeBoxes().forEach(function(g){ tiles.push(tile(groupEmblem(g), g, {kind:"group", name:g})); });
   /* a new category is for someone who sees everything */
   var plus = canEdit() && !myScope() ? [newBoxTile()] : [];
-  tiles = tiles.concat(own, plus);
-  if (tiles.length){ viewHome.appendChild(homeSection("Organizations", tiles)); if (tiles[0]._hold) tiles[0].id = "first-box"; }
+  tiles = inPlace("*", tiles.concat(own), function(t){ return t._id; }).concat(plus);
+  if (tiles.length){ var boxes = viewHome.appendChild(homeSection("Organizations", tiles)); boxes.lastChild._page = "*"; if (tiles[0]._hold) tiles[0].id = "first-box"; }
   /* Favorites, one tap from a call. */
   var favs = [], favSeen = {};
   favKeys().forEach(function(k){
@@ -6240,7 +6296,7 @@ function pickerFor(cat){
 }
 function renderTownPicker(cat){
   var st = pickerFor(cat);
-  var secs = inBox(cat), n = 0;
+  var secs = inPlace("*" + cat, inBox(cat), orgId), n = 0;
   secs.forEach(function(sec){ n += countEntries(sec); });
   /* Fire departments are departments, with their department
      number on the box; police and EMS stay towns. */
@@ -6281,7 +6337,7 @@ function renderTownPicker(cat){
     st.all = false;
     host.innerHTML = "";
     var grid = el("div", "town-grid"), allBtn = el("button", "town-box"), sign = el("span", "town-logo town-all");
-    allBtn.type = "button";
+    allBtn.type = "button"; grid._page = "*" + cat;
     allBtn.setAttribute("aria-label", "All " + nouns);
     sign.innerHTML = LIST_SVG; allBtn.appendChild(sign);
     allBtn.appendChild(el("span", "town-name", "All"));
@@ -8952,8 +9008,9 @@ function fold(box, shut){
   }
 }
 /* What was just done, over the bottom of the screen, with Undo. */
-var undoTimer = null;
+var undoTimer = null, undoStays = false;
 function closeUndoBar(){
+  if (undoStays) return;
   clearTimeout(undoTimer);
   var old = document.querySelector(".undo-bar"); if (old) old.remove();
 }
@@ -17119,10 +17176,10 @@ function undoRows(rows){
 var DETAIL_WORDS = [["phoneCell", "Cellphone", phoneDisplay], ["phoneHome", "Home phone", phoneDisplay], ["address", "Address"], ["plate", "Plate", null, /\s*[,;\n]\s*/], ["ids", "ID"],
   ["name", "Name"], ["nameYiddish", "Yiddish name"], ["otherUnit", "Other number", null, /\s*[;,]\s*/], ["prevUnit", "Old number", null, /\s*,\s*/], ["prevHeldBy", "Had it before", null, /\s*[,;]\s*|\s+\/\s+/],
   ["area", "Area"], ["note", "Note"], ["roles", "Role"]];
-var ORG_WORDS = {box:"Name", name:"Name", phone:"Phone", logo:"Logo", book:"Logo", "in":"Box", roles:"Roles", prefix:"Letters", gone:"Removed"};
+var ORG_WORDS = {box:"Name", name:"Name", phone:"Phone", logo:"Logo", book:"Logo", "in":"Box", roles:"Roles", prefix:"Letters", order:"Boxes moved", gone:"Removed"};
 /* What an organization or a box is called, also one that is not there now */
 function orgCalled(id){
-  return id.charAt(0) === "*" ? catDisplay(id.slice(1)) : isDepartment(id) || isCounty(id.split("|")[0]) ? listName(id) : (overlay.edited["box:" + id] || {}).name || id;
+  return id === "*" ? "Home page" : id.charAt(0) === "*" ? catDisplay(id.slice(1)) : isDepartment(id) || isCounty(id.split("|")[0]) ? listName(id) : (overlay.edited["box:" + id] || {}).name || id;
 }
 /* What went and what came: "A \u2192 B", or only the one there is */
 function wentCame(a, b){
@@ -19415,7 +19472,7 @@ function orgNameForm(at){
     var name = fName.input.value.trim().replace(/\s+/g, " "), phone = fPhone && phoneDisplay(fPhone.input.value.trim()), bad = name === at.name || !name && !own ? "" : boxNameProblem(name, at.id);
     if (bad){ error.textContent = bad; fName.input.focus(); return; }
     orgSaved(own ? changeOwn(own, name, phone, fPre.input.value.replace(/[^A-Za-z0-9]/g, "").slice(0, 6).toUpperCase())
-      : putOrg(at.id, Object.assign({name:!name || name === usual ? null : name}, at.box ? {} : {phone:phone === call ? null : phone})), "Saved", true);
+      : putOrg(at.id, Object.assign({name:!name || name === usual ? null : name}, at.box ? {book:bookAgain(orgSet(at.id))} : {phone:phone === call ? null : phone})), "Saved", true);
   });
 }
 /* One that was added in the app: its name and the letters are on the line of everybody in it */
@@ -19427,7 +19484,7 @@ function changeOwn(own, name, phone, prefix){
       if (a.id === own.id){
         a.box = name; a.phone = phone; a.prefix = prefix;
         /* what was written with the name of before still leads here */
-        if (name !== old) a.was = (a.was || []).filter(function(n){ return n !== name; }).concat(old);
+        if (name !== old){ a.was = (a.was || []).filter(function(n){ return n !== name; }).concat(old); if (a.book) a.book = bookAgain(a); }
       } else if (a.cat === old && !a.box){
         var unit = prefix === had ? a.unit : otherPrefix(a.unit, had, prefix);
         a.cat = a.group = name;
@@ -23195,7 +23252,7 @@ applyBigText();
    them comes by; near the top or the sheet the list goes along. Where he lets go it stays, with the buttons. */
 var holdOn; /* (ev, line, first): his finger is on that line. first(): before it comes up, for a tip that lies over it */
 (function(){
-  var HELD = ".row,.face-cell,.home-tile,.town-box", timer = null, x = 0, y = 0, on = null, sheet = null, moved = false, left = -1e4, box = false; /* box: he held a box, and still has his finger there */
+  var HELD = ".row,.face-cell,.home-tile,.town-box", timer = null, x = 0, y = 0, on = null, sheet = null, moved = false, left = -1e4, box = null, finger = 0; /* box: the one that is on his finger, and which finger that is */
   function buzz(n){ if (navigator.vibrate) try { navigator.vibrate(n); } catch (e) {} }
   function mark(n){ if (on) on.classList.remove("held"); on = n; if (n) n.classList.add("held"); }
   /* whose line is under his finger, behind the sheet */
@@ -23215,30 +23272,36 @@ var holdOn; /* (ev, line, first): his finger is on that line. first(): before it
     if (moved && y < high){ if (by) window.scrollBy(0, by / 4); slide(); }
     requestAnimationFrame(roll);
   }
-  function letGo(){
+  function letGo(ev){
+    if (box && ev.pointerId !== finger) return;
     clearTimeout(timer);
-    if (box){ box = false; left = performance.now(); }
+    if (box){ var b = box; box = null; left = performance.now(); b.drop(ev.type !== "pointerup"); }
     if (!sheet) return;
     var s = sheet; sheet = null; left = performance.now(); mark(null); s.stay();
   }
-  document.addEventListener("pointerdown", function(ev){ left = -1e4; if (ev.target.closest) holdOn(ev, ev.target.closest(HELD)); });
+  document.addEventListener("pointerdown", function(ev){
+    left = -1e4;
+    if (box && ev.isPrimary){ box.drop(true); box = null; } /* the finger from before is gone, and nobody told */
+    if (ev.target.closest) holdOn(ev, ev.target.closest(HELD));
+  });
   holdOn = function(ev, n, first){
-    if (!n || !n._entry && !n._hold || ev.button > 0 || sheet) return;
-    moved = false; x = ev.clientX; y = ev.clientY;
+    if (!n || !n._entry && !n._hold || ev.button > 0 || sheet || box) return;
+    moved = false; x = ev.clientX; y = ev.clientY; finger = ev.pointerId;
     clearTimeout(timer);
     timer = setTimeout(function(){
       if (!n.isConnected) return;
       if (first) first();
       buzz(15);
-      if (n._hold){ box = true; n._hold(); return; }
+      if (n._hold){ box = n._hold(x, y); return; }
       mark(n); sheet = openQuickSheet(n._entry, true); requestAnimationFrame(roll);
     }, 450);
   };
   document.addEventListener("pointermove", function(ev){
+    if (box && ev.pointerId !== finger) return;
     var far = Math.abs(ev.clientX - x) > 10 || Math.abs(ev.clientY - y) > 10;
-    if (!sheet){ if (far) clearTimeout(timer); return; }
+    if (!sheet && !box){ if (far) clearTimeout(timer); return; }
     if (far) moved = true;
-    if (moved){ x = ev.clientX; y = ev.clientY; }
+    if (moved){ x = ev.clientX; y = ev.clientY; if (box) box.move(x, y); }
   });
   document.addEventListener("touchmove", function(ev){ if ((sheet || box) && ev.cancelable) ev.preventDefault(); }, {passive:false});
   window.addEventListener("pointerup", letGo, true); window.addEventListener("pointercancel", letGo, true);
@@ -23249,7 +23312,132 @@ var holdOn; /* (ev, line, first): his finger is on that line. first(): before it
     var n = ev.target.closest && ev.target.closest(HELD);
     if (sheet || box || n && (n._entry || n._hold)) ev.preventDefault();
   });
+  /* the picture in it is not pulled by itself */
+  document.addEventListener("dragstart", function(ev){ var n = ev.target.closest && ev.target.closest(HELD); if (n && n._hold) ev.preventDefault(); });
 })();
+
+/* ---------- A box goes where he wants it ----------
+   He holds it and pulls, and it comes along with his finger, like an app on the phone: the others make room, and where he
+   lets go it stays, for everybody. An organization can be let go over the middle of a box, and it goes in there; over
+   another organization the two get a new box. Held without pulling: what else can be done with it. */
+var carried = null, usualPlaces = {}; /* carried: one is on his finger, and the page is not drawn again under it. again: it has to be, after that */
+/* What is on a page, in the order he gave it. page: "*" the home page, "*Hatzalah" a box. What came later is the last one
+   on the home page; in a box it stands next to the one that it always stands next to */
+function inPlace(page, list, idOf){
+  var ids = list.map(idOf), order = [].concat(orgSet(page).order || []).map(nowCalled), out = [];
+  usualPlaces[page] = ids;
+  order.forEach(function(id){ var x = list[ids.indexOf(id)]; if (x && out.indexOf(x) === -1) out.push(x); });
+  list.forEach(function(x, i){
+    if (out.indexOf(x) !== -1) return;
+    var next = i ? out.indexOf(list[i - 1]) + 1 : out.indexOf(list.filter(function(y){ return out.indexOf(y) !== -1; })[0]);
+    out.splice(page === "*" || !order.length ? out.length : Math.max(0, next), 0, x);
+  });
+  return out;
+}
+/* x, y: where his finger is. Gives {move(x, y), drop(off)}; off: the phone took the finger away, and nothing is changed */
+function carry(tile, x, y){
+  var grid = tile.parentNode, page = grid._page, can = [].filter.call(grid.children, function(t){ return t._id; }), now = can.slice(),
+    first = [].indexOf.call(grid.children, can[0]), after = can[can.length - 1].nextSibling,
+    /* big letters: how much bigger the page is, and whether this phone counts that in */
+    big = parseFloat(getComputedStyle(grid.closest("main")).zoom) || 1, counted = Math.abs(grid.getBoundingClientRect().width / grid.offsetWidth - big) < .05 ? 1 : big,
+    from = {x:x, y:y}, start = spot(tile), hand = el("div", "carried"), copy = tile.cloneNode(true), moved = false, done = false, into = null, aim = "", since = 0, last = performance.now();
+  /* where it stands, also while it is still on its way there */
+  function spot(t){
+    var g = grid.getBoundingClientRect(), own = t.offsetParent === grid;
+    return {l:g.left * counted + (t.offsetLeft - (own ? 0 : grid.offsetLeft)) * big, t:g.top * counted + (t.offsetTop - (own ? 0 : grid.offsetTop)) * big, w:t.offsetWidth * big, h:t.offsetHeight * big};
+  }
+  function buzz(n){ if (navigator.vibrate) try { navigator.vibrate(n); } catch (e) {} }
+  /* the others slide to their new places */
+  function put(i){
+    var was = now.slice(), seen = was.map(function(t){ return t.getBoundingClientRect(); });
+    now.splice(now.indexOf(tile), 1); now.splice(i, 0, tile);
+    [].forEach.call(grid.children, function(t, n){ var at = now.indexOf(t); t.style.order = at === -1 ? n : first + at; });
+    if (!noMotion()) was.forEach(function(t, n){
+      if (t === tile) return;
+      if (t._way) t._way.cancel();
+      var s = spot(t), dx = (seen[n].left * counted - s.l) / big, dy = (seen[n].top * counted - s.t) / big;
+      if (Math.abs(dx) > 1 || Math.abs(dy) > 1) t._way = t.animate([{transform:"translate(" + dx + "px," + dy + "px)"}, {transform:"none"}], {duration:210, easing:"cubic-bezier(.2,.7,.2,1)"});
+    });
+  }
+  /* "box": it can go in there. "new": the two can get a box. A box does not go into a box */
+  function takes(t){ return page !== "*" || tile._id.charAt(0) === "*" ? "" : t._id.charAt(0) === "*" ? "box" : "new"; }
+  function ring(t){
+    if (into === t) return;
+    if (into) into.classList.remove("takes");
+    into = t; hand.classList.toggle("into", !!t);
+    if (t){ t.classList.add("takes"); buzz(14); }
+  }
+  /* Over what it is: the middle of one it can go into, or another place. atOnce: he let go */
+  function look(atOnce){
+    var at = now.map(spot), one = at[0], end = at[at.length - 1], g = grid.getBoundingClientRect(), wide = grid.offsetWidth * big, i = now.indexOf(tile), hit = -1, to = i, t = performance.now(), how, middle, name, dx, dy,
+      cx = Math.max(g.left * counted + 2, Math.min(g.left * counted + wide - 2, start.l + start.w / 2 + x - from.x)), cy = Math.max(one.t + 2, start.t + start.h / 2 + y - from.y);
+    at.some(function(s, n){ if (cx > s.l - 5 && cx < s.l + s.w + 5 && cy > s.t - 5 && cy < s.t + s.h + 5){ hit = n; return true; } });
+    how = hit === -1 || hit === i ? "" : takes(now[hit]);
+    if (hit === -1) to = cx < one.l && cy < one.t + one.h ? 0 : cy > end.t + end.h || cy > end.t && cx > end.l + end.w ? now.length - 1 : i;
+    else if (!how) to = hit;
+    else {
+      dx = (cx - at[hit].l) / at[hit].w - .5; dy = (cy - at[hit].t) / at[hit].h - .5; middle = dx * dx + dy * dy < .09;
+      to = dx < 0 ? hit - (i < hit ? 1 : 0) : hit + (i < hit ? 0 : 1);
+    }
+    name = middle ? "in " + now[hit]._id : to === i ? "" : "at " + to;
+    if (name !== aim){ aim = name; since = t; if (into && (!middle || into !== now[hit])) ring(null); }
+    if (!aim || !atOnce && t - since < (middle ? how === "box" ? 120 : 450 : how ? 260 : 80)) return;
+    if (middle && (how === "box" || !atOnce)){ ring(now[hit]); return; }
+    if (into) return;
+    aim = ""; put(middle ? hit : to); if (!atOnce) buzz(6);
+  }
+  function roll(){
+    if (done) return;
+    if (!tile.isConnected || !grid.getClientRects().length){ done = true; finish(can); return; } /* he is on another page */
+    var t = performance.now(), low = appHeader.getBoundingClientRect().bottom + 46, high = tabTop() - 46, by = y < low ? y - low : y > high ? y - high : 0;
+    if (moved){ if (by) window.scrollBy(0, by * Math.min(40, t - last) / 60); look(); }
+    last = t; requestAnimationFrame(roll);
+  }
+  function finish(list){
+    var again = carried && carried.again;
+    carried = null; hand.remove(); tile.classList.remove("lifted"); if (into) into.classList.remove("takes");
+    list.forEach(function(t){ grid.insertBefore(t, after); }); [].forEach.call(grid.children, function(t){ t.style.order = ""; });
+    return again;
+  }
+  function drop(off){
+    if (done) return;
+    if (moved && !off) look(true);
+    done = true;
+    if (off){ ring(null); if (now.indexOf(tile) !== can.indexOf(tile)) put(can.indexOf(tile)); }
+    var to = into, how = to && takes(to), s = spot(to || tile);
+    hand.style.transition = "transform .17s cubic-bezier(.2,.7,.2,1)"; hand.classList.remove("up", "into"); hand.classList.toggle("in", !!to);
+    hand.style.transform = "translate(" + (s.l + (s.w - start.w) / 2 - start.l) + "px," + (s.t + (s.h - start.h) / 2 - start.t) + "px)";
+    setTimeout(function(){
+      var again = finish(to || off ? can : now), at = tile.isConnected && orgAt(tile._id);
+      if (at && how === "box") movedSay(at, [tile._id], to._id.slice(1));
+      else if (at && how) boxOfTwo(to._id, tile._id);
+      else if (at && now.some(function(t, i){ return t !== can[i]; })) placeSaved(page, now.map(function(t){ return t._id; }), at.name, again);
+      else { if (again) redraw(); if (at && !moved && !off) openMoveSheet(tile._id); }
+    }, noMotion() ? 0 : moved ? 175 : 90);
+  }
+  copy.removeAttribute("id"); hand.setAttribute("aria-hidden", "true"); if (big !== 1) copy.style.zoom = big;
+  hand.style.cssText = "left:" + start.l + "px; top:" + start.t + "px; width:" + start.w + "px; height:" + start.h + "px"; hand.appendChild(copy);
+  document.body.appendChild(hand); tile.classList.add("lifted"); void hand.offsetWidth; hand.classList.add("up");
+  carried = {again:false}; requestAnimationFrame(roll);
+  return {drop:drop, move:function(a, b){
+    if (done) return;
+    moved = true; x = a; y = b; hand.style.transform = "translate(" + (x - from.x) + "px," + (y - from.y) + "px)";
+  }};
+}
+/* where the bar at the bottom starts, or the screen ends */
+function tabTop(){ var r = document.getElementById("tabbar").getBoundingClientRect(); return r.height ? r.top : window.innerHeight; }
+/* The order of a page, for everybody. As it always was: nothing is kept */
+function placeSaved(page, ids, name, again){
+  var undo = changeBack(function(){ setOrg(page, {order:ids.join("\n") === usualPlaces[page].join("\n") ? null : ids}); });
+  if (!undo){ refreshMsg("Could not save on this device. Try again."); redraw(); return; }
+  if (again) redraw();
+  showUndoBar(name + " moved", function(){ undo(); redraw(); });
+}
+/* A new box with these two in it: only its name is missing */
+function boxOfTwo(a, b){
+  boxDraft = {box:"", name:"", on:{}, open:{"":1}}; boxDraft.on[a] = boxDraft.on[b] = 1;
+  navigate({view:"edit-box", id:"", part:"in"});
+}
 var closeQuickSheet = null;
 /* held: only who he is, turn(entry) shows another one, and stay() brings the buttons */
 function openQuickSheet(entry, held){
@@ -23454,7 +23642,7 @@ function holdToTalk(ev, scope, done){
 var TIPS = [
   ["me", "me-chip", "Tap here to change your name or picture"],
   ["home", "logo-btn", "Tap here to go to the home page"],
-  ["box", "first-box", "Hold your finger on a box: put it in another one, or remove it", function(){ return canEdit() && !myScope(); }],
+  ["carry", "first-box", "Hold a box and pull it where you want it, like on your phone. Hold it and let go for more", function(){ return canEdit() && !myScope(); }],
   ["street", "home-find", "Type a street, and see who lives there. A plate or a phone number works too", function(){ return streets().length > 0; }],
   ["list", "more-tab", "An updated list? Tap here, then Paste a list", function(){ return canEdit() && !myScope(); }],
   ["undo", "more-tab", "Made a mistake? Tap here, then Undo changes", canEdit],
@@ -23506,7 +23694,7 @@ function showTips(){
   back.addEventListener("pointerdown", function(ev){
     if (!onIt(ev)) return;
     if (now[0] === "mic") holdToTalk(ev, {kind:"all"});
-    if (now[0] === "hold" || now[0] === "box") holdOn(ev, document.getElementById(now[1]), close);
+    if (now[0] === "hold" || now[0] === "carry") holdOn(ev, document.getElementById(now[1]), close);
   });
   back.addEventListener("touchmove", function(ev){ ev.preventDefault(); }, {passive:false});
   back.setAttribute("role", "dialog"); back.setAttribute("aria-label", "New"); ok.type = "button";
@@ -24370,6 +24558,7 @@ function refreshAfterSync(){
   facesRead(); /* the pages about pictures and faces look by themselves */
   /* never redraw under someone who is typing in a form */
   if (appEl.classList.contains("hidden")) return;
+  if (carried){ carried.again = true; return; } /* nor under a box that he is moving */
   if (navState.view === "edit" || navState.view === "add-multi" ||
       navState.view === "add-list" || navState.view === "edit-box") return;
   /* nor under something that is open on top: a picture, the small box, More */
@@ -24379,7 +24568,9 @@ function refreshAfterSync(){
   if (navState.view === "photo-inbox" || navState.view === "gallery" ||
       navState.view === "quiz" || navState.view === "stats" || navState.view === "same-list" ||
       navState.view === "box" && navState.box.kind === "changes") return;
-  renderState(navState, {noAnim: true, scroll: window.scrollY || 0});
+  /* what he just did can still be undone after it */
+  undoStays = true;
+  try { renderState(navState, {noAnim: true, scroll: window.scrollY || 0}); } finally { undoStays = false; }
 }
 document.addEventListener("visibilitychange", function(){
   if (document.visibilityState === "visible"){ syncNow(); checkUpdateQuietly(); }
