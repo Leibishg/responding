@@ -114,8 +114,8 @@
 {"k":"Hatzalah","n":["jerusalem"],"f":"h-jerusalem"},
 {"k":"Hatzalah","n":["antwerp","belgium"],"f":"h-antwerp"},
 {"k":"Hatzalah","n":["melbourne"],"f":"h-melbourne"},
-{"k":"Hatzalah","n":["south florida","florida","miami","miami dade","miami beach","north miami beach","hollywood","boca raton","boca","aventura","broward","palm beach","surfside","deerfield beach","hallandale beach","coral springs"],"f":"h-southflorida","p":"305-919-4900"},
-{"k":"Hatzalah","n":["orlando","kissimmee"],"f":"h-orlando","p":"407-307-3600"},
+{"k":"Hatzalah","n":["south florida","florida","miami","miami dade","miami beach","north miami beach","hollywood","boca raton","boca","aventura","broward","palm beach","surfside","deerfield beach","hallandale beach","coral springs"],"f":"h-southflorida","late":1,"p":"305-919-4900"},
+{"k":"Hatzalah","n":["orlando","kissimmee"],"f":"h-orlando","late":1,"p":"407-307-3600"},
 {"k":"EMS","n":["bethel"],"f":"e-bethel","s":[1453176341390951]},
 {"k":"EMS","n":["blooming grove","bloomingrove"],"not":"ems|south","f":"ems-blooming-grove","p":"845-496-9281"},
 {"k":"EMS","n":["brick"],"not":"first aid|volunteer|squad","f":"ems-brick"},
@@ -321,7 +321,7 @@
 {"k":"Fire","n":["wurtsboro"],"f":"fd-wurtsboro"},
 {"k":"Fire","n":["youngsville"],"f":"fd-youngsville"},
 {"k":"Fire","n":["yulan"],"f":"fd-yulan"},
-{"k":"Police","n":["nypd","new york","new york city","nyc"],"f":"pd-nypd","p":"646-610-5000"},
-{"k":"Police","n":["new york state","state","nys","nysp"],"f":"pd-nysp"},
-{"k":"Police","n":["port authority","new york new jersey port authority","port authority of new york new jersey","papd"],"f":"pd-papd"}
+{"k":"Police","n":["nypd","new york","new york city","nyc"],"f":"pd-nypd","late":1,"p":"646-610-5000"},
+{"k":"Police","n":["new york state","state","nys","nysp"],"f":"pd-nysp","late":1},
+{"k":"Police","n":["port authority","new york new jersey port authority","port authority of new york new jersey","papd"],"f":"pd-papd","late":1}
 ]

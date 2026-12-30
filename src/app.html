@@ -5415,8 +5415,14 @@ function logoImg(emblem){
 var logoBookGot = null, logoSought = {};
 function logoBook(){
   if (!logoBookGot){
-    logoBookGot = fetch("logos/org/book.json").then(function(r){ if (!r.ok) throw new Error("book"); return r.json(); });
-    logoBookGot.catch(function(){ logoBookGot = null; });
+    /* by the version of the app: on a wifi that does not let through the place it is on, the phone would go on with the
+       old book it has */
+    logoBookGot = fetch("logos/org/book.json?v=" + APP_BUILD).then(function(r){ if (!r.ok) throw new Error("book"); return r.json(); });
+    logoBookGot.then(function(){
+      if (window.caches) caches.open("responding-shell-v2").then(function(c){ return c.keys().then(function(all){
+        all.forEach(function(r){ if (/\/book\.json/.test(r.url) && r.url.split("?v=")[1] !== APP_BUILD) c.delete(r); });
+      }); }).catch(function(){});
+    }, function(){ logoBookGot = null; });
   }
   return logoBookGot;
 }
@@ -5451,13 +5457,14 @@ function seekLogo(id){
   var own = ownBox(id), name = catDisplay(id), kind = bookKind(id), has = String(own && own.book || "").split(":"), general;
   if (!own || !kind || !canEdit() || myScope() || logoSought[id] === name) return Promise.resolve(false);
   general = /-general$/.test(has[0]) && (!own.logo || +has[1] === nameNumber(own.logo));
-  if ((own.logo || own.book) && !general) return Promise.resolve(false);
+  /* what he took back does not come again, but another one can: his own, when the book has it now */
+  if ((own.logo || own.book) && !general && (own.logo || has[0] !== "-")) return Promise.resolve(false);
   logoSought[id] = name;
   return logoBook().then(function(book){
     var place = placeOf(name, kind), all = book.filter(function(x){ return x.k === kind && !(x.not && new RegExp("\\b(" + x.not + ")\\b", "i").test(name)); }),
       his = all.filter(function(x){ return x.n.some(function(n){ return n === place || placeOf(n, kind) === place; }); })[0],
       it = his || all.filter(function(x){ return !x.n[0]; })[0], phone = !own.phone && his && his.p || "", shown = it && !own.logo && /-general$/.test(it.f) && boxLogo(id);
-    if (!it || it.f === has[0] || shown && !phone) return false;
+    if (!it || it.f === has[0] || shown && !phone || has[0] === "-" && (it !== his || (has[1] ? has[1] === it.f : !it.late))) return false;
     return (shown ? Promise.resolve("") : bookLogo(it.f).then(function(b){ return boxLogoFromFile(b, .07); })).then(function(u){
       var now = ownBox(id), set = {book:it.f + ":" + nameNumber(u)}, undo;
       if (!now || now.logo !== own.logo || now.book !== own.book || now.phone !== own.phone) return false;
@@ -5465,7 +5472,7 @@ function seekLogo(id){
       if (phone) set.phone = phone;
       undo = putOrg(id, set);
       if (undo && navState.view === "box" && navState.box.kind === "dept" && navState.box.name === id)
-        orgSaved(function(){ undo(); putOrg(id, {book:"-"}); }, !u ? "Found its phone number" : !his ? "It has the general logo for now" : "Found its logo" + (phone ? " and phone number" : ""));
+        orgSaved(function(){ undo(); putOrg(id, {book:"-:" + it.f}); }, !u ? "Found its phone number" : !his ? "It has the general logo for now" : "Found its logo" + (phone ? " and phone number" : ""));
       return !!undo;
     });
   }).catch(function(){ delete logoSought[id]; return false; }); /* no internet: the next time */
