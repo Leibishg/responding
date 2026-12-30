@@ -1486,11 +1486,6 @@ window.__kjBooted = false;
   .same-no{border:1px solid var(--line); background:var(--card); color:var(--ink)}
   .same-yes{border:0; background:var(--navy-fill); color:#fff}
   /* ===== Paste a whole list ===== */
-  .import-done{display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:8px; padding:4px 6px 4px 12px;
-    border-radius:10px; background:var(--brass-soft); font-weight:650; font-size:14px}
-  .import-done button{border:0; background:none; color:var(--navy); font-weight:750; font-size:14.5px; min-height:44px; padding:0 10px;
-    text-decoration:underline; text-underline-offset:3px}
-  .import-done .import-says{flex:1; display:flex; align-items:center; gap:8px; min-height:44px; padding:0; color:var(--ink); font:inherit; text-align:start; text-decoration:none}
   .seg{display:flex; gap:4px; padding:3px; border-radius:10px; background:var(--chip)}
   .seg-btn{flex:1; min-height:42px; border:0; border-radius:8px; background:none; color:var(--ink); font-weight:650; font-size:14px}
   .seg-btn.on{background:var(--navy-fill); color:#fff}
@@ -1517,6 +1512,12 @@ window.__kjBooted = false;
   .list-whose{margin-top:12px}
   .ask-to{flex:none; max-width:44%; color:var(--navy); font-size:15px; font-weight:700; line-height:1.3; text-align:right; overflow-wrap:anywhere}
   .ask-to.open{color:var(--brass)}
+  .ask-areas section + section{border-top:1px solid var(--line-soft)}
+  .ask-areas .ask-men{gap:8px; min-height:44px; padding:0 14px 8px 11px; font-size:13.5px}
+  .ask-areas .ask-men b{flex:none; font-weight:650}
+  .ask-names{flex:1; min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; color:var(--muted)}
+  .ask-men[aria-expanded=true] .ask-names{visibility:hidden}
+  .ask-areas .list-line{padding-left:11px; padding-right:14px}
   .list-folds .list-line{padding-left:14px; padding-right:14px}
   .list-folds section + section{border-top:1px solid var(--line-soft)}
   .list-skip{margin:0; padding:9px 14px; overflow-wrap:anywhere; font-size:13.5px; color:var(--muted)}
@@ -2104,7 +2105,7 @@ window.__kjBooted = false;
   .rights-open{border:0; background:none; min-height:44px; padding:0 14px; color:var(--muted); font:inherit; font-size:13.5px; text-decoration:underline}
   /* only sees */
   .viewonly #header-add,.viewonly .tab-add,.viewonly .avatar-camera,.viewonly .photos-add-wrap:not(.me-pics *),
-  .viewonly .import-done,.viewonly .org-tools{display:none!important}
+  .viewonly .org-tools{display:none!important}
   /* search history */
   .past-searches{margin:14px 0}
   .past-list{background:var(--card); border:1px solid var(--line-soft); border-radius:14px; overflow:hidden}
@@ -5465,10 +5466,18 @@ var NOT_THE_PLACE = {
   EMS:/^(ambulances?|paramedics?|vac|medical|first|aid|rescue|corps?|squad|community|police|vol|dept|department|district|company|co|town|township|village|city|station|no|\d+)$/,
   Police:/^(police|pd|troopers?|dept|department|office|precinct|pct|headquarters|hq|town|township|village|city|\d+(st|nd|rd|th)?)$/
 };
+/* "Hatzolah South Florida (HSF)", without the letters it is called for short */
+function noShort(name){
+  return name.replace(/[([]\s*(?:[A-Z][A-Z\d.&-]{0,5}|[^\saeiou)\]]{1,4})\s*[)\]]/g, " ").replace(/\b[a-z]{2,6}\b/gi, function(w, i, all){
+    var rest = (all.slice(0, i) + " " + all.slice(i + w.length)).replace(/\b(of|the|and)\b/gi, " ").match(/[a-z]+/gi) || [];
+    return rest.length > 1 && rest.map(function(x){ return x.charAt(0); }).join("").toLowerCase() === w.toLowerCase() ? " " : w;
+  });
+}
 /* "Chaveirim of Lakewood, NJ" is lakewood, and so are "Lakewood Fire Dept." and "Lakewood Township EMS". But the ambulance
    of Monroe County is not the one of Monroe */
 function placeOf(name, kind){
-  var more = NOT_THE_PLACE[kind];
+  var more = NOT_THE_PLACE[kind], bare = noShort(name), place = bare !== name && placeOf(bare, kind);
+  if (place) return place;
   if (kind === "Police" && /\bnypd\b/i.test(name)) return "nypd"; /* every precinct of it */
   return name.toLowerCase().replace(/[.'\u2019]/g, "").replace(/\bsheriffs\b/, "sheriff").replace(KIND_WORD, " ").split(/[^a-z0-9]+/).filter(function(w){
     return w && (w !== "county" || more) && !/^(of|the|and|n[yj]|ct|pa|md|fl|ca|il|oh|mi|tx|az|nv|co|ma|mo|mn|ia|ky|ga|uk|usa|volunteers?|emergency|services?|safety|patrol|ems|chevra|inc)$/.test(w) &&
@@ -5490,7 +5499,7 @@ function nearPlace(name, kind, all){
     return a.slice(i + 1) === b.slice(i + 1) || a.slice(i + 1) === b.slice(i) || a.slice(i) === b.slice(i + 1) ||
       a.charAt(i) + a.charAt(i + 1) === b.charAt(i + 1) + b.charAt(i) && a.slice(i + 2) === b.slice(i + 2);
   }
-  var mine = KIND_HEARD[kind] ? words(name) : [], fit = !mine.length ? [] : all.filter(function(x){
+  var mine = KIND_HEARD[kind] ? words(noShort(name)) : [], fit = !mine.length ? [] : all.filter(function(x){
     var left = mine.slice(), names = x.n.map(words).filter(function(n){ return n.length; }).sort(function(a, b){ return b.length - a.length; });
     names.forEach(function(n){
       for (var i = 0; i + n.length <= left.length; i++) if (n.every(function(w, k){ return like(left[i + k], w); })){ left.splice(i, n.length); return; }
@@ -5532,8 +5541,8 @@ function seekLogo(id){
       if (phone) set.phone = phone;
       undo = putOrg(id, set);
       if (undo && navState.view === "box" && navState.box.kind === (made ? "group" : "dept") && navState.box.name === (made ? group : id)){
-        /* a box made this moment: the Undo that is there takes back all of it, so only the logo changes */
-        if (made && document.querySelector(".undo-bar")) viewBox.querySelector(".box-head-logo").replaceWith(boxHead(groupEmblem(group), null, name).firstChild);
+        /* made this moment, or with a list: the Undo that is there takes back all of it */
+        if (document.querySelector(".undo-bar") && (made || lastImport && lastImport.id === id)) drawAgain();
         else orgSaved(function(){ undo(); putOrg(id, {book:"-:" + it.f}); }, !u ? "Found its phone number" : !his ? "It has the general logo for now" : "Found its logo" + (phone ? " and phone number" : ""));
       }
       return !!undo;
@@ -5774,7 +5783,7 @@ function renderDeptGroup(name){
   viewBox.appendChild(panel);
   panel.appendChild(boxHead(groupEmblem(name), null, catDisplay(name),
     countText(total, "member", "members") + " \u00b7 " + (kind ? countText(list.length, "branch", "branches") : countText(list.length, "organization", "organizations"))));
-  var notice = importNotice("*" + name); if (notice) viewBox.appendChild(notice);
+  listSays("*" + name);
   viewBox.appendChild(searchLine("Search in all " + catDisplay(name), {kind:"box", box:{kind:"group", name:name}}));
   var grid = el("div", "town-grid"); grid._page = "*" + name;
   list.forEach(function(o){ grid.appendChild(orgTile(o.s, o.n)); });
@@ -6222,8 +6231,7 @@ function renderBox(box){
       n ? countText(n, "member", "members") : "No members yet",
       boxPhone(box.name)));
     scenesButton(panel.firstChild, box.name);
-    var notice = importNotice(box.name);
-    if (notice) panel.appendChild(notice);
+    listSays(box.name);
     var sec = findSection(box.name, box.name);
     if (sec && countEntries(sec)){
       var line = viewBox.appendChild(searchLine("Search in " + catDisplay(box.name), {kind:"box", box:box}));
@@ -6311,7 +6319,7 @@ function renderTownPicker(cat){
     countText(secs.length, noun, nouns)));
   /* Search is its own screen: pick the departments to search in,
      then type; only those come up. */
-  var notice = importNotice("*" + cat); if (notice) viewBox.appendChild(notice);
+  listSays("*" + cat);
   viewBox.appendChild(searchLine("Search in " + catDisplay(cat), {kind:"box", box:{kind:"oc", cat:cat, name:catDisplay(cat)}}));
 
   var host = el("div");
@@ -6370,8 +6378,7 @@ function renderArea(cat, group){
     : (dept ? dept + " · " : "") + countText(n, "entry", "entries"),
     areaPhone(cat, group), member ? null : areaLogoImg(cat, group)));
   scenesButton(panel.firstChild, listKey(cat, group));
-  var notice = importNotice(listKey(cat, group));
-  if (notice) panel.appendChild(notice);
+  listSays(listKey(cat, group));
   var line = n ? viewArea.appendChild(searchLine("Search in " + groupDisplay(cat, group), {kind:"area", cat:cat, group:group})) : null;
   entries = trucksLast(cat, entries);
   /* the roles, where he set some */
@@ -9034,7 +9041,7 @@ function showUndoBar(text, undoIt, long){
     if (more) bar.firstChild.textContent = more;
     if (!also) return;
     can(also.text, also.go);
-    clearTimeout(undoTimer); undoTimer = setTimeout(closeUndoBar, 7000);
+    clearTimeout(undoTimer); undoTimer = setTimeout(closeUndoBar, long || 7000);
   };
 }
 /* Answers on a page of questions: an answered one closes up. */
@@ -18236,12 +18243,22 @@ function areasIn(box){
     });
     return hit;
   }
-  /* only: what the letters say, when only one area has them */
-  function by(r, only){
-    var l = numberLetters(r.unit), ids = l && (lets[l] || used[l]) || [], here = ids.length === 1 || only ? [] : known(r), both = ids.filter(function(id){ return here.indexOf(id) !== -1; });
+  /* What the app knows about him: same: he himself, by his phone or number and his name. other: who has this number */
+  function who(r){
+    var x = {same:[], other:[]}, n = alnum(r.unit || r.count);
+    phones(r).concat(digits(r.unit || r.count)).forEach(function(k){
+      (k.length > 1 && his[k] || []).forEach(function(e){
+        var to = anyLike([r.name, r.nameYiddish], [hisName(e), e.nameYiddish]) ? x.same : n && alnum(e.unit) === n ? x.other : null;
+        if (to && to.indexOf(e) === -1) to.push(e);
+      });
+    });
+    return x;
+  }
+  function by(r){
+    var l = numberLetters(r.unit), ids = l && (lets[l] || used[l]) || [], here = ids.length === 1 ? [] : known(r), both = ids.filter(function(id){ return here.indexOf(id) !== -1; });
     return ids.length === 1 ? ids : both.length ? both : l ? ids : here;
   }
-  return {kind:kind, units:units, say:say, place:function(v){ var x = say(v); return !!(x && x.id); }, heads:heads, by:by, known:known, maybe:maybe};
+  return {kind:kind, units:units, say:say, place:function(v){ var x = say(v); return !!(x && x.id); }, heads:heads, by:by, known:known, who:who, maybe:maybe};
 }
 /* Everybody on the list with his area: put: {area: rows}, a new one is "+" and its name. asks: who is left, together
    with everybody like him: {k, label, why, rows, pick: what it looks like}. headed: of how many the list says it itself */
@@ -18259,19 +18276,19 @@ function divideList(text, box){
     var x = r.place = typeof r.place === "string" ? a.say(r.place) : r.place, h, ids;
     if (!x) return;
     h = heads[headOf(x)] = heads[headOf(x)] || {n:0, by:{}, id:x.id};
-    ids = a.by(r, x.id); h.n++;
+    ids = a.by(r); h.n++;
     if (ids.length === 1) h.by[ids[0]] = (h.by[ids[0]] || 0) + 1;
   });
-  Object.keys(heads).forEach(function(k){
+  Object.keys(heads).forEach(function(k, i, l){
     var h = heads[k], all = Object.keys(h.by), most = all.sort(function(p, q){ return h.by[q] - h.by[p]; })[0];
     h.one = most && h.by[most] >= h.n * .6 ? most : ""; h.each = !h.one && all.reduce(function(n, id){ return n + h.by[id]; }, 0) >= h.n * .6;
-    /* an area of the app: only when nearly everybody under it has the letters of another one */
-    if (h.id && (h.n < 3 || h.by[h.id])) h.one = h.each = "";
+    /* An area of the app that the list names is right, whatever letters the numbers under it have. Only when it is the one
+       heading of the list, and everybody has the letters of his own area, it is the title */
+    if (h.id && (l.length > 1 || h.n < 3 || h.by[h.id])) h.each = false;
   });
   found.rows.forEach(function(r){
     var x = r.place, h = x && heads[headOf(x)], l = numberLetters(r.unit), ids, m, k;
-    if (x && x.id && h.one) x = {ids:[x.id, h.one], words:town(x.id), why:"their numbers look like " + town(h.one)};
-    else if (x && x.id && !h.each) x = x.id;
+    if (x && x.id && !h.each) x = x.id;
     else if (h && (h.each || h.one && (!x.ids || x.ids.indexOf(h.one) !== -1))){ ids = a.by(r); x = ids.length === 1 ? ids[0] : h.one || null; }
     if (typeof x !== "string"){
       /* "Boro Park" next to him, or at the end of his name */
@@ -18286,7 +18303,7 @@ function divideList(text, box){
     if (x && x.fresh){ put(r, "+" + newAreaName(x.fresh, box, a.kind), true); return; }
     if (x){
       k = "h " + headOf(x);
-      ask(k, r, {label:x.words, head:x.words, ids:x.ids || [], fresh:x.ids ? "" : x.words, why:x.why || (x.ids ? x.ids.map(town).join(" or ") + "?" : "not an area in the app yet")});
+      ask(k, r, {label:x.words, head:x.words, ids:x.ids || [], fresh:x.ids ? "" : x.words, why:x.ids ? x.ids.map(town).join(" or ") + "?" : "not an area in the app yet"});
       return;
     }
     ids = a.by(r);
@@ -18309,11 +18326,18 @@ function divideList(text, box){
     /* what it looks like: where most of them are already, or the only area that starts with these letters */
     g.rows.forEach(function(r){ var ids = a.known(r); if (!ids.length && !g.head) ids = a.known(r, true); if (ids.length === 1) like[ids[0]] = (like[ids[0]] || 0) + 1; });
     best = Object.keys(like).sort(function(p, q){ return like[q] - like[p]; })[0];
-    if (best && like[best] > n / 2) g.pick = best;
+    if (best && like[best] > n / 2){ g.pick = best; if (n > 1) g.why = like[best] + " of these names are in " + town(best); }
     else if (g.head && g.ids.length === 1) g.pick = g.ids[0];
     else if (g.letters && !g.ids.length) g.pick = a.maybe(g.letters)[0] || "";
+    else if (g.fresh) g.pick = "+" + newAreaName(g.fresh, box, a.kind); /* the list says it, he only has to agree */
   });
   w.areas = Object.keys(w.put).length;
+  /* for a question: that he is in an area already, and who has his number there */
+  w.who = function(r){
+    var x = a.who(r), n = r.unit || r.count;
+    return x.same.slice(0, 2).map(function(e){ return "In " + town(orgId(e)) + " already" + (e.unit && alnum(e.unit) !== alnum(n) ? ", as " + e.unit : ""); })
+      .concat(x.other.slice(0, 2).map(function(e){ return n + " in " + town(orgId(e)) + " is " + hisName(e); }));
+  };
   return w;
 }
 function lastNumber(nums, way){ function n(u){ return +(/(\d+)\D*$/.exec(u) || [0, 0])[1]; } return nums.slice().sort(function(a, b){ return way * (n(b) - n(a)); })[0]; }
@@ -18362,10 +18386,10 @@ function takeWhole(say, box){
 }
 /* All of it in one go, one area after the other, and one Undo takes it back */
 function putWhole(w, say, over){
-  var parts = {}, left = [], done = [], undo;
+  var parts = {}, left = [], done = [];
   Object.keys(w.put).forEach(function(to){ parts[to] = w.put[to].slice(); });
-  w.asks.forEach(function(g){ if (g.pick === "-") left = left.concat(g.rows); else parts[g.pick] = (parts[g.pick] || []).concat(g.rows); });
-  undo = changeBack(function(){
+  w.asks.forEach(function(g){ g.rows.forEach(function(r){ var to = askedFor(g, r) || g.pick; if (to === "-") left.push(r); else (parts[to] = parts[to] || []).push(r); }); });
+  if (!changeBack(function(){
     var dirty = false, then = Object.keys(parts).map(function(to){
       if (dirty) buildData(); /* what the area before changed */
       var found = listNumbers({rows:JSON.parse(JSON.stringify(parts[to])), skipped:[], title:""}), fresh = to.charAt(0) === "+", at = fresh ? newArea(w.box, to.slice(1), found) : agencyById(to), plan = planList(found, at), f;
@@ -18379,12 +18403,10 @@ function putWhole(w, say, over){
       if (g.head && !/^[+-]/.test(g.pick) && also.indexOf(g.head) === -1) setOrg(g.pick, {also:also.concat(g.head)});
     });
     return function(){ var back = then.map(function(f){ return f(); }); return function(){ back.reverse().forEach(function(f){ f(); }); }; };
-  });
-  if (!undo){ say("Could not save on this device. Try again."); return; }
+  })){ say("Could not save on this device. Try again."); return; }
   function all(k){ return done.reduce(function(l, p){ return l.concat(p[k]); }, []); }
-  if (!all("done").length && !done.some(function(p){ return p.fresh; })) undo = null; /* nothing new */
   lastImport = {id:w.id, name:orgPickName(w.id), parts:done.sort(function(a, b){ return a.name.localeCompare(b.name); }), done:all("done"), off:all("off"), skipped:w.skipped.concat(all("skipped")),
-    left:left.map(function(r){ return joinShort([r.unit || r.count, r.name, phoneDisplay(r.phoneCell || r.phoneHome)], ""); }), undo:undo, at:Date.now(), show:{}};
+    left:left.map(function(r){ return joinShort([r.unit || r.count, r.name, phoneDisplay(r.phoneCell || r.phoneHome)], ""); }), tell:true, show:{}};
   openListBox({whole:true, box:w.box}, over);
 }
 /* ---- the screens ---- */
@@ -18511,42 +18533,64 @@ function oneMoment(b, long, work){
   setTimeout(function(){ b.textContent = text; b.disabled = false; work(); }, 60);
 }
 function orgLogoBox(at){ var box = el("span", "org-logo"); box.appendChild(orgLogo(at.cat, at.group)); return box; }
-/* What the list does not say, a line for all who are alike with the area it looks like. One press for all of it */
+/* What he said for one man alone, or says now */
+function askedFor(g, r, v){ var p = listDraft.picks = listDraft.picks || {}, k = [g.k, r.unit || r.count, r.name].join("|"); return v ? p[k] = v : p[k] || ""; }
+/* What the list does not say, a line for all who are alike with the area it looks like, and under it who they are. One
+   press for all of it */
 function renderListAsk(){
   var w = listDraft.whole, menu = el("div", "step-menu ask-areas"), error = el("p", "form-error"), bar = el("div", "stay-low"), go = bar.appendChild(el("button", "save-btn", "Put them in"));
   viewEdit.appendChild(el("h2", "box-title", "Where do they belong?"));
   viewEdit.appendChild(el("p", "box-sub", w.sure ? countText(w.sure, "person goes", "people go") + " in by themselves. Only this is a question:" : "The list does not say it."));
   viewEdit.appendChild(menu); error.setAttribute("role", "alert"); viewEdit.appendChild(error); viewEdit.appendChild(bar);
   function placeName(v){ var at = !/^[+-]/.test(v) && agencyById(v); return v === "-" ? "Leave out" : at ? branchName(at, w.box) : "New: " + townOf(v.slice(1)); }
-  function draw(){
-    menu.innerHTML = "";
-    w.asks.forEach(function(g){
-      var b = el("button", "org-line"), t = el("span", "org-text"), n = el("b", null, g.label), to = el("strong", "ask-to" + (g.pick ? "" : " open"), g.pick ? placeName(g.pick) : "Choose"), chev = el("span", "step-chev", "\u203a");
-      b.type = "button"; n.setAttribute("dir", "auto"); to.setAttribute("dir", "auto"); chev.setAttribute("aria-hidden", "true");
-      t.appendChild(n); t.appendChild(el("span", null, joinShort([g.rows.length > 1 && !/people/.test(g.label) && g.rows.length + " people", g.rows.length === 1 && g.label.indexOf(g.rows[0].name) === -1 && g.rows[0].name, g.why], "")));
-      [t, to, chev].forEach(function(x){ b.appendChild(x); }); menu.appendChild(b); g.line = b;
-      b.addEventListener("click", function(){
-        openAreaSheet(w.box, g, function(v){
-          if (v === "each"){
-            w.asks.splice.apply(w.asks, [w.asks.indexOf(g), 1].concat(g.rows.map(function(r, i){ return Object.assign({}, g, {k:g.k + " " + i, rows:[r], head:"", why:joinShort([g.head, g.why], ""), label:joinShort([r.unit || r.count, r.name], "")}); })));
-          } else { g.pick = v; (listDraft.picks = listDraft.picks || {})[g.k] = v; }
-          error.textContent = ""; draw();
-        });
+  function open(g){ return !g.pick && g.rows.some(function(r){ return !askedFor(g, r); }); }
+  w.asks.forEach(function(g){
+    var one = g.rows.length === 1 && g.rows[0], box = menu.appendChild(el("section")), b = g.line = box.appendChild(el("button", "org-line")), t = b.appendChild(el("span", "org-text")), n = t.appendChild(el("b", null, g.label)), to = b.appendChild(el("strong", "ask-to")), chev = b.appendChild(el("span", "step-chev", "\u203a")), men;
+    function say(){ to.textContent = g.pick ? placeName(g.pick) : open(g) ? "Choose" : "Done"; to.classList.toggle("open", open(g)); error.textContent = ""; }
+    b.type = "button"; n.setAttribute("dir", "auto"); to.setAttribute("dir", "auto"); chev.setAttribute("aria-hidden", "true");
+    [joinShort([one && g.label.indexOf(one.name) === -1 && one.name, g.why], "")].concat(one ? w.who(one) : []).forEach(function(x){ if (x) t.appendChild(el("span", null, x)); });
+    b.addEventListener("click", function(){
+      openAreaSheet(w.box, g, function(v){
+        if (v === "each"){ if (g.pick){ g.pick = ""; say(); } men(true); return; }
+        g.pick = v; (listDraft.picks = listDraft.picks || {})[g.k] = v; say();
       });
     });
+    if (!one) men = askMen(g, box, say); say();
+  });
+  /* one line, and in it everybody with his number, and who has that number in the app now */
+  function askMen(g, box, changed){
+    var h = box.appendChild(el("button", "same-fold ask-men")), inside = el("div", "list-rows hidden");
+    h.type = "button"; h.appendChild(el("b", null, g.rows.length + " people")); h.appendChild(el("span", "ask-names", g.rows.slice(0, 4).map(function(r){ return joinShort([r.unit || r.count, r.name], "").replace(" \u00b7 ", " "); }).join(", "))); h.appendChild(el("span", "step-chev", "\u203a"));
+    box.appendChild(inside); h.setAttribute("aria-expanded", "false");
+    function set(on){
+      h.setAttribute("aria-expanded", on ? "true" : "false"); inside.classList.toggle("hidden", !on);
+      if (on && !inside.firstChild) g.rows.forEach(function(r){ inside.appendChild(man(r)); });
+    }
+    function man(r){
+      var row = el("div", "list-row"), b = row.appendChild(el("button", "list-line")), t, nm, to;
+      b.type = "button"; b.appendChild(el("b", "list-unit", r.unit || r.count || "\u2014")); t = b.appendChild(el("span", "list-text"));
+      nm = t.appendChild(el("span", "list-name", r.name || "No name")); nm.setAttribute("dir", "auto"); to = b.appendChild(el("strong", "ask-to"));
+      [phoneDisplay(r.phoneCell || r.phoneHome)].concat(w.who(r)).forEach(function(x){ if (x) t.appendChild(el("small", null, x)); });
+      function say(){ var v = askedFor(g, r); to.textContent = v ? placeName(v) : ""; }
+      b.addEventListener("click", function(){
+        openAreaSheet(w.box, Object.assign({}, g, {rows:[r], label:joinShort([r.unit || r.count, r.name], "").replace(" \u00b7 ", " "), pick:askedFor(g, r) || g.pick}), function(v){ askedFor(g, r, v); say(); changed(); });
+      });
+      say(); return row;
+    }
+    h.addEventListener("click", function(){ set(inside.classList.contains("hidden")); });
+    return set;
   }
   go.type = "button";
   go.addEventListener("click", function(){
-    var open = w.asks.filter(function(g){ return !g.pick; })[0];
-    if (open){ error.textContent = "Choose where " + open.label + " " + (open.rows.length > 1 ? "belong." : "belongs."); open.line.scrollIntoView({block:"center"}); return; }
+    var first = w.asks.filter(open)[0];
+    if (first){ error.textContent = "Choose where " + first.label + " " + (first.rows.length > 1 ? "belong." : "belongs."); first.line.scrollIntoView({block:"center"}); return; }
     oneMoment(go, w.n > 150, function(){ putWhole(w, function(t){ error.textContent = t; }, w.from + 1); });
   });
-  draw();
 }
-/* The areas to put them in, with who they are on top. done(v): an area, "+" and the name of a new one, "-" for
+/* The areas to put them in. done(v): an area, "+" and the name of a new one, "-" for
    nowhere, "each" to say it for everyone by himself */
 function openAreaSheet(box, g, done){
-  var s = findSheet(g.label, "Search an area", hide), names = g.rows.map(function(r){ return r.name; }).filter(Boolean), kind = anyKind(catDisplay(box)) || anyKind(box);
+  var s = findSheet(g.label, "Search an area", hide), kind = anyKind(catDisplay(box)) || anyKind(box);
   function hide(){ offPage(s.back); layerGone(hide); }
   function line(m, v, name, logo, plus){
     var b = el("button", "org-line" + (v && v === g.pick ? " picked" : "")), mark = el("span", "org-logo"), t = el("span", "org-text"), n = el("b", null, name); b.type = "button"; n.setAttribute("dir", "auto");
@@ -18567,14 +18611,13 @@ function openAreaSheet(box, g, done){
   function draw(){
     var q = s.find.value.trim().toLowerCase(), m = el("div", "step-menu"), end = el("div", "step-menu"), list = inBox(box).map(function(x){ return {id:orgId(x), n:branchName(x, box), s:x}; });
     s.body.innerHTML = "";
-    if (!q && names.length > 1){ var say = el("p", "sheet-say", names.slice(0, 6).join(", ") + (names.length > 6 ? " and " + (names.length - 6) + " more" : "")); say.setAttribute("dir", "auto"); s.body.appendChild(say); }
     if (!q && g.fresh) line(m, "+" + newAreaName(g.fresh, box, kind), "New area: " + g.fresh, null, true);
     list.sort(function(a, b){ return (g.ids.indexOf(b.id) !== -1) - (g.ids.indexOf(a.id) !== -1) || a.n.localeCompare(b.n); }).forEach(function(o){
       if (!q || (o.n + " " + groupTitle(o.s.cat, o.s.group)).toLowerCase().indexOf(q) !== -1) line(m, o.id, o.n, orgLogo(o.s.cat, o.s.group));
     });
     if (m.firstChild) s.body.appendChild(m); else s.body.appendChild(el("p", "admin-msg", "No area like that"));
     line(end, "", g.fresh ? "Another new area" : "A new area", null, true);
-    if (g.rows.length > 1 && g.rows.length < 41) line(end, "each", "Choose for each one");
+    if (g.rows.length > 1) line(end, "each", "Choose for each one");
     line(end, "-", "Leave " + (g.rows.length > 1 ? "them" : "him") + " out"); s.body.appendChild(end);
   }
   s.find.addEventListener("input", function(){ s.body.scrollTop = 0; draw(); });
@@ -18632,20 +18675,16 @@ function takeList(say, at){
     pickAgency("Whose list is it?", first && first.id, picked, null, Object.assign({whole:true}, orNewOrg(picked)));
     return;
   }
-  var undo = null;
-  if (at.fresh || plan.todo.length){
-    undo = changeBack(function(){
+  if ((at.fresh || plan.todo.length) && !changeBack(function(){
       if (again){ /* it was here before, with its people: that one comes back, and the list updates it */
         setOrg(again, {gone:null, in:!d.in || d.in === (usualBox(again) || "-") ? null : d.in}); buildData();
         at = agencyById(again); plan = planList(readList(d.text, unitsAt(at)), at);
       } else if (at.fresh) overlay.added.push(Object.assign({id:newAddedId(), box:at.cat, prefix:found.prefix, phone:"", logo:""}, d.in && d.in !== (kindWord(at.cat) || "-") ? {in:d.in} : {}));
       if (!at.fresh && !nums) takeLetters(at, found);
       return plan.save();
-    });
-    if (!undo){ say("Could not save on this device. Try again."); return; }
-  }
+    })){ say("Could not save on this device. Try again."); return; }
   lastImport = {id:at.id, name:agencyName(at), done:planDone(plan),
-    off:plan.off.map(function(e){ return e.key; }), skipped:plan.skipped, undo:undo, at:Date.now(), show:{}};
+    off:plan.off.map(function(e){ return e.key; }), skipped:plan.skipped, fresh:!!navState.fresh, tell:true, show:{}};
   openListBox(at, from);
 }
 /* Whose list it is: where its numbers have these names already, or these phones. What the title or
@@ -19175,30 +19214,19 @@ function renderListDone(){
   function plain(l){ var p = el("p", "list-skip", l); p.setAttribute("dir", "auto"); return p; }
   fold("bad", "Could not read " + countText(it.skipped.length, "line", "lines"), it.skipped, plain);
 }
-/* On top of the organization right after a list went in: how much changed, and Undo. */
-function importNotice(id){
-  var it = lastImport;
-  if (!it || it.id !== id || Date.now() - it.at > 600000 || !it.done.length && !it.off.length && !it.skipped.length && it.undo && !it.parts) return null;
-  var bar = el("div", "import-done"), fresh = it.done.filter(function(r){ return r.fresh; }).length, changed = it.done.length - fresh;
-  var areas = it.parts && it.parts.filter(function(p){ return p.done.length; }).length;
-  var says = [fresh && fresh + " new", changed && changed + " changed", areas && "in " + countText(areas, "area", "areas"), it.off.length && it.off.length + " not on this list", it.left && it.left.length && it.left.length + " left out",
+/* The organization right after a list went in: how much changed, for a moment in the bar at the bottom, and See. Undo is
+   not here, it is in More ("Undo changes") */
+function listSays(id){
+  var it = lastImport, fresh, areas, says, tell;
+  if (!it || it.id !== id || !it.tell) return;
+  it.tell = false;
+  fresh = it.done.filter(function(r){ return r.fresh; }).length;
+  areas = it.parts && it.parts.filter(function(p){ return p.done.length; }).length;
+  says = [fresh && fresh + " new", it.done.length > fresh && it.done.length - fresh + " changed", areas && "in " + countText(areas, "area", "areas"), it.off.length && it.off.length + " not on this list", it.left && it.left.length && it.left.length + " left out",
     it.skipped.length && countText(it.skipped.length, "line", "lines") + " not read"].filter(Boolean).join(", ");
-  var text = it.done.length ? "Updated: " + says : "Nothing new, it\u2019s all in already" + (says ? ". " + says : ""), more = says, b = el(more ? "button" : "span", "import-says", text);
-  bar.setAttribute("role", "status"); bar.appendChild(b);
-  if (more){
-    var chev = el("span", "step-chev", "\u203a"); chev.setAttribute("aria-hidden", "true"); b.type = "button"; b.appendChild(chev);
-    b.addEventListener("click", function(){ navigate({view:"add-list", step:2}); });
-  }
-  if (it.undo && it.done.length){
-    var undo = el("button", null, "Undo"); undo.type = "button"; bar.appendChild(undo);
-    undo.addEventListener("click", function(){
-      if (!it.undo()){ refreshMsg("Could not save on this device. Try again."); return; }
-      lastImport = null;
-      if (id.charAt(0) === "*" ? inBox(id.slice(1)).length : agencyById(id)) redraw(); else goBack(); /* a new one is gone with its list */
-      refreshMsg("The list was taken out again");
-    });
-  }
-  return bar;
+  if (!says && it.fresh) return; /* a new one with nobody on it yet */
+  tell = showUndoBar(it.done.length ? says : "Nothing new, it\u2019s all in already" + (says ? ". " + says : ""), null, 12000);
+  if (says) tell("", {text:"See", go:function(){ it.tell = true; navigate({view:"add-list", step:2}); }});
 }
 
 /* ---- a category's own name, phone, letters and logo ---- */
@@ -19995,6 +20023,8 @@ function xButton(label, go){
   return b;
 }
 function redraw(){ renderState(navState, {noAnim:true, scroll:window.scrollY}); }
+/* The same by itself: what he just did can still be undone after it */
+function drawAgain(){ undoStays = true; try { redraw(); } finally { undoStays = false; } }
 /* Another page in place of this one: Back skips this one. */
 function replaceWith(state){
   whenSettled(function(){
@@ -24568,9 +24598,7 @@ function refreshAfterSync(){
   if (navState.view === "photo-inbox" || navState.view === "gallery" ||
       navState.view === "quiz" || navState.view === "stats" || navState.view === "same-list" ||
       navState.view === "box" && navState.box.kind === "changes") return;
-  /* what he just did can still be undone after it */
-  undoStays = true;
-  try { renderState(navState, {noAnim: true, scroll: window.scrollY || 0}); } finally { undoStays = false; }
+  drawAgain();
 }
 document.addEventListener("visibilitychange", function(){
   if (document.visibilityState === "visible"){ syncNow(); checkUpdateQuietly(); }

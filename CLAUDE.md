@@ -19,9 +19,11 @@ on their own phones, often on the way to a call. Two people run it, and both of 
 5. **The same name is not the same person.** Lines are put together only when somebody said so.
 6. **Crossed out in a list means he used to be.** It is kept as an old number, never as the number he has now. Each
    organization's own list decides about its numbers. A full list that is sent in is an update of that organization.
-   Pasted in the app it goes in right away, without a question: the newest list decides, what changed is told after it, and
-   Undo takes it back. A list can be of a whole box, with all its areas in it: everybody goes into his own area, and only what the
-   list does not say is asked, all who are alike in one line.
+   Pasted in the app it goes in right away, without a question: the newest list decides, and what changed is told after it, for a
+   moment at the bottom (`listSays`). No Undo stands there or on the page: it is in More, `Undo changes`. A list can be of a whole
+   box, with all its areas in it: everybody goes into his own area. What the list itself says about the area is right, whatever
+   letters the numbers have, and is never asked. Only what it does not say is asked, all who are alike in one line, and under it
+   everybody with his number, his phone and who has that number in the app now.
 7. **Central Hatzalah is one agency** with nine areas: Williamsburg, Boro Park, Flatbush, Riverdale, Staten Island,
    Catskills, East Side, West Side and Washington Heights. Nobody has two numbers there at the same time. The same name in two
    areas is two men, or one man who moved: that stays a question, and with a yes he is asked which number he has now. The
@@ -84,7 +86,7 @@ on their own phones, often on the way to a call. Two people run it, and both of 
   only a name at a number gets a record of his own when something is added to him (`pastRecord`).
 - A list of a whole box ("All Chavivim" at `Whose list is it?`): `areasIn` knows how the areas of the box are called and which letters
   each has, `divideList` puts every line into its area (the heading over it, its column, the letters of the number, or that he is there
-  already), `renderListAsk` asks about the rest, and `putWhole` saves all of it in one go. How a list calls an area is kept as `also` in
+  already), `renderListAsk` asks about the rest (`askMen`: who they are; a tap on one says it for him alone), and `putWhole` saves all of it in one go. How a list calls an area is kept as `also` in
   the record of the organization, so it is asked once.
 - `Undo changes` (More, and at the end of someone's Edit: `renderChanges`) shows what `r_changes` has: `app.overlay_was` and
   `app.photos_was` keep what every record and every picture was before, for 90 days, since Dec 30, 2026. A line of a list is one row
@@ -109,7 +111,7 @@ on their own phones, often on the way to a call. Two people run it, and both of 
   another one of the same place, `late` came into the book later: who took the general logo off before still gets this one). A new Chaveirim, Chavivim, Shomrim, Hatzalah, fire department, ambulance squad (`EMS`) or police
   department (`Police`) gets its logo and phone from there by itself, whether anybody opens it or not (`seekLogos`), and a logo opens big from there.
   What it is says its name or the box it is in ("South Florida" in the box of the Hatzalahs, `bookKind`), also when the place is written
-  another way (`nearPlace`). A box he made gets one too, and with another name it is looked at again (`bookAgain`).
+  another way (`nearPlace`) or the letters it is called for short stand next to it ("(HSF)", `noShort`). A box he made gets one too, and with another name it is looked at again (`bookAgain`).
   Without a logo of its own an organization shows the one of the box it is in. Central Hatzalah has its own (the heart with
   the H, `h-central`), for a box with its areas in it too; the Hatzalah box and who has no logo of his own there show the sign that all
   Hatzalahs share (`h-all-general`). One more: a clean `.webp` on white, 720 wide or
