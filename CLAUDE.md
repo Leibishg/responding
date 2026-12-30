@@ -69,6 +69,9 @@ on their own phones, often on the way to a call. Two people run it, and both of 
   His number till now is kept as his old one. Who had the new one gets another number right there, or he is with the past members
   (`a|past-…`): with `line` when nobody knows yet what he is now. Then everything of his waits there, his pictures too
   (`linesWaiting`), it asks "What is he now?", and with the answer it all comes back (`comesBack`).
+- A past member has a page like everybody else (`pastEntry`): what was his and his pictures stay with his record (`was`, or `line` as long as
+  it is asked what he is now). He is on no list and in no count: `findEntry` knows only who is on a list, `findMan` knows him too. Who is
+  only a name at a number gets a record of his own when something is added to him (`pastRecord`).
 - The old numbers stand on his page and in the small box, one line for each (`buildHistoryCard`): the number, that it was his, and
   who has it now; and who had his number before him, with what that one is now.
 - An iPhone sometimes goes on as if the keyboard were still there, and then all that stands still on the screen is too high.
