@@ -65,6 +65,12 @@ on their own phones, often on the way to a call. Two people run it, and both of 
 - Someone's page and its Edit are one page (`renderHisPage`): on Edit the same lines stand at the same places, and a tap on one
   changes it or takes it off. What is new about him comes in with Add (`openAddToHim`), a small sheet for each thing (`detailsOf`).
   Whoever loses one of his lines (`removeLines`, `newHolder`) stays one man with the others, and no line says that number any more (`keepWithHim`).
+- A number that goes to somebody else ("308 is 33 now") is one go with one Undo: Number on his Edit page (`openUnitSheet`, `moveNumbers`).
+  His number till now is kept as his old one. Who had the new one gets another number right there, or he is with the past members
+  (`a|past-…`): with `line` when nobody knows yet what he is now. Then everything of his waits there, his pictures too
+  (`linesWaiting`), it asks "What is he now?", and with the answer it all comes back (`comesBack`).
+- The old numbers stand on his page and in the small box, one line for each (`buildHistoryCard`): the number, that it was his, and
+  who has it now; and who had his number before him, with what that one is now.
 - There is one microphone, `openTalk`, for every place where one can talk, and one button for it, `micButton`. A second press
   turns it off at once, and so does everything else that closes its sheet. Held, it is like a radio. Nothing else starts one.
 - Whatever shows a member as a line or as a round face has him in `_entry`: then he comes up when a finger is held on it
