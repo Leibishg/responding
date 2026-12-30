@@ -631,6 +631,17 @@ window.__kjBooted = false;
   .choose-line b{font-weight:600}
   .empty + .choose-line{margin-top:10px}
   .pick-say{margin:-6px 0 10px; font-size:14px; color:var(--muted)}
+  .edit-card + .pick-say{margin-top:14px}
+  .box-title + .pick-say{margin-top:0}
+  .step-menu.box-fold{margin:0 0 8px}
+  .box-fold>.org-line .n{color:var(--muted); font-size:14px}
+  .box-fold>.org-line .step-chev{transition:transform .2s ease}
+  .box-fold>.org-line[aria-expanded=true] .step-chev{transform:rotate(90deg)}
+  .box-fold>div{border-top:1px solid var(--line-soft)}
+  /* the button of a long list to choose from is always there */
+  .stay-low{position:sticky; bottom:calc(70px + env(safe-area-inset-bottom,0px)); z-index:7; margin-top:12px}
+  .stay-low::before{content:""; position:absolute; inset:24px 0 -40px; background:var(--bg); z-index:-1}
+  .stay-low .save-btn{width:100%; margin:0; box-shadow:0 6px 20px rgba(20,24,40,.22)}
   .pick-tick{flex:none; display:grid; place-items:center; width:24px; height:24px; border:1.5px solid var(--line); border-radius:50%; color:transparent}
   .pick-tick svg{width:15px; height:15px}
   .pick-row[aria-pressed="true"] .pick-tick{border-color:#1f8a4c; background:#1f8a4c; color:#fff}
@@ -1177,7 +1188,7 @@ window.__kjBooted = false;
   .row.held{background:var(--brass-soft)}
   .face-cell>span{transition:transform .12s ease-out}
   .face-cell.held>span{transform:scale(1.12)}
-  .row,.face-cell{-webkit-touch-callout:none; user-select:none; -webkit-user-select:none}
+  .row,.face-cell,.home-tile,.town-box{-webkit-touch-callout:none; user-select:none; -webkit-user-select:none}
   .quick-who{flex:1; display:flex; flex-direction:column; min-width:0}
   .quick-num{display:flex; flex-wrap:wrap; align-items:center; gap:2px 6px}
   .quick-num b{min-width:0; color:var(--navy); font-size:24px; line-height:1.15; margin-right:2px; overflow-wrap:anywhere}
@@ -1302,6 +1313,8 @@ window.__kjBooted = false;
   .add-grid .quick-act{min-height:78px; padding:8px 4px; border:0; background:var(--card); box-shadow:var(--shadow); font-family:inherit; font-weight:600; line-height:1.2; text-align:center}
   .form-field.bare>label{display:none}
   .add-mark svg{width:22px; height:22px}
+  .org-line.red b,.org-line.red .add-mark{color:var(--err)}
+  .sheet-say{margin:0 4px 14px; color:var(--muted); font-size:15px; line-height:1.4}
   .org-sheet-body{flex:1; overflow:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; padding-bottom:calc(18px + env(safe-area-inset-bottom,0px))}
   .org-sheet-body h4{margin:4px 4px 8px; font-size:14px; font-weight:700; color:var(--muted)}
   .org-sheet-body .org-line.none>*{opacity:.45}
@@ -2451,16 +2464,27 @@ var BUILT_IN_BOXES = MEM.departments.slice();
 var departments = MEM.departments;
 var ownBoxes = Object.create(null);
 function ownBox(cat){ return ownBoxes[cat] || null; }
+/* Organizations he removed, {id: 1}: everything of them stays as it was, their people and pictures too, only nothing of it
+   shows till it is put back. goneLines: {a line of theirs: of which one}. */
+var goneOrgs = {}, goneLines = {};
+function isGone(id){ return goneOrgs[id] === 1; }
 function readOwnBoxes(){
+  var before = JSON.stringify(goneOrgs);
+  goneOrgs = {}; goneLines = {};
+  Object.keys(overlay.edited).forEach(function(k){ if (k.slice(0, 4) === "box:" && (overlay.edited[k] || {}).gone) goneOrgs[k.slice(4)] = 1; });
   departments.length = 0;
-  BUILT_IN_BOXES.forEach(function(d){ if (maySee(d)) departments.push(d); });
+  BUILT_IN_BOXES.forEach(function(d){ if (maySee(d) && !isGone(d)) departments.push(d); });
   ownBoxes = Object.create(null);
   overlay.added.forEach(function(a){
     if (!a || !a.id || typeof a.box !== "string" || !a.box.trim()) return;
     if (ownBoxes[a.box] || departments.indexOf(a.box) !== -1 || BUILT_IN_BOXES.indexOf(a.box) !== -1 || CAT_ORDER.indexOf(a.box) !== -1) return;
+    if (a.gone){ [a.box].concat(a.was || []).forEach(function(n){ goneOrgs[n] = 1; }); return; }
     ownBoxes[a.box] = a;
     departments.push(a.box);
   });
+  departments.forEach(function(d){ delete goneOrgs[d]; });
+  Object.keys(goneOrgs).forEach(function(id){ goneLines["o|" + id] = id; });
+  if (JSON.stringify(goneOrgs) !== before) photosStale();
 }
 /* What he set himself about an organization: {name, phone, logo, in: the box it is in, roles}. One that was added
    in the app has it in its own record. id: as in orgId; "*Hatzalah" and "*FD" are the boxes with several in them. */
@@ -2479,10 +2503,8 @@ function kindWord(name){ var k = anyKind(name); return KINDS.indexOf(k) === -1 ?
 function townOf(name){ return name.replace(KIND_WORD, " ").replace(/\s+/g, " ").trim().replace(/^of (?:the )?/i, "") || name; }
 /* The box it is in on the home page: where he put it ("-": by itself), else all of a kind are together,
    and the towns of a county list. "" is by itself. */
-function boxOf(id){
-  var put = orgSet(id).in, cat = id.split("|")[0];
-  return put === "-" ? "" : put || (isCounty(cat) ? cat : /^KJ /.test(id) ? "" : kindWord(id));
-}
+function boxOf(id){ var put = orgSet(id).in; return put === "-" ? "" : put || usualBox(id); }
+function usualBox(id){ var cat = id.split("|")[0]; return isCounty(cat) ? cat : /^KJ /.test(id) ? "" : kindWord(id); }
 function orgKind(cat){ return kindWord(cat) || kindWord(boxOf(cat)); }
 /* the ones in a box, as sections */
 function inBox(box){
@@ -2637,6 +2659,7 @@ function buildData(){
 
   OC.sections.forEach(function(s){
     var cat = catLabel(s.category), g = groupLabel(s);
+    if (isGone(cat + "|" + g)){ s.entries.forEach(function(e, i){ goneLines["b|" + cat + "|" + g + "|" + i] = cat + "|" + g; }); return; }
     var sec = {cat:cat, group:g, entries:[]};
     s.entries.forEach(function(e, i){
       var key = "b|" + cat + "|" + g + "|" + i;
@@ -2673,6 +2696,7 @@ function buildData(){
      A member's key is box + its place in the list. Section-header
      rows become dividers, not members. */
   var memberLists = listMembers();
+  BUILT_IN_BOXES.forEach(function(d){ if (isGone(d)) (memberLists[d] || []).forEach(function(m, i){ goneLines["m|" + d + "|" + i] = d; }); });
   departments.forEach(function(d){
     var sec = {cat:d, group:d, entries:[]};
     var section = "";
@@ -2725,6 +2749,7 @@ function buildData(){
   overlay.added.forEach(function(a){
     if (!a || !a.id || !a.cat || !a.group || a.box) return;
     var cat = isCounty(a.cat) ? a.cat : nowCalled(a.cat), group = cat === a.cat ? a.group : cat, sec = findSection(cat, group);
+    if (isGone(orgId({cat:cat, group:group}))){ goneLines["a|" + a.id] = orgId({cat:cat, group:group}); return; }
     if (!sec){
       sec = {cat:cat, group:group, entries:[]};
       effectiveSections.push(sec);
@@ -4942,9 +4967,9 @@ function goBack(){
 function goBackBy(n){
   stepBackTo((navState.depth || 0) - n, 0, function(st){ if (!leftOut(st)) renderState(st.view ? st : {view:"home", depth:0}, {scroll:st.scroll || 0}); });
 }
-/* The page of somebody who is not there any more is left out on the way back */
+/* The page of somebody who is not there any more, or of an organization, is left out on the way back */
 function leftOut(st){
-  if (st.view !== "edit" || st.mode !== "edit" || !st.depth || manOf(st)) return false;
+  if (!st.depth || !gonePage(st) && (st.view !== "edit" || st.mode !== "edit" || manOf(st))) return false;
   navState = st; goBackBy(1); return true;
 }
 window.addEventListener("popstate", function(ev){
@@ -5022,24 +5047,34 @@ function nobodyYet(host, org, text){
 }
 var addSheetEl = null, PERSON_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="8" r="3.6"/><path d="M3.5 19.5c.4-3.5 3-5.5 6.5-5.5 1.3 0 2.5.3 3.5.8M18 14v6M15 17h6"/></svg>',
   ORG_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V6.5L12 4l8 2.5V20M2.5 20h19M9.5 20v-4.5h5V20M8 10h.01M12 10h.01M16 10h.01"/></svg>',
-  FROM_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.6"/><path d="M2.5 19.5c.4-3.5 3-5.5 6.5-5.5 1.3 0 2.5.3 3.5.8M21.5 17H15M17.8 14 14.8 17l3 3"/></svg>';
+  FROM_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.6"/><path d="M2.5 19.5c.4-3.5 3-5.5 6.5-5.5 1.3 0 2.5.3 3.5.8M21.5 17H15M17.8 14 14.8 17l3 3"/></svg>',
+  BOX_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8.2 12 4.6l8 3.6v8.1l-8 3.6-8-3.6zM4 8.2l8 3.6 8-3.6M12 11.8v8.1"/></svg>',
+  TRASH_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.8 7.3h14.4M9.4 7.3V4.8h5.2v2.5M6.8 7.3l.8 12h8.8l.8-12M10.4 10.9v5M13.6 10.9v5"/></svg>';
 function hideAddSheet(){ if (addSheetEl){ addSheetEl.remove(); addSheetEl = null; layerGone(hideAddSheet); } }
-function openAddSheet(org, member){
-  var ways = [[PERSON_SVG, org && !member ? "New person or unit" : "New person", function(){ navigate(org ? {view:"add-multi", cat:org} : {view:"add-multi"}, {focusFirst:true}); }]], s, menu;
-  if (org) ways.push([FROM_SVG, "From another organization", function(){ openFromOthers(org); }]);
-  if (org || !myScope()) ways.push([PASTE_SVG, "Paste list", function(){ startList(org); }]);
-  if (!org && !myScope()) ways.push([ORG_SVG, "New organization", function(){ startList("", true); }]);
+/* A few things to choose from in a sheet: [[its sign, what it says, what it does, a small line under it, "red"]]. say: over them */
+function waysSheet(title, ways, say){
   hideAddSheet();
-  if (ways.length < 2){ ways[0][2](); return; }
-  s = findSheet("Add", "", hideAddSheet); menu = el("div", "step-menu");
+  var s = findSheet(title, "", hideAddSheet), menu = el("div", "step-menu");
   addSheetEl = s.back; s.back.firstChild.classList.add("asks");
+  if (say) s.body.appendChild(say.nodeType ? say : el("p", "sheet-say", say));
   ways.forEach(function(x){
-    var b = el("button", "org-line"), mark = el("span", "org-logo add-mark"), t = el("span", "org-text"); b.type = "button";
-    mark.innerHTML = x[0]; t.appendChild(el("b", null, x[1])); b.appendChild(mark); b.appendChild(t);
+    var b = el("button", "org-line " + (x[4] || "")), mark = el("span", "org-logo add-mark"), t = el("span", "org-text"); b.type = "button";
+    mark.innerHTML = x[0]; t.appendChild(el("b", null, x[1])); if (x[3]) t.appendChild(el("span", null, x[3])); b.appendChild(mark); b.appendChild(t);
     b.addEventListener("click", function(){ hideAddSheet(); x[2](); });
     menu.appendChild(b);
   });
   s.body.appendChild(menu); s.start();
+}
+/* org: the organization whose page it is, "*Hatzalah" on the page of a box */
+function openAddSheet(org, member){
+  var box = org && org.charAt(0) === "*" ? org.slice(1) : "", all = !myScope(), ways;
+  if (box) org = "";
+  ways = [[PERSON_SVG, org && !member ? "New person or unit" : "New person", function(){ navigate(org ? {view:"add-multi", cat:org} : {view:"add-multi"}, {focusFirst:true}); }]];
+  if (org) ways.push([FROM_SVG, "From another organization", function(){ openFromOthers(org); }]);
+  if (org || all) ways.push([PASTE_SVG, "Paste list", function(){ startList(box ? "*" + box : org); }]);
+  if (!org && all) ways.push([ORG_SVG, "New organization", function(){ startList("", true, "", box); }],
+    [BOX_SVG, box ? "Organizations from other boxes" : "New box", function(){ startBox(box); }]);
+  if (ways.length < 2) ways[0][2](); else waysSheet("Add", ways);
 }
 /* Somebody who is in another organization already, into this one: he is found by his name or by any number of
    his, and then only his number here is asked. */
@@ -5581,7 +5616,12 @@ function homeTile(emblem, name, label, box, logo){
   b.appendChild(badge);
   b.appendChild(el("span", "home-tile-name", label));
   b.addEventListener("click", function(){ navigate(box.view ? box : {view:"box", box:box}); });
-  return b;
+  return movable(b, box.view ? listKey(box.cat, box.group) : box.kind === "dept" ? box.name : "*" + (box.name || box.cat));
+}
+/* Hold it: another box for it, or off with it. id: as in orgAt */
+function movable(tile, id){
+  if (canEdit() && !myScope()) tile._hold = function(){ openMoveSheet(id); };
+  return tile;
 }
 function newBoxTile(){
   var b = el("button", "home-tile home-tile-new");
@@ -5589,8 +5629,10 @@ function newBoxTile(){
   var plus = el("span", "home-plus", "+");
   plus.setAttribute("aria-hidden", "true");
   b.appendChild(plus);
-  b.appendChild(el("span", "home-tile-name", "New organization"));
-  b.addEventListener("click", function(){ startList("", true); });
+  b.appendChild(el("span", "home-tile-name", "New box or organization"));
+  b.addEventListener("click", function(){
+    waysSheet("New", [[BOX_SVG, "New box", function(){ startBox(""); }, "To put organizations together in"], [ORG_SVG, "New organization", function(){ startList("", true); }, "With its own members"]]);
+  });
   return b;
 }
 function homeSection(title, tiles){
@@ -5609,7 +5651,8 @@ var DEPT_GROUPS = [
   {name:"Chaveirim", emblem:"group-chaveirim"}
 ];
 function groupEmblem(name){
-  var g = DEPT_GROUPS.filter(function(x){ return x.name === name; })[0];
+  var g = DEPT_GROUPS.filter(function(x){ return x.name === name; })[0], kinds = g || orgSet("*" + name).logo ? [] : inBox(name).map(function(s){ return kindWord(s.cat); });
+  if (kinds[0] && kinds.every(function(k){ return k === kinds[0]; })) return groupEmblem(kinds[0]);
   return orgSet("*" + name).logo || !g ? ownEmblem("*" + name) : g.emblem || (isDepartment(g.general) ? deptEmblem(g.general) : "hatzalah");
 }
 /* how it is called in its box: Catskills, in Chaveirim */
@@ -5641,7 +5684,7 @@ function orgTile(sec, name){
   lg.appendChild(orgLogo(sec.cat, sec.group)); b.appendChild(lg); b.appendChild(tileName(name));
   b.appendChild(el("span", "town-count", !dept ? deptLabel(sec.cat, sec.group) || String(n) : n ? countText(n, "member", "members") : "No members yet"));
   b.addEventListener("click", function(){ openList(sec); });
-  return b;
+  return movable(b, orgId(sec));
 }
 function renderDeptGroup(name){
   var list = inBox(name).map(function(s){ return {s:s, n:branchName(s, name)}; }).sort(function(a, b){ return a.n.localeCompare(b.n); }), total = 0;
@@ -5700,12 +5743,12 @@ function renderHome(){
     else (/^KJ /.test(s.cat) ? tiles : own).push(tile(deptEmblem(s.cat), s.cat, {kind:"dept", name:s.cat}));
   });
   KINDS.forEach(function(g){ if (inBox(g).length) tiles.push(tile(groupEmblem(g), g, {kind:"group", name:g})); });
-  counties.forEach(function(c){ tiles.push(tile(catEmblem(c), c, {kind:"oc", cat:c}, !orgSet("*" + c).name && {PD:"OC Police", EMS:"OC EMS", FD:"OC FD"}[c])); });
+  counties.forEach(function(c){ if (inBox(c).length) tiles.push(tile(catEmblem(c), c, {kind:"oc", cat:c}, !orgSet("*" + c).name && {PD:"OC Police", EMS:"OC EMS", FD:"OC FD"}[c])); });
   madeBoxes().forEach(function(g){ tiles.push(tile(groupEmblem(g), g, {kind:"group", name:g})); });
   /* a new category is for someone who sees everything */
   var plus = canEdit() && !myScope() ? [newBoxTile()] : [];
   tiles = tiles.concat(own, plus);
-  if (tiles.length) viewHome.appendChild(homeSection("Organizations", tiles));
+  if (tiles.length){ viewHome.appendChild(homeSection("Organizations", tiles)); if (tiles[0]._hold) tiles[0].id = "first-box"; }
   /* Favorites, one tap from a call. */
   var favs = [], favSeen = {};
   favKeys().forEach(function(k){
@@ -6080,6 +6123,7 @@ function roleFilters(sec, entries, line, host, again){
 function renderBox(box){
   if (box.kind === "names"){ renderNames(); return; }
   if (box.kind === "changes"){ renderChanges(box); return; }
+  if (gonePage({view:"box", box:box})){ goneSay(viewBox); return; }
   if (box.kind === "group"){ renderDeptGroup(box.name); return; }
   if (box.kind === "roles" && canEdit() && orgAt(box.name)){ renderRolePick(box); return; }
   if (box.kind === "roles") box = {kind:"dept", name:box.name};
@@ -6087,11 +6131,6 @@ function renderBox(box){
   if (box.kind === "pics"){ renderScenes(box.name); return; }
   if (box.kind === "housed"){ renderHoused(box.name); return; }
   viewBox.innerHTML = "";
-  if (box.kind === "dept" && !isDepartment(box.name)){
-    viewBox.appendChild(backRow());
-    viewBox.appendChild(el("div", "empty", "This organization is gone."));
-    return;
-  }
   if (box.kind === "dept"){
     viewBox.appendChild(orgTop(box.name, lettersSwitch(box.name, function(){
       return (findSection(box.name, box.name) || {entries:[]}).entries;
@@ -6233,6 +6272,7 @@ function renderTownPicker(cat){
 
 /* ----- one area (or a member box opened as an area) ----- */
 function renderArea(cat, group){
+  if (gonePage({view:"area", cat:cat, group:group})){ goneSay(viewArea); return; }
   viewArea.innerHTML = "";
   viewArea.appendChild(orgTop(listKey(cat, group), lettersSwitch(listKey(cat, group), function(){
     return (findSection(cat, group) || {entries:[]}).entries;
@@ -10048,13 +10088,6 @@ function removePhoto(photo, done){
     showUndoBar("Picture removed", function(){ what.undo().then(function(){ refreshMsg("Put back"); if (done) done(); }); });
   });
 }
-function deletePhotosForKey(entryKey){
-  return listPhotos(entryKey).then(function(photos){
-    return photos.reduce(function(chain, photo){
-      return chain.then(function(){ return deletePhoto(photo.id); });
-    }, Promise.resolve());
-  });
-}
 /* Photos saved against the 15 derived Williamsburg members
    move with them to their places in the full list, once.
    The flag is only set after the move has actually happened,
@@ -11046,7 +11079,7 @@ function photosByKey(){
       if (fresh.length) smallTx("about", "readwrite", function(s){ fresh.forEach(function(p){ s.put(p); }); }).catch(function(){});
       ids.forEach(function(id){
         var p = photosRead[id], key = places[id];
-        if (!p) return;
+        if (!p || goneLines[key]) return;
         if (p.entryKey !== key) p = photosRead[id] = Object.assign({}, p, {entryKey:key});
         (byKey[key] = byKey[key] || []).push(p);
       });
@@ -16757,6 +16790,11 @@ function asLine(key, f){
   e.name = capName(e.name); e.roleKeys = f && Array.isArray(f.roles) ? f.roles : base.roles || null;
   return finishEntry(e);
 }
+/* Somebody of an organization that does not show now */
+function goneMan(key){
+  var f = key.charAt(0) !== "a" ? overlay.edited[key] || {} : overlay.added.filter(function(a){ return "a|" + a.id === key; })[0];
+  return f ? asLine(key, f) : null;
+}
 function numberOf(e){ return e ? personUnitLabel(e) || plainNumber(e) : ""; }
 function manWord(e){ return e ? prevHolderNameKey(cleanMemberName(e)).toLowerCase() : ""; }
 /* The lines in these rows, before and after: [{key, was, now}], null is on no list. from, to: he went from one line to the other */
@@ -16794,6 +16832,13 @@ function rowKeys(r){
   return out.filter(Boolean);
 }
 function goTogether(a, b){ return Object.keys(b.keys).some(function(k){ return a.keys[k]; }); }
+/* The organization a row is about, or a box ("*..."). wentOrg: it was removed, or came back */
+function orgOfRow(r){ return /^e\|box:/.test(r.k) ? r.k.slice(6) : r.k.slice(0, 2) === "a|" ? (r.now || r.was).box || "" : ""; }
+function wentOrg(r){ return !!orgOfRow(r) && !!(r.was || {}).gone !== !!(r.now || {}).gone; }
+/* The lines of an organization, also of one that does not show now */
+function linesOfOrg(id){
+  return Object.keys(goneLines).filter(function(k){ return goneLines[k] === id; }).concat(allEntries.filter(function(e){ return orgId(e) === id; }).map(function(e){ return e.key; }));
+}
 function lineNumbers(l){ return [l.was, l.now].filter(numberOf).map(function(e){ return orgId(e) + "#" + numNorm(numberOf(e)); }); }
 /* What was saved in one go, but has nothing to do with each other: another man on another number. An organization, or how
    a name is spelled, is for all of them */
@@ -16830,6 +16875,7 @@ function changeSteps(rows){
       rowKeys(r).forEach(function(k){ s.keys[k] = 1; });
       if (!/^(f\||p\||a\|pic-)/.test(r.k)) s.pics = false;
       if (/^(a\|past-|f\|plate-)/.test(r.k)) s.turns = true;
+      if (wentOrg(r)){ s.turns = true; s.org = s.org || {}; linesOfOrg(orgOfRow(r)).forEach(function(k){ s.org[k] = 1; }); }
     });
     s.lines.forEach(function(l){
       lineNumbers(l).forEach(function(k){ s.keys[k] = 1; });
@@ -16837,11 +16883,13 @@ function changeSteps(rows){
     });
     /* its pictures came a moment later, or before */
     for (var i = out.length - 1, to = null; i >= 0 && !to && s.first - out[i].at < STEP_TIME; i--)
-      if (out[i].who === s.who && (out[i].pics ? s.pics || s.turns : s.pics && (out[i].turns || s.turns)) && goTogether(out[i], s)) to = out[i];
+      if (out[i].who === s.who && (out[i].pics ? s.pics || s.turns : s.pics && (out[i].turns || s.turns)) && (goTogether(out[i], s) || ofOrg(out[i], s) || ofOrg(s, out[i]))) to = out[i];
     if (!to){ out.push(s); return; }
     to.rows = s.rows.concat(to.rows); to.at = s.at; to.pics = to.pics && s.pics; to.turns = to.turns || s.turns; to.lines = linesIn(to.rows);
     Object.assign(to.keys, s.keys); Object.assign(to.saves, s.saves);
+    if (s.org) to.org = Object.assign(to.org || {}, s.org);
   });
+  function ofOrg(a, b){ return !!a.org && Object.keys(b.keys).some(function(k){ return a.org[k]; }); }
   return out.sort(function(a, b){ return a.at - b.at; });
 }
 /* A list, or a lot of lines at once */
@@ -17027,7 +17075,7 @@ function undoRows(rows){
         work = pics.length ? pictureChange([], function(back){
           return (pics.some(function(x){ return x.from === null; }) ? roomForMore() : Promise.resolve()).then(function(){
             return eachPhoto(pics, function(x){
-              var r = x.row || {}, to = x.to && !SCENE.test(x.to) && !findMan(x.to) ? UNSORTED_KEY : x.to;
+              var r = x.row || {}, to = x.to && !SCENE.test(x.to) && !goneLines[x.to] && !findMan(x.to) ? UNSORTED_KEY : x.to;
               if (to === null) return dropPhoto(x.id, back);
               if (x.from !== null && !got[x.id]) return movePhoto(x.id, to, back);
               function put(key){ return putPhoto({id:x.id, entryKey:key, buffer:got[x.id], type:r.type || "image/jpeg", name:"", created:r.created || 0}); }
@@ -17048,7 +17096,11 @@ function undoRows(rows){
 var DETAIL_WORDS = [["phoneCell", "Cellphone", phoneDisplay], ["phoneHome", "Home phone", phoneDisplay], ["address", "Address"], ["plate", "Plate", null, /\s*[,;\n]\s*/], ["ids", "ID"],
   ["name", "Name"], ["nameYiddish", "Yiddish name"], ["otherUnit", "Other number", null, /\s*[;,]\s*/], ["prevUnit", "Old number", null, /\s*,\s*/], ["prevHeldBy", "Had it before", null, /\s*[,;]\s*|\s+\/\s+/],
   ["area", "Area"], ["note", "Note"], ["roles", "Role"]];
-var ORG_WORDS = {box:"Name", name:"Name", phone:"Phone", logo:"Logo", book:"Logo", "in":"Box", roles:"Roles", prefix:"Letters"};
+var ORG_WORDS = {box:"Name", name:"Name", phone:"Phone", logo:"Logo", book:"Logo", "in":"Box", roles:"Roles", prefix:"Letters", gone:"Removed"};
+/* What an organization or a box is called, also one that is not there now */
+function orgCalled(id){
+  return id.charAt(0) === "*" ? catDisplay(id.slice(1)) : isDepartment(id) || isCounty(id.split("|")[0]) ? listName(id) : (overlay.edited["box:" + id] || {}).name || id;
+}
 /* What went and what came: "A \u2192 B", or only the one there is */
 function wentCame(a, b){
   function clip(t){ return t.length > 60 ? t.slice(0, 57).trim() + "\u2026" : t; }
@@ -17069,9 +17121,11 @@ function detailsSay(was, now, moved){
 /* What was done in a step: [{kind: in a word or two, text: with what it was and is, num, name: of whom}]. seen: the lines
    that are not there now, as they were */
 function stepSays(step, seen){
-  var out = [], lines = step.lines, past = {}, pics = {}, profile = null, plate = null, counts = {}, some = 0;
+  var out = [], lines = step.lines, past = {}, pics = {}, profile = null, plate = null, counts = {}, some = 0, orgs = {};
+  /* a whole organization: not every man and picture of it */
+  if (step.org) step = {rows:step.rows.filter(orgOfRow), lines:lines = []};
   function say(kind, text, e){ out.push({kind:kind, text:text || kind, num:numberOf(e), name:e ? nameShown(e).big : ""}); }
-  function whoIs(key){ return findMan(key) || seen[key] || null; }
+  function whoIs(key){ return findMan(key) || seen[key] || (goneLines[key] ? goneMan(key) : null); }
   if (manyLines(step)){
     lines.forEach(function(l){ var k = !l.was ? "new" : !l.now ? "off the list" : "changed", e = l.now || l.was; (counts[k] = counts[k] || []).push(numberOf(e) || cleanMemberName(e)); });
     var words = ["changed", "new", "off the list"].filter(function(k){ return counts[k]; });
@@ -17117,18 +17171,27 @@ function stepSays(step, seen){
   });
   if (!some && plate) say("Picture of the plate", plate.now ? "" : "Picture of the plate removed", whoIs(plate.now || plate.was));
   else if (!some && profile) say("Profile picture", "", whoIs(profile));
+  /* the same with several organizations is one line, with their names in the sheet */
+  function ofOrg(id, kind, text){
+    var o = orgs[text], name = orgCalled(id);
+    if (!o){ out.push(orgs[text] = {kind:kind, text:text, num:"", name:"", org:name, all:[name]}); return; }
+    if (o.all.indexOf(name) !== -1) return;
+    o.all.push(name); o.org = o.all.length + " organizations"; o.more = [o.all.sort().join(", ")];
+  }
   step.rows.forEach(function(r){
-    var id = r.k.slice(2), v = r.now || r.was, org = /^e\|box:/.test(r.k) ? id.slice(4) : v.box, a, b, d;
+    var id = r.k.slice(2), v = r.now || r.was, org = orgOfRow(r), a = r.was || {}, b = r.now || {}, d;
     if (org){
-      a = r.was || {}; b = r.now || {}; org = org.charAt(0) === "*" ? catDisplay(org.slice(1)) : isDepartment(org) ? listName(org) : org;
-      d = r.was && r.now || r.k.charAt(0) === "e" ? Object.keys(Object.assign({}, a, b)).filter(function(f){ return ORG_WORDS[f] && !sameThing(a[f], b[f]); }) : ["box"];
+      if (!(r.was && r.now) && r.k.charAt(0) === "a"){ ofOrg(org, r.now ? "New organization" : "Organization taken off", r.now ? "New organization" : "Organization taken off"); return; }
+      d = Object.keys(Object.assign({}, a, b)).filter(function(f){ return ORG_WORDS[f] && !sameThing(a[f], b[f]); });
+      if (d.indexOf("gone") !== -1) d = ["gone"];
       d.map(function(f){ return ORG_WORDS[f]; }).filter(function(w, i, all){ return all.indexOf(w) === i; }).forEach(function(w){
-        var f = d.filter(function(f){ return ORG_WORDS[f] === w; })[0], whole = !r.was && r.now && f === "box" ? "New organization" : !r.now && r.was && f === "box" ? "Organization taken off" : "";
-        out.push({kind:whole || w, text:whole || (/^(box|name|phone)$/.test(f) ? w + " " + wentCame(String(a[f] || ""), String(b[f] || "")) : w), num:"", name:"", org:org});
+        var f = d.filter(function(f){ return ORG_WORDS[f] === w; })[0], box = b.in === "-" ? "" : b.in || usualBox(org),
+          say = f === "gone" ? b.gone ? "Removed" : "Brought back" : f === "in" ? box ? "Put in " + catDisplay(box) : "Put on the home page" : "";
+        ofOrg(org, say || w, say || (/^(box|name|phone)$/.test(f) ? w + " " + wentCame(String(a[f] || ""), String(b[f] || "")) : w));
       });
     } else if (v.same && !out.length){
-      d = r.now && r.now.yes ? "Same person" : "Not the same person"; org = v.same.map(whoIs).filter(Boolean);
-      org.forEach(function(e, i){ say(d, i ? "" : d + ": " + org.map(function(e){ return joinShort([numberOf(e), nameShown(e).big], ""); }).join(" and "), e); out[out.length - 1].only = i ? "line" : "all"; });
+      d = r.now && r.now.yes ? "Same person" : "Not the same person"; v = v.same.map(whoIs).filter(Boolean);
+      v.forEach(function(e, i){ say(d, i ? "" : d + ": " + v.map(function(e){ return joinShort([numberOf(e), nameShown(e).big], ""); }).join(" and "), e); out[out.length - 1].only = i ? "line" : "all"; });
     } else if (/^e\|yid:/.test(r.k)) out.push({kind:"Yiddish spelling", text:"Yiddish spelling " + wentCame((r.was || {}).to || "", (r.now || {}).to || ""), num:"", name:id.slice(4)});
     else if (/^e\|org:/.test(r.k)) out.push({kind:"Letters", text:"Letters " + id.slice(4).toUpperCase(), num:"", name:""});
   });
@@ -17162,6 +17225,7 @@ function upFirst(t){ return t.charAt(0).toUpperCase() + t.slice(1); }
 function stepLines(step, seen, him){
   return stepSays(step, seen).reduce(function(all, x){
     if (x.only === "line") return all;
+    if (x.org && !x.num && !x.name && x.org !== him.name) return all.concat(x.org + ": " + lowFirst(x.text), x.more || []);
     return all.concat(x.only || x.moved || !x.num && !x.name || (x.name ? x.name === him.name : him.num.indexOf(x.num) !== -1) ? x.text : joinShort([x.num, x.name], "") + ": " + lowFirst(x.text), x.more || []);
   }, []);
 }
@@ -17873,13 +17937,14 @@ function readList(text, known){
 }
 /* ---- the screens ---- */
 var listDraft = null, lastImport = null;
-/* at: the id of the organization whose page he is on, or none. fresh: a new one. text: it came along
-   already */
-function startList(at, fresh, text){
-  listDraft = {at:at || "", name:"", text:text || ""};
+/* at: the id of the organization whose page he is on, or none. fresh: a new one, box: in this box. text: it came
+   along already */
+function startList(at, fresh, text, box){
+  listDraft = {at:at || "", name:"", text:text || "", "in":box || ""};
   navigate({view:"add-list", step:1, fresh:!!fresh});
 }
-function boxNameProblem(name, exceptName){
+/* add: it is to be added, and one that was removed comes back then */
+function boxNameProblem(name, exceptName, add){
   if (!name) return "Type its name.";
   if (name.length > 40) return "That name is too long.";
   var n = alnum(name);
@@ -17887,7 +17952,7 @@ function boxNameProblem(name, exceptName){
   var taken = departments.concat(CAT_ORDER).filter(function(d){
     return d !== exceptName && [d, catDisplay(d)].some(function(n){ return n.toLowerCase() === name.toLowerCase(); });
   })[0];
-  return taken ? catDisplay(taken) + " is here already." : "";
+  return taken ? catDisplay(taken) + " is here already." : !add && goneCalled(name) ? "One with that name was removed. Take another name." : "";
 }
 function newAddedId(i){
   return Date.now().toString(36) + (i || 0).toString(36) + Math.random().toString(36).slice(2, 8);
@@ -17969,7 +18034,7 @@ function renderListPaste(state){
   });
   form.addEventListener("submit", function(ev){
     ev.preventDefault(); error.textContent = "";
-    var bad = fresh ? boxNameProblem(d.name) : "";
+    var bad = fresh ? boxNameProblem(d.name, "", true) : "";
     if (bad) say(bad, fName.input);
     else if (d.text.trim() || fresh) takeList(function(text){ say(text, fText.input); });
     else say("Paste the list first.", fText.input);
@@ -17994,7 +18059,7 @@ function openListBox(at, over){
 /* The list goes in right away. On the page of an organization it is of that organization, whatever its
    numbers look like. Else the list says whose it is. at: the one he picked, when it does not. */
 function takeList(say, at){
-  var d = listDraft, sure = !!at, first = at || agencyById(d.at), nums = null, found = null, plan = null, from = navState.from || 1, none = "I could not find any names or unit numbers in that.";
+  var d = listDraft, sure = !!at, first = at || agencyById(d.at), nums = null, found = null, plan = null, from = navState.from || 1, none = "I could not find any names or unit numbers in that.", again = navState.fresh ? goneCalled(d.name) : "";
   if (navState.fresh) at = {id:d.name, cat:d.name, group:d.name, fresh:true};
   else nums = numberList(d.text, first);
   /* "131: Medic 10" on their own page: that goes to the list of these numbers */
@@ -18012,7 +18077,7 @@ function takeList(say, at){
   if (!at || !sure && plan.moved > 4 && plan.moved > plan.rows.length * .3 && !(first && found && (listHome(found) || first).id === first.id)){
     var picked = function(a){
       if (a.id !== NEW_ORG){ takeList(say, a); return; }
-      d.name = a.name || (found.title && !boxNameProblem(found.title) ? found.title : "");
+      d.name = a.name || (found.title && !boxNameProblem(found.title, "", true) ? found.title : "");
       navigate({view:"add-list", step:1, fresh:true, from:from + 1});
     };
     pickAgency("Whose list is it?", first && first.id, picked, null, orNewOrg(picked));
@@ -18021,7 +18086,10 @@ function takeList(say, at){
   var undo = null;
   if (at.fresh || plan.todo.length){
     undo = changeBack(function(){
-      if (at.fresh) overlay.added.push(Object.assign({id:newAddedId(), box:at.cat, prefix:found.prefix, phone:"", logo:""}, d.in && d.in !== (kindWord(at.cat) || "-") ? {in:d.in} : {}));
+      if (again){ /* it was here before, with its people: that one comes back, and the list updates it */
+        setOrg(again, {gone:null, in:!d.in || d.in === (usualBox(again) || "-") ? null : d.in}); buildData();
+        at = agencyById(again); plan = planList(readList(d.text, unitsAt(at)), at);
+      } else if (at.fresh) overlay.added.push(Object.assign({id:newAddedId(), box:at.cat, prefix:found.prefix, phone:"", logo:""}, d.in && d.in !== (kindWord(at.cat) || "-") ? {in:d.in} : {}));
       return plan.save();
     });
     if (!undo){ say("Could not save on this device. Try again."); return; }
@@ -18604,26 +18672,198 @@ function orgAt(id){
   return sec ? {id:id, cat:sec.cat, group:sec.group, name:groupDisplay(sec.cat, sec.group)} : null;
 }
 /* Saves it, and gives how to undo it. null takes a thing off again: as it always was. */
-function putOrg(id, set){
-  return changeBack(function(){
-    var own = ownBox(id), to = own ? overlay.added.filter(function(a){ return a.id === own.id; })[0] : Object.assign({}, overlay.edited["box:" + id]);
-    Object.keys(set).forEach(function(k){ if (set[k] === null) delete to[k]; else to[k] = set[k]; });
-    if (own) return;
-    if (Object.keys(to).length) overlay.edited["box:" + id] = to; else delete overlay.edited["box:" + id];
+function putOrg(id, set){ return changeBack(function(){ setOrg(id, set); }); }
+function setOrg(id, set){
+  var mine = ownBox(id), own = overlay.added.filter(function(a){ return mine ? a.id === mine.id : isGone(id) && a.box === id && a.gone; })[0], to = own || Object.assign({}, overlay.edited["box:" + id]);
+  Object.keys(set).forEach(function(k){ if (set[k] === null) delete to[k]; else to[k] = set[k]; });
+  if (own) return;
+  if (Object.keys(to).length) overlay.edited["box:" + id] = to; else delete overlay.edited["box:" + id];
+}
+/* The organizations of a page: the one, or all that are in the box */
+function orgsIn(id){ return id.charAt(0) === "*" ? inBox(id.slice(1)).map(orgId) : [id]; }
+function countIn(ids){ return ids.reduce(function(n, id){ var at = id.split("|"), s = findSection(at[0], at.slice(1).join("|") || id); return n + (s ? countEntries(s) : 0); }, 0); }
+/* Into another box, "" is the home page */
+function putIn(ids, box){ return changeBack(function(){ ids.forEach(function(id){ setOrg(id, {in:box === usualBox(id) ? null : box || "-"}); }); }); }
+/* Off with them. Who is in another organization too stays there with what was known only here, his pictures as well.
+   Gives the undo, or null. */
+function dropOrgs(ids){
+  function here(e){ return ids.indexOf(orgId(e)) !== -1; }
+  var men = [], seen = {}, undo, back;
+  allEntries.forEach(function(e){
+    if (seen[e.key] || !here(e)) return;
+    var his = linesOf(e), stay = his.filter(function(x){ return !here(x); })[0], goes = his.filter(here);
+    goes.forEach(function(x){ seen[x.key] = 1; });
+    if (stay) men.push({goes:goes, stay:stay});
   });
+  undo = changeBack(function(){
+    var all = manyChanges();
+    men.forEach(function(m){ keepWithHim(m.goes, m.stay, "", all); });
+    all.save();
+    ids.forEach(function(id){ setOrg(id, {gone:true}); });
+  });
+  if (!undo) return null;
+  men.forEach(function(m){ m.goes.forEach(function(e){ movedTo[e.key] = m.stay.key; }); });
+  back = men.map(function(m){ return movePictures(m.goes, m.stay); });
+  return function(){
+    men.forEach(function(m){ m.goes.forEach(function(e){ delete movedTo[e.key]; }); });
+    undo(); back.reverse().forEach(function(f){ f(); });
+  };
+}
+/* One with this name was removed: it comes back when it is added again. Its id, or "" */
+function goneCalled(name){
+  var n = name.toLowerCase();
+  return Object.keys(goneOrgs).filter(function(id){
+    var at = id.split("|"), set = overlay.edited["box:" + id] || {};
+    return (at[1] ? [groupTitle(at[0], at[1])] : [id, set.name || id]).some(function(x){ return x.toLowerCase() === n; });
+  })[0] || "";
+}
+/* A page of an organization that is not there any more, or of a box with nothing in it */
+function gonePage(st){
+  var b = st.box || {}, id = st.view === "edit-box" ? st.id || "" : st.view === "area" ? listKey(st.cat, st.group) : st.view !== "box" ? "" : b.kind === "group" ? "*" + b.name : b.kind === "oc" ? "*" + b.cat : /^(dept|roles|past|pics|housed)$/.test(b.kind) ? b.name : "";
+  return !!id && (id.charAt(0) === "*" ? !inBox(id.slice(1)).length : !orgAt(nowCalled(id)));
+}
+function goneSay(host){ host.innerHTML = ""; host.appendChild(backRow()); host.appendChild(el("div", "empty", "It is not here any more.")); }
+/* It is somewhere else now, or off: a page that has nothing any more is left, and one tap takes it back. to(): the page
+   to go to */
+function orgWent(undo, say, to){
+  if (!undo){ refreshMsg("Could not save on this device. Try again."); return; }
+  function stay(){ if (navState.depth && gonePage(navState)) goBackBy(1); else redraw(); }
+  typedInForm = false;
+  (to || stay)();
+  whenSettled(function(){ showUndoBar(say, function(){ undo(); stay(); }, 9000); });
+}
+/* What can be done with a box or an organization, when he holds it */
+function openMoveSheet(id){
+  var at = orgAt(id), all = at ? orgsIn(id) : [], box = at && !at.box && boxOf(id), ways;
+  if (!all.length) return;
+  ways = [[BOX_SVG, "Put in another box", function(){ moveOrg(at); }, at.box ? "Everything in it: " + countText(all.length, "organization", "organizations") : box ? "It is in " + catDisplay(box) : "It is on the home page"],
+    [PEN_SVG, "Edit", function(){ navigate({view:"edit-box", id:id}); }, at.box ? "Name, logo and what is in it" : "Name, phone, logo and roles"]];
+  if (mayDrop(at)) ways.push([TRASH_SVG, "Remove", function(){ askDrop(at); }, "", "red"]);
+  waysSheet(at.name, ways);
+}
+function moveOrg(at){
+  var ids = orgsIn(at.id), now = at.box ? undefined : boxOf(at.id);
+  openBoxSheet(now, function(box){ if (box !== now) movedSay(at, ids, box); }, at.box && at.id.slice(1));
+}
+function movedSay(at, ids, box){
+  orgWent(putIn(ids, box), (ids.length > 1 ? "All " + ids.length + " are " : (at.box ? agencyById(ids[0]) || at : at).name + " is ") + (box ? "in " + catDisplay(box) : "on the home page") + " now");
+}
+/* One with people in it is for admins */
+function mayDrop(at){ return isAdmin() || !countIn(orgsIn(at.id)); }
+function askDrop(at){
+  var ids = orgsIn(at.id), n = countIn(ids), many = ids.length > 1, all = countText(ids.length, "organization", "organizations"), people = isCounty(ids[0].split("|")[0]) ? countText(n, "entry", "entries") : countText(n, "member", "members");
+  function off(){ orgWent(dropOrgs(ids), many ? all + " removed" : at.name + " is removed"); }
+  /* nobody is in it: nothing to ask */
+  function sure(){
+    if (!n){ off(); return; }
+    waysSheet("Remove " + (many ? all : at.name) + "?", [[TRASH_SVG, "Remove", off, "", "red"], [CHECK_SVG, "Keep", function(){}]],
+      (many ? "Their " : "Its ") + people + (n > 1 ? " go" : " goes") + " off with " + (many ? "them" : "it") + ", for everyone. For 90 days you can bring it all back: More, Undo changes.");
+  }
+  if (!at.box){ sure(); return; }
+  waysSheet("Remove " + at.name + "?", [[BOX_SVG, many ? "Put them in another box" : "Put it in another box", function(){ moveOrg(at); }],
+    [HOUSE_SVG, many ? "Put them on the home page" : "Put it on the home page", function(){ movedSay(at, ids, ""); }],
+    [TRASH_SVG, many ? "Remove them too" : "Remove it too", sure, n ? "With " + people : "Nobody is in " + (many ? "them" : "it"), "red"]],
+    "What should happen with the " + (many ? all : "organization") + " in it?");
+}
+/* What is in a box, everything with a check: a new one, with its name, or one that is there. Saved in one go. What is
+   taken out is again where it always was. */
+var boxDraft = null;
+function startBox(box){ boxDraft = null; navigate({view:"edit-box", id:box ? "*" + box : "", part:"in"}); }
+/* The box that is called so, or "" */
+function boxCalled(name){
+  return KINDS.concat(["PD", "EMS", "FD"], madeBoxes()).filter(function(g){ return [g, catDisplay(g)].some(function(n){ return n.toLowerCase() === name.toLowerCase(); }); })[0] || "";
+}
+function renderBoxIn(box){
+  if (!boxDraft || boxDraft.box !== box){
+    boxDraft = {box:box, name:"", on:{}, open:{}};
+    if (box){ boxDraft.open[box] = 1; orgsIn("*" + box).forEach(function(id){ boxDraft.on[id] = 1; }); }
+  }
+  var d = boxDraft, list = el("div"), error = el("p", "form-error"), bar = el("div", "stay-low"), go = bar.appendChild(el("button", "save-btn")), said = [],
+    groups = (box ? [box] : []).concat([""], KINDS, ["PD", "EMS", "FD"].filter(maySee), madeBoxes()).filter(function(g, i, all){ return all.indexOf(g) === i && inBox(g).length; }),
+    fName = box ? null : formField("Name", d.name, {dirAuto:true, idPrefix:"newbox"});
+  viewEdit.appendChild(backButton("Back")); viewEdit.appendChild(el("h2", "box-title", box ? catDisplay(box) : "New box"));
+  if (fName){
+    var card = el("div", "edit-card"); card.appendChild(fName.wrap); viewEdit.appendChild(card);
+    fName.input.addEventListener("input", function(){ d.name = fName.input.value.trim().replace(/\s+/g, " "); error.textContent = ""; });
+  }
+  viewEdit.appendChild(el("p", "pick-say", "Tap what goes in it."));
+  viewEdit.appendChild(typeLine("Search an organization", "", null, draw));
+  viewEdit.appendChild(list); error.setAttribute("role", "alert"); viewEdit.appendChild(error); viewEdit.appendChild(bar);
+  function say(){ said.forEach(function(f){ f(); }); var n = Object.keys(d.on).length; go.textContent = box ? "Save" : "Make the box" + (n ? " with " + n : ""); }
+  function line(name, sub, logo, isOn, turn){
+    var b = el("button", "org-line pick-row"), t = el("span", "org-text"), tick = el("span", "pick-tick"), mark = el("span", "org-logo"), n = el("b", null, name);
+    b.type = "button"; n.setAttribute("dir", "auto"); tick.innerHTML = CHECK_SVG; if (logo) mark.appendChild(logo);
+    t.appendChild(n); if (sub) t.appendChild(el("span", null, sub)); [mark, t, tick].forEach(function(x){ b.appendChild(x); });
+    b.addEventListener("click", function(){ turn(!isOn()); error.textContent = ""; typedInForm = true; say(); });
+    said.push(function(){ b.setAttribute("aria-pressed", String(isOn())); });
+    return b;
+  }
+  function put(id, on){ if (on) d.on[id] = 1; else delete d.on[id]; }
+  function one(sec, name, sub){ var id = orgId(sec); return line(name, sub, orgLogo(sec.cat, sec.group), function(){ return !!d.on[id]; }, function(on){ put(id, on); }); }
+  function group(g){
+    var all = inBox(g).map(function(x){ return {x:x, id:orgId(x), n:g ? branchName(x, g) : groupDisplay(x.cat, x.group)}; }).sort(function(a, b){ return a.n.localeCompare(b.n); }),
+      m = el("div", "step-menu box-fold"), h = el("button", "org-line"), mark = el("span", "org-logo"), t = el("span", "org-text"), n = el("span", "n"), chev = el("span", "step-chev", "\u203a"), inside = null;
+    function whole(){ return all.every(function(o){ return d.on[o.id]; }); }
+    h.type = "button"; mark.appendChild(boxSign(g)); t.appendChild(el("b", null, g ? catDisplay(g) : "On the home page")); chev.setAttribute("aria-hidden", "true");
+    [mark, t, n, chev].forEach(function(x){ h.appendChild(x); }); m.appendChild(h);
+    said.push(function(){ var on = all.filter(function(o){ return d.on[o.id]; }).length; n.textContent = (on ? on + " of " : "") + all.length; });
+    function show(){
+      var open = !!d.open[g]; h.setAttribute("aria-expanded", String(open));
+      if (open && !inside){
+        inside = el("div");
+        if (all.length > 2) inside.appendChild(line("All " + all.length, "", null, whole, function(on){ all.forEach(function(o){ put(o.id, on); }); }));
+        all.forEach(function(o){ inside.appendChild(one(o.x, o.n)); }); m.appendChild(inside);
+      }
+      if (inside) inside.classList.toggle("hidden", !open);
+    }
+    h.addEventListener("click", function(){ d.open[g] = !d.open[g]; show(); say(); });
+    show(); return m;
+  }
+  function draw(q){
+    list.innerHTML = ""; said = [];
+    if (!q) groups.forEach(function(g){ list.appendChild(group(g)); });
+    else {
+      var words = q.toLowerCase().split(/\s+/), m = el("div", "step-menu"), near = departmentsMatching(q);
+      agencyOptions().filter(function(a){ return isCounty(a.cat) ? words.every(function(w){ return townHay(a).indexOf(w) !== -1; }) : near.indexOf(a.id) !== -1; }).slice(0, 40)
+        .forEach(function(a){ var b = boxOf(a.id); m.appendChild(one({cat:a.cat, group:a.group}, a.label, b ? "In " + catDisplay(b) : "On the home page")); });
+      list.appendChild(m.firstChild ? m : el("p", "admin-msg", "No organization like that"));
+    }
+    say();
+  }
+  go.type = "button";
+  go.addEventListener("click", function(){
+    var here = box || boxCalled(d.name), to = here || d.name, all = agencyOptions().map(function(a){ return a.id; }), undo,
+      puts = all.filter(function(id){ return d.on[id] && boxOf(id) !== to; }), outs = box ? all.filter(function(id){ return !d.on[id] && boxOf(id) === box; }) : [];
+    function no(text, field){ error.textContent = text; if (field) field.focus(); error.scrollIntoView({block:"center"}); }
+    if (!to || !alnum(to) && !HEB.test(to)){ no("Type its name first.", fName.input); return; }
+    if (to.length > 30){ no("That name is too long.", fName.input); return; }
+    if (!puts.length && !outs.length){ if (box) goBack(); else no(here ? "That is in " + catDisplay(here) + " already." : "Tap what goes in it first."); return; }
+    undo = changeBack(function(){
+      puts.forEach(function(id){ setOrg(id, {in:to === usualBox(id) ? null : to}); });
+      outs.forEach(function(id){ setOrg(id, {in:usualBox(id) === box ? "-" : null}); });
+      /* an empty organization with this very name was meant to be the box */
+      if (!box && ownBox(to) && !countIn([to])) setOrg(to, {gone:true});
+    });
+    orgWent(undo, box ? "Saved" : catDisplay(to) + (here ? " has " + puts.length + " more" : " is made"), function(){
+      boxDraft = null;
+      if (box) goBackBy(1); else replaceWith({view:"box", box:isCounty(to) ? {kind:"oc", cat:to} : {kind:"group", name:to}});
+    });
+  });
+  draw("");
 }
 /* The page shows it, and one tap takes it back. back: to the page before first */
 function orgSaved(undo, say, back){
   if (!undo){ refreshMsg("Could not save on this device. Try again."); return; }
-  function bar(){ showUndoBar(say, function(){ undo(); renderState(navState, {noAnim:true, scroll:window.scrollY}); }); }
+  function bar(){ showUndoBar(say, function(){ undo(); redraw(); }); }
   typedInForm = false;
   if (back){ goBackBy(1); whenSettled(bar); return; }
-  renderState(navState, {noAnim:true, scroll:window.scrollY}); bar();
+  redraw(); bar();
 }
 function renderEditBox(state){
   var at = orgAt(state.id || (overlay.added.filter(function(a){ return a.box && a.id === state.boxId; })[0] || {}).box || "?");
   viewEdit.innerHTML = "";
-  if (!at){ viewEdit.appendChild(backButton("Back")); viewEdit.appendChild(el("div", "empty", "This organization is gone.")); return; }
+  if (state.part === "in"){ renderBoxIn(String(state.id || "").slice(1)); return; }
+  if (!at){ goneSay(viewEdit); return; }
   (state.part === "name" ? orgNameForm : state.part === "role" && state.role ? orgRoleForm : /^role/.test(state.part) ? orgRoleList : orgLines)(at, state.role);
 }
 function orgLines(at){
@@ -18642,15 +18882,10 @@ function orgLines(at){
       boxLogoFromFile(files[0]).then(function(u){ orgSaved(putOrg(at.id, {logo:u}), "New logo"); }).catch(function(){ refreshMsg("Could not open that picture."); });
     }, true);
   }).appendChild(logo);
-  if (at.box) line("Name", at.name, part("name"));
+  if (at.box){ line("Name", at.name, part("name")); line("In it", countText(orgsIn(at.id).length, "organization", "organizations"), function(){ startBox(at.id.slice(1)); }); }
   else {
     line("Name and phone", joinShort([at.name, (areaPhone(at.cat, at.group) || "").replace(/-/g, "\u2060-\u2060"), own && own.prefix && own.prefix + "-"], ""), part("name"));
-    line("Box", boxOf(at.id) ? catDisplay(boxOf(at.id)) : "On the home page", function(){
-      openBoxSheet(boxOf(at.id), function(box){
-        var usual = isCounty(at.cat) ? at.cat : /^KJ /.test(at.id) ? "" : kindWord(at.id);
-        if (box !== boxOf(at.id)) orgSaved(putOrg(at.id, {in:box === usual ? null : box || "-"}), box ? "It is in " + catDisplay(box) + " now" : "It is on the home page now");
-      });
-    });
+    line("Box", boxOf(at.id) ? catDisplay(boxOf(at.id)) : "On the home page", function(){ moveOrg(at); });
     if (kindWord(at.id) === "Hatzalah") line("Part of Central Hatzalah", isCentral(at.id) ? "Yes" : "No", function(){
       var on = !isCentral(at.id);
       orgSaved(putOrg(at.id, {central:on === usualCentral(at.id) ? null : on}), on ? "Part of Central Hatzalah now" : "On its own now");
@@ -18658,28 +18893,9 @@ function orgLines(at){
     var all = rolesNow(at), main = all.filter(function(x){ return !x.q; });
     line("Roles", (main.length ? main : all).map(function(x){ return roleDef(at.cat, x.k, at.group).label; }).join(", ") || "None", part("roles"));
   }
-  /* Taking away a whole one with people in it is for admins, and only one that was added in the app */
-  var n = own && catCount(at.id);
-  if (!own || n && !isAdmin()) return;
-  var del = el("button", "delete-btn", "Delete organization"); del.type = "button"; viewEdit.appendChild(del);
-  del.addEventListener("click", function(){
-    var ask = el("div", "step-menu x-ask"); ask.appendChild(el("p", null, "Delete " + at.name + (n ? " and its " + countText(n, "member", "members") + ", for everyone?" : "?")));
-    [["Delete", function(){
-      var keys = [];
-      if (!commitOverlay(function(){
-        overlay.added = overlay.added.filter(function(a){
-          if (a.id === own.id) return false;
-          if (a.cat === at.id && !a.box){ keys.push("a|" + a.id); return false; }
-          return a.past !== at.id;
-        });
-      })){ refreshMsg("Could not save on this device. Try again."); return; }
-      keys.concat("o|" + at.id).forEach(function(k){ deletePhotosForKey(k).catch(function(){}); });
-      navResetHome();
-    }], ["Keep it", function(){ ask.replaceWith(del); }]].forEach(function(o, i){
-      var b = el("button", "x-opt" + (i ? "" : " red"), o[0]); b.type = "button"; b.addEventListener("click", o[1]); ask.appendChild(b);
-    });
-    del.replaceWith(ask); ask.scrollIntoView({block:"nearest"});
-  });
+  if (!mayDrop(at)) return;
+  var del = el("button", "delete-btn", at.box ? "Remove this box" : "Remove organization"); del.type = "button"; viewEdit.appendChild(del);
+  del.addEventListener("click", function(){ askDrop(at); });
 }
 function orgNameForm(at){
   var own = ownBox(at.id), box = at.id.slice(1), form = el("form", "edit-card"), error = el("p", "form-error"), save = el("button", "save-btn", "Save");
@@ -18733,8 +18949,9 @@ function boxSign(box){
   if (box) return logoImg(isCounty(box) ? catEmblem(box) : groupEmblem(box));
   var home = el("span", "emblem-svg"); home.innerHTML = HOUSE_SVG; return home;
 }
-/* The boxes to put it in: the ones that are there, a new one, or none. done(box), "" is the home page. */
-function openBoxSheet(now, done){
+/* The boxes to put it in: the ones that are there, a new one, or none. done(box), "" is the home page. but: the box
+   whose things are to go somewhere else */
+function openBoxSheet(now, done, but){
   var s = findSheet("Which box?", "", hide), made = madeBoxes();
   function hide(){ offPage(s.back); layerGone(hide); }
   function pick(box){ hide(); done(box); }
@@ -18753,12 +18970,12 @@ function openBoxSheet(now, done){
     [f.wrap, error, go].forEach(function(n){ form.appendChild(n); }); s.body.appendChild(form); f.input.focus();
     form.addEventListener("submit", function(ev){
       ev.preventDefault();
-      var name = f.input.value.trim().replace(/\s+/g, " "), here = KINDS.concat(["PD", "EMS", "FD"], made).filter(function(g){ return [g, catDisplay(g)].some(function(n){ return n.toLowerCase() === name.toLowerCase(); }); })[0];
+      var name = f.input.value.trim().replace(/\s+/g, " "), here = boxCalled(name);
       if (here) pick(here); else if (!alnum(name) && !HEB.test(name) || name.length > 30 || name === "-") error.textContent = "Type a short name."; else pick(name);
     });
   }
   var plus = el("span", "org-plus", "+");
-  menu(KINDS.concat(["PD", "EMS", "FD"].filter(maySee), made).map(function(g){ return [g, catDisplay(g)]; }).concat([["", "On the home page, by itself"], [null, "A new box", plus, fresh]]));
+  menu(KINDS.concat(["PD", "EMS", "FD"].filter(maySee), made).filter(function(g){ return g !== but; }).map(function(g){ return [g, catDisplay(g)]; }).concat([["", "On the home page, by " + (but && inBox(but).length > 1 ? "themselves" : "itself")], [null, "A new box", plus, fresh]]));
   s.start();
 }
 /* ----- its roles ----- */
@@ -19098,7 +19315,13 @@ function keepWithHim(lines, stay, how, more){
   if (!stay) return;
   function goes(x){ return lines.some(function(e){ return e.key === x.key; }); }
   var all = more || manyChanges(), rest = linesOf(stay).filter(function(x){ return !goes(x); });
-  if (how !== "never") lines.forEach(function(e){ ["phoneCell", "phoneHome", "address", "plate"].forEach(function(k){ if (e[k] && !stay[k] && !all.of(stay)[k]) all.of(stay)[k] = e[k]; }); });
+  if (how !== "never"){
+    lines.forEach(function(e){ ["phoneCell", "phoneHome", "address", "plate"].forEach(function(k){ if (e[k] && !stay[k] && !all.of(stay)[k]) all.of(stay)[k] = e[k]; }); });
+    /* his name too, as it was shown, when only they have it: the whole of it, or in the other letters */
+    var name = hisName(stay), two = otherName(stay);
+    if (name && !rest.some(cleanMemberName)) all.of(stay).name = name;
+    if (two && two.saved && !rest.some(function(x){ return [cleanMemberName(x), x.nameYiddish].indexOf(two.text) !== -1; })) all.of(stay).nameYiddish = two.text;
+  }
   rest.forEach(function(o, i){
     all.lose(o, function(c){ return c.target && goes(c.target); });
     if (i) setSame(rest[0].key, o.key, true);
@@ -19585,6 +19808,8 @@ function buildAddToAgency(entry, pick, o){
     var made = fOrg.input.value.trim().replace(/\s+/g, " "), unit = fUnit.input.value.trim(), named = namedList(made), here = made && agencyOptions().filter(function(a){
       return named ? a.cat === named.cat && a.group === named.group : alnum(a.label) === alnum(made) || a.cat === "FD" && alnum(deptLabel(a.cat, a.group)) === alnum(made);
     })[0];
+    /* it was here before and was removed: it is back, and he goes in */
+    if (!here && made && goneCalled(made)){ var was = goneCalled(made); if (commitOverlay(function(){ setOrg(was, {gone:null}); })) here = agencyById(was); }
     if (here){
       var no = there(here.id);
       if (no){ error.textContent = no + ", " + here.label + "."; return false; }
@@ -20416,8 +20641,8 @@ function goesOff(e, open, w, heir){
     return function(){ delete movedTo[key]; back.reverse().forEach(function(f){ f(); }); };
   };
 }
-/* Where the pictures of past members are: {key: the record} */
-function linesWaiting(){ var out = {}; pastRecords().forEach(function(a){ out[pastKey(a)] = a; }); return out; }
+/* Who is on no list now, but his pictures are his: past members, and who is in an organization that was removed */
+function linesWaiting(){ var out = Object.assign({}, goneLines); pastRecords().forEach(function(a){ out[pastKey(a)] = a; }); return out; }
 /* A past member (x, as pastOf has them) has this number now: he is on the list again, with everything that was kept. In another
    organization he gets a line there, and stays a past member here. same: that line there is him. {key, then} */
 function comesBack(x, agency, unit, before, same){
@@ -22465,7 +22690,7 @@ applyBigText();
    them comes by; near the top or the sheet the list goes along. Where he lets go it stays, with the buttons. */
 var holdOn; /* (ev, line, first): his finger is on that line. first(): before it comes up, for a tip that lies over it */
 (function(){
-  var HELD = ".row,.face-cell", timer = null, x = 0, y = 0, on = null, sheet = null, moved = false, left = -1e4;
+  var HELD = ".row,.face-cell,.home-tile,.town-box", timer = null, x = 0, y = 0, on = null, sheet = null, moved = false, left = -1e4, box = false; /* box: he held a box, and still has his finger there */
   function buzz(n){ if (navigator.vibrate) try { navigator.vibrate(n); } catch (e) {} }
   function mark(n){ if (on) on.classList.remove("held"); on = n; if (n) n.classList.add("held"); }
   /* whose line is under his finger, behind the sheet */
@@ -22487,18 +22712,21 @@ var holdOn; /* (ev, line, first): his finger is on that line. first(): before it
   }
   function letGo(){
     clearTimeout(timer);
+    if (box){ box = false; left = performance.now(); }
     if (!sheet) return;
     var s = sheet; sheet = null; left = performance.now(); mark(null); s.stay();
   }
-  document.addEventListener("pointerdown", function(ev){ if (ev.target.closest) holdOn(ev, ev.target.closest(HELD)); });
+  document.addEventListener("pointerdown", function(ev){ left = -1e4; if (ev.target.closest) holdOn(ev, ev.target.closest(HELD)); });
   holdOn = function(ev, n, first){
-    if (!n || !n._entry || ev.button > 0 || sheet) return;
+    if (!n || !n._entry && !n._hold || ev.button > 0 || sheet) return;
     moved = false; x = ev.clientX; y = ev.clientY;
     clearTimeout(timer);
     timer = setTimeout(function(){
       if (!n.isConnected) return;
       if (first) first();
-      buzz(15); mark(n); sheet = openQuickSheet(n._entry, true); requestAnimationFrame(roll);
+      buzz(15);
+      if (n._hold){ box = true; n._hold(); return; }
+      mark(n); sheet = openQuickSheet(n._entry, true); requestAnimationFrame(roll);
     }, 450);
   };
   document.addEventListener("pointermove", function(ev){
@@ -22507,14 +22735,14 @@ var holdOn; /* (ev, line, first): his finger is on that line. first(): before it
     if (far) moved = true;
     if (moved){ x = ev.clientX; y = ev.clientY; }
   });
-  document.addEventListener("touchmove", function(ev){ if (sheet && ev.cancelable) ev.preventDefault(); }, {passive:false});
+  document.addEventListener("touchmove", function(ev){ if ((sheet || box) && ev.cancelable) ev.preventDefault(); }, {passive:false});
   window.addEventListener("pointerup", letGo, true); window.addEventListener("pointercancel", letGo, true);
   document.addEventListener("scroll", function(){ if (!sheet) clearTimeout(timer); }, true);
   /* letting go is not a tap */
   document.addEventListener("click", function(ev){ if (performance.now() - left < 400){ ev.preventDefault(); ev.stopPropagation(); } }, true);
   document.addEventListener("contextmenu", function(ev){
     var n = ev.target.closest && ev.target.closest(HELD);
-    if (sheet || n && n._entry) ev.preventDefault();
+    if (sheet || box || n && (n._entry || n._hold)) ev.preventDefault();
   });
 })();
 var closeQuickSheet = null;
@@ -22697,7 +22925,7 @@ function holdToTalk(ev, scope, done){
   bar.addEventListener("click", function(ev){
     var b = ev.target.closest("button[data-tab]");
     if (!b) return;
-    var t = b.getAttribute("data-tab"), s = navState, org = s.view === "area" ? listKey(s.cat, s.group) : s.view === "box" && s.box.kind === "dept" ? s.box.name : "";
+    var t = b.getAttribute("data-tab"), s = navState, org = s.view === "area" ? listKey(s.cat, s.group) : s.view === "box" && s.box.kind === "dept" ? s.box.name : s.view === "box" && /^(group|oc)$/.test(s.box.kind) ? "*" + (s.box.name || s.box.cat) : "";
     if (t === "home"){ goHome(); return; }
     if (t !== "more") while (layers.length) layers[layers.length - 1]();
     if (t === "names") navigate({view:"box", box:{kind:"names"}});
@@ -22721,6 +22949,7 @@ function holdToTalk(ev, scope, done){
 var TIPS = [
   ["me", "me-chip", "Tap here to change your name or picture"],
   ["home", "logo-btn", "Tap here to go to the home page"],
+  ["box", "first-box", "Hold your finger on a box: put it in another one, or remove it", function(){ return canEdit() && !myScope(); }],
   ["street", "home-find", "Type a street, and see who lives there. A plate or a phone number works too", function(){ return streets().length > 0; }],
   ["list", "more-tab", "An updated list? Tap here, then Paste a list", function(){ return canEdit() && !myScope(); }],
   ["undo", "more-tab", "Made a mistake? Tap here, then Undo changes", canEdit],
@@ -22771,7 +23000,7 @@ function showTips(){
   back.addEventListener("pointerdown", function(ev){
     if (!onIt(ev)) return;
     if (now[0] === "mic") holdToTalk(ev, {kind:"all"});
-    if (now[0] === "hold") holdOn(ev, document.getElementById(now[1]), close);
+    if (now[0] === "hold" || now[0] === "box") holdOn(ev, document.getElementById(now[1]), close);
   });
   back.addEventListener("touchmove", function(ev){ ev.preventDefault(); }, {passive:false});
   back.setAttribute("role", "dialog"); back.setAttribute("aria-label", "New"); ok.type = "button";

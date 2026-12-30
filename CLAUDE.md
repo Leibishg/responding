@@ -59,6 +59,12 @@ on their own phones, often on the way to a call. Two people run it, and both of 
   (`searchLine`, and `typeLine` where one types right there); what can be chosen is inside the small button at its end
   (`showButton`, `showSheet`). Then comes the list, as high as it can be.
   Nothing is there twice: adding is the + at the bottom, for the organization or the person that is open, and there is no Search at the bottom.
+- A box on the home page is only a name: `in` in the record of each organization says in which one it is (`boxOf`), "-" is by itself. A new
+  box is made on one page (`renderBoxIn`): its name, a check on everything that goes in, one button; the same page is behind "In it" on Edit
+  of a box and in its Add. A finger held on a box or an organization puts it into another box or takes it off (`openMoveSheet`), and Edit has
+  it too, the same on all of them. What is removed gets `gone` in its record and does not show any more (`isGone`, `goneLines`); nothing of it is
+  deleted, so Undo and `Undo changes` bring all of it back, and so does adding one with the same name. Who is in another organization too stays
+  there with his name, his details and his pictures (`dropOrgs`, `keepWithHim`).
 - A search goes with the box it is in (`renderSearch`), the same in every box: first what this box has, the whole number on
   top; under it, a little smaller, what the others have: the organizations that are called so, then who has that very number
   or name, every man once. An organization that is called so is one line with its phone, its people are inside.
