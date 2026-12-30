@@ -1518,6 +1518,16 @@ window.__kjBooted = false;
   #tabbar button.on::after{background:var(--brass-bright)}
   body.has-tabbar main{padding-bottom:78px}
   @media (max-width:820px){ body.typing #tabbar{display:none} }
+  /* pushed up by a keyboard that is not there: what stands still goes back to its place (barsBack) */
+  html.pushed header{top:var(--pushed)}
+  html.pushed #view-search .search-wrap{top:calc(62px + var(--pushed))}
+  html.pushed.bigtext #view-search .search-wrap{top:calc(55px + var(--pushed)/1.14)}
+  @media (min-height:521px){
+    html.pushed .find-line{top:calc(63px + var(--pushed))}
+    html.pushed.bigtext .find-line{top:calc(55px + var(--pushed)/1.14)}
+  }
+  html.pushed body>:not(#app),html.pushed #app-menu,html.pushed #menu-back,html.pushed .pick-bar{translate:0 var(--pushed)}
+  html.pushed.bigtext #tabbar,html.pushed.bigtext .pick-bar{translate:0 calc(var(--pushed)/1.14)}
   .gallery-list{margin-top:12px}
   .favs{margin:0 0 14px}
   .fav-list{background:var(--card); border-radius:14px; overflow:hidden; box-shadow:var(--shadow)}
@@ -4680,6 +4690,7 @@ function toPlace(y){
 
 function renderState(state, opts){
   opts = opts || {};
+  keyboardOff(appEl);
   closePhotoViewer();
   if (closeAsk) closeAsk();
   closeCamera();
@@ -5968,7 +5979,7 @@ var DOWN_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strok
 function rolesOn(id, all){ return all.filter(function(f){ return (deptRoleFilter[id] || []).indexOf(f.key) !== -1; }); }
 function roleWord(f){ return f.named ? f.label : f.label === "Service members" ? "Service" : f.key === "committee" ? "Committee" : f.label === "Equipment / Apparatus" ? "Equipment" : f.label; }
 var roleSheetEl = null;
-function hideRoleSheet(){ if (roleSheetEl){ roleSheetEl.remove(); roleSheetEl = null; layerGone(hideRoleSheet); } }
+function hideRoleSheet(){ if (roleSheetEl){ offPage(roleSheetEl); roleSheetEl = null; layerGone(hideRoleSheet); } }
 /* What is behind the small button at the end of a search */
 function showSheet(menu){
   hideRoleSheet();
@@ -6360,7 +6371,7 @@ function formSheet(o){
     var off = el("button", "delete-btn", o.off[0]); off.type = "button"; sheet.appendChild(off);
     off.addEventListener("click", function(){ close(); o.off[1](); });
   }
-  function close(){ if (!back.isConnected) return; stop(); back.remove(); layerGone(close); }
+  function close(){ if (!back.isConnected) return; offPage(back); stop(); layerGone(close); }
   function say(text, options){
     error.textContent = text || ""; more.innerHTML = "";
     [yes, after].forEach(function(n){ if (n) n.classList.toggle("hidden", !!options); }); error.classList.toggle("asks", !!options);
@@ -8973,11 +8984,11 @@ function orgPickName(v, any){
    how many there are to check: count(v). One with nothing left is there
    too, pale, so nobody looks for it. */
 var orgSheetEl = null;
-function hideOrgSheet(){ if (orgSheetEl){ orgSheetEl.remove(); orgSheetEl = null; layerGone(hideOrgSheet); } }
+function hideOrgSheet(){ if (orgSheetEl){ offPage(orgSheetEl); orgSheetEl = null; layerGone(hideOrgSheet); } }
 /* The departments of a county list come in a second sheet over the first one:
    Back, or a slide down, and the first one is there again. */
 var townSheetEl = null;
-function hideTownSheet(){ if (townSheetEl){ townSheetEl.remove(); townSheetEl = null; layerGone(hideTownSheet); } }
+function hideTownSheet(){ if (townSheetEl){ offPage(townSheetEl); townSheetEl = null; layerGone(hideTownSheet); } }
 function openTownSheet(cat, now, plain, done){
   var list = plain.list.filter(function(a){ return a.cat === cat; });
   if (list.length === 1){ done(list[0].id); return; }
@@ -13618,14 +13629,34 @@ function whenFree(){
     })();
   });
 }
-/* A sheet from the bottom stands on the keyboard. Gives back how to stop that. */
-function overKeyboard(back){
-  var v = window.visualViewport;
-  function fit(){ back.style.height = v.height * v.scale + "px"; back.style.top = (v.scale === 1 ? v.offsetTop : 0) + "px"; }
-  if (!v) return function(){};
-  fit(); v.addEventListener("resize", fit); v.addEventListener("scroll", fit);
-  return function(){ v.removeEventListener("resize", fit); v.removeEventListener("scroll", fit); };
+/* ----- the screen and the keyboard -----
+   The keyboard is there only while he types. An iPhone sometimes goes on as if it were still there: then the page can be
+   pushed up by as much, and all that stands still goes along, the bar at the bottom to the middle of the screen. So it is all put
+   back to its place then (barsBack), and a field lets go of the keyboard before it is taken away (offPage), so that it
+   seldom comes to that. */
+var screenFits = [], pushedBy = 0;
+function isField(n){ return !!n && /^(?:INPUT|TEXTAREA|SELECT)$/.test(n.tagName) && !/^(?:checkbox|radio|file|button|submit|range)$/.test(n.type); }
+function keyboardOff(inside){ var a = document.activeElement; if (isField(a) && (!inside || inside.contains(a))) a.blur(); }
+function offPage(node){ keyboardOff(node); node.remove(); }
+function barsBack(){
+  var v = window.visualViewport, by = v.scale > 1.01 || isField(document.activeElement) ? 0 : Math.max(0, Math.round(v.offsetTop)), root = document.documentElement;
+  if (by === pushedBy) return;
+  pushedBy = by; root.classList.toggle("pushed", !!by);
+  if (by) root.style.setProperty("--pushed", by + "px"); else root.style.removeProperty("--pushed");
 }
+function screenChanged(){ if (window.visualViewport) barsBack(); screenFits.slice().forEach(function(f){ f(); }); }
+/* Calls fit now, and whenever there is more or less of the screen. Gives back how to stop that */
+function whileScreen(fit){
+  screenFits.push(fit); fit();
+  return function(){ screenFits = screenFits.filter(function(f){ return f !== fit; }); };
+}
+/* What lies over the page is as high as what is left over the keyboard */
+function fitScreen(back){
+  var v = window.visualViewport, typing = v && isField(document.activeElement);
+  back.style.height = typing ? v.height * v.scale + "px" : ""; back.style.top = typing && v.scale === 1 ? v.offsetTop + "px" : "";
+}
+/* A sheet from the bottom stands on the keyboard. Gives back how to stop that. */
+function overKeyboard(back){ return whileScreen(function(){ fitScreen(back); }); }
 /* Is this his plate? With the plate to look at, and what was read to correct. Gives the
    plate, or "" when it is not his. */
 function askPlate(e, plate, cut, blob, also){
@@ -13643,7 +13674,7 @@ function askPlate(e, plate, cut, blob, also){
     function able(){ yes.disabled = unitNorm(field.input.value).length < 2; }
     function end(v){
       if (!back.isConnected) return;
-      stop(); back.remove(); layerGone(close); if (url) URL.revokeObjectURL(url);
+      offPage(back); stop(); layerGone(close); if (url) URL.revokeObjectURL(url);
       done(v);
     }
     function close(){ end(""); }
@@ -15060,7 +15091,7 @@ function keepOpen(open){ askKept[++askCount] = open; delete askKept[askCount - 1
 function openAsk(about){
   if (closeAsk) closeAsk();
   var pics = about.pics || {}, only = {}, join = about.join, wait = 0, count = 0, hand = !canReadFaces(), film = 0, frame = el("div", "ask-one on"), fresh = {}, came = {}, units = {}, tried = {}, had = {n:0, men:0, full:0, undo:[]}, list = [], at = null, eye = null, desk = null, org = "", early = null, said = "", stall = null, tallest = 0, turn = 0,
-    stepped = 0, swipes = false, touches = false, rest = null, growing = false, bigOnes = {};
+    stepped = 0, swipes = false, touches = false, rest = null, growing = false, bigOnes = {}, stop = null;
   var back = el("div", "quick-back ask-back"), stage = wholePictures(big), sheet = el("div", "quick-sheet org-sheet ask-sheet"), x = el("button", "profile-sheet-close ask-x", "\u00d7"),
     row = el("div", "ask-row"), title = el("h3"), small = el("div", "ask-small"), find = el("input"), body = el("div", "org-sheet-body"), foot = el("div", "ask-foot");
   sheet.setAttribute("role", "dialog"); sheet.setAttribute("aria-label", "Who is he?"); sheet.tabIndex = -1;
@@ -15114,18 +15145,14 @@ function openAsk(about){
     var v = window.visualViewport, h = v ? v.height * v.scale : window.innerHeight, typing = document.activeElement === find;
     tallest = Math.max(tallest, h, window.innerHeight);
     typing = typing && (h < tallest - 100 || !!find.value.trim());
-    back.style.height = h + "px"; back.style.top = (v && v.scale === 1 ? v.offsetTop : 0) + "px";
+    fitScreen(back);
     if (sheet.classList.contains("typing") === typing) return;
     sheet.classList.add("still"); sheet.classList.toggle("typing", typing); centre(); void sheet.offsetWidth; sheet.classList.remove("still");
   }
   function esc(ev){ if (ev.key === "Escape" && layers[layers.length - 1] === close) close(); }
-  function listen(on){
-    if (window.visualViewport) ["resize", "scroll"].forEach(function(n){ window.visualViewport[on](n, fit); });
-    document[on]("keydown", esc);
-  }
   function start(){
     document.body.appendChild(back);
-    closeAsk = close; layerOpen(close); fit(); listen("addEventListener");
+    closeAsk = close; layerOpen(close); stop = whileScreen(fit); document.addEventListener("keydown", esc);
     whilePictures(back, refresh); readPictures();
     sheet.focus({preventScroll:true});
   }
@@ -15133,7 +15160,7 @@ function openAsk(about){
     if (!back.isConnected) return;
     if (at && !about.out && find.value.trim() && !inboxCandidates(find.value, 1).length) note(at); /* words that fit nobody are about him */
     clearTimeout(stall); clearTimeout(rest); longList(null, null, true);
-    back.remove(); closeAsk = null; listen("removeEventListener"); layerGone(close); stage.free();
+    offPage(back); closeAsk = null; stop(); document.removeEventListener("keydown", esc); layerGone(close); stage.free();
     Object.keys(bigOnes).forEach(function(k){ bigOnes[k].then(function(u){ if (u) URL.revokeObjectURL(u); }); });
     bigOnes = {}; list.forEach(function(q){ q.node = null; }); setChildren(row, [frame]);
   }
@@ -15718,9 +15745,10 @@ function openLines(all, first){
     line.type = "button"; if (x[3]) line.id = x[3];
     t.appendChild(el("b", null, x[0])); t.appendChild(el("span", null, x[1]));
     line.appendChild(pic); line.appendChild(t); countLine(line, x[2]); card.appendChild(box);
+    if (x[4]){ pic.classList.add("scan-mark"); pic.innerHTML = x[4]; }
     return {box:box, show:function(n, o){
       line.count(n);
-      if (pic.shows !== faceId(o)){ pic.shows = faceId(o); pic.replaceChildren(littleImg(o)); pic.classList.toggle("thing", !o.f); }
+      if (o && pic.shows !== faceId(o)){ pic.shows = faceId(o); pic.replaceChildren(littleImg(o)); pic.classList.toggle("thing", !o.f); }
     }};
   });
   (first ? [] : [node]).concat(lines.map(function(l){ return l.box; })).forEach(function(b){ b.classList.add("shut"); b.style.display = "none"; });
@@ -15789,7 +15817,7 @@ function renderEveryone(edit){
     var howFar = function(){ goes.textContent = hunt && !hunt.lists ? hunt.n.toLocaleString("en-US") + " of " + hunt.files.length.toLocaleString("en-US") + " looked at" : FOLDERS ? "Finds members in a folder" : "Finds the members in them"; };
     howFar(); whileHunting(scan, howFar, 1000);
   }
-  if (edit) open = openLines([["Unregistered faces", "Tap to say who they are", "?"], ["Better profile picture?", "The app found a clearer one", "+"], ["Full pictures missing", "Only the face is here", "="], ["Clean up", "See which pictures can go", "x", "clean-line"], ["Removed pictures", "You can put them back", "x-", "went-line"]], scan);
+  if (edit) open = openLines([["Unregistered faces", "Tap to say who they are", "?"], ["Better profile picture?", "The app found a clearer one", "+"], ["Full pictures missing", "Only the face is here", "="], ["Clean up", "See which pictures can go", "x", "clean-line"], ["Removed pictures", "You can put them back", "x-", "went-line", ICON.bin]], scan);
   if (edit){
     viewEdit.appendChild(pictureButtons(function(){
       openCamera({key:"inbox"}, function(file){ if (file) addPictures([file]); }, {returnShot:true});
@@ -15799,7 +15827,7 @@ function renderEveryone(edit){
   var into = el("div", "gallery-in"), wrap = typeLine("Find in pictures", navState.find, {kind:"all"}, function(q){ navState.find = q; draw(); }), sub = el("p", "box-sub", "Loading\u2026"),
     menu = el("div", "step-menu gallery-list hidden"), grid = el("div", "face-grid everyone"), none = el("p", "ask-none hidden", "No one found.");
   [wrap, sub, menu, grid, none].forEach(function(n){ into.appendChild(n); }); viewEdit.appendChild(into);
-  var people = [], scenes = [], rows = [], cells = {}, shown = 0, better = [], went = [], desk = null;
+  var people = [], scenes = [], rows = [], cells = {}, shown = 0, better = [], desk = null;
   function put(to){
     for (; shown < to; shown++){
       var r = rows[shown], cell = cells[r.id] = cells[r.id] || (r.g ? manCell(r.e) : el("h3", "list-head", r.head));
@@ -15842,10 +15870,8 @@ function renderEveryone(edit){
         var ask = faceGroups(d.open).map(function(g){ return g.faces[0]; }).concat(d.blank), reads = d.left && canReadFaces();
         if (!reads) better = betterPictures(d); /* the best one of him, when all of them were looked at */
         var lost = lostOnes(byKey), can = canGo(byKey, d);
-        if (can.length || went.length) tipsSoon();
-        open.show([[ask.length, ask[0]], [better.length, better[0]], [lost.length, lost[0]], [can.length, can[0] && {p:can[0].p}], [can.length || !went.length ? 0 : " ", went[0] && {p:went[0]}]]); /* no number: there is nothing to do */
-        /* nothing can go: what went is right here, and otherwise at the end of that page */
-        if (!can.length && !d.left && myRights().admin) wentOnes().then(function(l){ if (l !== went && into.isConnected){ went = l; refresh(); } }, function(){});
+        if (can.length || myRights().admin) tipsSoon();
+        open.show([[ask.length, ask[0]], [better.length, better[0]], [lost.length, lost[0]], [can.length, can[0] && {p:can[0].p}], [myRights().admin ? " " : 0]]); /* no number: there is nothing to do */
       }
       var read = reads && seen.filter(function(p){ return facesOf(p.id) || /^plate-/.test(p.id); }).length;
       sub.textContent = !seen.length ? "No pictures yet." : reads ? "Looking at the pictures, " + (read + 1 > seen.length ? seen.length : read + 1) + " of " + seen.length
@@ -16413,9 +16439,6 @@ function renderClean(){
       draw(); follow(key);
     });
   }
-  var out = el("button", "quiet-link", "Removed pictures"); out.type = "button";
-  out.addEventListener("click", function(){ navigate({view:"gallery", who:"x-"}); });
-  host.appendChild(out);
   whilePictures(host, function(){ refresh(); }, 150);
   refresh();
 }
@@ -17959,7 +17982,7 @@ function boxSign(box){
 /* The boxes to put it in: the ones that are there, a new one, or none. done(box), "" is the home page. */
 function openBoxSheet(now, done){
   var s = findSheet("Which box?", "", hide), made = madeBoxes();
-  function hide(){ s.back.remove(); layerGone(hide); }
+  function hide(){ offPage(s.back); layerGone(hide); }
   function pick(box){ hide(); done(box); }
   function menu(list){
     var m = el("div", "step-menu");
@@ -19663,7 +19686,7 @@ function moveNumbers(steps, last){
    line; on another list both stay, and he is one person. Nothing is changed till the last
    question is answered, and Undo puts it all back. */
 var mergeSheetEl = null;
-function hideMergeSheet(){ if (mergeSheetEl){ mergeSheetEl.remove(); mergeSheetEl = null; layerGone(hideMergeSheet); } }
+function hideMergeSheet(){ if (mergeSheetEl){ offPage(mergeSheetEl); mergeSheetEl = null; layerGone(hideMergeSheet); } }
 /* The same number, written in two ways: Car 1 and Dept 60 Car-1 */
 function sameNumber(a, b){
   var x = alnum(a), y = alnum(b), s = x.length < y.length ? x : y, l = s === x ? y : x, before = l.charAt(l.length - s.length - 1);
@@ -21563,7 +21586,9 @@ var ICON = (function(all){
   save:'<path d="M12 3.8v10.2M8 10.2l4 4 4-4M4.5 17v1.7a1.8 1.8 0 0 0 1.8 1.8h11.4a1.8 1.8 0 0 0 1.8-1.8V17"/>',
   key:'<circle cx="8" cy="15.7" r="4.2"/><path d="M11.1 12.6 19.5 4.2M16 7.7l2.6 2.6"/>',
   set:'<path d="M4 7.5h8.5M17.5 7.5H20M4 16.5h2.5M11.5 16.5H20"/><circle cx="15" cy="7.5" r="2.4"/><circle cx="9" cy="16.5" r="2.4"/>',
-  lock:'<rect x="5.2" y="10.7" width="13.6" height="9.5" rx="2.2"/><path d="M8.4 10.7V8a3.6 3.6 0 0 1 7.2 0v2.7"/>'
+  lock:'<rect x="5.2" y="10.7" width="13.6" height="9.5" rx="2.2"/><path d="M8.4 10.7V8a3.6 3.6 0 0 1 7.2 0v2.7"/>',
+  bin:'<path d="M4.8 7h14.4M9.6 7V5.2a1.4 1.4 0 0 1 1.4-1.4h2a1.4 1.4 0 0 1 1.4 1.4V7M6.6 7l.8 11.6a1.8 1.8 0 0 0 1.8 1.6h5.6a1.8 1.8 0 0 0 1.8-1.6L17.4 7M10.3 10.8v5.4M13.7 10.8v5.4"/>',
+  undo:'<path d="M8.4 5 4.2 9.2l4.2 4.2M4.6 9.2h9.2a5.6 5.6 0 0 1 0 11.2H9.2"/>'
 });
 var openMenu = (function(){
   var btn = document.getElementById("menu-btn");
@@ -21947,18 +21972,15 @@ function showTips(){
   document.body.appendChild(back); layerOpen(close); window.addEventListener("resize", place); next();
 }
 /* While typing, the bar steps aside so it never sits on the keyboard. */
-document.addEventListener("focusin", function(ev){
-  var t = ev.target;
-  if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT"))
-    document.body.classList.add("typing");
-});
+document.addEventListener("focusin", function(ev){ if (isField(ev.target)){ document.body.classList.add("typing"); screenChanged(); } });
 document.addEventListener("focusout", function(){
   setTimeout(function(){
-    var a = document.activeElement;
-    if (!a || !(a.tagName === "INPUT" || a.tagName === "TEXTAREA" || a.tagName === "SELECT"))
-      document.body.classList.remove("typing");
+    if (!isField(document.activeElement)) document.body.classList.remove("typing");
+    screenChanged();
   }, 80);
 });
+if (window.visualViewport) ["resize", "scroll"].forEach(function(n){ window.visualViewport.addEventListener(n, screenChanged); });
+document.addEventListener("visibilitychange", function(){ if (document.hidden && isAppleDevice()) keyboardOff(); });
 /* ---------- My profile ----------
    Everyone who has a login changes his own name and photo, a founder anybody's. The photo is
    on the server; the phone keeps it next to the big pictures till there is a newer one. */

@@ -37,7 +37,7 @@ on their own phones, often on the way to a call. Two people run it, and both of 
     time can be shared from there: it goes out with his light name on it, and it is told like a shared contact.
     What is in the app and can go (the same picture twice, nobody in it but men who are no members, somebody too small
     and far to be told) is shown on one page, `Clean up`, and goes only with a press there, all of it or one at a time, with Undo.
-    What was removed is there too for 90 days (`Removed pictures`), and one press puts it back.
+    What was removed is for 90 days in `Removed pictures`, always the last line on top of the Pictures page, and one press puts it back.
 11. **This repository is public.** No member's name, number, picture or address, and no key or password, in the code, in a
     test, in a commit message or in an issue. The data is on the server, and comes to a phone only after a login.
 
@@ -71,6 +71,9 @@ on their own phones, often on the way to a call. Two people run it, and both of 
   (`linesWaiting`), it asks "What is he now?", and with the answer it all comes back (`comesBack`).
 - The old numbers stand on his page and in the small box, one line for each (`buildHistoryCard`): the number, that it was his, and
   who has it now; and who had his number before him, with what that one is now.
+- An iPhone sometimes goes on as if the keyboard were still there, and then all that stands still on the screen is too high.
+  `barsBack` puts it back. Whatever has a field in it and goes off the screen goes with `offPage` (the field lets go of the
+  keyboard first), and whatever has to fit over the keyboard asks `whileScreen`.
 - There is one microphone, `openTalk`, for every place where one can talk, and one button for it, `micButton`. A second press
   turns it off at once, and so does everything else that closes its sheet. Held, it is like a radio. Nothing else starts one.
 - Whatever shows a member as a line or as a round face has him in `_entry`: then he comes up when a finger is held on it
