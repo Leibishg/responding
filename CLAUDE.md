@@ -74,6 +74,9 @@ on their own phones, often on the way to a call. Two people run it, and both of 
 - A search goes with the box it is in (`renderSearch`), the same in every box: first what this box has, the whole number on
   top; under it, a little smaller, what the others have: the organizations that are called so, then who has that very number
   or name, every man once. An organization that is called so is one line with its phone, its people are inside.
+  A name that is typed in English finds him when the list has it in Yiddish, from the first letters on, and the other way round
+  (`otherWay`, `writtenSo`). When nobody in the box is written so, who may be meant there comes before the others ("Did you mean",
+  `addMaybe`: Aron for "ari", Weisz for "weiss"). In the others only a real name counts, the ones of the same box first.
 - Someone's page and its Edit are one page (`renderHisPage`): on Edit the same lines stand at the same places, and a tap on one
   changes it or takes it off. What is new about him comes in with Add (`openAddToHim`), a small sheet for each thing (`detailsOf`).
   Whoever loses one of his lines (`removeLines`, `newHolder`) stays one man with the others, and no line says that number any more (`keepWithHim`).

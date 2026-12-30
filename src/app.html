@@ -1596,6 +1596,7 @@ window.__kjBooted = false;
   .talk .fav-text b{font-size:16px}
   .talk .fav-text span{white-space:normal; overflow-wrap:anywhere; color:var(--muted)}
   .talk-say{margin:0 2px 8px; font-size:14px; color:var(--muted)}
+  .results-count.talk-say{margin:14px 2px 2px; font-size:13.5px}
   .fav-list + .talk-say{margin:9px 2px 0}
   /* What the other organizations have, under what is in this one: the same lines, a little smaller */
   .also{margin-top:20px}
@@ -2971,6 +2972,7 @@ function searchWords(q){
     if (two) i++;
     out.push(two || numberWord(said[i]) || {t:said[i], a:alnum(said[i])});
   }
+  if (!/\d/.test(q) && alnum(q).length > 2) out.forEach(function(w){ w.by = true; });
   return wordsMade[q] = out;
 }
 var phonesMade = "", phonesFor = null;
@@ -3012,7 +3014,99 @@ function lineText(e){
   return {unit:all ? e.unit : fmt.crossUnit ? "" : left(e.unit), name:left(e.name), other:other, ids:ids, note:rowNote(stripCrossedText(fmt.displayNote, fmt))};
 }
 function hayHas(hay, w){
-  return w.num ? w.num.test(hay.h) : hay.h.indexOf(w.t) !== -1 || w.a.length > 0 && hay.a.indexOf(w.a) !== -1;
+  return w.num ? w.num.test(hay.h) : hay.h.indexOf(w.t) !== -1 || w.a.length > 0 && hay.a.indexOf(w.a) !== -1 || !!w.by && otherWay(hay, w.a);
+}
+/* A name that is written in Yiddish is found in English too, from its first letters on, and the other way round */
+function otherWay(hay, t){
+  var heb = HEB.test(t), side = heb ? "en" : "yi";
+  t = t.replace(/[\u0591-\u05C7\u05F3\u05F4]/g, "");
+  if (!(heb ? /^[\u05D0-\u05EA]+$/ : /^[a-z]+$/).test(t)) return false;
+  hay[side] = hay[side] || ((hay.n || nameLine([hay.h])).match(heb ? /[a-z]{2,}/g : /[\u05D0-\u05EA]{2,}/g) || []).map(sameCode);
+  if (heb) t = sameCode(t);
+  return hay[side].some(function(x){
+    if (!mayStart(heb ? x.charAt(0) : t.charAt(0), heb ? t.charAt(1) : x.charAt(1))) return false;
+    if (heb) return writtenSo(x, t, 1);
+    var own = t.length < 5 && ownForms(x);
+    return own && own.length ? own.some(function(f){ return f.indexOf(t) === 0; }) : writtenSo(t, x, 0);
+  });
+}
+/* Names as they are compared: small letters, one space before each word */
+function nameLine(names){
+  return " " + norm(names.join(" ")).replace(/[\u0591-\u05C7]/g, "").replace(/([\u05D0-\u05EA])["'\u05F3\u05F4]+(?=[\u05D0-\u05EA])/g, "$1").replace(/[^a-z0-9\u05D0-\u05EA]+/g, " ");
+}
+/* How a letter of a Yiddish word (sameCode) is written in English: where the word starts|further on|at its end too.
+   "-": it stands there and is not heard */
+var WRITTEN = {a:"a o u e aa -|a o u e au oe ae oh ah aa -|eh", b:"b|b v w", g:"g", d:"d|d dt", h:"h|h -|a ah e eh o oh", w:"u o v w|u o v w oo ou ue ov uv av uh oh", z:"z s", H:"ch h kh c", t:"t th|t th dt",
+  y:"y i j yi|i y ee ie ai ay ei ey ea u ue|e", k:"k c kh ch|ch k c ck kh", l:"l", m:"m", n:"n", s:"s c z sz", e:"e a i o oe eh y -|e ee ea oe eh -|a ah", p:"p f ph pf", c:"tz ts z c cz",
+  q:"k c ck q", r:"r", S:"sh sch s", T:"t th|s t th", ww:"w v", wy:"oi oy au aw ow eu ou o", yy:"ei ey ai ay eu i", ye:"ya yaa ye ja je|ie ee e", tS:"tch tsch tz ts ch cz c", qs:"x ks cks chs cs", zS:"zh j",
+  wM:"om um em am", wN:"on un en in", al:"al|al|el ael oel", yk:"ich ick ik ech", eww:"ew ev ow ov oew oev"};
+["Kk", "Mm", "Nn", "Pp", "Cc"].forEach(function(x){ WRITTEN[x.charAt(0)] = WRITTEN[x.charAt(1)]; });
+Object.keys(WRITTEN).forEach(function(k){ WRITTEN[k] = WRITTEN[k].split("|").map(function(x){ return x.split(" "); }); });
+/* Most words are out by their first letter already */
+var startMade = Object.create(null);
+function mayStart(en, yi){
+  var k = en + yi;
+  if (k in startMade) return startMade[k];
+  return startMade[k] = /[ae]/.test(yi) && /[aeiouyj]/.test(en) || Object.keys(WRITTEN).some(function(x){
+    return x.charAt(0) === yi && WRITTEN[x][0].some(function(s){ return s.charAt(0) === en; });
+  });
+}
+var writtenMade = Object.create(null), writtenHas = 0;
+/* how 0: en is typed, and yi is written so from its start. 1: yi is typed, and en starts so. 2: all of the one is all of the other */
+function writtenSo(en, yi, how){
+  var w = sameCode(yi).slice(1), k = how + en + w, seen;
+  if (k in writtenMade) return writtenMade[k];
+  if (writtenHas++ > 60000){ writtenMade = Object.create(null); writtenHas = 0; }
+  seen = Object.create(null);
+  var first = !!(sameGiven["=" + w] || sameGiven[en]);
+  function vowel(j){ return "awey".indexOf(w.charAt(j) || " ") !== -1 && w.substr(j, 2) !== "ww"; }
+  /* i, j: so far in the two. more: a vowel that is not written in Yiddish was just taken */
+  function from(i, j, more){
+    var rest = en.slice(i), at = i + " " + j + (more ? "+" : ""), v;
+    if (how === 1 ? j >= w.length : !rest && (how === 0 || j >= w.length)) return !more || how > 0 || j === 1 || en.length > 3;
+    if (j >= w.length) return rest === "e" && en.length > 3; /* Kline */
+    if (seen[at]) return false;
+    seen[at] = true;
+    function one(two){
+      var is = WRITTEN[two], n = j + two.length, by = vowel(n) && /[wy]/.test(w.charAt(n)) || j > 0 && vowel(j - 1);
+      if (!is) return false;
+      return is[j && is[1] ? 1 : 0].concat(j && n >= w.length && is[2] || []).some(function(s){
+        /* only next to another vowel: Shmuel, Meir. At the end: Zishe */
+        if (two === "a" && s === "e" && j && !by && !first && n < w.length) return false;
+        if (s === "-") return (two === "h" || (two === "a" || !j || vowel(n)) && by || how === 1 && n >= w.length) && from(i, n, false);
+        if (rest.indexOf(s) !== 0) return how === 0 && !!rest && s.indexOf(rest) === 0;
+        /* a letter that is double: Hoffman */
+        return from(i + s.length, n, false) || !/[aeiou]/.test(s) && rest.charAt(s.length) === s.slice(-1) && from(i + s.length + 1, n, false);
+      });
+    }
+    if ([3, 2, 1].some(function(n){ return j + n <= w.length && one(w.substr(j, n)); })) return true;
+    /* typed so far: the next letter may belong to it */
+    if (how === 1 && j === w.length - 1 && Object.keys(WRITTEN).some(function(x){ return x.length > 1 && x.charAt(0) === w.charAt(j) && one(x); })) return true;
+    /* a vowel that is not written: Zalman. Not in Braun, where two letters start the word together */
+    v = !more && j && (!vowel(j) || w.charAt(j) === "w" && vowel(j + 1)) && !/[aeiou]/.test(en.charAt(i - 1)) && !(j === 1 && vowel(2) && !first && /^(?:[bpdtgqk]r|[bpgqk]l|[qk]n|S[lmnrptw]|cw)/.test(w)) && /^(?:oi|oy|ou|oo|aa|ee|[aeiouy])/.exec(rest);
+    return !!v && (from(i + 1, j, true) || v[0].length > 1 && from(i + 2, j, true));
+  }
+  return writtenMade[k] = from(0, 0, false);
+}
+/* A first name in Yiddish: how it is written in English, and not what else such a man is called */
+var ownMade = Object.create(null);
+function ownForms(yi){
+  return ownMade[yi] = ownMade[yi] || formsOf("", yi).filter(function(f){ return f.charAt(0) !== "=" && writtenSo(f, yi, 2); });
+}
+/* The forms of that first name that start with these letters: "srul" is one of Yisroel */
+function formsOf(t, name){
+  var g = sameGiven[sameCode(name)];
+  t = t && sameCode(t);
+  return g ? SAME_GIVEN[+g.slice(1)].split(" ").filter(function(f){ return f.indexOf(t) === 0; }) : [];
+}
+/* Not written so, but it may be meant: another form of the first name, or it sounds the same. all: the whole word */
+var soundMade = Object.create(null);
+function soundOf(w){ return soundMade[w] = soundMade[w] || talkSound(w).replace(/b/g, "w"); }
+function maybeSo(t, name, all){
+  if (name.indexOf(t) === 0 || !all && t.length > 2 && formsOf(t, name).length) return true;
+  if (/^[a-z]/.test(t) && /^[a-z]/.test(name) && /^(?:f|ph)/.test(t) !== /^(?:f|ph)/.test(name)) return false; /* Feller is not Peller */
+  var a = soundOf(t), b = soundOf(name);
+  return t.length > 2 && a.length > 2 && (all ? t.length > 3 && a === b : b.indexOf(a) === 0 && (a.length > 3 || b.length < 5));
 }
 /* Every word/number typed must appear somewhere in the fields,
    ignoring spaces and punctuation, so a bare number finds every
@@ -3026,7 +3120,13 @@ function matches(fields, q){
 var hayMade = null, hayFor = null;
 function hayOf(e){
   if (hayFor !== allEntries){ hayFor = allEntries; hayMade = Object.create(null); }
-  return hayMade[e.key] || (hayMade[e.key] = Object.assign(hayText(entryHay(e)), {more:unseen(e)}));
+  return hayMade[e.key] || (hayMade[e.key] = Object.assign(hayText(entryHay(e)), {more:unseen(e), n:nameLine(namesOf(e))}));
+}
+/* His name as it is written, in Yiddish, and in the other letters */
+function namesOf(e){
+  if (e.divider || e.fmt && e.fmt.crossAll) return [];
+  var o = otherName(e);
+  return [hisName(e), e.nameYiddish || "", o ? o.text : ""];
 }
 /* Made a few at a time while the keyboard comes up, so the first letter is not slow */
 function readAhead(at){
@@ -7557,6 +7657,7 @@ function renderSearch(state, focus){
        on, only: nothing but the street, or nothing but a plate or a phone number */
     var street = q ? onStreet(q) : null, asked = TALK_ASK.test(q), wide = everywhere, how = null, place = null, typed = q;
     var called = [], own = null; /* the organizations that are called so, and for a county list the one it belongs to */
+    var begun = Object.create(null), meant = Object.create(null), inBoxOf = everywhere ? "" : scope.kind === "area" ? boxOf(listKey(scope.cat, scope.group)) : scope.box.kind === "dept" ? boxOf(scope.box.name) : scope.box.name || scope.box.cat;
     /* Is it the name or the number of him himself? digits: 18 is KY-18 and C-18, and 139 is KJ 139M too */
     var whole = numNorm(q), digits = /^\d{1,4}$/.test(q) ? q.replace(/^0+(?=\d)/, "") : "", nums = words.filter(function(w){ return w.num; }).map(function(w){ return w.n; });
     function numberFits(e){
@@ -7572,8 +7673,33 @@ function renderSearch(state, focus){
       if (numberFits(e) > 2) return true;
       if (words.some(function(w){ return w.num; })) return false;
       if (alike && alike.indexOf(e) !== -1) return true;
-      var o = otherName(e), names = " " + norm([hisName(e), e.nameYiddish || "", o ? o.text : ""].join(" ")).replace(/[^a-z0-9\u0590-\u05FF]+/g, " ");
-      return words.every(function(w){ return w.a && names.indexOf(" " + w.a) !== -1; });
+      return begins(e);
+    }
+    /* His name begins with what is typed, each word with one of his, and in the other letters too */
+    function begins(e){
+      if (begun[e.key] === undefined) begun[e.key] = words.every(function(w){ return w.a && (hayOf(e).n.indexOf(" " + w.a) !== -1 || !!w.by && otherWay(hayOf(e), w.a)); });
+      return begun[e.key];
+    }
+    /* Not written so, but he may be meant: Weisz for "weiss", Aron for "ari". all: the whole word has to sound the same */
+    function maybe(e, all){
+      if (e.vacant || begins(e)) return false;
+      var his = hayOf(e).n.split(" ").filter(Boolean);
+      return words.every(function(w){ return otherWay(hayOf(e), w.a) || his.some(function(x){ return maybeSo(w.a, x, all); }); });
+    }
+    /* Who may be meant in these lists: after those who are written so, or when nobody is */
+    function addMaybe(secs){
+      var some = groups.some(function(g){ return g.hits.some(begins); }), had = total;
+      if (everywhere && had && !some) return;
+      secs.forEach(function(sec){
+        var g = groups.filter(function(x){ return x.sec === sec; })[0], more = sec.entries.filter(function(e){ return !e.divider && !(g && g.hits.indexOf(e) !== -1) && maybe(e, some); });
+        if (!more.length) return;
+        if (!g) groups.push(g = {sec:sec, hits:[]});
+        g.hits = g.hits.concat(more); total += more.length;
+        more.forEach(function(e){ how[e.key] = 2; meant[e.key] = true; });
+      });
+      if (total === had) return;
+      if (!had && !elsewhere) said = "Did you mean";
+      order();
     }
     /* Where the list itself is called so, every line of it fits. Then it has a line of its own, and of its people comes
        only whose name or number it is (much 0), or who has it on his own line (1), or all of them (2). */
@@ -7609,21 +7735,21 @@ function renderSearch(state, focus){
       if (q) order();
     }
     /* First whose number it is (C-55 also for "55", KY Medic-13 for "medic 13"), in every
-       organization. Then the others: the organization he typed, the one he came from, who has
-       that number in another organization, and whose number starts so. */
+       organization, then who is called so. Then the others: the organization he typed, the one he came
+       from, who has that number in another organization, and whose number starts so. */
     function order(){
-      var his = [], others = [], one = groups.length < 2;
+      var his = [], names = [], others = [], one = groups.length < 2;
       groups.forEach(function(g){
         var at = called.indexOf(g.sec);
         /* seen: it is there on his line, before who only lives there or has it in his phone number */
-        var by = g.hits.map(function(e, i){ return {e:e, i:i, fits:numberFits(e), seen:how[e.key] === 1 ? 0 : 1, at:place[e.key] ? place[e.key].at : 0}; });
+        var by = g.hits.map(function(e, i){ return {e:e, i:i, fits:numberFits(e), seen:how[e.key] === 1 ? 0 : begins(e) ? 3 : meant[e.key] ? 2 : 1, at:place[e.key] ? place[e.key].at : 0}; });
         by.sort(function(a, b){ return b.fits - a.fits || b.seen - a.seen || a.at - b.at || isCar(b.e) - isCar(a.e) || a.i - b.i; });
-        [[his, function(x){ return !one && x.fits > 2; }], [others, function(x){ return one || x.fits <= 2; }]].forEach(function(p){
-          var part = by.filter(p[1]);
-          if (part.length) p[0].push({sec:g.sec, hits:part.map(function(x){ return x.e; }), top:part[0].fits * 200 + (at === -1 ? 0 : 100 - at) - (g.sec === own ? 100 : 0) + part[0].seen});
+        [[his, 0], [names, 1], [others, 2]].forEach(function(p){
+          var part = by.filter(function(x){ return p[1] === (one ? 2 : x.fits > 2 ? 0 : x.seen > 1 ? 1 : 2); });
+          if (part.length) p[0].push({sec:g.sec, hits:part.map(function(x){ return x.e; }), top:part[0].fits * 200 + (at === -1 ? 0 : 100 - at) - (g.sec === own ? 100 : 0) + part[0].seen + (elsewhere && inBoxOf && boxOf(orgId(g.sec)) === inBoxOf ? .5 : 0)});
         });
       });
-      groups = [his, others].reduce(function(all, list){
+      groups = [his, names, others].reduce(function(all, list){
         list.sort(function(a, b){ return b.top - a.top; });
         var last = all[all.length - 1];
         if (last && list.length && list[0].sec === last.sec) last.hits = last.hits.concat(list.shift().hits);
@@ -7649,6 +7775,7 @@ function renderSearch(state, focus){
     /* asked the way one talks: the answer goes on top. The rest is for when
        nothing is written that way. */
     var lives = street && street.hits.length && total && (street.meant || groups.every(function(g){ return g.hits.every(function(e){ return place[e.key]; }); }));
+    if (words[0] && words[0].by && !lives && !asked && !called.length && !there.length) addMaybe(secs);
     var talk = q && !lives && !(street && street.asks) && (!total && !called.length && !there.length || asked || /\d/.test(q) && /[a-z]{3}/i.test(q)) ? plainTalk(q, scope) : null;
     if (talk && total && (talk.say || !asked && !talk.exact)) talk = null;
     /* who is meant is in this box too: then it is him, and not the one with that number somewhere else */
@@ -7681,14 +7808,17 @@ function renderSearch(state, focus){
     var elsewhere = !total && q && !everywhere && !called.length && !talk;
     if (elsewhere){
       own = null; wide = true; there = []; look(orderedSections());
+      if (!total && !called.length && words[0] && words[0].by) addMaybe(orderedSections());
       /* an organization is called so: its people are inside */
       if (called.length) groups = groups.filter(function(g){ return (g.hits = g.hits.filter(isHis)).length; });
+      /* a name with more to it, "moshe b": not who is called Moshe and lives on Broadway */
+      else if (words.length > 1 && words[0].by && groups.some(function(g){ return g.hits.some(begins); })) groups = groups.filter(function(g){ return (g.hits = g.hits.filter(begins)).length; });
       total = groups.reduce(function(n, g){ return n + g.hits.length; }, 0);
       if (total || called.length) host.appendChild(el("p", "results-count", "Not in " + (picks.length ? "the " + tnoun + " you picked" : scopeTitle(scope).split(" \u00b7 ")[0]) + ", but here:"));
     }
     if (!total && !called.length && !talk && alnum(q).length > 6) called = boxesForSearch(q, scope, true).map(function(b){ return b.box.cat ? b : findSection(b.name, b.name) || {cat:b.name, group:b.name, entries:[]}; });
     if (called.length) host.appendChild(el("div", "talk")).appendChild(orgCalls(called));
-    if (total && (said || street && street.hits.length && !street.sure)) host.appendChild(el("p", "talk-say", said || "Did you mean"));
+    if (total && (said || street && street.hits.length && !street.sure)) host.appendChild(el("p", "results-count talk-say", said || "Did you mean"));
     else if (total && !elsewhere){
       var count = el("p", "results-count");
       count.appendChild(el("strong", null, String(total)));
@@ -7712,7 +7842,8 @@ function renderSearch(state, focus){
           return !e.divider && !e.vacant && !e.fmt.crossAll && (isCounty(l.cat) || hisName(e) || isApparatusEntry(e)) && (digits || fitsTyped(e, q) === 2 || alike && alike.indexOf(e) !== -1) && isHis(e);
         }));
       });
-      if (nums.length || digits) more = more.map(function(e, i){ return {e:e, i:i, fits:numberFits(e)}; }).sort(function(a, b){ return b.fits - a.fits || a.i - b.i; }).map(function(x){ return x.e; });
+      more = more.map(function(e, i){ return {e:e, i:i, fits:nums.length || digits ? numberFits(e) : 0, near:inBoxOf && boxOf(orgId(e)) === inBoxOf ? 1 : 0}; })
+        .sort(function(a, b){ return b.fits - a.fits || b.near - a.near || a.i - b.i; }).map(function(x){ return x.e; });
       more = more.filter(isNew);
     }
     if (!total && !called.length && !was.length && !there.length && !more.length){
