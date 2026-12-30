@@ -20,7 +20,8 @@ on their own phones, often on the way to a call. Two people run it, and both of 
 6. **Crossed out in a list means he used to be.** It is kept as an old number, never as the number he has now. Each
    organization's own list decides about its numbers. A full list that is sent in is an update of that organization.
    Pasted in the app it goes in right away, without a question: the newest list decides, what changed is told after it, and
-   Undo takes it back.
+   Undo takes it back. A list can be of a whole box, with all its areas in it: everybody goes into his own area, and only what the
+   list does not say is asked, all who are alike in one line.
 7. **Central Hatzalah is one agency** with nine areas: Williamsburg, Boro Park, Flatbush, Riverdale, Staten Island,
    Catskills, East Side, West Side and Washington Heights. Nobody has two numbers there at the same time. The same name in two
    areas is two men, or one man who moved: that stays a question, and with a yes he is asked which number he has now. The
@@ -44,7 +45,8 @@ on their own phones, often on the way to a call. Two people run it, and both of 
 ## How it is built
 
 - `src/app.html` is the whole app: edit only this. `node scripts/build.js` makes `docs/index.html` and `docs/version.json`
-  out of it; commit all three together. The build stops when there is Yiddish or member data in the source. Never go around that.
+  out of it; commit all three together. The build stops when there is Yiddish or member data in the source, when a name is there twice, or a `var` is
+  called like a function. Never go around that.
 - `docs/` on the branch `main` **is the live app** (GitHub Pages). Phones get it a minute or two after a push.
 - `docs/sw.js` keeps the whole page on the phone, so the app opens with bad internet too. It only takes a page that came in
   full: it looks for `window.__kjBooted=true`, which is there once in the source.
@@ -78,6 +80,10 @@ on their own phones, often on the way to a call. Two people run it, and both of 
 - A past member has a page like everybody else (`pastEntry`): what was his and his pictures stay with his record (`was`, or `line` as long as
   it is asked what he is now). He is on no list and in no count: `findEntry` knows only who is on a list, `findMan` knows him too. Who is
   only a name at a number gets a record of his own when something is added to him (`pastRecord`).
+- A list of a whole box ("All Chavivim" at `Whose list is it?`): `areasIn` knows how the areas of the box are called and which letters
+  each has, `divideList` puts every line into its area (the heading over it, its column, the letters of the number, or that he is there
+  already), `renderListAsk` asks about the rest, and `putWhole` saves all of it in one go. How a list calls an area is kept as `also` in
+  the record of the organization, so it is asked once.
 - `Undo changes` (More, and at the end of someone's Edit: `renderChanges`) shows what `r_changes` has: `app.overlay_was` and
   `app.photos_was` keep what every record and every picture was before, for 90 days, since Dec 30, 2026. A line of a list is one row
   there (`oneRow`), what was saved in one go is one step (`changeSteps`), and steps about the same men are one line (`changeGroups`).
@@ -98,7 +104,7 @@ on their own phones, often on the way to a call. Two people run it, and both of 
   All pictures together have an end, `PICTURE_ROOM`: with a full server nobody could change anything any more.
 - `docs/logos/org/` is the book of logos: `book.json` says which place has which logo and phone number (`k` the kind, `n` how the
   place is called, `f` the file, `p` the phone, `s` its small pictures that are in the app, `not` words in a name that make it
-  another one of the same place). A new Chaveirim, Chavivim, Shomrim, Hatzalah, fire department, ambulance squad (`EMS`) or police
+  another one of the same place, `late` came into the book later: who took the general logo off before still gets this one). A new Chaveirim, Chavivim, Shomrim, Hatzalah, fire department, ambulance squad (`EMS`) or police
   department (`Police`) gets its logo and phone from there by itself, whether anybody opens it or not (`seekLogos`), and a logo opens big from there.
   Without a logo of its own an organization shows the one of the box it is in. One more: a clean `.webp` on white, 720 wide or
   high, and a line in `book.json`. The towns of the county's lists have a small one too, in `docs/logos/` with the same name

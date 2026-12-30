@@ -11,6 +11,10 @@ const { minify } = require("terser");
   // Two functions with one name: the second would quietly take the place of the first.
   const names = html.match(/^function [\w$]+/gm), twice = names.filter((n, i) => names.indexOf(n) !== i);
   if (twice.length) throw new Error("There twice: " + twice.join(", "));
+  // And a var with the name of a function: the function is not there any more.
+  const hidden = (html.match(/^var [^\n]*/gm) || []).join("\n").match(/(?:^var |, )[\w$]+ = /gm).map(v => "function " + v.replace(/^var |, | = $/g, ""))
+    .filter(v => names.includes(v));
+  if (hidden.length) throw new Error("A var is called the same: " + hidden.join(", "));
   const parts = html.split(/(<script>[\s\S]*?<\/script>)/);
   for (let i = 0; i < parts.length; i++) {
     const m = /^<script>([\s\S]*)<\/script>$/.exec(parts[i]);
