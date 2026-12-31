@@ -42,7 +42,7 @@ on their own phones, often on the way to a call. Two people run it, and both of 
     time can be shared from there: it goes out with his light name on it, and it is told like a shared contact.
     What is in the app and can go (the same picture twice, nobody in it but men who are no members, somebody too small
     and far to be told) is shown on one page, `Clean up`, and goes only with a press there, all of it or one at a time, with Undo.
-    What was removed is for 90 days in `Removed pictures`, always the last line on top of the Pictures page, and one press puts it back.
+    What was removed is for 90 days in `Removed pictures`, always the last line behind Options on the Pictures page, and one press puts it back.
 11. **This repository is public.** No member's name, number, picture or address, and no key or password, in the code, in a
     test, in a commit message or in an issue. The data is on the server, and comes to a phone only after a login.
 
@@ -80,7 +80,9 @@ on their own phones, often on the way to a call. Two people run it, and both of 
   (`otherWay`, `writtenSo`). When nobody in the box is written so, who may be meant there comes before the others ("Did you mean",
   `addMaybe`: Aron for "ari", Weisz for "weiss"). In the others only a real name counts, the ones of the same box first.
 - Someone's page and its Edit are one page (`renderHisPage`): on Edit the same lines stand at the same places, and a tap on one
-  changes it or takes it off. What is new about him comes in with Add (`openAddToHim`), a small sheet for each thing (`detailsOf`).
+  changes it or takes it off. What is new about him comes in with Add (`openAddToHim`), a small sheet for each thing (`detailsOf`): the same buttons at the
+  same places for everybody, from Add at the bottom and from the last line of his details, which is there on every page of a man and on Edit.
+  A line that is only a number of his (KJ EMS) has the same ones, and they are for the line that is he himself (`ownLine`).
   Whoever loses one of his lines (`removeLines`, `newHolder`) stays one man with the others, and no line says that number any more (`keepWithHim`).
 - A number that goes to somebody else ("308 is 33 now") is one go with one Undo: Number on his Edit page (`openUnitSheet`, `moveNumbers`).
   His number till now is kept as his old one. Who had the new one gets another number right there, or he is with the past members
@@ -144,11 +146,13 @@ on their own phones, often on the way to a call. Two people run it, and both of 
   change is kept for 90 days in `app.overlay_was`, so a mistake can be put right.
 - The changes people make are records with a key and a revision (`app.overlay`): `a|` added, `e|` edited, `d|` deleted,
   `p|` profile picture. Older versions of the app read the same records, so a new kind has to be harmless for them.
-- The gallery (`renderEveryone`) is a card for each organization (`albumsOf`): on top its pictures, the ones that were put in there and the ones
-  with three of its men or more (`groupShots`), then its name, and under it everybody of it who has any, with his number there. Both rows slide
-  with the finger (`slideRow`), and after Back they stand where they were. The name opens all of it (`renderScenes`). There, and on someone's
-  own page, the pictures stand side by side in even rows and every one of them is whole (`mosaic`), no head is cut off. What there is to do are
-  the small lines on top, two next to each other, without a second line of words.
+- The gallery (`renderEveryone`) is one big picture for each organization with its name on it (`albumCard`), and nothing next to it: no rows that slide,
+  no numbers, no logos. The best picture is on top and stays that one (`coverFirst`): of the ones that were put in there and the ones with
+  three of its men or more (`groupShots`). Without any, the faces of its people. A tap opens all of it (`renderScenes`): that picture, the others
+  in squares of one size (`pic-grid`, the faces are not what is cut off: `thumbPic`), then everybody of it in round pictures. What there
+  is to do with pictures is behind the small button Options (`pictureOptions`), always the same lines at the same places.
+  Whoever is opened there, his pictures are small boxes first, one alone too, and one is big only after a tap (`buildPhotosSection`). On a big one
+  stand the ways on (`photo-ways`): `All pictures`, or two fingers together, makes everything small again, and `Contact` goes to his page.
 - `photosByKey()` tells whose every picture is, never the picture itself: only `photoBlob(p)` reads one. The small ones for the
   lists are made once and kept in `responding-small-v1`, so they are there with the list. Every store on the phone is opened
   with `phoneStore`. A picture that is changed gets a new id.
