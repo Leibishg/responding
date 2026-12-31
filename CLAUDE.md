@@ -144,6 +144,11 @@ on their own phones, often on the way to a call. Two people run it, and both of 
   change is kept for 90 days in `app.overlay_was`, so a mistake can be put right.
 - The changes people make are records with a key and a revision (`app.overlay`): `a|` added, `e|` edited, `d|` deleted,
   `p|` profile picture. Older versions of the app read the same records, so a new kind has to be harmless for them.
+- The gallery (`renderEveryone`) is a card for each organization (`albumsOf`): on top its pictures, the ones that were put in there and the ones
+  with three of its men or more (`groupShots`), then its name, and under it everybody of it who has any, with his number there. Both rows slide
+  with the finger (`slideRow`), and after Back they stand where they were. The name opens all of it (`renderScenes`). There, and on someone's
+  own page, the pictures stand side by side in even rows and every one of them is whole (`mosaic`), no head is cut off. What there is to do are
+  the small lines on top, two next to each other, without a second line of words.
 - `photosByKey()` tells whose every picture is, never the picture itself: only `photoBlob(p)` reads one. The small ones for the
   lists are made once and kept in `responding-small-v1`, so they are there with the list. Every store on the phone is opened
   with `phoneStore`. A picture that is changed gets a new id.

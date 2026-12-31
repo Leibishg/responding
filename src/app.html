@@ -937,9 +937,6 @@ window.__kjBooted = false;
   .pic-btn{display:flex; align-items:center; justify-content:center; gap:8px; width:100%; min-height:48px; border:0; border-radius:12px; background:var(--card); color:var(--navy); box-shadow:var(--shadow); font:inherit; font-size:15px; font-weight:700}
   .pic-btn svg{width:21px; height:21px}
   .pics-in{padding:12px}
-  .pics-in .photos-grid{margin:0}
-  .pics-in .photos-grid:not(.hidden) ~ .pic-bar{margin-top:12px}
-  .pics-in .photos-grid{grid-template-columns:repeat(auto-fill,minmax(92px,1fr))}
   .pic{position:relative}
   .pic .x-btn{position:absolute; top:-5px; right:-5px; margin:0}
   .pic .x-btn svg{background:var(--card); box-shadow:0 1px 4px rgba(0,0,0,.28)}
@@ -1559,6 +1556,41 @@ window.__kjBooted = false;
   html.pushed body>:not(#app),html.pushed #app-menu,html.pushed #menu-back,html.pushed .pick-bar{translate:0 var(--pushed)}
   html.pushed.bigtext #tabbar,html.pushed.bigtext .pick-bar{translate:0 calc(var(--pushed)/1.14)}
   .gallery-list{margin-top:12px}
+  /* The gallery: a card for each organization. Its pictures and its people stand side by side and slide with the finger */
+  .albums{display:grid; gap:12px; margin-top:12px}
+  .album{min-width:0; border-radius:14px; background:var(--card); box-shadow:var(--shadow); overflow:hidden}
+  .album-name{display:flex; align-items:center; gap:10px; width:100%; min-height:46px; margin:0; padding:5px 13px 3px 14px; border:0; background:none; color:var(--navy); font:inherit; font-size:16.5px; text-align:left}
+  .album-name b{flex:1; min-width:0; font-weight:700}
+  .slide-row{display:flex; overflow-x:auto; overscroll-behavior-x:contain; scrollbar-width:none; scroll-snap-type:x proximity}
+  .slide-row>*{scroll-snap-align:start}
+  .slide-row::-webkit-scrollbar{display:none}
+  @media (hover:hover) and (pointer:fine){ .slide-row{scrollbar-width:thin; scrollbar-color:var(--line) transparent} } /* a mouse has nothing else to slide it with */
+  .album-pics{gap:3px}
+  .album-pics .photo-thumb{position:relative; flex:calc(var(--r)*9) 0 calc(var(--r)*var(--h)); height:var(--h)} /* 9: less than 1 in all would not fill it */
+  .whole .photo-thumb::before{content:""; position:absolute; inset:-50px; background:var(--pic) center/cover; filter:blur(28px); opacity:.55}
+  .whole .photo-thumb img{position:relative; object-fit:contain}
+  .album-men{align-items:flex-start; gap:4px; padding:3px 10px 14px; scroll-padding:0 10px}
+  .album-men .face-cell{flex:0 0 82px}
+  .album-men .face-cell>span{width:76px; margin-bottom:6px}
+  .album-men .face-cell i{display:none}
+  .album-men .face-cell b{margin:0 -2px; font-size:13.5px}
+  .album-men .face-cell small{margin:0 -2px; font-size:13px}
+  .cell-org{color:var(--muted)}
+  .mosaic{display:flex; flex-wrap:wrap; gap:5px}
+  .mosaic.alone{justify-content:center}
+  .fold + div>.mosaic{margin-top:12px}
+  .mosaic .photo-thumb{width:100%; height:100%; border-radius:8px}
+  .mosaic + .list-head{margin-top:20px}
+  /* Two next to each other, with a thin line between */
+  .open-lines.two{display:flex; flex-wrap:wrap; gap:1px; background:var(--line-soft); transition:height .28s ease}
+  .two>.fold{flex:1 1 45%; background:var(--card)}
+  .two .org-line{min-height:52px; height:100%; gap:8px; padding:6px 8px; border:0 !important}
+  .two .row-avatar{width:34px; height:34px}
+  .two .scan-mark svg{width:19px; height:19px}
+  .two .org-text b{font-size:14.5px; line-height:1.2}
+  .two .step-chev,.two .org-text span:empty{display:none}
+  .two{container-type:inline-size}
+  @container (max-width:350px){ .two .row-avatar{display:none} .two .org-line{padding:6px 11px} }
   .favs{margin:0 0 14px}
   .fav-list{background:var(--card); border-radius:14px; overflow:hidden; box-shadow:var(--shadow)}
   .fav-row{display:flex; align-items:center; gap:8px; padding:8px 10px; border-top:1px solid var(--line-soft)}
@@ -1848,14 +1880,7 @@ window.__kjBooted = false;
   
   .photos-status{color:var(--muted); font-size:13.5px; margin:9px 0 0}
   .photos-status:empty{display:none}
-  .photos-grid{
-    display:grid; grid-template-columns:repeat(auto-fill,minmax(72px,1fr));
-    gap:8px; margin-top:12px;
-  }
-  .photo-thumb{
-    padding:0; border:1px solid var(--line); border-radius:10px; overflow:hidden;
-    background:var(--chip); aspect-ratio:1; min-height:0; display:block; width:100%;
-  }
+  .photo-thumb{display:block; min-height:0; padding:0; border:0; background:var(--chip); overflow:hidden}
   .photo-thumb img{width:100%; height:100%; display:block; object-fit:cover}
   .photo-thumb:active{opacity:.82}
   .photo-viewer{
@@ -1928,7 +1953,6 @@ window.__kjBooted = false;
   .not-him.mine ~ .photo-off{order:2}
   body:has(.photo-viewer.asks):not(:has(.ask-back)) .undo-bar{bottom:calc(126px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
   .leaving .photo-tip,.leaving>.photo-ring{opacity:0; display:none}
-  .scene-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(clamp(86px,17vw,150px),1fr)); gap:7px; margin-top:12px}
   .photo-nav{display:none; position:absolute; top:50%; left:14px; transform:translateY(-50%); width:46px; height:64px; min-height:64px; border-radius:10px;
     border:1px solid rgba(255,255,255,.3); background:rgba(20,30,44,.6); color:#fff; font-family:var(--serif); font-size:26px; line-height:1}
   .photo-next{left:auto; right:14px}
@@ -2221,7 +2245,6 @@ window.__kjBooted = false;
   .person-page .same-fold{min-height:44px; padding:5px 14px; font-size:15px}
   .person-page .same-fold b{font-weight:600}
   .person-page .pics-in{padding:10px}
-  .person-page .pics-in .photos-grid{grid-template-columns:repeat(auto-fill,minmax(70px,1fr)); gap:8px; margin:0}
   .person-page .delete-btn,.merge-btn{display:block; width:auto; min-height:44px; margin:8px auto 0; padding:0 16px; border:0; background:none; font-size:15px}
   .place-now{flex:none; max-width:56%; margin-left:10px; color:var(--ink); font-size:14.5px; font-weight:600; text-align:right}
   .place-now.none{color:var(--brass)}
@@ -12096,14 +12119,14 @@ function pictureButtons(take, picked, many){
   bar.appendChild(first); bar.appendChild(wrap);
   return bar;
 }
-/* His pictures, when he has any. Tap one to see it big. On Edit each has an x. */
-function buildPhotosSection(entry, editing){
+/* His pictures, when he has any, each of them whole. Tap one to see it big. On Edit each has an x. high: about how high they are. */
+function buildPhotosSection(entry, editing, high){
   var host = el("section", "pics-card hidden");
   host.setAttribute("aria-label", "Pictures");
-  var card = el("div", "step-menu pics-in"), grid = el("div", "photos-grid hidden"), status = el("p", "photos-status");
+  var card = el("div", "step-menu pics-in"), grid = el("div", "hidden"), rows = mosaic(grid, high || 104), status = el("p", "photos-status");
   status.setAttribute("role", "alert");
   card.appendChild(grid); card.appendChild(status);
-  var urls = [], better = null;
+  var better = null;
   /* The app found a better profile picture of him: asked right here */
   function lookBetter(){
     if (!entry.person || !canEdit()) return;
@@ -12122,30 +12145,24 @@ function buildPhotosSection(entry, editing){
   function load(){
     listPhotosForKeys(photoKeysForEntry(entry)).then(function(list){
       var real = seenPhotos(list), photos = real.map(function(p){ return clearOf(list, p); });
-      urls.forEach(function(u){ URL.revokeObjectURL(u); });
-      urls = photos.map(function(p){ return URL.createObjectURL(p.blob); });
-      grid.innerHTML = "";
-      grid.classList.toggle("hidden", !photos.length);
-      host.classList.toggle("hidden", !photos.length);
-      photos.forEach(function(photo, i){
-        var box = el("div", "pic"), btn = el("button", "photo-thumb"), thumb = el("img");
-        btn.type = "button";
-        btn.setAttribute("aria-label", "View picture " + (i + 1) + " of " + photos.length);
-        showClear(thumb, photo, urls[i], 110); thumb.alt = ""; thumb.loading = "lazy";
-        btn.appendChild(thumb);
-        btn.addEventListener("click", function(){ openGallery(entry, list, real[i].id, {from:btn}); });
-        box.appendChild(btn);
-        if (editing) box.appendChild(xButton("picture " + (i + 1), function(){ removePhoto(real[i]); }));
-        grid.appendChild(box);
+      return whenShapes(photos, function(){
+        grid.classList.toggle("hidden", !photos.length);
+        host.classList.toggle("hidden", !photos.length);
+        rows.show(photos, photos.length, function(photo){
+          var i = photos.indexOf(photo), box = el("div", "pic"), btn = el("button", "photo-thumb");
+          btn.type = "button";
+          btn.setAttribute("aria-label", "View picture " + (i + 1) + " of " + photos.length);
+          btn.appendChild(wholePic(photo, photos.length > 1 ? 180 : 300));
+          btn.addEventListener("click", function(){ openGallery(entry, list, real[i].id, {from:btn}); });
+          box.appendChild(btn);
+          if (editing) box.appendChild(xButton("picture " + (i + 1), function(){ removePhoto(real[i]); }));
+          return box;
+        });
       });
     }).catch(function(){ status.textContent = "Pictures can\u2019t be loaded on this device."; host.classList.remove("hidden"); });
   }
   document.addEventListener("responding-photos-changed", function on(){
-    if (document.contains(host)) load();
-    else {
-      document.removeEventListener("responding-photos-changed", on);
-      urls.forEach(function(u){ URL.revokeObjectURL(u); });
-    }
+    if (document.contains(host)) load(); else document.removeEventListener("responding-photos-changed", on);
   });
   load();
   whilePictures(host, lookBetter, 200); setTimeout(lookBetter, 0);
@@ -16286,6 +16303,69 @@ function renderPictures(state){
   else if (edit && state.who === "**") renderFaces("", false, "others");
   else renderEveryone(edit);
 }
+/* How wide a picture is for its height: known since its faces were read, or since it was shown once. 0: not known yet */
+function shapeKnown(p){ var page = openFaceBook()[p.id]; return page && page[1] ? page[0] / page[1] : (photosRead[p.id] || {}).shape || 0; }
+function shapeOf(p){ return Math.max(.4, Math.min(3, shapeKnown(p) || 4 / 3)); }
+function shapeIs(p, w, h){
+  var kept = photosRead[p.id];
+  if (!w || !h || !kept || kept.shape || openFaceBook()[p.id]) return;
+  kept.shape = Math.round(w / h * 1000) / 1000;
+  aboutAll().then(function(known){
+    var a = known[p.id];
+    if (a) return smallTx("about", "readwrite", function(s){ s.put(Object.assign(a, {shape:kept.shape})); });
+  }).catch(function(){});
+}
+/* go() once it is known of all of these */
+function whenShapes(list, go){
+  var miss = list.filter(function(p){ return !shapeKnown(p); });
+  if (!miss.length) return go();
+  return eachPhoto(miss, function(p){
+    return (p.blob ? Promise.resolve(p.blob) : photoBlob(p)).then(function(b){
+      return new Promise(function(done){
+        var im = new Image(), url = URL.createObjectURL(b);
+        im.onload = im.onerror = function(){ shapeIs(p, im.naturalWidth, im.naturalHeight); URL.revokeObjectURL(url); done(); };
+        im.src = url;
+      });
+    }).catch(function(){});
+  }).then(go);
+}
+/* All of a picture, small. Where there is no room for all of it, the faces are not what is cut off. */
+function wholePic(p, css){
+  var im = el("img"), l = facesOf(p.id) || []; im.alt = "";
+  if (l.length) im.style.objectPosition = [0, 1].map(function(i){ return l.reduce(function(n, f){ return n + f.at[i]; }, 0) / l.length / 10 + "%"; }).join(" ");
+  im.addEventListener("load", function(){
+    shapeIs(p, im.naturalWidth, im.naturalHeight);
+    im.parentNode.style.setProperty("--r", shapeOf(p)); im.parentNode.style.setProperty("--pic", 'url("' + im.src + '")');
+  });
+  roundPic(im, p, css);
+  return im;
+}
+/* Pictures side by side, every one of them whole: in rows just as wide as the page, all in one row equally high, about
+   as high as asked, on a wide screen a bit more. The last row is not pulled wide when it would get too high for it, and
+   one that is alone on a page is big. show(list, n, make): these, and the first n of them are there. */
+function mosaic(host, least){
+  var list = [], wide = 0;
+  host.classList.add("mosaic");
+  function lay(){
+    var gap = 5, n = list.length, one = n === 1 && least > 120, r = list.map(shapeOf), off = [0], from = [0], high, i, j, k, sum, h, bad, box;
+    wide = host.clientWidth; high = Math.max(least, Math.min(least * 1.35, wide / 4.4));
+    host.classList.toggle("alone", one);
+    if (!wide) return;
+    for (i = 1; i <= n; i++) for (off[i] = Infinity, sum = 0, h = high, j = i - 1; j >= 0 && h > high / 2; j--){
+      sum += r[j]; h = (wide - gap * (i - j - 1)) / sum;
+      bad = off[j] + (i === n && h > high * 1.45 ? .45 * (1 - high / h) : Math.pow(Math.log(h / high), 2) * (h < high ? 1.6 : 1));
+      if (bad < off[i]){ off[i] = bad; from[i] = j; }
+    }
+    for (i = n; i > 0; i = j){
+      for (j = from[i], sum = 0, k = j; k < i; k++) sum += r[k];
+      h = (wide - .5 - gap * (i - j - 1)) / sum;
+      if (i === n && h > high * 1.45) h = one ? Math.min(h, high * 2.2) : high * 1.15;
+      for (k = j; k < i; k++) if (box = host.children[k]){ box.style.width = r[k] * h + "px"; box.style.height = h + "px"; }
+    }
+  }
+  if (window.ResizeObserver) new ResizeObserver(function(){ if (host.clientWidth !== wide) lay(); }).observe(host);
+  return {show:function(l, n, make){ list = l; setChildren(host, l.slice(0, n).map(make)); lay(); }};
+}
 /* These and no others in host, in this order; what is there already stays as it is. */
 function setChildren(host, nodes){
   [].slice.call(host.children).forEach(function(n){ if (nodes.indexOf(n) === -1) n.remove(); });
@@ -16297,7 +16377,7 @@ function renderHisPictures(entry){
   chev.setAttribute("aria-hidden", "true"); line.appendChild(chev);
   line.addEventListener("click", function(){ openEdit(entry); });
   menu.appendChild(line); viewEdit.appendChild(menu);
-  viewEdit.appendChild(buildPhotosSection(entry, false));
+  viewEdit.appendChild(buildPhotosSection(entry, false, 165));
   viewEdit.appendChild(el("p", "box-sub no-pics", "No pictures yet."));
 }
 /* The same line with a count, it opens a page of pictures: whose, or the page itself. */
@@ -16308,9 +16388,10 @@ function countLine(line, who){
   line.count = function(n){ num.textContent = n; };
   return line;
 }
-/* What is still open, a line each, only when there is something. first: a line that is always there. {node, show([[how many, of whom], ...])} */
-function openLines(all, first){
-  var card = el("div", "step-menu open-lines"), node = foldBox(card), drawn = false;
+/* What is still open, a line each, only when there is something. first: a line that is always there. two: next to each
+   other, in few words. {node, show([[how many, of whom], ...])} */
+function openLines(all, first, two){
+  var card = el("div", "step-menu open-lines" + (two ? " two" : "")), node = foldBox(card), drawn = false;
   if (first) card.appendChild(foldBox(first));
   var lines = all.map(function(x){
     var line = el("button", "org-line man-line"), pic = el("span", "row-avatar"), t = el("span", "org-text"), box = foldBox(line);
@@ -16326,7 +16407,8 @@ function openLines(all, first){
   (first ? [] : [node]).concat(lines.map(function(l){ return l.box; })).forEach(function(b){ b.classList.add("shut"); b.style.display = "none"; });
   return {node:node, show:function(now){
     var any = now.some(function(x){ return x[0]; }), was = !node.classList.contains("shut");
-    if (any) now.forEach(function(x, i){ if (x[0]) lines[i].show(x[0], x[1]); softly(lines[i].box, !x[0], !was); });
+    function put(x, i){ if (x[0]) lines[i].show(x[0], x[1]); softly(lines[i].box, !x[0], two || !was || !drawn && !window.scrollY); }
+    if (two) gently(card, function(){ now.forEach(put); }, !drawn); else if (any) now.forEach(put);
     if (!first) softly(node, !any, !drawn);
     drawn = true;
   }};
@@ -16341,6 +16423,17 @@ function softly(box, shut, now){
   clearTimeout(box.foldTimer);
   box.classList.toggle("shut", shut); box.style.display = shut ? "none" : ""; box.style.height = "";
   if (!shut && !now) window.scrollBy(0, box.offsetHeight);
+}
+/* A box that is higher or lower after change() gets there softly. Further down already: what he looks at stays where it is. now: at once */
+function gently(box, change, now){
+  var h = box.offsetHeight, at = box.getBoundingClientRect(), to;
+  clearTimeout(box.foldTimer); box.style.height = "";
+  change(); to = box.offsetHeight;
+  if (!h || to === h) return;
+  if (at.top <= 0 && window.scrollY){ window.scrollBy(0, box.getBoundingClientRect().bottom - at.bottom); return; }
+  if (now) return;
+  box.style.height = h + "px"; box.getBoundingClientRect(); box.style.height = to + "px";
+  box.foldTimer = setTimeout(function(){ box.style.height = ""; }, 320);
 }
 /* Everyone who has pictures: [{id, entry, n}], by organization and number */
 function whoHasPictures(byKey){
@@ -16360,11 +16453,13 @@ function whoHasPictures(byKey){
     return orgRank(x.cat) - orgRank(y.cat) || orgLabel(x).localeCompare(orgLabel(y)) || a.by.localeCompare(b.by, undefined, {numeric:true});
   });
 }
-/* One of them: his profile picture, or the best there is of him, and how many he has. e: the line of his to show. */
-function manCell(e){
+/* One of them: his profile picture, or the best there is of him, and how many he has. e: the line of his to show. far: and
+   which organization that is. */
+function manCell(e, far){
   var b = el("button", "face-cell"), pic = el("span"), num = el("i"), name = cleanMemberName(e), number = personUnitLabel(e) || e.unit, t = el("small", null, number ? name : ""), shows = "";
   b.type = "button"; b._entry = e; t.setAttribute("dir", "auto");
   pic.appendChild(num); b.appendChild(pic); b.appendChild(el("b", null, number || name)); b.appendChild(t);
+  if (far) b.appendChild(el("small", "cell-org", orgLabel(e)));
   b.addEventListener("click", function(){ navigate({view:"gallery", who:e.key}); });
   b.show = function(g, d){
     var p = pickProfilePhoto(e, g.pics), him = !p && d && d.men[g.id], best = him && him.faces.slice().sort(function(a, b){ return faceWorth(b.f) - faceWorth(a.f); })[0], id = p ? p.id : best ? faceId(best) : g.pics[0].id, im;
@@ -16374,32 +16469,132 @@ function manCell(e){
     if (best) im = littleImg(best); else { im = el("img"); im.alt = ""; }
     if (shows) pic.firstChild.remove();
     shows = id; pic.insertBefore(im, num);
-    if (!best) showClear(im, p || g.pics[0], "", 88);
+    if (!best) roundPic(im, p || g.pics[0], 88);
   };
   return b;
 }
+/* The pictures with a few men of one organization together, three or more: {org: the full ones}. Each is only with the one
+   that has the most of them in it. */
+function groupShots(byKey){
+  var whole = {}, men = {}, lines = {}, out = {};
+  function isIn(id, key){ (men[id] = men[id] || {})[key] = 1; }
+  allEntries.forEach(function(e){ lines[e.key] = e; });
+  Object.keys(byKey).forEach(function(k){
+    byKey[k].forEach(function(p){ var m = PART_PIC.exec(p.id); whole[p.id] = p; if (m) isIn(m[1], k); });
+  });
+  overlay.added.forEach(function(a){ if (a && a.pic && a.who) a.who.forEach(function(w){ isIn(a.pic, w[3]); }); });
+  Object.keys(men).forEach(function(id){
+    var p = whole[id], had = {}, n = {}, best = "";
+    if (!p || SCENE.test(p.entryKey)) return;
+    Object.keys(men[id]).forEach(function(k){
+      var e = lines[k], man = e && !e.vacant && !isThing(e) && manId(e), his = {};
+      if (!man || had[man]) return;
+      had[man] = 1;
+      linesOf(e).forEach(function(x){ his[orgId(x)] = 1; });
+      Object.keys(his).forEach(function(org){ n[org] = (n[org] || 0) + (org === orgId(e) ? 1.01 : 1); }); /* where his picture is counts a bit more */
+    });
+    Object.keys(n).forEach(function(org){ if (n[org] >= 3 && n[org] > (n[best] || 0)) best = org; });
+    if (best) (out[best] = out[best] || []).push(p);
+  });
+  return out;
+}
+/* ----- The gallery -----
+   A card for every organization: its own pictures and the ones of its people together, and under them everybody of it who has any, each in a row that
+   slides with the finger. Its name opens all of them. Who is in two organizations is in both, with his number there.
+   Of the ones with only a few the last card has everybody who is in no other. only: just this organization. */
+function albumsOf(byKey, people, only){
+  var at = {}, all = [], left = [], place = {}, shots = groupShots(byKey), few;
+  function album(org){
+    if (!at[org]) all.push(at[org] = {org:org, name:listName(org), men:[], pics:[]});
+    return at[org];
+  }
+  people.forEach(function(g){
+    var had = {};
+    [g.entry].concat(linesOf(g.entry)).forEach(function(e){
+      var org = orgId(e);
+      if (!had[org] && (!only || org === only)) album(org).men.push(had[org] = {g:g, e:e});
+    });
+  });
+  Object.keys(byKey).forEach(function(k){ if (SCENE.test(k)) shots[k.slice(2)] = shownScenes(byKey[k]).concat(shots[k.slice(2)] || []); });
+  Object.keys(shots).forEach(function(org){
+    if (shots[org].length && (!only || org === only)) album(org).pics = shots[org].sort(function(a, b){ return (b.created || 0) - (a.created || 0); });
+  });
+  allEntries.forEach(function(e, i){ place[e.key] = i; }); /* as they stand on its list */
+  all.forEach(function(a){ a.men.sort(function(x, y){ return place[x.e.key] - place[y.e.key]; }); });
+  all.sort(function(a, b){ return orgRank(a.org.split("|")[0]) - orgRank(b.org.split("|")[0]) || a.name.localeCompare(b.name); });
+  few = all.length > 6 ? all.filter(function(a){ return !a.pics.length && a.men.length < 4; }) : [];
+  if (few.length > 1){
+    all = all.filter(function(a){ return few.indexOf(a) === -1; });
+    left = people.filter(function(g){ return !all.some(function(a){ return a.men.some(function(m){ return m.g === g; }); }); }).map(function(g){ return {g:g, e:g.entry}; });
+    if (left.length) all.push({org:"", name:"Other organizations", men:left, pics:[]});
+  }
+  return all;
+}
+/* What stands side by side and slides with the finger. More is put in as it comes along, and after Back it stands where
+   it was. show(list, make): these, and make(x) gives the node of one. fit(list): how high they are, when that depends on them. */
+function slideRow(cls, name, fit){
+  var row = el("div", "slide-row " + cls), slid = navState.slid = navState.slid || {}, list = [], make, shown = 0;
+  function put(n){ shown = Math.min(list.length, n); setChildren(row, list.slice(0, shown).map(make)); }
+  function fill(){
+    var to = row.scrollLeft || slid[name] || 0;
+    while (shown < list.length && row.clientWidth && row.scrollWidth < to + row.clientWidth * 2.5) put(shown + 6);
+    if (to && !row.scrollLeft) row.scrollLeft = to;
+  }
+  row.addEventListener("scroll", function(){ slid[name] = row.scrollLeft; fill(); }, {passive:true});
+  if (window.ResizeObserver) new ResizeObserver(function(){ if (fit) fit(list); fill(); }).observe(row);
+  row.show = function(l, m){ list = l; make = m; row.classList.toggle("hidden", !l.length); if (fit) fit(l); put(Math.max(6, shown)); fill(); };
+  return row;
+}
+function albumCard(org){
+  var card = el("section", "album"), name = el(org ? "button" : "h3", "album-name"), chev, pics = slideRow("album-pics", "p" + org, fit), men = slideRow("album-men", "m" + org), cells = {}, tiles = {};
+  /* only a few: they are higher, till they fill the card, but not too high. When a bit is missing then, it is cut off
+     above and below; when it is more they are whole, and what is empty next to them is of their own colors. */
+  function fit(l){
+    var w = pics.clientWidth, h = Math.max(150, Math.min(190, w / 5)), sum = l.reduce(function(n, p){ return n + shapeOf(p); }, 0), full = (w - 3 * (l.length - 1)) / sum;
+    if (full > h && l.every(shapeKnown)) h = Math.min(full, h * 1.7);
+    pics.style.setProperty("--h", h + "px"); pics.classList.toggle("whole", h * sum < w * .78);
+  }
+  card.appendChild(pics); card.appendChild(name); card.appendChild(men);
+  if (org){
+    name.type = "button"; name.addEventListener("click", function(){ navigate(sceneState(org)); });
+    chev = el("span", "step-chev", "\u203a"); chev.setAttribute("aria-hidden", "true");
+  }
+  card.show = function(a, d){
+    name.replaceChildren(el("b", null, a.name)); if (chev) name.appendChild(chev);
+    pics.show(a.pics, function(p){ return sceneTile(tiles, a.pics, p, org); });
+    men.show(a.men, function(m){ return manShown(cells, m, d, !org); });
+  };
+  return card;
+}
+/* The one that is on the screen already, as long as his number and his name are the same */
+function manShown(had, m, d, far){
+  var id = [m.e.key, personUnitLabel(m.e), cleanMemberName(m.e)].join("|"), c = had[id] = had[id] || manCell(m.e, far);
+  c._entry = m.e; c.show(m.g, d);
+  return c;
+}
 function renderEveryone(edit){
   viewEdit.appendChild(el("h2", "box-title", "Pictures"));
-  var open, scan;
+  var open, scan, sub = el("p", "box-sub", "Loading\u2026");
+  viewEdit.appendChild(sub);
   if (edit && canReadFaces()){
     scan = el("button", "org-line man-line"); scan.type = "button"; scan.id = "scan-line";
     var mark = el("span", "row-avatar scan-mark"), scanText = el("span", "org-text"), goes = el("span"); mark.innerHTML = FOLDER_SVG;
     scanText.appendChild(el("b", null, "Scan my pictures")); scanText.appendChild(goes);
     scan.appendChild(mark); scan.appendChild(scanText); countLine(scan, {view:"gallery", who:"*"});
-    var howFar = function(){ goes.textContent = hunt && !hunt.lists ? hunt.n.toLocaleString("en-US") + " of " + hunt.files.length.toLocaleString("en-US") + " looked at" : FOLDERS ? "Finds members in a folder" : "Finds the members in them"; };
+    var howFar = function(){ goes.textContent = hunt && !hunt.lists ? hunt.n.toLocaleString("en-US") + " of " + hunt.files.length.toLocaleString("en-US") + " looked at" : ""; };
     howFar(); whileHunting(scan, howFar, 1000);
   }
-  if (edit) open = openLines([["Unregistered faces", "Tap to say who they are", "?"], ["Better profile picture?", "The app found a clearer one", "+"], ["Full pictures missing", "Only the face is here", "="], ["Clean up", "See which pictures can go", "x", "clean-line"], ["Removed pictures", "You can put them back", "x-", "went-line", ICON.bin]], scan);
+  if (edit) open = openLines([["Unregistered faces", "", "?"], ["Better profile picture?", "", "+"], ["Full pictures missing", "", "="], ["Clean up", "", "x", "clean-line"], ["Removed pictures", "", "x-", "went-line", ICON.bin]], scan, true);
   if (edit){
     viewEdit.appendChild(pictureButtons(function(){
       openCamera({key:"inbox"}, function(file){ if (file) addPictures([file]); }, {returnShot:true});
     }, addPictures, true));
     viewEdit.appendChild(open.node);
   }
-  var into = el("div", "gallery-in"), wrap = typeLine("Find in pictures", navState.find, {kind:"all"}, function(q){ navState.find = q; draw(); }), sub = el("p", "box-sub", "Loading\u2026"),
-    menu = el("div", "step-menu gallery-list hidden"), grid = el("div", "face-grid everyone"), none = el("p", "ask-none hidden", "No one found.");
-  [wrap, sub, menu, grid, none].forEach(function(n){ into.appendChild(n); }); viewEdit.appendChild(into);
-  var people = [], scenes = [], rows = [], cells = {}, shown = 0, better = [], desk = null;
+  var into = el("div", "gallery-in"), wrap = typeLine("Find in pictures", navState.find, {kind:"all"}, function(q){ navState.find = q; draw(); }),
+    cards = el("div", "albums"), menu = el("div", "step-menu gallery-list hidden"), grid = el("div", "face-grid everyone"), none = el("p", "ask-none hidden", "No one found.");
+  [wrap, cards, menu, grid, none].forEach(function(n){ into.appendChild(n); }); viewEdit.appendChild(into);
+  var people = [], albums = [], rows = [], cells = {}, shown = 0, better = [], desk = null;
   function put(to){
     for (; shown < to; shown++){
       var r = rows[shown], cell = cells[r.id] = cells[r.id] || (r.g ? manCell(r.e) : el("h3", "list-head", r.head));
@@ -16408,31 +16603,43 @@ function renderEveryone(edit){
     }
   }
   function more(){ put(Math.min(rows.length, shown + 40)); return shown < rows.length; }
+  /* the cards, a few at a time */
+  function moreCards(){
+    var i = shown, a = albums[i], card;
+    if (!a) return false;
+    card = cells["card|" + a.org] = cells["card|" + a.org] || albumCard(a.org);
+    if (cards.children[i] !== card) cards.insertBefore(card, cards.children[i] || null);
+    if (!i && a.org && card.children[1].id !== "first-album"){ hasId(card.children[1], "first-album"); tipsSoon(); }
+    card.show(a, desk); shown++;
+    return shown < albums.length;
+  }
+  /* What he looks for: the organizations that are called so, a line each, then the people */
   function draw(){
-    var term = navState.find || "", had = Math.max(40, shown), head = "", some = scenes.filter(function(s){ return !term || matches([listName(s.org)], term); });
+    var term = navState.find || "", had = Math.max(term ? 40 : 1, shown), head = "", some = term ? albums.filter(function(a){ return a.org && matches([a.name], term); }) : [];
     rows = [];
-    people.forEach(function(g){
+    if (term) people.forEach(function(g){
       /* the number of his he looks for */
-      var e = !term ? g.entry : [g.entry].concat(linesOf(g.entry)).filter(function(x){ return fitsTyped(x, term); })[0];
+      var e = [g.entry].concat(linesOf(g.entry)).filter(function(x){ return fitsTyped(x, term); })[0];
       if (!e) return;
       if (orgLabel(g.entry) !== head) rows.push({id:"in|" + (head = orgLabel(g.entry)), head:head});
       rows.push({id:g.id + e.key, g:g, e:e});
     });
-    setChildren(menu, some.map(function(s){ s.line.count(s.n); return s.line; }));
-    if (open) open.node.classList.toggle("hidden", !!term);
-    if (scan) scan.parentNode.classList.toggle("hidden", !!term);
-    shown = 0; put(Math.min(rows.length, had));
-    while (grid.children.length > shown) grid.lastChild.remove();
-    sub.classList.toggle("hidden", !!term); menu.classList.toggle("hidden", !some.length); none.classList.toggle("hidden", !term || !!rows.length || !!some.length);
-    longList(grid, more);
+    setChildren(menu, some.map(function(a){ return cells["line|" + a.org] = cells["line|" + a.org] || sceneLine(a.org); }));
+    [open && open.node, scan && scan.parentNode, cards].forEach(function(n){ if (n) n.classList.toggle("hidden", !!term); });
+    [menu, grid].forEach(function(n){ n.classList.toggle("hidden", !term); }); menu.classList.toggle("hidden", !some.length);
+    shown = 0;
+    if (term) put(Math.min(rows.length, had)); else while (shown < Math.min(albums.length, had)) moreCards();
+    while (grid.children.length > (term ? shown : 0)) grid.lastChild.remove();
+    if (!term) while (cards.children.length > shown) cards.lastChild.remove();
+    none.classList.toggle("hidden", !term || !!rows.length || !!some.length);
+    longList(term ? grid : cards, term ? more : moreCards);
   }
   function refresh(){
     if (scan) foundDesk().then(function(d){ scan.count(faceGroups(foundOf(d, "members")).length || ""); }).catch(function(){});
     return photosByKey().then(function(byKey){
       if (!into.isConnected) return;
       var d = desk = edit && faceDesk(byKey), seen = [], cut = {}, n;
-      people = whoHasPictures(byKey);
-      scenes = Object.keys(byKey).filter(function(k){ return SCENE.test(k); }).sort().map(function(k){ return {org:k.slice(2), n:byKey[k].length, line:cells[k] = cells[k] || sceneLine(k.slice(2))}; });
+      people = whoHasPictures(byKey); albums = albumsOf(byKey, people);
       Object.keys(byKey).forEach(function(k){ if (edit || findEntry(k) || SCENE.test(k)) seen = seen.concat(byKey[k]); });
       seen = seenPhotos(seen);
       /* one with more people is the same picture as their pieces of it */
@@ -16448,7 +16655,7 @@ function renderEveryone(edit){
       var read = reads && seen.filter(function(p){ return facesOf(p.id) || /^plate-/.test(p.id); }).length;
       sub.textContent = !seen.length ? "No pictures yet." : reads ? "Looking at the pictures, " + (read + 1 > seen.length ? seen.length : read + 1) + " of " + seen.length
         : countText(n, "picture", "pictures") + " \u00b7 " + countText(people.length, "person", "people");
-      wrap.classList.toggle("hidden", !people.length && !scenes.length);
+      wrap.classList.toggle("hidden", !albums.length);
       draw();
       if (edit){ readPictures(); findTwice(byKey, d); }
     });
@@ -16459,7 +16666,7 @@ function renderEveryone(edit){
 /* ----- Pictures of an organization -----
    From calls, of equipment, of a group. They are the organization's and no member's, and are kept
    under "o|" and its list. A tap on someone in one says who he is, and a tap on that opens his page. */
-var SCENE = /^o\|/, sceneCount = {}, sceneKept = {org:"", tiles:{}};
+var SCENE = /^o\|/, sceneCount = {}, sceneKept = {org:"", tiles:{}, cells:{}};
 /* without the ones that only have a man who is no member */
 function shownScenes(list){
   var out = {};
@@ -16474,7 +16681,7 @@ function scenesButton(head, org){
   b.addEventListener("click", function(){ navigate(sceneState(org)); });
   function put(){ head.insertBefore(b, head.querySelector(".org-phone")); }
   if (canEdit() || sceneCount[org]) put();
-  else photosByKey().then(function(){ if (head.isConnected && sceneCount[org]) put(); });
+  else photosByKey().then(function(byKey){ if (head.isConnected && albumsOf(byKey, whoHasPictures(byKey), org).length) put(); });
 }
 function sceneLine(org){
   var line = el("button", "org-line"), t = el("span", "org-text"), at = org.split("|");
@@ -16482,14 +16689,30 @@ function sceneLine(org){
   t.appendChild(el("b", null, at[1] ? groupTitle(at[0], at[1]) : at[0])); if (at[1]) t.appendChild(el("span", null, catDisplay(at[0]))); line.appendChild(t);
   return countLine(line, sceneState(org));
 }
+/* One of them, small and whole. A tap opens it big, with the others next to it. had: the ones that are on the screen already */
+function sceneTile(had, all, p, org){
+  var b = had[p.id];
+  if (!b){
+    b = had[p.id] = el("button", "photo-thumb"); b.type = "button";
+    b.style.setProperty("--r", shapeOf(p)); b.appendChild(wholePic(p, 180));
+  }
+  b.setAttribute("aria-label", "Picture " + (all.indexOf(p) + 1) + " of " + all.length);
+  b.onclick = function(){
+    openPhotoViewer(all, all.indexOf(p), {who:true, name:function(){ return listName(org); }, from:b, share:function(im){ sharePicture(im, null, listName(org)); },
+      removed:function(){}, may:function(i){ return SCENE.test(all[i].entryKey); }}); /* the other ones go on the page of whom they are of */
+  };
+  return b;
+}
+/* All of one organization: its own pictures, and everybody of it who has any */
 function renderScenes(org){
-  var key = "o|" + org, edit = canEdit(), grid = el("div", "scene-grid"), sub = el("p", "box-sub", listName(org)), none = el("p", "box-sub hidden", "No pictures yet."), all = [], shown = 0,
-    open = edit && openLines([["Unregistered faces", "Tap to say who they are", {view:"gallery", who:"?", org:org}]]), tiles;
-  if (sceneKept.org !== org) sceneKept = {org:org, tiles:{}};
-  tiles = sceneKept.tiles; /* news came in: the pictures on the screen stay as they are */
+  var key = "o|" + org, edit = canEdit(), into = el("div"), grid = el("div"), rows = mosaic(grid, 150), head = el("h3", "list-head hidden", "Members"), men = el("div", "face-grid everyone"),
+    sub = el("p", "box-sub", "\u00a0"), none = el("p", "box-sub hidden", "No pictures yet."), all = [], people = [], desk = null, shown = 0, said = "",
+    open = edit && openLines([["Unregistered faces", "Tap to say who they are", {view:"gallery", who:"?", org:org}]]), kept;
+  if (sceneKept.org !== org) sceneKept = {org:org, tiles:{}, cells:{}};
+  kept = sceneKept; /* news came in: what is on the screen stays as it is */
   viewBox.innerHTML = "";
   viewBox.appendChild(backRow());
-  viewBox.appendChild(el("h2", "box-title", "Pictures"));
+  viewBox.appendChild(el("h2", "box-title", listName(org)));
   sub.setAttribute("role", "status"); viewBox.appendChild(sub);
   if (edit){
     viewBox.appendChild(pictureButtons(function(){
@@ -16497,30 +16720,34 @@ function renderScenes(org){
     }, add, true));
     viewBox.appendChild(open.node);
   }
-  viewBox.appendChild(grid); viewBox.appendChild(none);
-  function add(files){ addScenes(org, files, function(text){ sub.textContent = text || listName(org); }); }
-  function tile(p){
-    var b = tiles[p.id], im;
-    if (!b){
-      b = tiles[p.id] = el("button", "photo-thumb"); b.type = "button";
-      im = b.appendChild(el("img")); im.alt = "";
-      little(p).then(function(l){ im.src = l.whole; });
-    }
-    b.setAttribute("aria-label", "Picture " + (all.indexOf(p) + 1) + " of " + all.length);
-    b.onclick = function(){ openPhotoViewer(all, all.indexOf(p), {who:true, name:function(){ return listName(org); }, from:b, removed:function(){}, share:function(im){ sharePicture(im, null, listName(org)); }}); };
-    return b;
+  [grid, head, men].forEach(function(n){ into.appendChild(n); }); viewBox.appendChild(into); viewBox.appendChild(none);
+  function say(text){ sub.textContent = text || said; }
+  function add(files){ addScenes(org, files, say); }
+  function put(to){
+    shown = Math.min(to, all.length + people.length);
+    rows.show(all, Math.min(shown, all.length), function(p){ return sceneTile(kept.tiles, all, p, org); });
+    setChildren(men, people.slice(0, Math.max(0, shown - all.length)).map(function(m){ return manShown(kept.cells, m, desk); }));
+    return shown < all.length + people.length;
   }
-  function more(){ shown = Math.min(all.length, shown + 30); setChildren(grid, all.slice(0, shown).map(tile)); return shown < all.length; }
   function refresh(){
     return photosByKey().then(function(byKey){
       if (!grid.isConnected) return;
-      all = shownScenes(byKey[key] || []).reverse();
-      shown = Math.max(0, Math.min(all.length, shown || 30) - 30); longList(grid, more); if (!all.length) setChildren(grid, []);
-      none.classList.toggle("hidden", !!all.length);
-      if (!edit) return;
-      var faces = faceGroups(faceDesk(byKey).scene.filter(function(o){ return o.p.entryKey === key; }));
-      open.show([[faces.length, faces[0] && faces[0].faces[0]]]);
-      readPictures();
+      var a = albumsOf(byKey, whoHasPictures(byKey), org)[0] || {pics:[], men:[]};
+      desk = edit && faceDesk(byKey);
+      return whenShapes(a.pics, function(){
+        if (!grid.isConnected) return;
+        all = a.pics; people = a.men;
+        var n = people.filter(function(m){ return m.e.person && !isApparatusEntry(m.e); }).length;
+        said = [all.length && countText(all.length, "picture", "pictures"), n && countText(n, "member", "members")].filter(Boolean).join(" \u00b7 ");
+        if (!sub.textContent.trim() || !/^Saving/.test(sub.textContent)) say();
+        head.classList.toggle("hidden", !all.length || !people.length);
+        none.classList.toggle("hidden", !!(all.length || people.length));
+        put(Math.max(40, shown)); longList(into, function(){ return put(shown + 40); });
+        if (!edit) return;
+        var faces = faceGroups(desk.scene.filter(function(o){ return o.p.entryKey === key; }));
+        open.show([[faces.length, faces[0] && faces[0].faces[0]]]);
+        readPictures();
+      });
     });
   }
   whilePictures(grid, refresh, 150);
@@ -24310,6 +24537,7 @@ var TIPS = [
   ["number", "his-number", "He has another number now, or somebody else has his? Tap here", canEdit, "him"],
   ["whole", "list-whose", "A list with all areas in it, like all the Chavivim? Choose it here, and everybody goes into his own area", function(){ return !myScope() && !!listDraft && !listDraft.at && !listDraft.text; }, "org"],
   ["org", "org-edit", "Tap here to change its name, logo, box and roles", function(){ return navState.view === "area" || navState.box.kind === "dept"; }, "org"],
+  ["album", "first-album", "Every organization has its own pictures here. Slide them with your finger, or tap the name to see all of them", null, "pics"],
   ["clean", "clean-line", "Double pictures: here you see them first, and remove them with one press", null, "pics"],
   ["went", "went-line", "Every picture that was removed is in here for 90 days. One press puts it back", null, "pics"],
   ["glass", "pic-face", "Hold your finger on a face and slide: everybody comes up big, with his name", null, "pic"],
@@ -24329,7 +24557,8 @@ function showTips(){
   if (!left.length) return;
   var back = el("div", "tip-back"), ring = el("div", "tip-ring"), card = el("div", "tip-card"), text = el("b"), ok = el("button", null, "Got it");
   function place(){
-    var r = document.getElementById(now[1]).getBoundingClientRect(), wide = document.documentElement.clientWidth, high = window.innerHeight;
+    var on = document.getElementById(now[1]), r = on.getBoundingClientRect(), wide = document.documentElement.clientWidth, high = window.innerHeight;
+    if (on.closest("main") && (r.top < 0 || r.bottom > high - 80)){ on.scrollIntoView({block:"center"}); r = on.getBoundingClientRect(); } /* a small phone: it was further down */
     var x = Math.max(2, r.left - 7), y = Math.max(2, r.top - 7);
     ring.style.left = x + "px"; ring.style.top = y + "px";
     ring.style.width = Math.min(wide - 2, r.right + 7) - x + "px"; ring.style.height = Math.min(high - 2, r.bottom + 7) - y + "px";
