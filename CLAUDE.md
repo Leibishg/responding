@@ -16,7 +16,9 @@ on their own phones, often on the way to a call. Two people run it, and both of 
    Back button. Sheets also slide down with the finger.
 4. **Ask instead of guessing.** Only what a list or a person says is a fact. What is worked out, or where two lists
    disagree, is a short question on that person's page, with its reason, and not shown as a fact till it is answered.
-5. **The same name is not the same person.** Lines are put together only when somebody said so.
+5. **The same name is not the same person.** Lines are put together only when somebody said so, or when the lists say it
+   themselves: the same name with the same phone number. When he would have two lines on one list by it, or two numbers in
+   Central Hatzalah, it is asked.
 6. **Crossed out in a list means he used to be.** It is kept as an old number, never as the number he has now. Each
    organization's own list decides about its numbers. A full list that is sent in is an update of that organization.
    Pasted in the app it goes in right away, without a question: the newest list decides, and what changed is told after it, for a
@@ -91,6 +93,12 @@ on their own phones, often on the way to a call. Two people run it, and both of 
   each has, `divideList` puts every line into its area (the heading over it, its column, the letters of the number, or that he is there
   already), `renderListAsk` asks about the rest (`askMen`: who they are; a tap on one says it for him alone), and `putWhole` saves all of it in one go. How a list calls an area is kept as `also` in
   the record of the organization, so it is asked once.
+- Who is in more than one organization: the same name with the same phone number goes together by itself (`surePairs`), right with
+  a list that goes in (`tieNew`), and a moment after the questions were counted for what is in the app already (`tieByItself`). It is
+  kept as an answer that says `by`, it is told in `Undo changes`, and what was undone there is only asked from then on (`notTied`).
+  A name alone is always asked: of the first ones that were answered one in five was two men, in the same place too. What may well be
+  him (`likely`: the same phone number, or the same place, `homePlace`) is the list `Same person?` and its number on the home page; the
+  same name in another place is one line at the end of it. After a list `Same person?` is there for the ones on that list alone (`openSame`).
 - `Undo changes` (More, and at the end of someone's Edit: `renderChanges`) shows what `r_changes` has: `app.overlay_was` and
   `app.photos_was` keep what every record and every picture was before, for 90 days, since Dec 30, 2026. A line of a list is one row
   there (`oneRow`), what was saved in one go is one step (`changeSteps`), and steps about the same men are one line (`changeGroups`).

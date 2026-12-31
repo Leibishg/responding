@@ -8793,7 +8793,11 @@ function otherUnitDisplay(text, target){
    or Yiddish), his profile asks. Only a person's answer links the two:
    it is kept as one shared record in the added list,
    {id, same:[key, key], yes:true/false}; an app that was not updated
-   skips it. A "no" is remembered too, so it is never asked again. */
+   skips it. A "no" is remembered too, so it is never asked again.
+   Only what the lists say themselves is not asked: the same name with
+   the same phone number is him (surePairs). A name alone never is: of
+   the first 76 that were answered, the same name in the same place,
+   18 were two men. */
 var SAME_GIVEN = [
   "yoel yoely yoeli yoily joel =ywal =ywaly", "moshe mosha moishe moishy moses moshy =mSh =mwSy =mwySy",
   "yitzchok yitzchak yitzchock yitzchuk yitschock yitchok yitz yitzi isaac izhak itzik itzy itchy =ycHq =aycyq",
@@ -8805,7 +8809,7 @@ var SAME_GIVEN = [
   "yeshaya yeshea shaya shea shia shie shiah yehoshua joshua yoshua =ySey =ySeyh =ywSe =yhwSe", "aron aharon ahron aaron ari =ahrN =ahrwN =ary",
   "hershel hersh hershy hershi heshy herschel =herS =herSy =herSl =cby tzvi zvi", "eliezer lazer laizer luzer lazar =alyezr =lyyzer =alezr =lazer elazar eluzer",
   "elye elya eli eliyahu eliau =alyhw =aly", "meir mayer meyer =mayr", "leib leibish leiby leibel leible =lyyb =lyybyS", "zev wolf volvy volf volvie =zab =wwalP =wwalwy",
-  "dov berish ber berl bery =ber =beryS =berl =bery =dwb", "chaim =HyyM", "binyomin binyumin biyamin benjamin benny binyamin =bnymyN", "nachman nachmen =nHmN",
+  "dov berish ber berl berel bery =ber =beryS =berl =bery =dwb", "chaim =HyyM", "binyomin binyumin biyamin benjamin benny binyamin =bnymyN", "nachman nachmen =nHmN",
   "pinchas pinchus pinches pinny =pnHs =pyny", "elimelech elimeilech meilech meilach meilich mailech =alymlK =myylK", "naftali naftuli naftoli tuli =npTly", "boruch baruch =brwK",
   "yechiel =yHyal", "cheskel yecheskel chaskel chezky =yHzqal =Hzql", "yona yonah =ywnh", "asher usher ushi ushy =aSr", "levi levy =lwy", "shabsi =SbTy", "nachum nuchem nochum =nHwM",
   "fishel fishy fisher =pySl =pySy", "zalmen zalman zalmy =Snyawr =zlmN", "kalmen kalman =qlmN", "gedalia gedalya =gdlyh =gdly", "ezriel ezreal =ezryal", "lipa =lypa", "alter =alter",
@@ -8944,6 +8948,11 @@ var sameCache = null, sameCacheFor = null, samePhones = {};
 function entryPhones(e){
   return [e.phoneCell, e.phoneHome].map(listPhone).filter(function(p, i, all){ return p && all.indexOf(p) === i; });
 }
+/* The number that both of them have */
+function phoneOfBoth(a, b){
+  var his = entryPhones(b);
+  return entryPhones(a).filter(function(p){ return his.indexOf(p) !== -1; })[0] || "";
+}
 /* The keys a family name is filed under: itself, and itself with one s, ts
    or sh sound left out, so only names sameLast could match are compared. */
 function lastKeys(last){
@@ -8955,7 +8964,7 @@ function lastKeys(last){
 function sameIndex(){
   if (sameCache && sameCacheFor === allEntries) return sameCache;
   sameCache = {}; sameCacheFor = allEntries;
-  samePhones = {};
+  samePhones = {}; placeIs = {};
   allEntries.forEach(function(e){
     if (!e.person || e.fmt.crossAll || e.vacant || isApparatusEntry(e)) return;
     var names = sameNames(e);
@@ -9000,12 +9009,12 @@ function sameMatches(entry){
       var t = !c.linked && !(c.doubt && !c.his) && c.target;
       return t && (orgId(t) === orgId(entry) || isDepartment(t.cat) && takenCats[t.cat] && takenCats[t.cat] !== t.key);
     })) return;
-    var phone = phones.length && entryPhones(e).some(function(p){ return phones.indexOf(p) !== -1; });
+    var his = entryPhones(e), phone = his.some(function(p){ return phones.indexOf(p) !== -1; }), near = samePlace(e, entry);
     var s = sameScore(mine, x.names);
     if (!s && !phone) return;
     var u = unitNorm(entry.unit), v = unitNorm(e.unit);
     if (SAME_NOT[u + " " + v] || SAME_NOT[v + " " + u]) return;
-    out.push({entry:e, phone:!!phone, score:s + (phone ? 5 : 0) + (sameArea(e.cat) === sameArea(entry.cat) ? 1 : 0)});
+    out.push({entry:e, phone:phone, name:s, likely:phone || near, score:s + (phone ? 5 : his.length && phones.length ? -.5 : 0) + (near ? 1 : 0)});
   }
   phones.forEach(function(p){ (samePhones[p] || []).forEach(look); });
   mine.forEach(function(n){ lastKeys(n.last).forEach(function(k){ (index[k] || []).forEach(look); }); });
@@ -9041,7 +9050,7 @@ function lookForPairs(){
         var id = [all[at].key, x.entry.key].sort().join("\n");
         if (had[id]) return;
         had[id] = 1;
-        out.push({id:id, a:all[at], b:x.entry, score:x.score, phone:x.phone});
+        out.push({id:id, a:all[at], b:x.entry, score:x.score, phone:x.phone, name:x.name, likely:x.likely});
       });
     }
     out.sort(function(x, y){ return y.score - x.score; });
@@ -9049,19 +9058,97 @@ function lookForPairs(){
     return true;
   };
 }
-function sameArea(cat){
-  return /^(?:KJ|Orange County|Catskills|Bloomingburg)/.test(cat) ? "oc" : /^(?:Rockland|New Square)/.test(cat) ? "rockland"
-    : /Lakewood|Linden|Union|Middlesex|Bergen/.test(cat) ? "nj" : "city";
+/* Which place an organization is of, for who may be in both: Kiryas Joel is in Orange County, and Lakewood in Ocean County.
+   "" is of no place (Dispatchers): he is one of the others in that box */
+var PLACE_IN = {kj:"orange", "kiryas joel":"orange", monroe:"orange", bloomingburg:"orange", "new square":"rockland", monsey:"rockland", lakewood:"ocean", linden:"union",
+  fleischmanns:"catskills", bethel:"catskills", sullivan:"catskills", "borough park":"boro park", "east side":"manhattan", "west side":"manhattan", "washington heights":"manhattan",
+  "midtown manhattan":"manhattan", "rockaway lawrence":"rockaway", "rockaway nassau":"rockaway", "queens great neck":"queens"}, placeIs = {};
+function homePlace(cat){
+  if (!(cat in placeIs)){
+    var p = isCounty(cat) ? "orange" : placeOf(catDisplay(cat), "").replace(/ (fd|fire|police|ambulance)\b.*$/, "");
+    placeIs[cat] = /^(central|dispatch|general|main|all)/.test(p) ? "" : PLACE_IN[p] || p;
+  }
+  return placeIs[cat];
+}
+function samePlace(a, b){
+  var x = homePlace(a.cat), y = homePlace(b.cat);
+  return x && y ? x === y : boxOf(orgId(a)) === boxOf(orgId(b));
+}
+/* The ones of these that need no question: a name that sounds the same, and the same phone number. Not against an answer,
+   not what was undone before (ok:), and not when he would have two lines on one list by it, or two numbers in Central
+   Hatzalah: those stay a question. pairs: the surest first */
+function surePairs(pairs){
+  var men = {}, many = {};
+  function man(e){
+    if (!men[e.key]){
+      var g = {lines:(personOf(e.key) || {entries:[e]}).entries.slice()};
+      g.lines.forEach(function(x){ men[x.key] = g; });
+    }
+    return men[e.key];
+  }
+  function there(e, x){ return e.key + "\n" + orgId(x); }
+  pairs = pairs.filter(function(p){ return p.phone && p.name > 0; });
+  /* two on one list could be him: only he knows which */
+  pairs.forEach(function(p){ [there(p.a, p.b), there(p.b, p.a)].forEach(function(k){ many[k] = (many[k] || 0) + 1; }); });
+  return pairs.filter(function(p){
+    var a = man(p.a), b = man(p.b);
+    if (a === b || many[there(p.a, p.b)] > 1 || many[there(p.b, p.a)] > 1 || overlay.edited["ok:" + sameId(p.a.key, p.b.key)] || notBoth(a.lines, b.lines) ||
+      a.lines.some(function(x){ return b.lines.some(function(y){ return saidSame(x, y) === false; }); })) return false;
+    b.lines.forEach(function(x){ a.lines.push(x); men[x.key] = a; });
+    return true;
+  });
+}
+/* Kept as an answer, "by" the phone number. In the change that is being made */
+function tieSure(sure){ sure.forEach(function(p){ setSame(p.a.key, p.b.key, true, "phone"); }); }
+/* These were undone. Where the lists still say the same it is not done by itself again: from now on it is a question */
+function notTied(ties){
+  if (!ties.length) return;
+  buildData();
+  ties.forEach(function(r){
+    var a = findEntry(r.same[0]), b = findEntry(r.same[1]);
+    if (a && b && phoneOfBoth(a, b)) overlay.edited["ok:" + r.id] = {ok:true};
+  });
+}
+/* What is in the app already, or came from somewhere: a moment after the questions were counted, when this phone has the
+   newest of everything, and once. True when something was put together: the page came again then */
+var tiedOnce = {};
+function tieByItself(){
+  if (!canEdit() || myScope() || !pulledAt || !pairsCache || pairsCacheFor !== allEntries) return false;
+  var sure = surePairs(pairsCache).filter(function(p){ return !tiedOnce[p.id]; });
+  sure.forEach(function(p){ tiedOnce[p.id] = 1; });
+  if (!sure.length || !commitOverlay(function(){ tieSure(sure); })) return false;
+  refreshAfterSync();
+  return true;
+}
+/* Who on a list that goes in right now is in another organization too: in the same go. rows: of planList. Gives back whom */
+function tieNew(rows){
+  var had = {}, pairs = [], out = [];
+  rows = rows.filter(function(r){ return r.got && (r.got.phoneCell || r.got.phoneHome); });
+  if (!rows.length || myScope()) return out;
+  buildData();
+  rows.forEach(function(r){
+    var e = findEntry(r.key);
+    if (e) sameMatches(e).forEach(function(x){
+      var id = sameId(e.key, x.entry.key);
+      if (!x.phone || had[id]) return;
+      had[id] = 1; pairs.push({a:e, b:x.entry, phone:true, name:x.name, score:x.score});
+    });
+  });
+  pairs = surePairs(pairs.sort(function(x, y){ return y.score - x.score; }));
+  tieSure(pairs);
+  pairs.forEach(function(p){ [p.a, p.b].forEach(function(e){ if (out.indexOf(e.key) === -1 && rows.some(function(r){ return r.key === e.key; })) out.push(e.key); }); });
+  return out;
 }
 function sameUnitText(e){
   var u = personUnitLabel(e);
   return e.cat === "KJ FD" ? u.replace(/^KJFD /, "KJFD-") :
     /^\d/.test(u) && isDepartment(e.cat) ? e.cat.replace(/ (?:Hatzalah|Shomrim|Chaveirim)$/, "") + " " + u : u || groupDisplay(e.cat, e.group);
 }
-function setSame(a, b, yes){
+/* by: nobody was asked, it says why */
+function setSame(a, b, yes, by){
   var id = sameId(a, b);
   overlay.added = overlay.added.filter(function(x){ return x.id !== id; });
-  if (yes !== null) overlay.added.push({id:id, same:[a, b].sort(), yes:yes});
+  if (yes !== null) overlay.added.push(Object.assign({id:id, same:[a, b].sort(), yes:yes}, by ? {by:by} : {}));
 }
 /* Pairs he slid away because he is not sure. Kept on this phone only:
    everyone else is still asked, and he can bring them back. */
@@ -9117,7 +9204,7 @@ function slideAway(grip, front, wrap, go){
   }, true);
 }
 /* One slim question: the people, an X and a check; slid sideways it goes
-   to his own archive (or back out of it). o: {people, names, phone, put,
+   to his own archive (or back out of it). o: {people, names, phone (the number both have), put,
    answer(yes), slide}. The button under it does the same without sliding. */
 function sameSlim(o){
   var wrap = el("div", "pair"), under = el("button", "pair-under"), front = el("div", "pair-front");
@@ -9133,7 +9220,7 @@ function sameSlim(o){
       nm.appendChild(document.createTextNode(" ")); nm.appendChild(el("bdi", null, e.nameYiddish));
     }
     b.appendChild(nm);
-    b.appendChild(el("span", null, [personUnitLabel(e), orgLabel(e), o.phone && (e.phoneCell || e.phoneHome)].filter(Boolean).join(" \u00b7 ")));
+    b.appendChild(el("span", null, [personUnitLabel(e), orgLabel(e), o.phone].filter(Boolean).join(" \u00b7 ")));
     b.addEventListener("click", function(){ openEdit(e); });
     who.appendChild(b);
   });
@@ -9312,7 +9399,7 @@ function sameDesk(after){
   /* p: {a, b, phone}; people: who to show on it */
   function make(p, people, archived){
     var x = {p:p};
-    x.node = sameSlim({people:people, names:cleanMemberName(p.a) + " and " + cleanMemberName(p.b), phone:p.phone,
+    x.node = sameSlim({people:people, names:cleanMemberName(p.a) + " and " + cleanMemberName(p.b), phone:p.phone && phoneOfBoth(p.a, p.b),
       put:archived ? "Put back" : "Archive",
       answer:function(yes){ answer(x, yes); }, slide:function(){ slide(x, !archived); }});
     x.box = foldBox(x.node);
@@ -9362,10 +9449,12 @@ function buildSamePerson(entry){
 var samePageQuery = "", samePageMax = 30, samePageArchive = false;
 /* Which organizations to check: one, and with which other ("" is any). A
    value is a category, or "*Hatzalah" for all of one kind. */
-var samePageOrg = "", samePageWith = "";
+var samePageOrg = "", samePageWith = "", samePageBy = "", samePageFar = false;
 function inOrg(e, v){
-  return !v || (v.charAt(0) === "*" ? orgKind(e.cat) === v.slice(1) : v === e.cat);
+  return !v || (v.charAt(0) !== "*" ? v === e.cat : KINDS.indexOf(v.slice(1)) !== -1 ? orgKind(e.cat) === v.slice(1) : boxOf(orgId(e)) === v.slice(1));
 }
+/* All of a kind, whatever boxes they are in: "All Hatzalah", also when the box of the others has another name */
+function samePickName(v, any){ return v && KINDS.indexOf(v.slice(1)) !== -1 ? "All " + v.slice(1) : orgPickName(v, any); }
 function pairsBetween(pairs, one, two){
   if (!one && !two) return pairs;
   return pairs.filter(function(p){ return inOrg(p.a, one) && inOrg(p.b, two) || inOrg(p.b, one) && inOrg(p.a, two); });
@@ -9485,7 +9574,7 @@ function openOrgSheet(title, any, now, count, done, plain){
     var n = count(v);
     if (v && !n && v !== now && !hasMembers(v)) return null;
     var b = el("button", "org-line" + (v === now ? " picked" : "") + (n ? "" : " none")); b.type = "button";
-    b.setAttribute("aria-label", orgPickName(v, any) + ", " + n + " to check");
+    b.setAttribute("aria-label", samePickName(v, any) + ", " + n + " to check");
     if (v === now) b.setAttribute("aria-current", "true");
     b.appendChild(orgPickLogo(v));
     var t = el("span", "org-text"); t.appendChild(el("b", null, name)); b.appendChild(t);
@@ -9511,17 +9600,18 @@ function openOrgSheet(title, any, now, count, done, plain){
   function found(){
     var q = find.value.trim(), words = q.toLowerCase().split(/\s+/);
     function fits(v){ var n = orgPickName(v).toLowerCase(); return words.every(function(w){ return n.indexOf(w) !== -1 || /^hat[sz]/.test(w) && /hatz/.test(n) || /^cha[vw]/.test(w) && /chav/.test(n); }); }
-    var all = whole.filter(fits), other = (plain ? [] : ["*Hatzalah", "*Shomrim", "*Chaveirim"]).concat(CAT_ORDER).filter(fits);
+    var all = whole.filter(fits), other = (plain ? [] : ["*Hatzalah", "*Shomrim", "*Chaveirim"].concat(mine)).concat(CAT_ORDER).filter(fits);
     /* and the towns and departments themselves: Monroe, Dept 28 */
     var towns = !plain || q.length < 2 ? [] : plain.list.filter(function(a){
       return isCounty(a.cat) && other.indexOf(a.cat) === -1 && words.every(function(w){ return townHay(a).indexOf(w) !== -1; });
     });
-    part("", all.concat(departmentsMatching(q, letters), other).map(function(v){ return row(v, orgPickName(v)); })
+    part("", all.concat(departmentsMatching(q, letters), other).map(function(v){ return row(v, plain ? orgPickName(v) : samePickName(v)); })
       .concat(towns.map(function(a){ return townRow(a, now, plain, joinShort([deptLabel(a.cat, a.group), catDisplay(a.cat)]), pick); })));
     if (!body.firstChild && plain && plain.more) part("", [extra("Add " + q, function(){ plain.more(q); }, true)]);
     if (!body.firstChild) body.appendChild(el("p", "admin-msg", "No organization like that"));
   }
-  var letters = mainLettersByBox(), whole = plain && plain.whole ? wholeBoxes().map(function(g){ return "*" + g; }) : [];
+  var letters = mainLettersByBox(), whole = plain && plain.whole ? wholeBoxes().map(function(g){ return "*" + g; }) : [],
+    mine = plain ? [] : madeBoxes().filter(function(g){ return inBox(g).length > 1; }).map(function(g){ return "*" + g; });
   find.addEventListener("input", function(){
     body.innerHTML = ""; body.scrollTop = 0;
     if (find.value.trim()) found(); else everything();
@@ -9529,11 +9619,19 @@ function openOrgSheet(title, any, now, count, done, plain){
   function everything(){
     var top = plain && plain.top || [], rest = departments.filter(function(d){ return !top.some(function(x){ return x.id === d; }); });
     part("", [row("", any)]); part("A list of all areas", whole.map(function(v){ return row(v, orgPickName(v)); })); part("", top.map(function(x){ return row(x.id, orgPickName(x.id), x.sub); }));
+    function kindOf(v){ return kindWord(v.slice(1)); }
+    function allOf(v){ return row(v, orgPickName(v)); }
     KINDS.forEach(function(g){
       var list = rest.filter(function(d){ return orgKind(d) === g; }).sort(function(a, b){
         return /^KJ /.test(b) - /^KJ /.test(a) || a.localeCompare(b);
       }).map(function(d){ var name = catDisplay(d); return row(d, /^KJ /.test(d) || kindWord(name) !== g ? name : townOf(name)); }).filter(Boolean);
-      part(g, list.length > 1 && !whole.length ? [row("*" + g, "All " + g)].concat(list) : list);
+      part(g, list.length > 1 && !whole.length ? [row("*" + g, "All " + g)].concat(mine.filter(function(v){ return kindOf(v) === g; }).map(allOf), list) : list);
+    });
+    /* the boxes he made: all of it, and its areas */
+    mine.filter(function(v){ return !kindOf(v); }).forEach(function(v){
+      var g = v.slice(1), list = rest.filter(function(d){ return !orgKind(d) && boxOf(d) === g; });
+      rest = rest.filter(function(d){ return list.indexOf(d) === -1; });
+      part(catDisplay(g), [allOf(v)].concat(list.sort(function(a, b){ return a.localeCompare(b); }).map(function(d){ var name = catDisplay(d); return row(d, anyKind(name) && anyKind(name) === anyKind(g) ? townOf(name) : name); })));
     });
     part("Others", rest.filter(function(d){ return !orgKind(d); }).concat(CAT_ORDER).map(function(d){ return row(d, orgPickName(d)); }));
     if (plain) part("", [plain.more && extra("Another organization", function(){ plain.more(""); }, true), plain.only && extra(plain.only.text, plain.only.go)]);
@@ -9566,19 +9664,29 @@ function renderSameList(){
   var sub = el("p", "box-sub"); viewArea.appendChild(sub);
   var orgs = el("div", "step-menu same-orgs"), line = viewArea.appendChild(typeLine("Search a name or organization", samePageQuery, {kind:"all"}, function(q){ samePageQuery = q; samePageMax = 30; load(); draw(); })), pick;
   var list = el("div", "same-list"); viewArea.appendChild(list);
+  /* The same name in another place is mostly another man: one line at the end, and they are under it */
+  var farBox = el("div", "step-menu box-fold hidden"), farHead = el("button", "org-line"), farText = el("span", "org-text"), farNum = el("span", "n"), farChev = el("span", "step-chev", "\u203a"), farList = el("div", "same-list");
+  farHead.type = "button"; farText.appendChild(el("b", null, "The same name in another place")); farChev.setAttribute("aria-hidden", "true");
+  [farText, farNum, farChev].forEach(function(n){ farHead.appendChild(n); }); farBox.appendChild(farHead);
+  farHead.addEventListener("click", function(){ samePageFar = !samePageFar; showFar(); if (samePageFar) addMore(30); });
+  viewArea.appendChild(farBox); viewArea.appendChild(farList);
   /* the end of the list: getting near it brings the next ones */
   var more = el("div", "same-end");
   viewArea.appendChild(more);
-  var left, count, other, all = [], shown = 0;
+  var left, count, other, far = 0, parts = [];
   function chosen(){ return !!(samePageOrg || samePageWith); }
+  /* the numbers are of the ones that may well be him. In the archive everybody counts */
+  function counts(archive, one, two){ return pairsBetween(myPairs(archive), one, two).filter(function(p){ return archive || p.likely; }).length; }
   function load(){
-    left = pairsBetween(myPairs(samePageArchive), samePageOrg, samePageWith); count = left.length;
-    other = pairsBetween(myPairs(!samePageArchive), samePageOrg, samePageWith).length;
+    left = pairsBetween(myPairs(samePageArchive), samePageOrg, samePageWith);
+    left.forEach(function(p){ p.far = !samePageArchive && !p.likely; });
+    far = left.filter(function(p){ return p.far; }).length; count = left.length - far;
+    other = counts(!samePageArchive, samePageOrg, samePageWith);
   }
   function pickRow(label, any, now, count, done){
     var b = el("button", "org-line"), t = el("span", "org-text"), chev = el("span", "same-orgs-chev"); b.type = "button";
     b.appendChild(orgPickLogo(now));
-    t.appendChild(el("span", null, label)); t.appendChild(el("b", null, orgPickName(now, any))); b.appendChild(t);
+    t.appendChild(el("span", null, label)); t.appendChild(el("b", null, samePickName(now, any))); b.appendChild(t);
     chev.setAttribute("aria-hidden", "true"); b.appendChild(chev);
     b.setAttribute("aria-haspopup", "dialog");
     b.addEventListener("click", function(){ openOrgSheet(label, any, now, count, done); });
@@ -9589,17 +9697,21 @@ function renderSameList(){
     load(); showPicks(); draw();
   }
   function showPicks(){
-    var now = showButton([samePageOrg, samePageWith].filter(Boolean).map(function(v){ return orgPickName(v).replace(/^Orange County /, "OC "); }), function(){ showSheet(orgs); });
+    var now = showButton([samePageOrg, samePageWith].filter(Boolean).map(function(v){ return samePickName(v).replace(/^Orange County /, "OC ").replace(/ [-\u2013] [^A-Za-z]+$/, ""); }), function(){ showSheet(orgs); });
     if (pick) pick.replaceWith(now); else line.appendChild(now);
     pick = now; orgs.innerHTML = "";
     pickRow("Organization on top", "All organizations", samePageOrg,
-      function(v){ return pairsBetween(myPairs(samePageArchive), v, samePageWith).length; }, function(v){ picked(v, samePageWith); });
+      function(v){ return counts(samePageArchive, v, samePageWith); }, function(v){ picked(v, samePageWith); });
     pickRow("Organization on the bottom", "All organizations", samePageWith,
-      function(v){ return pairsBetween(myPairs(samePageArchive), samePageOrg, v).length; }, function(v){ picked(samePageOrg, v); });
+      function(v){ return counts(samePageArchive, samePageOrg, v); }, function(v){ picked(samePageOrg, v); });
   }
   load(); showPicks();
   var make = sameDesk(function(n, moved, xs, shut){
-    count += n; other += moved; tabText();
+    xs.forEach(function(x){
+      if (x.p.far) far += shut ? -1 : 1; else count += shut ? -1 : 1;
+      if (moved && (!samePageArchive || x.p.likely)) other += shut ? 1 : -1;
+    });
+    tabText(); showFar();
     xs.forEach(function(x){
       var g = x.p.group;
       if (!g) return;
@@ -9608,8 +9720,13 @@ function renderSameList(){
       if (g.box) setTimeout(function(){ fold(g.box, !g.left); }, 0);
     });
     /* always a few more under the ones he is on */
-    if (all.slice(0, shown).filter(function(g){ return g.left; }).length < 15) addMore(15);
+    if (parts.some(function(p){ return p.shown < p.all.length && p.all.slice(0, p.shown).filter(function(g){ return g.left; }).length < 15; })) addMore(15);
   });
+  function showFar(){
+    var here = far && !samePageQuery && parts[0].shown === parts[0].all.length;
+    farBox.classList.toggle("hidden", !here); farList.classList.toggle("hidden", !here || !samePageFar);
+    farNum.textContent = far; farHead.setAttribute("aria-expanded", String(samePageFar));
+  }
   function tabText(){
     tabBtns.forEach(function(b, i){
       var arch = !!i;
@@ -9647,12 +9764,15 @@ function renderSameList(){
   }
   function draw(){
     var now = fits();
-    all = groups(now); shown = 0;
+    /* what he searches for is all in one list */
+    parts = [[list, false], [farList, true]].map(function(x){
+      x[0].innerHTML = "";
+      return {list:x[0], all:groups(now.filter(function(p){ return (p.far && !samePageQuery) === x[1]; })), shown:0};
+    });
     sub.textContent = samePageQuery ? countText(now.length, "match", "matches")
       : samePageArchive ? (left.length ? "Slide one to put it back. The others still see them." : chosen() ? "Nothing archived here." : "Nothing archived.")
-      : chosen() && left.length ? "" : left.length ? "Not sure? Slide it away. The others still see it." : chosen() ? "Nothing left to check here." : "All done. Nothing left to check.";
+      : chosen() && count ? "" : count ? "Not sure? Slide it away. The others still see it." : chosen() ? "Nothing left to check here." : "All done. Nothing left to check.";
     sub.classList.toggle("hidden", !sub.textContent);
-    list.innerHTML = "";
     addMore(samePageMax);
     tabText();
   }
@@ -9661,7 +9781,9 @@ function renderSameList(){
     else if (seen.some(function(s){ return s.isIntersecting; })) addMore(30);
   }, {rootMargin:"1500px 0px"});
   function addMore(n){
-    all.slice(shown, shown + n).forEach(function(g){
+    var open = parts.slice(0, samePageFar ? 2 : 1), part = open.filter(function(p){ return p.shown < p.all.length; })[0];
+    if (part) part.all.slice(part.shown, part.shown + n).forEach(function(g){
+      var list = part.list;
       if (g.pairs.length === 1 && !chosen()){ list.appendChild(make(g.pairs[0], [g.pairs[0].a, g.pairs[0].b], samePageArchive)); return; }
       var box = el("section", "pair-group"), head = personHead(g.who);
       var many = el("span", "same-count"); head.appendChild(many);
@@ -9681,11 +9803,14 @@ function renderSameList(){
       g.box = foldBox(wrap);
       list.appendChild(g.box);
     });
-    shown = Math.min(all.length, shown + n);
+    var had = part ? part.shown : 0;
+    if (part) part.shown = Math.min(part.all.length, had + n);
+    if (part && part.shown - had < n && open.some(function(p){ return p.shown < p.all.length; })){ addMore(n - part.shown + had); return; }
     /* Back from a profile lands where he was, as far down as he got */
-    samePageMax = Math.max(30, shown);
+    samePageMax = Math.max(30, open.reduce(function(n, p){ return n + p.shown; }, 0));
+    showFar();
     near.unobserve(more);
-    if (shown < all.length) near.observe(more);
+    if (open.some(function(p){ return p.shown < p.all.length; })) near.observe(more);
   }
   draw();
 }
@@ -9699,25 +9824,37 @@ function noticeLine(title, about, go){
   b.show = function(n){ num.textContent = n; b.classList.toggle("hidden", !n); };
   return b;
 }
+/* The questions, or only the ones of one organization or of "*box": after its list went in */
+function openSame(org){
+  if (org || samePageBy){ samePageOrg = org || ""; samePageWith = ""; }
+  samePageBy = org || ""; samePageQuery = ""; samePageMax = 30; samePageArchive = samePageFar = false;
+  navigate({view:"same-list"});
+}
+/* They are counted a little at a time: the page does not move under his finger and the app stays quick. here: what has to be on
+   the page still. True when they are known already */
+function whenCounted(here, then){
+  if (pairsCache && pairsCacheFor === allEntries){ then(); return true; }
+  var look = null, of = allEntries, first = [buildChipsCache, function(){ personOf(""); }, function(){ look = lookForPairs(); }];
+  setTimeout(function part(){
+    if (!here.isConnected || of !== allEntries) return;
+    if (first.length) first.shift()();
+    else if (look(10)){ tieByItself(); if (here.isConnected) whenCounted(here, then); return; }
+    setTimeout(part, 16);
+  }, 400);
+}
+/* On the home page. The number is of the ones that may well be him; without one only the same name in another place is left */
 function sameNotice(){
-  var b = noticeLine("Same person?", "Two names, maybe one man", function(){ samePageQuery = ""; samePageMax = 30; samePageArchive = false; navigate({view:"same-list"}); }), show = b.show;
+  var b = noticeLine("Same person?", "", function(){ openSame(""); }), was = "0";
+  b.id = "same-line";
+  function show(n){ b.show(n); b.querySelector(".home-notice-text span").textContent = n === " " ? "The same name in another place" : "Two names, maybe one man"; }
   function count(){
-    var n = myPairs(false).length;
+    var all = myPairs(false), n = all.filter(function(p){ return p.likely; }).length || (all.length ? " " : 0);
     show(n);
     try { localStorage.setItem(PAIRS_KEY, n); } catch (e) {}
   }
-  if (pairsCache && pairsCacheFor === allEntries){ count(); return b; }
-  /* last time's number till it is counted again, a little at a time: the
-     page does not move under his finger and the app stays quick */
-  var was = 0, look = null, of = allEntries, first = [buildChipsCache, function(){ personOf(""); }, function(){ look = lookForPairs(); }];
-  try { was = +localStorage.getItem(PAIRS_KEY) || 0; } catch (e) {}
-  if (was) show(was);
-  setTimeout(function part(){
-    if (!b.isConnected || of !== allEntries) return;
-    if (first.length) first.shift()();
-    else if (look(10)) return count();
-    setTimeout(part, 16);
-  }, 400);
+  try { was = localStorage.getItem(PAIRS_KEY) || was; } catch (e) {}
+  /* last time's number till it is counted again */
+  if (!whenCounted(b, count) && was !== "0") show(was);
   return b;
 }
 var PAIRS_KEY = "responding-same-count-v1";
@@ -17443,7 +17580,12 @@ function undoRows(rows){
   }).then(allNow).then(function(now){
     var plan = undoPlan(rows, now), pics = plan.pics.filter(function(x){ return x.to === null || x.from !== null || got[x.id]; }), work = null;
     var undo = changeBack(function(){
-      Object.keys(plan.set).forEach(function(k){ if (k.slice(0, 2) !== "f|") putRecord(k, plan.set[k] && JSON.parse(JSON.stringify(plan.set[k]))); });
+      var ties = [];
+      Object.keys(plan.set).forEach(function(k){
+        if (k.slice(0, 2) !== "f|") putRecord(k, plan.set[k] && JSON.parse(JSON.stringify(plan.set[k])));
+        if (!plan.set[k] && now[k] && now[k].same && now[k].by) ties.push(now[k]);
+      });
+      notTied(ties);
       return function(){
         var was = {};
         Object.keys(plan.moved).forEach(function(k){ was[k] = movedTo[k]; if (A_LINE.test(plan.moved[k])) movedTo[k] = plan.moved[k]; });
@@ -17565,7 +17707,7 @@ function stepSays(step, seen){
         ofOrg(org, say || w, say || (/^(box|name|phone)$/.test(f) ? w + " " + wentCame(String(a[f] || ""), String(b[f] || "")) : w));
       });
     } else if (v.same && !out.length){
-      d = r.now && r.now.yes ? "Same person" : "Not the same person"; v = v.same.map(whoIs).filter(Boolean);
+      d = !(r.now && r.now.yes) ? "Not the same person" : v.by ? "Same name and phone number" : "Same person"; v = v.same.map(whoIs).filter(Boolean);
       v.forEach(function(e, i){ say(d, i ? "" : d + ": " + v.map(function(e){ return joinShort([numberOf(e), nameShown(e).big], ""); }).join(" and "), e); out[out.length - 1].only = i ? "line" : "all"; });
     } else if (/^e\|yid:/.test(r.k)) out.push({kind:"Yiddish spelling", text:"Yiddish spelling " + wentCame((r.was || {}).to || "", (r.now || {}).to || ""), num:"", name:id.slice(4)});
     else if (/^e\|org:/.test(r.k)) out.push({kind:"Letters", text:"Letters " + id.slice(4).toUpperCase(), num:"", name:""});
@@ -18851,14 +18993,14 @@ function takeWhole(say, box){
 }
 /* All of it in one go, one area after the other, and one Undo takes it back */
 function putWhole(w, say, over){
-  var parts = {}, left = [], done = [];
+  var parts = {}, left = [], done = [], also;
   Object.keys(w.put).forEach(function(to){ parts[to] = w.put[to].slice(); });
   w.asks.forEach(function(g){ g.rows.forEach(function(r){ var to = askedFor(g, r) || g.pick; if (to === "-") left.push(r); else (parts[to] = parts[to] || []).push(r); }); });
   if (!changeBack(function(){
-    var dirty = false, then = Object.keys(parts).map(function(to){
+    var dirty = false, rows = [], then = Object.keys(parts).map(function(to){
       if (dirty) buildData(); /* what the area before changed */
       var found = listNumbers({rows:JSON.parse(JSON.stringify(parts[to])), skipped:[], title:""}), fresh = to.charAt(0) === "+", at = fresh ? newArea(w.box, to.slice(1), found) : agencyById(to), plan = planList(found, at), f;
-      takeLetters(at, found); f = plan.save(); dirty = fresh || plan.todo.length > 0;
+      takeLetters(at, found); f = plan.save(); dirty = fresh || plan.todo.length > 0; rows = rows.concat(plan.todo);
       done.push({id:at.id, name:branchName(at, w.box), fresh:fresh, done:planDone(plan), off:plan.off.map(function(e){ return e.key; }), skipped:plan.skipped});
       return f;
     });
@@ -18867,11 +19009,12 @@ function putWhole(w, say, over){
       var also = g.head && !/^[+-]/.test(g.pick) && orgSet(g.pick).also || [];
       if (g.head && !/^[+-]/.test(g.pick) && also.indexOf(g.head) === -1) setOrg(g.pick, {also:also.concat(g.head)});
     });
+    also = tieNew(rows);
     return function(){ var back = then.map(function(f){ return f(); }); return function(){ back.reverse().forEach(function(f){ f(); }); }; };
   })){ say("Could not save on this device. Try again."); return; }
   function all(k){ return done.reduce(function(l, p){ return l.concat(p[k]); }, []); }
   lastImport = {id:w.id, name:orgPickName(w.id), parts:done.sort(function(a, b){ return a.name.localeCompare(b.name); }), done:all("done"), off:all("off"), skipped:w.skipped.concat(all("skipped")),
-    left:left.map(function(r){ return joinShort([r.unit || r.count, r.name, phoneDisplay(r.phoneCell || r.phoneHome)], ""); }), tell:true, show:{}};
+    left:left.map(function(r){ return joinShort([r.unit || r.count, r.name, phoneDisplay(r.phoneCell || r.phoneHome)], ""); }), also:also, tell:true, show:{}};
   openListBox({whole:true, box:w.box}, over);
 }
 /* ---- the screens ---- */
@@ -19140,16 +19283,19 @@ function takeList(say, at){
     pickAgency("Whose list is it?", first && first.id, picked, null, Object.assign({whole:true}, orNewOrg(picked)));
     return;
   }
+  var also = [];
   if ((at.fresh || plan.todo.length) && !changeBack(function(){
+      var then;
       if (again){ /* it was here before, with its people: that one comes back, and the list updates it */
         setOrg(again, {gone:null, in:!d.in || d.in === (usualBox(again) || "-") ? null : d.in}); buildData();
         at = agencyById(again); plan = planList(readList(d.text, unitsAt(at)), at);
       } else if (at.fresh) overlay.added.push(Object.assign({id:newAddedId(), box:at.cat, prefix:found.prefix, phone:"", logo:""}, d.in && d.in !== (kindWord(at.cat) || "-") ? {in:d.in} : {}));
       if (!at.fresh && !nums) takeLetters(at, found);
-      return plan.save();
+      then = plan.save(); also = tieNew(plan.todo);
+      return then;
     })){ say("Could not save on this device. Try again."); return; }
   lastImport = {id:at.id, name:agencyName(at), done:planDone(plan),
-    off:plan.off.map(function(e){ return e.key; }), skipped:plan.skipped, fresh:!!navState.fresh, tell:true, show:{}};
+    off:plan.off.map(function(e){ return e.key; }), skipped:plan.skipped, also:also, fresh:!!navState.fresh, tell:true, show:{}};
   openListBox(at, from);
 }
 /* Whose list it is: where its numbers have these names already, or these phones. What the title or
@@ -19666,6 +19812,10 @@ function renderListDone(){
     off = gone(it);
     fold("off", off.length + " not on this list", off, offLine);
   }
+  /* who they are there, by the same phone number; and who only has the same name is a question */
+  fold("also", it.also.length + " in other organizations too", it.also.map(findEntry).filter(Boolean), function(e){
+    return line(e, nameShown(e).big, linesOf(e).filter(function(x){ return x !== e; }).map(function(x){ return joinShort([personUnitLabel(x), orgLabel(x)], ""); }));
+  });
   function offLine(e){
     var wrap = line(e, nameShown(e).big, []), name = cleanMemberName(e);
     wrap.classList.add("list-gone");
@@ -19678,6 +19828,13 @@ function renderListDone(){
   }
   function plain(l){ var p = el("p", "list-skip", l); p.setAttribute("dir", "auto"); return p; }
   fold("bad", "Could not read " + countText(it.skipped.length, "line", "lines"), it.skipped, plain);
+  if (/^\*/.test(it.id) || isDepartment(it.id)) whenCounted(folds, function(){
+    var n = pairsBetween(myPairs(false), it.id, "").filter(function(p){ return p.likely; }).length, box = el("section"), b = el("button", "same-fold");
+    if (!n) return;
+    b.type = "button"; b.appendChild(el("b", null, "Same person?")); b.appendChild(el("span", "home-notice-num", n + " to check")); b.appendChild(el("span", "step-chev", "\u203a"));
+    b.addEventListener("click", function(){ openSame(it.id); });
+    box.appendChild(b); folds.appendChild(box);
+  });
 }
 /* The organization right after a list went in: how much changed, for a moment in the bar at the bottom, and See. Undo is
    not here, it is in More ("Undo changes") */
@@ -19687,7 +19844,7 @@ function listSays(id){
   it.tell = false;
   fresh = it.done.filter(function(r){ return r.fresh; }).length;
   areas = it.parts && it.parts.filter(function(p){ return p.done.length; }).length;
-  says = [fresh && fresh + " new", it.done.length > fresh && it.done.length - fresh + " changed", areas && "in " + countText(areas, "area", "areas"), it.off.length && it.off.length + " not on this list", it.left && it.left.length && it.left.length + " left out",
+  says = [fresh && fresh + " new", it.done.length > fresh && it.done.length - fresh + " changed", areas && "in " + countText(areas, "area", "areas"), it.also.length && it.also.length + " in other organizations too", it.off.length && it.off.length + " not on this list", it.left && it.left.length && it.left.length + " left out",
     it.skipped.length && countText(it.skipped.length, "line", "lines") + " not read"].filter(Boolean).join(", ");
   if (!says && it.fresh) return; /* a new one with nobody on it yet */
   tell = showUndoBar(it.done.length ? says : "Nothing new, it\u2019s all in already" + (says ? ". " + says : ""), null, 12000);
@@ -20733,7 +20890,7 @@ function buildAddToAgency(entry, pick, o){
       return orgId(x.entry) === selected.id && gone.indexOf(sameId(entry.key, x.entry.key)) === -1;
     }).slice(0, 3).forEach(function(x, i){
       if (!i) maybe.appendChild(el("p", "agency-add-help", "Is he already there?"));
-      var e = x.entry, slim = sameSlim({people:[e], names:cleanMemberName(entry) + " and " + cleanMemberName(e), phone:x.phone, put:"Archive",
+      var e = x.entry, slim = sameSlim({people:[e], names:cleanMemberName(entry) + " and " + cleanMemberName(e), phone:x.phone && phoneOfBoth(entry, e), put:"Archive",
         answer:function(yes){
           if (!commitOverlay(function(){ setSame(entry.key, e.key, yes); })){ error.textContent = "Could not save on this device. Try again."; return; }
           if (yes) finished("Linked"); else slim.remove();
@@ -24141,6 +24298,7 @@ var TIPS = [
   ["street", "home-find", "Type a street, and see who lives there. A plate or a phone number works too", function(){ return streets().length > 0; }],
   ["list", "more-tab", "An updated list? Tap here, then Paste a list", function(){ return canEdit() && !myScope(); }],
   ["undo", "more-tab", "Made a mistake? Tap here, then Undo changes", canEdit],
+  ["same", "same-line", "The same name and phone number go together by themselves now. Only what isn\u2019t sure is asked here", function(){ return canEdit() && !myScope(); }],
   ["done", "day-done", "Sure about these changes? Tap here, and they go off this list. Only one? Slide it away", null, "org"],
   ["finger", "me-chip", "Tap here to log in with your " + phoneWay() + " next time", function(){ return fpSupported && !keyRecord(); }],
   ["share", "me-chip", "Pictures from WhatsApp can go right into the app. Tap here to set it up", function(){ return isAppleDevice() && canEdit(); }],
@@ -24601,7 +24759,7 @@ function takeRows(rows){
   function fields(v){ return !!v && typeof v === "object" && !Array.isArray(v); }
   rows.forEach(function(r){
     var now = mine[r.k], was = sync.shadow[r.k], came = r.gone ? undefined : r.v;
-    if (text(now) === was){
+    if (text(now) === was || now && now.same && now.by){
       if (!DONE_ROW.test(r.k) && (r.gone ? now !== undefined : now === undefined || steadyJson(now) !== steadyJson(came))) news = true;
       applyRow(r);
       return;
@@ -24898,7 +25056,7 @@ function syncNow(){
   .then(function(ok){
     syncBusy = false;
     if (syncAgain){ syncAgain = false; syncSoon(); }
-    else if (ok){ fullsBack(); seekLogos(); }
+    else if (ok){ fullsBack(); seekLogos(); tieByItself(); }
     return ok;
   });
   return syncRun;
