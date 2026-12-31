@@ -1875,7 +1875,7 @@ window.__kjBooted = false;
   }
   .photo-send{display:grid; place-items:center; padding:0}
   .photo-send svg{width:20px; height:20px}
-  .photo-strip{flex:1; min-height:0; display:flex; overflow-x:auto; overflow-y:hidden; scroll-snap-type:x mandatory; overscroll-behavior:contain;
+  .photo-strip{flex:1; min-height:0; display:flex; overflow-x:auto; overflow-y:hidden; scroll-snap-type:x mandatory; overscroll-behavior:contain; user-select:none; -webkit-user-select:none;
     touch-action:pan-x; scrollbar-width:none; transition:transform .18s ease-out; animation:picup .16s ease-out}
   .photo-strip.close-up{overflow-x:hidden; touch-action:none}
   .photo-strip::-webkit-scrollbar{display:none}
@@ -1907,6 +1907,19 @@ window.__kjBooted = false;
   .photo-tip{position:absolute; left:50%; bottom:calc(76px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))); transform:translateX(-50%); padding:5px 13px; border-radius:14px;
     background:rgba(16,26,40,.62); color:rgba(255,255,255,.88); font-size:13.5px; white-space:nowrap; pointer-events:none; animation:fadein .2s both}
   .photo-viewer>.photo-ring{animation:fadein .12s both}
+  /* the magnifying glass over a big picture, and who is in it */
+  .photo-glass{position:fixed; left:0; top:0; z-index:2; pointer-events:none; will-change:transform}
+  .photo-glass>div{position:relative; width:100%; height:100%; left:-50%; top:-50%; animation:glassin .18s cubic-bezier(.2,.8,.3,1.12)}
+  .photo-glass canvas{display:block; box-sizing:border-box; width:100%; height:100%; border:3px solid #fff; border-radius:50%; background:#0b1420; box-shadow:0 0 0 1px rgba(6,12,20,.35),0 12px 34px rgba(0,0,0,.5)}
+  .photo-glass:not(.plain)>div::after{content:""; position:absolute; inset:3px; border-radius:50%; background:var(--mark-on) 0 0/100% 100% no-repeat}
+  .photo-glass b{position:absolute; left:50%; top:100%; z-index:1; margin-top:-20px; max-width:calc(100vw - 24px); padding:6px 14px; border-radius:17px; background:#fff; color:#14304f; font-size:15.5px; font-weight:750; line-height:22px;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis; box-shadow:0 3px 12px rgba(0,0,0,.32); transition:transform .14s ease-out}
+  .photo-glass b:empty{display:none}
+  .photo-glass.leaving>div{transform:scale(.6); opacity:0; transition:transform .14s ease-in,opacity .14s ease-in}
+  .photo-ring.goes-along{animation:none; transition:left .14s ease-out,top .14s ease-out,width .14s ease-out,height .14s ease-out}
+  .photo-face{position:absolute; left:calc(var(--l) + var(--w)*(var(--x) - var(--d)/2)); top:calc(var(--t) + var(--h)*var(--y) - var(--w)*var(--d)/2); width:calc(var(--w)*var(--d)); height:calc(var(--w)*var(--d)); pointer-events:none}
+  .close-up .photo-face{display:none}
+  @keyframes glassin{from{transform:scale(.45); opacity:0} to{transform:none; opacity:1}}
   .photo-viewer.asks .photo-viewer-foot{padding:0 8px}
   .asks .photo-off{margin-left:auto}
   .asks .not-him,.asks .photo-main{margin-right:auto}
@@ -10535,7 +10548,7 @@ function openPhotoViewer(photos, index, say){
   function pages(){ return [].slice.call(strip.children); }
   function pageFor(p){
     var page = el("div", "photo-page"), im = el("img");
-    im.onload = function(){ clearer(page); ringOn(page); };
+    im.onload = function(){ clearer(page); ringOn(page); if (page === strip.children[idx]) hint(); };
     page.classList.toggle("plain", p.id === "logo");
     page.p = p; page.appendChild(im);
     return page;
@@ -10604,6 +10617,7 @@ function openPhotoViewer(photos, index, say){
     if (remove) remove.classList.toggle("hidden", !!say.may && !say.may(i));
     if (face){ face.textContent = say.gallery ? "Change picture" : isNow() ? "Change profile picture" : "Use as profile picture"; face.classList.toggle("hidden", /^plate-/.test(piece().id)); }
     if (people) people.off();
+    hint();
   }
   function piece(){ return say.mine ? say.mine[idx] : photos[idx]; }
   function isNow(){ return say.now.indexOf(piece().id) !== -1; }
@@ -10635,7 +10649,10 @@ function openPhotoViewer(photos, index, say){
     closePhotoViewer(); removePhoto(photo, say.removed);
   }));
   strip.addEventListener("scroll", function(){ show(at()); }, {passive:true});
-  strip.addEventListener("click", function(ev){ if (ev.target.tagName !== "IMG") shut(); else if (people) people.tap(ev.clientX, ev.clientY); });
+  strip.addEventListener("click", function(ev){
+    if (glassed) return;
+    if (ev.target.tagName !== "IMG") shut(); else if (people) people.tap(ev.clientX, ev.clientY);
+  });
   var people = say.who ? peopleOn({host:overlay, foot:foot, his:say.his, img:function(){ return strip.children[idx].firstChild; }, now:function(){ return photos[idx]; }, piece:piece,
     full:say.anew && function(now){ var i = idx; if (overlay.shuts || !now[piece().id]) return false; shut(); say.anew(i, now); return true; }}) : null;
   /* a page was opened out of it: Back shows it again */
@@ -10643,6 +10660,43 @@ function openPhotoViewer(photos, index, say){
     var at = people && people.at();
     return keepOpen(function(){ openPhotoViewer(photos, idx, Object.assign({}, say, {from:null, at:at})); });
   };
+  /* a finger that rests on it: the magnifying glass. Whom it is on when he lets go is the one he means */
+  var glass = glassOver({host:overlay, bar:bar, img:function(){ return strip.children[idx].firstChild; }, people:people}), resting = 0, glassed = false, px = 0, py = 0;
+  function rest(ev, first){
+    letGo({}); px = ev.clientX; py = ev.clientY; glassed = false;
+    resting = setTimeout(function(){
+      if (overlay.shuts || z > 1 || Math.abs(strip.scrollLeft - idx * strip.clientWidth) > 2) return;
+      if (first) first();
+      glassed = glass.start(px, py); /* what this finger does now is no tap, and moves nothing else */
+      if (!glassed) return;
+      finest(strip.children[idx]); tipDone("glass");
+    }, 350);
+  }
+  function letGo(ev){
+    clearTimeout(resting);
+    if (!glass.on) return;
+    var t = glass.end(); if (t && ev.type === "pointerup") people.mean(t);
+  }
+  overlay.hold = rest;
+  strip.addEventListener("pointerdown", function(ev){
+    if (!ev.isPrimary){ letGo(ev); glassed = false; } /* two of them: closer */
+    else if (!ev.button && ev.target.tagName === "IMG") rest(ev);
+  });
+  strip.addEventListener("dragstart", function(ev){ ev.preventDefault(); });
+  overlay.addEventListener("pointermove", function(ev){
+    if (!ev.isPrimary) return;
+    if (glass.on) glass.move(ev.clientX, ev.clientY); else if (Math.hypot(ev.clientX - px, ev.clientY - py) > 10) clearTimeout(resting);
+  });
+  window.addEventListener("pointerup", letGo); window.addEventListener("pointercancel", letGo);
+  /* the hint about it is on the one in the middle, when a few have a name */
+  function hint(){
+    var had = overlay.querySelector(".photo-face"), l = people && tipsSeen().indexOf("glass") === -1 ? people.known() : [], t, n;
+    if (had) had.remove();
+    if (l.length < 2) return;
+    t = l.sort(function(a, b){ return Math.abs(a.at[0] - 500) - Math.abs(b.at[0] - 500); })[0];
+    n = el("i", "photo-face"); n.id = "pic-face"; n.style.cssText = "--x:" + t.at[0] / 1000 + ";--y:" + t.at[1] / 1000 + ";--d:" + t.w / 700;
+    strip.children[idx].appendChild(n); tipsSoon();
+  }
   /* two fingers or two taps: closer, and then the finger moves it around */
   var z = 1, zx = 0, zy = 0, two = null, tapped = 0;
   function zoom(s, left, up, soft){
@@ -10674,6 +10728,7 @@ function openPhotoViewer(photos, index, say){
     var f = fingers(ev); two = {far:f.far, z:z, x:(f.x - zx) / z, y:(f.y - zy) / z};
   }, {passive:false});
   strip.addEventListener("touchmove", function(ev){
+    if (glassed){ if (ev.cancelable) ev.preventDefault(); return; }
     if (two){
       if (ev.touches.length !== 2) return;
       if (ev.cancelable) ev.preventDefault();
@@ -10696,6 +10751,7 @@ function openPhotoViewer(photos, index, say){
   function settle(){ strip.style.transition = strip.style.transform = ""; overlay.style.removeProperty("--dim"); }
   function end(ev){
     down = ev.touches.length > 0;
+    if (glassed){ if (ev.cancelable) ev.preventDefault(); tapped = 0; return; }
     if (two){
       if (ev.touches.length > 1) return;
       two = null; still = false;
@@ -10734,6 +10790,7 @@ function openPhotoViewer(photos, index, say){
     overlay.shuts = true;
     photoViewers.splice(photoViewers.indexOf(overlay), 1); photoViewerEl = photoViewers[photoViewers.length - 1] || null;
     document.removeEventListener("keydown", keys); window.removeEventListener("resize", turned);
+    letGo({}); window.removeEventListener("pointerup", letGo); window.removeEventListener("pointercancel", letGo);
     var into = fly(true);
     urls.forEach(function(u){ URL.revokeObjectURL(u); });
     if (noMotion()) overlay.remove();
@@ -16405,8 +16462,83 @@ function moveScenes(from, to){
     return eachPhoto(list, function(p){ var q = samePhoto(p); q.entryKey = "o|" + to; return putPhoto(q); }).then(function(){ if (list.length) notifyPhotosChanged({}); });
   }).catch(function(){});
 }
+/* Where somebody is on the screen, and how wide his face is there. t: {at, w} in thousandths of the picture; and where all of it is */
+function placeOn(im, t){
+  var b = im.getBoundingClientRect(), k = Math.min(b.width / im.naturalWidth, b.height / im.naturalHeight) || 0, w = im.naturalWidth * k, h = im.naturalHeight * k;
+  return {x:b.left + (b.width - w) / 2 + t.at[0] / 1000 * w, y:b.top + (b.height - h) / 2 + t.at[1] / 1000 * h, d:t.w / 1000 * w, left:b.left + (b.width - w) / 2, top:b.top + (b.height - h) / 2, w:w, h:h};
+}
+/* ----- The magnifying glass -----
+   A finger that rests on a big picture has one over it. It goes along with the finger, from one face to the next, and says who each
+   one is; where nobody is it shows what is under the finger. v: {host, bar, img(): the picture on the screen, people: of peopleOn}.
+   Gives {on, start(x, y): it is there now, move(x, y), end(): who it was on} */
+function glassOver(v){
+  var g = {on:false, start:start, move:aim, end:end}, box, canvas, words, ring, one, now, to, size, last, frame;
+  function tick(n){ if (navigator.vibrate) try { navigator.vibrate(n); } catch (e) {} }
+  function start(x, y){
+    var lens = el("div");
+    if (!v.img().naturalWidth) return false;
+    if (v.people) v.people.off(true);
+    g.on = true; now = to = one = null;
+    size = Math.max(150, Math.min(240, Math.round(Math.min(window.innerWidth, window.innerHeight) * .48)));
+    box = el("div", "photo-glass"); box.classList.toggle("plain", v.img().parentNode.classList.contains("plain"));
+    canvas = el("canvas"); canvas.width = canvas.height = Math.round(size * Math.min(3, window.devicePixelRatio || 1));
+    words = el("b"); words.setAttribute("dir", "auto"); ring = el("i", "photo-ring goes-along hidden");
+    box.style.width = box.style.height = size + "px";
+    lens.appendChild(canvas); lens.appendChild(words); box.appendChild(lens); v.host.appendChild(ring); v.host.appendChild(box);
+    aim(x, y); tick(15);
+    return true;
+  }
+  function aim(x, y){
+    var im = v.img(), t = v.people && v.people.meant(x, y, 1.7), at = placeOn(im, t || {at:[0, 0], w:0}), half = size / 2, wide = window.innerWidth, high = v.bar.getBoundingClientRect().bottom + 6 + half, p, d;
+    if (!at.w) return;
+    function within(n, a, b){ return Math.max(a, Math.min(b, n)); }
+    p = t ? {x:t.at[0] / 1000, y:t.at[1] / 1000} : {x:within((x - at.left) / at.w, 0, 1), y:within((y - at.top) / at.h, 0, 1)};
+    /* how wide the whole picture would be in it: head and shoulders of him, but never so big that he is only blurred */
+    p.all = t ? Math.max(Math.min(size * .42 / t.w * 1000, im.naturalWidth * 2.2), Math.min(size * .62 / t.w * 1000, at.w * 1.7)) : at.w * 2.2;
+    /* over the finger and over him. Where there is no room, next to the finger */
+    p.left = t ? at.x : x; p.top = Math.min(y, t ? at.y - at.d * .7 : y) - 48 - half;
+    if (high - p.top > 22){ p.side = true; p.top = Math.max(high, Math.min(y, p.top + 48)); p.left = x + (x < wide / 2 ? 1 : -1) * (half + 54); }
+    p.top = Math.max(high, p.top); p.left = within(p.left, half + 8, wide - half - 8);
+    if (to && !p.side && !to.side && to.top <= p.top && p.top - to.top < 80) p.top = to.top; /* it does not go up and down with every face */
+    if (!one !== !t || t && t.at.join() !== one.at.join()){
+      if (to && t) tick(8);
+      words.textContent = t ? v.people.name(t) : "";
+      ring.classList.toggle("hidden", !t);
+      if (t){ d = Math.max(42, at.d * 1.65); ring.style.cssText = "width:" + d + "px;height:" + d + "px;left:" + (at.x - d / 2) + "px;top:" + (at.y - d / 2) + "px"; }
+    }
+    one = t || null; to = p;
+    d = words.offsetWidth / 2; words.style.transform = "translateX(" + (within(p.left, d + 10, wide - d - 10) - p.left - d) + "px)";
+    if (!now){ now = Object.assign({}, p); draw(); }
+    else if (!frame){ last = performance.now(); frame = requestAnimationFrame(step); }
+  }
+  function step(at){
+    var k = noMotion() ? 1 : 1 - Math.exp(-Math.max(1, at - last) / 60), rest = 0;
+    frame = 0; last = at;
+    if (!g.on || !box.isConnected) return;
+    ["x", "y", "all", "left", "top"].forEach(function(f){ now[f] += (to[f] - now[f]) * k; rest = Math.max(rest, Math.abs(to[f] - now[f]) * (f === "x" || f === "y" ? now.all : f === "all" ? .1 : 1)); });
+    if (rest < .4) now = Object.assign({}, to); else frame = requestAnimationFrame(step);
+    draw();
+  }
+  function draw(){
+    var im = v.img(), c = canvas.getContext("2d"), n = canvas.width, W = im.naturalWidth, H = im.naturalHeight, s = now.all * n / size / W, r = n / 2 / s;
+    function mid(at, all){ return all < 2 * r ? all / 2 : Math.max(r, Math.min(all - r, at)); } /* nothing empty at its edge */
+    box.style.transform = "translate(" + now.left + "px," + now.top + "px)";
+    if (!W) return;
+    c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, n, n); c.imageSmoothingQuality = "high";
+    c.setTransform(s, 0, 0, s, n / 2 - mid(now.x * W, W) * s, n / 2 - mid(now.y * H, H) * s);
+    try { c.drawImage(im, 0, 0, W, H); } catch (e) {}
+  }
+  function end(){
+    var was = box;
+    g.on = false; cancelAnimationFrame(frame); frame = 0; ring.remove(); was.classList.add("leaving");
+    setTimeout(function(){ was.remove(); }, noMotion() ? 0 : 150);
+    return one;
+  }
+  return g;
+}
 /* Who is in the big picture. v: {host, foot, img(): the picture on the screen, now(): which one, his: whose
-   gallery it is}. Gives {tap(x, y), show(): what to say now, off(): nobody is meant, at(): who is, first(at)}. */
+   gallery it is}. Gives {tap(x, y), show(): what to say now, off(): nobody is meant, at(): who is, first(at),
+   meant(x, y, near): who is there, mean(him), name(him), known(): all who have a name}. */
 function peopleOn(v){
   var one = null, ring = null, under = null, said = "", edit = canEdit(), notHim = null;
   if (edit){
@@ -16441,22 +16573,24 @@ function peopleOn(v){
       return {at:f.at, w:f.w * 1000, f:f, no:(m.no || []).some(function(x){ return nearFace(f, x); })};
     }));
   }
-  /* where he is on the screen, and how wide his face is there */
-  function place(t){
-    var im = v.img(), b = im.getBoundingClientRect(), k = Math.min(b.width / im.naturalWidth, b.height / im.naturalHeight) || 0, w = im.naturalWidth * k, h = im.naturalHeight * k;
-    return {x:b.left + (b.width - w) / 2 + t.at[0] / 1000 * w, y:b.top + (b.height - h) / 2 + t.at[1] / 1000 * h, d:t.w / 1000 * w, left:b.left + (b.width - w) / 2, top:b.top + (b.height - h) / 2, w:w, h:h};
-  }
+  function place(t){ return placeOn(v.img(), t); }
   /* no face was found there: a round place as big as one */
   function face(t){
     var im = v.img(), W = im.naturalWidth, H = im.naturalHeight, w = t.w / 1000, h = Math.min(1, w * 1.25 * W / H);
     return t.f || {x:t.at[0] / 1000 - w / 2, y:t.at[1] / 1000 - h / 2, w:w, h:h, at:t.at, hand:[W, H], weak:true, q:0, px:0, s:1};
   }
+  /* whose face is there, or what he wears. near: how far from it counts too, in faces */
+  function meant(x, y, near){
+    var best = null, far = Infinity, all = own() || !v.img().naturalWidth ? [] : everyone();
+    all.forEach(function(t){ var p = place(t), d = Math.hypot(x - p.x, y - p.y); if (d < Math.max(24, p.d * (near || .9)) && d < far){ far = d; best = t; } });
+    if (!best) all.forEach(function(t){ var p = place(t), d = y - p.y; if (d > 0 && d < p.d * (edit ? 2 : 5) && Math.abs(x - p.x) < p.d * 1.1 && d < far){ far = d; best = t; } });
+    return best;
+  }
+  /* the number he has in this organization, when he has one */
+  function lineIn(e){ var o = org(); return o && [e].concat(linesOf(e)).filter(function(x){ return orgId(x) === o; })[0] || e; }
   function tap(x, y){
     if (own()) return;
-    var best = null, far = Infinity, all = v.img().naturalWidth ? everyone() : [], at = place({at:[0, 0], w:0});
-    all.forEach(function(t){ var p = place(t), d = Math.hypot(x - p.x, y - p.y); if (d < Math.max(24, p.d * .9) && d < far){ far = d; best = t; } });
-    /* or on what he wears */
-    if (!best) all.forEach(function(t){ var p = place(t), d = y - p.y; if (d > 0 && d < p.d * (edit ? 2 : 5) && Math.abs(x - p.x) < p.d * 1.1 && d < far){ far = d; best = t; } });
+    var best = meant(x, y), at = place({at:[0, 0], w:0});
     if (!best && !one && edit && facesOf(v.now().id) && at.w && x > at.left && x < at.left + at.w && y > at.top && y < at.top + at.h)
       best = {at:[Math.round((x - at.left) / at.w * 1000), Math.round((y - at.top) / at.h * 1000)], w:Math.min(300, 46 / at.w * 1000)};
     if (best && !(one && one.at.join() === best.at.join())) mean(best); else off();
@@ -16489,7 +16623,7 @@ function peopleOn(v){
     return b;
   }
   function draw(){
-    var p = v.now(), t = one, e = t && t.entry, o = org(), line, words, him, f;
+    var p = v.now(), t = one, e = t && t.entry, line, words, him, f;
     if (notHim){ notHim.classList.toggle("hidden", !e && !mine()); notHim.classList.toggle("mine", !e); }
     if (!t){ show(); return; }
     f = face(t);
@@ -16499,8 +16633,7 @@ function peopleOn(v){
       }));
       return;
     }
-    /* the number he has in this organization, when he has one */
-    line = o && [e].concat(linesOf(e)).filter(function(x){ return orgId(x) === o; })[0] || e;
+    line = lineIn(e);
     words = el("span"); words.appendChild(el("b", null, nameUnit(line))); words.firstChild.setAttribute("dir", "auto"); words.appendChild(el("small", null, orgLabel(line)));
     him = pill(" he", [{p:p, f:f}], words, function(){
       var here = navState.view === "edit" && manOf(navState);
@@ -16549,7 +16682,8 @@ function peopleOn(v){
     b.insertAdjacentHTML("afterbegin", GALLERY_SVG);
     return b;
   }
-  return {tap:tap, show:show, off:off, at:function(){ return one && one.at; }, first:function(at){
+  return {tap:tap, show:show, off:off, mean:mean, meant:meant, name:function(t){ return t.entry ? nameUnit(lineIn(t.entry)) : t.no ? "Not a member" : "Who is he?"; },
+    known:function(){ return own() || !v.img().naturalWidth ? [] : everyone().filter(function(t){ return t.entry; }); }, at:function(){ return one && one.at; }, first:function(at){
     var im = v.img();
     function go(){ var t = everyone().filter(function(x){ return faceFrom({at:x.at, w:x.w / 1000, h:x.w / 1000}, at) < Infinity; })[0]; if (t && v.host.isConnected) mean(t); }
     if (im.naturalWidth) go(); else im.addEventListener("load", go, {once:true});
@@ -17477,37 +17611,44 @@ function stepLines(step, seen, him){
   }, []);
 }
 
-/* ----- what he is done with -----
-   What he is sure about he takes off the page: one line, a whole day, or what is before it too. Nothing is undone by it, it
-   goes to Done at the end of the page and can come back from there. It is only his own list, a record of his own ("done:"),
-   and so the same on all his phones. Who may change only some of the lists has it on his phone, the server takes no such
-   record from him. In it are times as the server counts them: {"from-to": 1, "a time": the rows that are done of what was
-   saved then, when it is not all of it}. Done ones next to each other become one, so it stays small. */
-var DONE_ROW = /^e\|done:/, DONE_KEY = "responding-done-v1", doneTimer = null;
+/* ----- what is done -----
+   What is done for sure goes off the page: one line, a whole day, or what is before it too. Nothing is undone by it, it goes
+   to Done at the end of the page and can come back from there. It is one list for those who run the app, a record of it
+   (DONE_ALL): what one of them takes off is off for the other one too, and so is Put back. Everybody else sees only his own
+   changes there, and has it on his phone. In it are times as the server counts them: {"from-to": 1, "a time": the rows that
+   are done of what was saved then, when it is not all of it}. Done ones next to each other become one, so it stays small. */
+var DONE_ROW = /^e\|done:/, DONE_ALL = "done:*", DONE_KEY = "responding-done-v1", doneTimer = null;
+/* his own list, as it was before Dec 31: on his next visit it goes into the one of all */
 function doneId(){ return "done:" + sumOf({me:myself().email}).toString(36); }
 /* {spans: [[from, to]], parts: {time: [rows]}} */
 function readDone(){
-  var v = overlay.edited[doneId()], d = {spans:[], parts:{}};
-  if (myScope()) try { v = JSON.parse(localStorage.getItem(DONE_KEY) || "{}")[doneId()]; } catch (e) { v = null; }
-  Object.keys(v || {}).forEach(function(f){
-    var t = f.split("-").map(function(x){ return parseInt(x, 36); });
-    if (t.some(isNaN)) return;
-    if (t.length > 1) d.spans.push(t); else if (Array.isArray(v[f])) d.parts[t[0]] = v[f];
+  var all = [overlay.edited[doneId()]], d = {spans:[], parts:{}};
+  if (myRights().admin) all.push(overlay.edited[DONE_ALL]);
+  else try { all.push(JSON.parse(localStorage.getItem(DONE_KEY) || "{}")[doneId()]); } catch (e) {}
+  all.forEach(function(v){
+    Object.keys(v || {}).forEach(function(f){
+      var t = f.split("-").map(function(x){ return parseInt(x, 36); });
+      if (t.some(isNaN)) return;
+      if (t.length > 1) d.spans.push(t); else if (Array.isArray(v[f])) d.parts[t[0]] = (d.parts[t[0]] || []).concat(v[f]);
+    });
   });
   return d;
 }
 function writeDone(d){
   var v = {}, id = doneId(), all = {};
-  function put(v){ if (v && Object.keys(v).length) overlay.edited[id] = v; else delete overlay.edited[id]; }
+  function put(k, v){ if (v && Object.keys(v).length) overlay.edited[k] = v; else delete overlay.edited[k]; }
   d.spans.forEach(function(s){ v[s[0].toString(36) + "-" + s[1].toString(36)] = 1; });
   Object.keys(d.parts).forEach(function(at){ v[(+at).toString(36)] = d.parts[at]; });
-  if (myScope()){
+  if (!myRights().admin){
     all[id] = v;
-    try { localStorage.setItem(DONE_KEY, JSON.stringify(all)); return true; } catch (e) { return false; }
+    try { localStorage.setItem(DONE_KEY, JSON.stringify(all)); } catch (e) { return false; }
+    if (!overlay.edited[id]) return true;
+    v = null;
   }
-  var was = overlay.edited[id];
-  put(v); saveSync();
-  if (!saveOverlayLocal()){ put(was); saveOverlayLocal(); return false; }
+  var was = [overlay.edited[DONE_ALL], overlay.edited[id]];
+  if (v) put(DONE_ALL, v);
+  put(id); saveSync();
+  if (!saveOverlayLocal()){ put(DONE_ALL, was[0]); put(id, was[1]); saveOverlayLocal(); return false; }
   clearTimeout(doneTimer); doneTimer = setTimeout(syncNow, 6000); /* a few in a row go out in one go */
   return true;
 }
@@ -17741,6 +17882,7 @@ function renderChanges(box){
       turnOff(before(), true, his ? [] : [[0, start]], "All off the list", was);
     }});
   }
+  if (overlay.edited[doneId()]) writeDone(done);
   look("");
 }
 var NEEDS_NET = "This needs the internet. Try again later.";
@@ -24012,13 +24154,19 @@ var TIPS = [
   ["org", "org-edit", "Tap here to change its name, logo, box and roles", function(){ return navState.view === "area" || navState.box.kind === "dept"; }, "org"],
   ["clean", "clean-line", "Double pictures: here you see them first, and remove them with one press", null, "pics"],
   ["went", "went-line", "Every picture that was removed is in here for 90 days. One press puts it back", null, "pics"],
+  ["glass", "pic-face", "Hold your finger on a face and slide: everybody comes up big, with his name", null, "pic"],
   ["send", "pic-share", "Tap here to send this picture to someone", null, "pic"]
 ], TIPS_KEY = "responding-tips-v1", tipTimer = null;
 function tipsSeen(){ try { return (localStorage.getItem(TIPS_KEY) || "").split(" "); } catch (e) { return TIPS.map(function(t){ return t[0]; }); } }
+/* he has seen it, or found it by himself */
+function tipDone(id){
+  var seen = tipsSeen();
+  if (seen.indexOf(id) === -1) try { localStorage.setItem(TIPS_KEY, seen.concat(id).join(" ").trim()); } catch (e) {}
+}
 function tipsSoon(){ clearTimeout(tipTimer); tipTimer = setTimeout(showTips, 1200); }
 function showTips(){
   var here = photoViewerEl ? "pic" : navState.view === "home" ? "" : /^(gallery|photo-inbox)$/.test(navState.view) ? "pics" : navState.view === "edit" ? "him" : "org";
-  if (layers.length > (photoViewerEl ? 1 : 0) || settling || isLocked() || document.hidden || document.querySelector(".quick-back")) return;
+  if (layers.length > (photoViewerEl ? 1 : 0) || settling || isLocked() || document.hidden || document.querySelector(".quick-back,.photo-glass")) return;
   var seen = tipsSeen(), left = TIPS.filter(function(t){ var on = (t[4] || "") === here && document.getElementById(t[1]); return on && on.getClientRects().length && seen.indexOf(t[0]) === -1 && (!t[3] || t[3]()); }), now;
   if (!left.length) return;
   var back = el("div", "tip-back"), ring = el("div", "tip-ring"), card = el("div", "tip-card"), text = el("b"), ok = el("button", null, "Got it");
@@ -24034,8 +24182,7 @@ function showTips(){
   function next(){
     now = left.shift();
     if (!now){ close(); return; }
-    seen.push(now[0]);
-    try { localStorage.setItem(TIPS_KEY, seen.join(" ").trim()); } catch (e) {}
+    tipDone(now[0]);
     text.textContent = now[2]; place();
   }
   function close(){ window.removeEventListener("resize", place); back.remove(); layerGone(close); }
@@ -24043,12 +24190,13 @@ function showTips(){
   /* on the circle: that is what he wants now. Anywhere else: he has seen it. */
   back.addEventListener("click", function(ev){
     var at = document.getElementById(now[1]);
-    if (onIt(ev)){ close(); at.click(); } else next();
+    if (onIt(ev) && now[0] !== "glass"){ close(); at.click(); } else next();
   });
   back.addEventListener("pointerdown", function(ev){
     if (!onIt(ev)) return;
     if (now[0] === "mic") holdToTalk(ev, {kind:"all"});
     if (now[0] === "hold" || now[0] === "carry") holdOn(ev, document.getElementById(now[1]), close);
+    if (now[0] === "glass") photoViewerEl.hold(ev, close);
   });
   back.addEventListener("touchmove", function(ev){ ev.preventDefault(); }, {passive:false});
   back.setAttribute("role", "dialog"); back.setAttribute("aria-label", "New"); ok.type = "button";

@@ -99,9 +99,10 @@ on their own phones, often on the way to a call. Two people run it, and both of 
   more is left out (`leftOut`).
 - What he is sure about he takes off that page, so it does not pile up: a line slid away, "All done" at a day, and then
   "Older ones too". Nothing is undone by it. It goes to `Done`, the last line of the page, and comes back from there; in a search
-  and on one man's page `Done` is open by itself, so whoever looks for something finds it. It is only his own list, a record of
-  his own (`e|done:…`: `readDone`, `writeDone`, on the phone only for who may change just some of the lists), made of the times
-  of what was saved, and the ones next to each other become one (`joinDone`), so it stays small. It is never told as a change itself.
+  and on one man's page `Done` is open by itself, so whoever looks for something finds it. The two who run the app have one list
+  together, `e|done:*` (`readDone`, `writeDone`): what one of them takes off is off for the other one too. Who may change just some
+  of the lists sees only his own changes there, and his `Done` is on his phone only. It is made of the times of what was saved, and
+  the ones next to each other become one (`joinDone`), so it stays small. It is never told as a change itself.
 - The old numbers stand on his page and in the small box, one line for each (`buildHistoryCard`): the number, that it was his, and
   who has it now; and who had his number before him, with what that one is now.
 - An iPhone sometimes goes on as if the keyboard were still there, and then all that stands still on the screen is too high.
@@ -111,6 +112,9 @@ on their own phones, often on the way to a call. Two people run it, and both of 
   turns it off at once, and so does everything else that closes its sheet. Held, it is like a radio. Nothing else starts one.
 - Whatever shows a member as a line or as a round face has him in `_entry`: then he comes up when a finger is held on it
   (`holdOn`), and so do the others when it slides on.
+- A finger that rests on a big picture has a magnifying glass over it (`glassOver`). It goes along, from one face to the next, and
+  says who each one is (`meant` of `peopleOn`). Whom it is on when the finger goes up is the one he means. Of a picture that is
+  close up already the finger moves the picture, as before.
 - Something new that people should know about gets one line in `TIPS`: it is circled once on every phone, with a few words.
 - `Scan my pictures` (`goHunting`) keeps what it found in IndexedDB `responding-found-v1`, never with the pictures of the app.
   All pictures together have an end, `PICTURE_ROOM`: with a full server nobody could change anything any more.
